@@ -65,54 +65,77 @@ func (a *App) RepoPreferences(path string) (RepoPreferences, error) {
 	return out, nil
 }
 
+// repoPrefFields are the RepoPreferences fields that are saved, by their JSON names.
+var repoPrefFields = []string{"kinds", "hide", "hideKinds", "botAuthors", "cleanupOnPull", "syncNotes"}
+
 // SetRepoPreferences checks and saves the settings for the repository at path. A kind
 // whose patterns equal its defaults is stored as using the defaults, so later changes to
-// the defaults reach it.
+// the defaults reach it. What these preferences don't cover (stack parents, hidden remotes,
+// the quiet window, kinds shown in full) stays as it is.
 func (a *App) SetRepoPreferences(path string, p RepoPreferences) error {
+	return a.saveRepoPreferences(path, p, repoPrefFields)
+}
+
+// SetRepoPreference checks and saves one of p's fields for the repository at path, named as
+// in JSON, leaving every other setting as it's stored: the settings panel saves each change
+// as it's made, while the Kinds menu and the sidebar hide branches.
+func (a *App) SetRepoPreference(path string, p RepoPreferences, field string) error {
+	if !slices.Contains(repoPrefFields, field) {
+		return userError("Unknown setting " + field + ".")
+	}
+	return a.saveRepoPreferences(path, p, []string{field})
+}
+
+// saveRepoPreferences checks the named fields of p and saves them, and only them.
+func (a *App) saveRepoPreferences(path string, p RepoPreferences, fields []string) error {
 	// What trailers are read through may have changed: the next reading looks again.
 	defer a.trailerReadings.touch("")
 	if strings.TrimSpace(path) == "" {
 		return userError("No repository is open.")
 	}
 	path = a.repoKey(path)
-	rs := settings.RepoSettings{Path: path, CleanupOnPull: p.CleanupOnPull, SyncNotes: p.SyncNotes}
-	for _, kp := range p.Kinds {
-		k := branchkind.Kind(kp.Kind)
-		if !branchkind.Valid(k) {
-			return userError("Unknown branch kind " + kp.Kind + ".")
+	has := func(f string) bool { return slices.Contains(fields, f) }
+	var kinds map[string][]string
+	if has("kinds") {
+		for _, kp := range p.Kinds {
+			k := branchkind.Kind(kp.Kind)
+			if !branchkind.Valid(k) {
+				return userError("Unknown branch kind " + kp.Kind + ".")
+			}
+			pats, err := cleanPatterns(kp.Patterns)
+			if err != nil {
+				return err
+			}
+			if !kp.Custom || slices.Equal(pats, branchkind.Defaults[k]) {
+				continue
+			}
+			if kinds == nil {
+				kinds = map[string][]string{}
+			}
+			kinds[string(k)] = pats
 		}
-		pats, err := cleanPatterns(kp.Patterns)
-		if err != nil {
+	}
+	var hide, bots, hideKinds []string
+	if has("hide") {
+		var err error
+		if hide, err = cleanPatterns(p.Hide); err != nil {
 			return err
 		}
-		if !kp.Custom || slices.Equal(pats, branchkind.Defaults[k]) {
-			continue
+	}
+	if has("botAuthors") {
+		var err error
+		if bots, err = cleanAuthorPatterns(p.BotAuthors); err != nil {
+			return err
 		}
-		if rs.Kinds == nil {
-			rs.Kinds = map[string][]string{}
-		}
-		rs.Kinds[string(k)] = pats
 	}
-	hide, err := cleanPatterns(p.Hide)
-	if err != nil {
-		return err
-	}
-	if len(hide) > 0 {
-		rs.Hide = hide
-	}
-	bots, err := cleanAuthorPatterns(p.BotAuthors)
-	if err != nil {
-		return err
-	}
-	if len(bots) > 0 {
-		rs.BotAuthors = bots
-	}
-	for _, k := range p.HideKinds {
-		if !branchkind.Valid(branchkind.Kind(k)) {
-			return userError("Unknown branch kind " + k + ".")
-		}
-		if !slices.Contains(rs.HideKinds, k) {
-			rs.HideKinds = append(rs.HideKinds, k)
+	if has("hideKinds") {
+		for _, k := range p.HideKinds {
+			if !branchkind.Valid(branchkind.Kind(k)) {
+				return userError("Unknown branch kind " + k + ".")
+			}
+			if !slices.Contains(hideKinds, k) {
+				hideKinds = append(hideKinds, k)
+			}
 		}
 	}
 	m, err := a.sessions()
@@ -120,11 +143,24 @@ func (a *App) SetRepoPreferences(path string, p RepoPreferences) error {
 		return err
 	}
 	err = a.updateRepoSettings(m, path, func(cur *settings.RepoSettings) {
-		// Stack parents, and which folding kinds are shown in full, aren't part of these
-		// preferences: they stay as they are.
-		rs.StackParents = cur.StackParents
-		rs.ShowKinds = cur.ShowKinds
-		*cur = rs
+		if has("kinds") {
+			cur.Kinds = kinds
+		}
+		if has("hide") {
+			cur.Hide = nilIfEmpty(hide)
+		}
+		if has("botAuthors") {
+			cur.BotAuthors = nilIfEmpty(bots)
+		}
+		if has("hideKinds") {
+			cur.HideKinds = hideKinds
+		}
+		if has("cleanupOnPull") {
+			cur.CleanupOnPull = p.CleanupOnPull
+		}
+		if has("syncNotes") {
+			cur.SyncNotes = p.SyncNotes
+		}
 	})
 	if err != nil {
 		return err
@@ -533,4 +569,12 @@ func (a *App) GraphRenamedFrom(path string) (string, error) {
 		return "", err
 	}
 	return r.GraphRenamedFrom(), nil
+}
+
+// nilIfEmpty stores an empty list as none, so it's left out of the settings file.
+func nilIfEmpty(list []string) []string {
+	if len(list) == 0 {
+		return nil
+	}
+	return list
 }

@@ -517,6 +517,8 @@ export function SetKindView(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function SetPeopleTab(arg1:string):Promise<void>;
 
+export function SetPreference(arg1:app.Preferences,arg2:string):Promise<void>;
+
 export function SetPreferences(arg1:app.Preferences):Promise<void>;
 
 export function SetPushDefault(arg1:string,arg2:string):Promise<void>;
@@ -528,6 +530,8 @@ export function SetQuietDays(arg1:string,arg2:number):Promise<void>;
 export function SetRemoteFetchRules(arg1:string,arg2:string,arg3:git.FetchRules):Promise<void>;
 
 export function SetRemotePushURLs(arg1:string,arg2:string,arg3:Array<string>):Promise<void>;
+
+export function SetRepoPreference(arg1:string,arg2:app.RepoPreferences,arg3:string):Promise<void>;
 
 export function SetRepoPreferences(arg1:string,arg2:app.RepoPreferences):Promise<void>;
 

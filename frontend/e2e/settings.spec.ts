@@ -8,7 +8,7 @@ const section = (page: Page, name: string) => page.getByRole('navigation', { nam
 test.describe("a repository's bot authors in settings", () => {
   const prefs = { theme: '', graphDensity: '', experimentalViews: [], updateChecks: true, gitPath: '', gitInUse: '/usr/bin/git', cloneDir: '', zoom: 100 }
   const repo = { kinds: [], hide: [], hideKinds: [], showKinds: [], foldableKinds: ['bot', 'docs'], botAuthors: ['Release Bot'], builtInBotAuthor: '*[bot]', cleanupOnPull: false, syncNotes: false }
-  const saved = async (page: Parameters<typeof calls>[0]) => ((await calls(page, 'SetRepoPreferences'))[0]?.[1] as { botAuthors: string[] } | undefined)?.botAuthors
+  const saved = async (page: Parameters<typeof calls>[0]) => ((await calls(page, 'SetRepoPreference')).find((c) => c[2] === 'botAuthors')?.[1] as { botAuthors: string[] } | undefined)?.botAuthors
 
   test('shows the patterns in use and says which one is built in', async ({ page }) => {
     await open(page, 'settings', { responses: { Preferences: prefs, RepoPreferences: repo } })
@@ -22,7 +22,7 @@ test.describe("a repository's bot authors in settings", () => {
     await open(page, 'settings', { responses: { Preferences: prefs, RepoPreferences: repo } })
     await section(page, 'This repository')
     await page.getByRole('textbox', { name: 'Bot authors' }).fill(' Release Bot ,*@bots.example.com,, Deploy * ')
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('textbox', { name: 'Bot authors' }).press('Enter')
     await expect.poll(() => saved(page)).toEqual(['Release Bot', '*@bots.example.com', 'Deploy *'])
   })
 
@@ -30,7 +30,7 @@ test.describe("a repository's bot authors in settings", () => {
     await open(page, 'settings', { responses: { Preferences: prefs, RepoPreferences: repo } })
     await section(page, 'This repository')
     await page.getByRole('textbox', { name: 'Bot authors' }).fill('')
-    await page.getByRole('button', { name: 'Save' }).click()
+    await page.getByRole('textbox', { name: 'Bot authors' }).blur()
     await expect.poll(() => saved(page)).toEqual([])
   })
 })
@@ -93,15 +93,68 @@ test.describe('the settings sections', () => {
     await section(page, 'Pushing')
     await expect(page.getByText('Kept in your global git config', { exact: true })).toBeVisible()
   })
+})
 
-  test('still save from any section', async ({ page }) => {
+// #1096: each change takes effect at once and is saved, one setting at a time, with Undo.
+test.describe('settings saved as you go', () => {
+  const prefs = { theme: '', graphDensity: '', experimentalViews: [], updateChecks: true, gitPath: '', gitInUse: '/usr/bin/git', cloneDir: '', zoom: 100 }
+  const repo = { kinds: [], hide: ['wip/*'], hideKinds: ['bot'], showKinds: [], foldableKinds: [], botAuthors: [], builtInBotAuthor: '*[bot]', cleanupOnPull: false, syncNotes: false }
+  const saves = (page: Page) => calls(page, 'SetPreference')
+  const repoSaves = (page: Page) => calls(page, 'SetRepoPreference')
+
+  test('has no Save button, and a change saves that one setting at once', async ({ page }) => {
+    await open(page, 'settings', { responses: { Preferences: prefs } })
+    await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0)
+    await expect(page.getByRole('status').filter({ hasText: 'Changes are saved as you make them.' })).toBeVisible()
+    await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Dark' }).click()
+    await expect.poll(async () => (await saves(page)).map((c) => [c[1], (c[0] as { theme: string }).theme])).toEqual([['theme', 'dark']])
+    await expect(page.getByRole('status').filter({ hasText: 'Theme: saved.' })).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', /dark/)
+  })
+
+  test('Undo puts back the setting changed last', async ({ page }) => {
     await open(page, 'settings', { responses: { Preferences: prefs } })
     await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Dark' }).click()
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'System' })).toHaveAttribute('aria-pressed', 'true')
+    await expect.poll(async () => (await saves(page)).map((c) => (c[0] as { theme: string }).theme)).toEqual(['dark', ''])
+    await expect(page.getByRole('status').filter({ hasText: 'Theme: put back.' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0)
+  })
+
+  test('a pattern saves when its box is left, and only its own field', async ({ page }) => {
+    await open(page, 'settings', { responses: { Preferences: prefs, RepoPreferences: repo } })
+    await section(page, 'This repository')
+    const box = page.getByRole('textbox', { name: 'Hidden branches' })
+    await box.fill('wip/*, gh-pages')
+    await box.blur()
+    await expect.poll(async () => (await repoSaves(page)).map((c) => [c[2], (c[1] as { hide: string[] }).hide])).toEqual([['hide', ['wip/*', 'gh-pages']]])
+    await expect(page.getByRole('status').filter({ hasText: 'Hidden branches: saved.' })).toBeVisible()
+  })
+
+  test('a pattern also saves a moment after typing stops', async ({ page }) => {
+    await open(page, 'settings', { responses: { Preferences: prefs, RepoPreferences: repo } })
+    await section(page, 'This repository')
+    await page.getByRole('textbox', { name: 'Bot authors' }).fill('Release Bot')
+    await expect.poll(async () => (await repoSaves(page)).map((c) => c[2]), { timeout: 4000 }).toEqual(['botAuthors'])
+  })
+
+  test('a change that fails says why beside its row, and the row shows what is saved', async ({ page }) => {
+    await open(page, 'settings', { responses: { Preferences: prefs }, failures: { SetPreference: 'The settings file is read-only.' } })
     await section(page, 'Git and updates')
-    await page.getByRole('checkbox', { name: 'Check GitHub for a newer version at startup' }).uncheck()
-    await page.getByRole('button', { name: 'Save' }).click()
-    const saved = async () => (await calls(page, 'SetPreferences'))[0]?.[0] as { theme: string; updateChecks: boolean } | undefined
-    await expect.poll(async () => (await saved())?.theme).toBe('dark')
-    await expect.poll(async () => (await saved())?.updateChecks).toBe(false)
+    const box = page.getByRole('checkbox', { name: 'Check GitHub for a newer version at startup' })
+    // A click, not uncheck(): the failed save puts the tick back before uncheck() could see it go.
+    await box.click()
+    await expect(page.getByRole('alert').filter({ hasText: 'The settings file is read-only.' })).toBeVisible()
+    await expect(box).toBeChecked()
+    await expect(page.getByRole('status').filter({ hasText: 'Changes are saved as you make them.' })).toBeVisible()
+  })
+
+  test('closing saves a box still being typed in', async ({ page }) => {
+    await open(page, 'settings', { responses: { Preferences: prefs } })
+    await section(page, 'Git and updates')
+    await page.getByRole('textbox', { name: 'Clone into' }).fill('/home/me/src')
+    await page.keyboard.press('Escape')
+    await expect.poll(async () => (await saves(page)).map((c) => [c[1], (c[0] as { cloneDir: string }).cloneDir])).toEqual([['cloneDir', '/home/me/src']])
   })
 })
