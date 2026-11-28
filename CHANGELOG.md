@@ -113,6 +113,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Fixed
 
+- Zoomed in, Settings and other dialogs ran off the top and bottom of the window, out of reach. They now fit the window at any zoom, as do menus, the command palette and other panels sized to it.
 - A box in Settings that fails to save, such as a git executable path that doesn't exist, keeps what you typed instead of going back to the saved value. The reason shows under it and the box has the focus to fix it. Closing Settings stops once to say the box isn't saved; closing again keeps what's saved.
 - A branch kind's pattern box in Settings had no name for a screen reader once its patterns were changed: its label named the **Use defaults** button instead.
 - Saving Settings no longer forgets a repository's hidden remotes and its quiet window for tidying, which a save used to clear.

@@ -770,7 +770,7 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    max-width: 45vw;
+    max-width: calc(45 * var(--vw));
     background: var(--paper-warm);
     border-right: 1px solid var(--paper-edge);
   }

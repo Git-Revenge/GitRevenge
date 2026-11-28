@@ -243,7 +243,7 @@
 
   pre {
     margin: 0;
-    max-height: min(40vh, 320px);
+    max-height: min(calc(40 * var(--vh)), 320px);
     overflow: auto;
     font-family: var(--font-mono);
     font-size: 12px;

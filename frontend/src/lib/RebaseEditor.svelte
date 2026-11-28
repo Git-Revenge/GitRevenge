@@ -684,7 +684,7 @@
     top: 36px;
     z-index: 5;
     width: 340px;
-    max-width: 80vw;
+    max-width: calc(80 * var(--vw));
     display: flex;
     flex-direction: column;
     padding: 4px;

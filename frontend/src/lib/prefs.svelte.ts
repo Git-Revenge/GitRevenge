@@ -36,9 +36,13 @@ class Prefs {
     this.apply()
   }
 
-  /** Scales the whole interface. The UI is sized in pixels, so a root font size wouldn't. */
+  /** Scales the whole interface. The UI is sized in pixels, so a root font size wouldn't.
+   * --zoom lets --vh and --vw undo the zoom on viewport units (#1106). */
   apply() {
-    document.documentElement.style.zoom = this.zoom === 100 ? '' : `${this.zoom}%`
+    const root = document.documentElement.style
+    root.zoom = this.zoom === 100 ? '' : `${this.zoom}%`
+    if (this.zoom === 100) root.removeProperty('--zoom')
+    else root.setProperty('--zoom', String(this.zoom / 100))
   }
 }
 

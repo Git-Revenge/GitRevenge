@@ -439,7 +439,7 @@
   }
 
   .table {
-    max-height: 46vh;
+    max-height: calc(46 * var(--vh));
     overflow: auto;
     border: 1px solid var(--paper-edge);
     border-radius: var(--r-md);

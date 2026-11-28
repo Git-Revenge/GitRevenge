@@ -179,7 +179,7 @@
   .card {
     position: fixed;
     z-index: 90;
-    width: min(400px, calc(100vw - 16px));
+    width: min(400px, calc(100 * var(--vw) - 16px));
     box-sizing: border-box;
     display: flex;
     flex-direction: column;

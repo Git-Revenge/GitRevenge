@@ -70,7 +70,7 @@
   iframe {
     display: block;
     width: 100%;
-    height: max(420px, calc(100vh - 200px));
+    height: max(420px, calc(100 * var(--vh) - 200px));
     border: 1px solid var(--paper-edge);
     border-radius: var(--r-sm);
     background: #fff;

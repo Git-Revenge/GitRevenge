@@ -506,7 +506,7 @@
 
   h1 {
     margin: 8px 0 0;
-    font-size: clamp(40px, 5.5vw, 68px);
+    font-size: clamp(40px, calc(5.5 * var(--vw)), 68px);
     font-weight: 400;
     line-height: 1;
     letter-spacing: -0.03em;

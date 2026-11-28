@@ -24,7 +24,7 @@
 
 <style>
   .patch {
-    max-height: min(60vh, 560px);
+    max-height: min(calc(60 * var(--vh)), 560px);
     margin: 0;
     padding: 6px 0;
     overflow: auto;

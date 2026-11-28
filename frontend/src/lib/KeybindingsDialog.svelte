@@ -154,7 +154,7 @@
   }
 
   .list {
-    max-height: 55vh;
+    max-height: calc(55 * var(--vh));
     overflow: auto;
     margin-bottom: 14px;
   }

@@ -173,14 +173,14 @@
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    padding: 12vh 16px 16px;
+    padding: calc(12 * var(--vh)) 16px 16px;
     background: var(--scrim);
     animation: fade-in var(--dur-base) var(--ease-ink);
   }
 
   .palette {
     width: min(620px, 100%);
-    max-height: 70vh;
+    max-height: calc(70 * var(--vh));
     display: flex;
     flex-direction: column;
     background: var(--paper);

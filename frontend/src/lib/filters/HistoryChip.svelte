@@ -243,7 +243,7 @@
     z-index: 25;
     top: calc(100% + 6px);
     left: 0;
-    width: min(380px, 86vw);
+    width: min(380px, calc(86 * var(--vw)));
     box-sizing: border-box;
     padding: 14px 16px;
     background: var(--paper);
