@@ -25,6 +25,7 @@
   import PushingSettings from './PushingSettings.svelte'
   import { trailerCare } from './filters/careDialog.svelte'
   import { SECTIONS, searchSettings } from './settingsIndex'
+  import { tick } from 'svelte'
 
   let { onClose }: { onClose: () => void } = $props()
 
@@ -228,11 +229,58 @@
     void saveApp(field, label, undoing)
   }
 
+  // A box you type in keeps what was typed when it fails to save, and asks for a fix (#1108):
+  // switches and choices go back to what's saved, with nothing typed to lose.
+  const BOXES: Record<string, { label: string; section: SectionId; box: () => string }> = {
+    gitPath: { label: 'Git executable', section: 'git', box: () => 'git-path' },
+    cloneDir: { label: 'Clone into', section: 'git', box: () => 'clone-dir' },
+    'repo.hide': { label: 'Hidden branches', section: 'repo', box: () => 'hidden-box' },
+    'repo.botAuthors': { label: 'Bot authors', section: 'repo', box: () => 'bot-authors-box' },
+    // The first kind whose patterns aren't the ones saved.
+    'repo.kinds': {
+      label: 'Branch kinds',
+      section: 'repo',
+      box: () => {
+        const was = (savedRepo?.kinds ?? {}) as Record<string, string>
+        const k = repo?.kinds.find((x) => (kindText[x.kind] ?? '') !== (was[x.kind] ?? '')) ?? repo?.kinds[0]
+        return `kind-${k?.kind}`
+      },
+    },
+  }
+
+  /** Brings a box that didn't save into view and gives it the focus, to be put right. */
+  async function askToFix(key: string) {
+    const b = BOXES[key]
+    if (key === 'repo.kinds') kindsOpen = true
+    await tick()
+    // Another section, or a search that leaves it out: back to its own section.
+    if (!document.getElementById(b.box())) {
+      show(b.section)
+      await tick()
+    }
+    document.getElementById(b.box())?.focus()
+  }
+
+  /** Whether the last close stopped to ask for a box to be fixed: closing again closes. */
+  let closeAsked = false
+  /** What each box last failed to save, so the same text isn't tried again on leaving or closing. */
+  const failed: Record<string, string> = {}
+  /** Whether a box holds text that has already failed to save, and is waiting for a fix. */
+  const stillFailing = (key: string, value: unknown) => !!rowError[key] && failed[key] === JSON.stringify(value)
+  function boxFailed(key: string, value: unknown) {
+    failed[key] = JSON.stringify(value)
+    closeAsked = false
+    void askToFix(key)
+  }
+
   function saveApp(field: AppField, label: string, undoing = false) {
-    if (!p || !saved || same(saved[field], p[field])) return
+    // Back to what's saved: nothing to save, and nothing wrong.
+    if (p && saved && same(saved[field], p[field])) delete rowError[field]
+    if (!p || !saved || same(saved[field], p[field]) || stillFailing(field, p[field])) return
     const before = copy(saved[field])
     return inTurn(async () => {
       if (!p || !saved) return
+      const sent = copy(p[field])
       try {
         // A snapshot: a change made while this one saves mustn't alter what's sent.
         await SetPreference($state.snapshot(p) as app.Preferences, field)
@@ -243,7 +291,8 @@
         status = undoing ? { text: `${label}: put back.` } : { text: `${label}: saved.`, undo: () => setApp(field, before as app.Preferences[typeof field], label, true) }
       } catch (e) {
         rowError[field] = errorText(e)
-        ;(p as unknown as Record<AppField, unknown>)[field] = copy(saved[field])
+        if (BOXES[field]) boxFailed(field, sent)
+        else (p as unknown as Record<AppField, unknown>)[field] = copy(saved[field])
       }
     })
   }
@@ -291,7 +340,8 @@
 
   function saveRepo(field: RepoField, label: string, undoing = false) {
     clearTimeout(typing[field])
-    if (!repo || !savedRepo || same(savedRepo[field], repoValue(field))) return
+    if (repo && savedRepo && same(savedRepo[field], repoValue(field))) delete rowError[`repo.${field}`]
+    if (!repo || !savedRepo || same(savedRepo[field], repoValue(field)) || stillFailing(`repo.${field}`, repoValue(field))) return
     const before = copy(savedRepo[field])
     return inTurn(async () => {
       if (!repo || !savedRepo) return
@@ -303,8 +353,8 @@
         status = undoing ? { text: `${label}: put back.` } : { text: `${label}: saved.`, undo: () => setRepo(field, before, label, true) }
       } catch (e) {
         rowError[`repo.${field}`] = errorText(e)
-        if (field === 'kinds') kindsOpen = true
-        setRepoValue(field, copy(savedRepo[field]))
+        if (BOXES[`repo.${field}`]) boxFailed(`repo.${field}`, value)
+        else setRepoValue(field, copy(savedRepo[field]))
       }
     })
   }
@@ -316,8 +366,11 @@
     typing[field] = setTimeout(() => void saveRepo(field, label), 1000)
   }
 
-  /** Closes the panel, saving a box that's still being typed in. */
-  function close() {
+  /**
+   * Closes the panel, saving a box that's still being typed in. A box that won't save stops it
+   * once, to be fixed; closing again keeps what's saved. Says whether the panel closed.
+   */
+  async function close(): Promise<boolean> {
     void saveApp('gitPath', 'Git executable')
     void saveApp('cloneDir', 'Clone into')
     for (const [f, label] of [
@@ -326,7 +379,16 @@
       ['kinds', 'Branch kinds'],
     ] as const)
       void saveRepo(f, label)
+    await queue
+    const unsaved = Object.keys(BOXES).find((k) => rowError[k])
+    if (unsaved && !closeAsked) {
+      closeAsked = true
+      status = { text: `${BOXES[unsaved].label}: not saved. Fix it, or close again to keep what’s saved.` }
+      await askToFix(unsaved)
+      return false
+    }
     onClose()
+    return true
   }
 </script>
 
@@ -467,6 +529,8 @@
                 <span class="what"><span class="name"><span id="hidden-name">Hidden branches</span>{@render where('each branch’s menu')}</span><span class="hint" id="hidden-hint">Left out of the sidebar and the graph. Patterns, with commas or spaces between them.</span></span>
                 <input
                   class="text-box"
+                  id="hidden-box"
+                  aria-invalid={!!rowError['repo.hide']}
                   bind:value={hideText}
                   oninput={() => typed('hide', 'Hidden branches')}
                   onchange={() => saveRepo('hide', 'Hidden branches')}
@@ -508,6 +572,7 @@
                       </span>
                       <input
                         id="kind-{k.kind}"
+                        aria-invalid={!!rowError['repo.kinds'] && (kindText[k.kind] ?? '') !== ((savedRepo?.kinds ?? {}) as Record<string, string>)[k.kind]}
                         bind:value={kindText[k.kind]}
                         oninput={() => typed('kinds', 'Branch kinds')}
                         onchange={() => saveRepo('kinds', 'Branch kinds')}
@@ -554,6 +619,8 @@
                 >
                 <input
                   class="text-box"
+                  id="bot-authors-box"
+                  aria-invalid={!!rowError['repo.botAuthors']}
                   bind:value={botText}
                   oninput={() => typed('botAuthors', 'Bot authors')}
                   onchange={() => saveRepo('botAuthors', 'Bot authors')}
@@ -577,8 +644,9 @@
                   type="button"
                   class="btn quiet"
                   onclick={() => {
-                    close()
-                    trailerCare.show(repoPath)
+                    void close().then((closed) => {
+                      if (closed) trailerCare.show(repoPath)
+                    })
                   }}><Icon name="filter" size={14} />Trailer care…</button
                 >
               </div>
@@ -589,8 +657,9 @@
               bare
               active={repoPath}
               onShowConfig={(repo) => {
-                close()
-                void gitConfig.show(repo)
+                void close().then((closed) => {
+                  if (closed) void gitConfig.show(repo)
+                })
               }}
             />
           {:else if sec === 'pushing'}
@@ -602,8 +671,9 @@
                 type="button"
                 class="btn quiet"
                 onclick={() => {
-                  close()
-                  commands.keybindingsOpen = true
+                  void close().then((closed) => {
+                    if (closed) commands.keybindingsOpen = true
+                  })
                 }}><Icon name="keyboard" size={14} />Customize…</button
               >
             </div>
@@ -635,7 +705,7 @@
                 ><span class="name">Git executable</span><span class="hint">Empty finds it automatically. In use now: <code>{p.gitInUse || 'none found'}</code>. A change takes effect after restarting Git Revenge.</span></span
               >
               <span class="row">
-                <input class="text-box" bind:value={p.gitPath} onchange={() => saveApp('gitPath', 'Git executable')} placeholder={p.gitInUse} aria-label="Git executable" />
+                <input class="text-box" id="git-path" aria-invalid={!!rowError.gitPath} bind:value={p.gitPath} onchange={() => saveApp('gitPath', 'Git executable')} placeholder={p.gitInUse} aria-label="Git executable" />
                 <button type="button" class="btn quiet" onclick={chooseGit}><Icon name="folder" size={14} />Choose…</button>
               </span>
               {#if restartNote}<span class="note" role="status">Saved. Restart Git Revenge to use the new git.</span>{/if}
@@ -646,7 +716,7 @@
             <label class="setting stack">
               <span class="what"><span class="name">Clone into</span><span class="hint">Where new clones go. Empty is the folder of the last repository you opened.</span></span>
               <span class="row">
-                <input class="text-box" bind:value={p.cloneDir} onchange={() => saveApp('cloneDir', 'Clone into')} aria-label="Clone into" />
+                <input class="text-box" id="clone-dir" aria-invalid={!!rowError.cloneDir} bind:value={p.cloneDir} onchange={() => saveApp('cloneDir', 'Clone into')} aria-label="Clone into" />
                 <button type="button" class="btn quiet" onclick={chooseCloneDir}><Icon name="folder" size={14} />Choose…</button>
               </span>
               {@render problem('cloneDir')}
@@ -662,8 +732,9 @@
                 type="button"
                 class="btn quiet"
                 onclick={() => {
-                  close()
-                  void gitConfig.show(session.activeTab?.path ?? '')
+                  void close().then((closed) => {
+                    if (closed) void gitConfig.show(session.activeTab?.path ?? '')
+                  })
                 }}><Icon name="gear" size={14} />Edit git config…</button
               >
             </div>
@@ -889,6 +960,13 @@
     border-color: var(--link);
     outline: none;
     box-shadow: 0 0 0 3px var(--selection);
+  }
+
+  /* A box that didn't save, kept as typed to be put right (#1108). */
+  .setting input[aria-invalid='true'],
+  .setting input[aria-invalid='true']:focus {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px var(--danger-wash);
   }
 
   .what {

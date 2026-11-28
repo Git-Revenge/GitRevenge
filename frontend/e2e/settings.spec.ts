@@ -273,3 +273,95 @@ test.describe('folded parts of settings, and where else a setting lives', () => 
     await expect(page.getByRole('textbox', { name: 'Hidden branches' })).toBeVisible()
   })
 })
+
+// #1108: a box you type in that fails to save keeps what was typed and asks for a fix.
+test.describe('a box that fails to save', () => {
+  const prefs = { theme: '', graphDensity: '', experimentalViews: [], updateChecks: true, gitPath: '', gitInUse: '/usr/bin/git', cloneDir: '/home/me/code', zoom: 100 }
+  const repo = { kinds: [], hide: ['wip/*'], hideKinds: [], showKinds: [], foldableKinds: [], botAuthors: [], builtInBotAuthor: '*[bot]', cleanupOnPull: false, syncNotes: false }
+  const notThere = 'No folder at /nowhere.'
+  const fails = { Preferences: prefs, RepoPreferences: repo }
+
+  test('keeps what was typed, says why, and has the focus back to fix it', async ({ page }) => {
+    await open(page, 'settings', { responses: fails, failures: { SetPreference: notThere } })
+    await section(page, 'Git and updates')
+    const box = page.getByRole('textbox', { name: 'Clone into' })
+    await box.fill('/nowhere')
+    await box.press('Tab')
+    await expect(page.getByRole('alert').filter({ hasText: notThere })).toBeVisible()
+    await expect(box).toHaveValue('/nowhere')
+    await expect(box).toHaveAttribute('aria-invalid', 'true')
+    await expect(box).toBeFocused()
+  })
+
+  test('is tried once: leaving it again with the same text sends nothing more', async ({ page }) => {
+    await open(page, 'settings', { responses: fails, failures: { SetPreference: notThere } })
+    await section(page, 'Git and updates')
+    const box = page.getByRole('textbox', { name: 'Clone into' })
+    await box.fill('/nowhere')
+    await box.press('Enter')
+    await expect(page.getByRole('alert').filter({ hasText: notThere })).toBeVisible()
+    await box.press('Enter')
+    await box.blur()
+    expect((await calls(page, 'SetPreference')).length).toBe(1)
+  })
+
+  test('typed back to what is saved, it has nothing wrong', async ({ page }) => {
+    await open(page, 'settings', { responses: fails, failures: { SetPreference: notThere } })
+    await section(page, 'Git and updates')
+    const box = page.getByRole('textbox', { name: 'Clone into' })
+    await box.fill('/nowhere')
+    await box.press('Enter')
+    await expect(page.getByRole('alert').filter({ hasText: notThere })).toBeVisible()
+    await box.fill('/home/me/code')
+    await box.press('Enter')
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(box).toHaveAttribute('aria-invalid', 'false')
+  })
+
+  test('stops a close once to ask for a fix; closing again keeps what is saved', async ({ page }) => {
+    await open(page, 'settings', { responses: fails, failures: { SetPreference: notThere } })
+    await section(page, 'Git and updates')
+    const box = page.getByRole('textbox', { name: 'Clone into' })
+    await box.fill('/nowhere')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('status').filter({ hasText: 'Clone into: not saved. Fix it, or close again to keep what’s saved.' })).toBeVisible()
+    await expect(box).toBeFocused()
+    expect(await events(page, 'close')).toHaveLength(0)
+    await page.keyboard.press('Escape')
+    await expect.poll(async () => (await events(page, 'close')).length).toBe(1)
+    expect((await calls(page, 'SetPreference')).length).toBe(1)
+  })
+
+  test('brings its section back to be fixed', async ({ page }) => {
+    await open(page, 'settings', { responses: fails, failures: { SetPreference: notThere } })
+    await section(page, 'Git and updates')
+    await page.getByRole('textbox', { name: 'Git executable' }).fill('/nowhere/git')
+    await section(page, 'Look')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('heading', { name: 'Git and updates', level: 3 })).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Git executable' })).toBeFocused()
+    await expect(page.getByRole('textbox', { name: 'Git executable' })).toHaveValue('/nowhere/git')
+  })
+
+  test('keeps a pattern as typed, too', async ({ page }) => {
+    await open(page, 'settings', { responses: fails, failures: { SetRepoPreference: 'Git config is locked.' } })
+    await section(page, 'This repository')
+    const box = page.getByRole('textbox', { name: 'Hidden branches' })
+    await box.fill('wip/*, gh-pages')
+    await box.press('Tab')
+    await expect(page.getByRole('alert').filter({ hasText: 'Git config is locked.' })).toBeVisible()
+    await expect(box).toHaveValue('wip/*, gh-pages')
+    await expect(box).toBeFocused()
+  })
+
+  test('a switch still goes back to what is saved', async ({ page }) => {
+    await open(page, 'settings', { responses: fails, failures: { SetRepoPreference: 'Git config is locked.' } })
+    await section(page, 'This repository')
+    const sw = page.getByRole('checkbox', { name: 'Sync notes on fetch, pull and push' })
+    await sw.click()
+    await expect(page.getByRole('alert').filter({ hasText: 'Git config is locked.' })).toBeVisible()
+    await expect(sw).not.toBeChecked()
+    await page.keyboard.press('Escape')
+    await expect.poll(async () => (await events(page, 'close')).length).toBe(1)
+  })
+})
