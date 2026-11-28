@@ -194,7 +194,7 @@
     height: 34px;
     color: var(--ink-mute);
     white-space: nowrap;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     border-radius: var(--r-md) var(--r-md) 0 0;
     transition:
       color var(--dur-base),
@@ -240,7 +240,7 @@
 
   .dot {
     color: var(--link);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .home,
@@ -251,7 +251,7 @@
   .head {
     margin-left: 6px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -291,7 +291,7 @@
     border-radius: var(--r-md);
     background: var(--paper);
     color: var(--ink-mute);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .palette:hover:not(:disabled) {
@@ -305,7 +305,7 @@
     border-radius: var(--r-sm);
     background: var(--wash-hover);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .theme {

@@ -85,7 +85,7 @@
     align-items: baseline;
     gap: 12px;
     margin: 0 0 6px;
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     font-weight: 500;
     letter-spacing: -0.01em;
   }
@@ -124,12 +124,12 @@
 
   code {
     font-family: var(--font-mono);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     overflow-wrap: anywhere;
   }
 
   .sub {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -160,12 +160,12 @@
   .lines,
   .when {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     text-align: right;
   }
 
   .when {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-faint);
   }
 
@@ -174,12 +174,12 @@
     gap: 12px;
     align-items: baseline;
     margin: 10px 0 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
   .hand {
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     color: var(--danger);
     white-space: nowrap;
   }

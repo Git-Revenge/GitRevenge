@@ -285,7 +285,7 @@
     border: none;
     border-radius: 0;
     color: var(--ink-mute);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     text-align: left;
     white-space: nowrap;
   }
@@ -340,7 +340,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     font-weight: 400;
   }
 

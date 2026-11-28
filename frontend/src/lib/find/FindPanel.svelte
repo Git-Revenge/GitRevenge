@@ -353,7 +353,7 @@
     outline: none;
     background: transparent;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink);
   }
 
@@ -364,7 +364,7 @@
     background: transparent;
     color: var(--ink-mute);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     cursor: pointer;
   }
 
@@ -379,7 +379,7 @@
 
   .message {
     margin: -2px 0 0;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 1.4;
     color: var(--danger);
   }
@@ -389,7 +389,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 10px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -402,7 +402,7 @@
   .where select,
   .where input.mono,
   .files {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     border: 1px solid var(--paper-edge);
     border-radius: 4px;
     background: var(--paper);
@@ -428,7 +428,7 @@
   .note,
   .hint {
     margin: 0;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 1.45;
     color: var(--ink-mute);
   }
@@ -480,7 +480,7 @@
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .folder {
@@ -496,7 +496,7 @@
     min-width: 24px;
     text-align: right;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-faint);
   }
 
@@ -506,7 +506,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   mark {

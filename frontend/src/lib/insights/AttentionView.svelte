@@ -128,7 +128,7 @@
 
   .thresholds summary {
     cursor: pointer;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
   }
 
   form {
@@ -149,7 +149,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -159,7 +159,7 @@
     padding: 6px 8px;
     border-radius: var(--r-sm);
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .scroll {
@@ -169,14 +169,14 @@
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   th {
     padding: 8px 10px;
     border-bottom: 1px solid var(--paper-edge);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     font-weight: 400;
     letter-spacing: 0.08em;
     text-align: left;
@@ -203,7 +203,7 @@
   .branch {
     display: block;
     font-family: var(--font-mono);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--accent-b);
     overflow-wrap: anywhere;
   }
@@ -211,18 +211,18 @@
   .sub,
   .files {
     display: block;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
   .files {
     margin-top: 4px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .clean {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--success);
   }
 
@@ -230,7 +230,7 @@
     padding: 1px 7px;
     border-radius: var(--r-sm);
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
     white-space: nowrap;
   }
@@ -246,12 +246,12 @@
     gap: 12px;
     align-items: baseline;
     margin: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
   .hand {
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     color: var(--accent-c);
     white-space: nowrap;
   }

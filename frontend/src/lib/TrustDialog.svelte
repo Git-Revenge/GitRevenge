@@ -80,7 +80,7 @@
   .where {
     margin: 0;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -89,7 +89,7 @@
 
   h3 {
     margin: 4px 0 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     font-weight: 600;
     color: var(--ink);
   }
@@ -117,7 +117,7 @@
     color: var(--code-text);
     border-radius: var(--r-sm);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 1.5;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -128,7 +128,7 @@
   }
 
   .why {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 </style>

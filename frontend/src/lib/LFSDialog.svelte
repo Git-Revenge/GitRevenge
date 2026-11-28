@@ -126,7 +126,7 @@
 <style>
   h3 {
     margin: 12px 0 4px;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     font-weight: 500;
   }
 
@@ -159,7 +159,7 @@
 
   .mono {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .track {
@@ -181,7 +181,7 @@
 
   .hint {
     margin: 6px 0 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .files-head {
@@ -198,7 +198,7 @@
     background: var(--wash-hover);
     color: var(--ink-mute);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.06em;
     text-transform: uppercase;
     white-space: nowrap;

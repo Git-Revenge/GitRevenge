@@ -469,7 +469,7 @@
   }
 
   .eb {
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     color: var(--accent-a);
     padding: 10px 14px 2px;
     transform: rotate(-1.5deg);
@@ -485,7 +485,7 @@
     border: 0;
     border-radius: 0;
     background: transparent;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     text-align: left;
     width: 100%;
   }
@@ -500,7 +500,7 @@
 
   .src .name {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -509,19 +509,19 @@
   .src .n {
     margin-left: auto;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
   .dot {
     color: var(--link);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .path {
     padding: 0 14px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
     overflow-wrap: anywhere;
   }
@@ -532,7 +532,7 @@
 
   .aside {
     margin: 12px 14px;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 1.45;
     color: var(--ink-mute);
   }
@@ -559,13 +559,13 @@
   .head h1 {
     margin: 0;
     font-family: var(--font-mono);
-    font-size: 16px;
+    font-size: calc(16px * var(--ui-scale));
     font-weight: 500;
   }
 
   .note,
   .mute {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -582,7 +582,7 @@
     border: 0;
     border-radius: 0;
     background: transparent;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -599,7 +599,7 @@
     padding: 10px 12px;
     border-radius: var(--r-md);
     background: var(--danger-wash);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   /* What a Take apart did to others on the line: news, not a fault. */
@@ -611,7 +611,7 @@
     padding: 10px 12px;
     border-radius: var(--r-md);
     background: var(--selected);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     overflow-wrap: anywhere;
   }
 
@@ -637,7 +637,7 @@
 
   .none .hand {
     align-self: flex-start;
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     color: var(--accent-a);
     transform: rotate(-1.5deg);
   }
@@ -645,7 +645,7 @@
   .none p {
     margin: 0;
     max-width: 68ch;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     line-height: 1.5;
     color: var(--ink-soft);
   }
@@ -687,12 +687,12 @@
     border: 0;
     outline: 0;
     background: transparent;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink);
   }
 
   .sum {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -721,7 +721,7 @@
     border-radius: 50%;
     background: var(--paper-warm);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .who {
@@ -746,7 +746,7 @@
 
   .mail {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
     overflow-wrap: anywhere;
   }
@@ -756,14 +756,14 @@
     align-items: center;
     gap: 4px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink-mute);
   }
 
   .also {
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -773,7 +773,7 @@
   }
 
   .also .why {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -781,7 +781,7 @@
     flex: none;
     padding-top: 3px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-soft);
     white-space: nowrap;
   }
@@ -803,13 +803,13 @@
 
   .shead h2 {
     margin: 0;
-    font-size: 17px;
+    font-size: calc(17px * var(--ui-scale));
     font-weight: 500;
   }
 
   .count {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--link);
   }
 
@@ -836,14 +836,14 @@
 
   .label {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink-mute);
   }
 
   .line .why {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -856,7 +856,7 @@
     margin: 0;
     padding: 8px 0;
     border-top: 1px dashed var(--hairline);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     font-style: italic;
     color: var(--ink-mute);
   }
@@ -872,7 +872,7 @@
     border-top: 1px dashed var(--hairline);
     border-radius: 0;
     background: transparent;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink-soft);
     text-align: left;
   }
@@ -896,7 +896,7 @@
     padding: 9px 12px;
     border-radius: var(--r-md);
     background: var(--selected);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   .picking span {
@@ -948,7 +948,7 @@
 
   .ln {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-faint);
     text-align: right;
     padding-right: 4px;
@@ -958,7 +958,7 @@
 
   .pat {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     text-align: left;
     border: 0;
     background: transparent;
@@ -981,7 +981,7 @@
   }
 
   .what {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-soft);
     white-space: nowrap;
   }
@@ -1024,12 +1024,12 @@
 
   .addrow input {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .readonly {
     margin: 14px 0 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -1039,7 +1039,7 @@
     margin: 12px 20px;
     resize: none;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.6;
     padding: 10px 12px;
     border-radius: var(--r-md);
@@ -1052,7 +1052,7 @@
     padding: 12px 20px;
     border-top: 1px solid var(--paper-edge);
     background: var(--paper-warm);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .check {
@@ -1068,7 +1068,7 @@
 
   .check .mono {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .answers {
@@ -1084,14 +1084,14 @@
     padding: 12px;
     border-radius: var(--r-md);
     background: var(--paper-warm);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.45;
     overflow-wrap: anywhere;
   }
 
   code {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--accent-b);
     overflow-wrap: anywhere;
   }
@@ -1107,7 +1107,7 @@
     background: var(--code-bg);
     color: var(--code-text);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 1.6;
     white-space: pre-wrap;
     overflow-wrap: anywhere;

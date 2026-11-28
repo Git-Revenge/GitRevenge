@@ -208,7 +208,7 @@
     background: none;
     border: none;
     outline: none;
-    font-size: 18px;
+    font-size: calc(18px * var(--ui-scale));
     color: var(--ink);
   }
 
@@ -247,7 +247,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
   }
 
   mark {
@@ -266,7 +266,7 @@
     border: 1px solid var(--paper-edge);
     border-radius: var(--r-sm);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 

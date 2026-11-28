@@ -313,7 +313,7 @@
   }
 
   .note {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
     overflow-wrap: anywhere;
   }
@@ -325,7 +325,7 @@
   }
 
   .what .mono {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     font-weight: 500;
   }
 
@@ -377,7 +377,7 @@
 
   .ask {
     margin-right: 4px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -391,7 +391,7 @@
     border-radius: var(--r-sm);
     background: color-mix(in srgb, var(--on-accent) 24%, transparent);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 18px;
   }
 

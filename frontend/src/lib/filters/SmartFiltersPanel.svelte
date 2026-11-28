@@ -388,7 +388,7 @@
     border: none;
     border-radius: 0;
     color: var(--ink-soft);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     text-align: left;
     white-space: nowrap;
     cursor: pointer;
@@ -498,7 +498,7 @@
     border-radius: 999px;
     background: var(--paper);
     color: var(--ink-soft);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     cursor: pointer;
   }
 
@@ -514,7 +514,7 @@
     border-radius: 999px;
     background: var(--selected);
     color: var(--ink);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     font-variant-numeric: tabular-nums;
     text-align: center;
   }
@@ -559,7 +559,7 @@
     padding: 8px 10px;
     border: 1px dashed var(--paper-edge);
     border-radius: var(--r-md);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     white-space: normal;
   }
 

@@ -193,7 +193,7 @@
 
   .hand {
     font-family: var(--font-hand);
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     color: var(--accent-a);
     transform: rotate(-1.5deg);
     transform-origin: left;
@@ -208,7 +208,7 @@
   h2 {
     flex: 1;
     margin: 0;
-    font-size: 19px;
+    font-size: calc(19px * var(--ui-scale));
     font-weight: 500;
     overflow-wrap: anywhere;
   }
@@ -216,7 +216,7 @@
   .sides,
   .summary {
     margin: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.5;
     color: var(--ink-soft);
   }
@@ -227,7 +227,7 @@
 
   .mono {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .id {
@@ -238,7 +238,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale));
   }
 
   .tools label {
@@ -293,7 +293,7 @@
 
   .places {
     color: var(--ink-mute);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .what {
@@ -304,7 +304,7 @@
   }
 
   .subject {
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     line-height: 1.35;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -312,7 +312,7 @@
   }
 
   .note {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
     overflow-wrap: anywhere;
   }
@@ -320,7 +320,7 @@
   .pill {
     padding: 2px 9px;
     border-radius: 10px;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     white-space: nowrap;
   }
 
@@ -357,7 +357,7 @@
     padding: 10px 12px;
     border-radius: var(--r-md);
     background: var(--paper-warm);
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale));
     line-height: 1.5;
     color: var(--ink-soft);
   }
@@ -370,13 +370,13 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .foot,
   .command {
     margin: 0;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -387,7 +387,7 @@
 
   .command code {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--accent-b);
   }
 </style>

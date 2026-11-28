@@ -27,7 +27,7 @@
     padding: 0;
     overflow-y: auto;
     list-style: none;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   li {
@@ -40,7 +40,7 @@
   code {
     flex: none;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -64,6 +64,6 @@
   .more {
     margin: 4px 0 0;
     color: var(--ink-mute);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 </style>

@@ -346,7 +346,7 @@
     min-width: 0;
     border: none;
     background: none;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     outline: none;
   }
 
@@ -359,7 +359,7 @@
     background: none;
     border: 1px solid var(--paper-edge);
     border-radius: 999px;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
   }
 
   .add-toggle:hover:not(:disabled),
@@ -369,7 +369,7 @@
 
   .plus {
     font-family: var(--font-hand);
-    font-size: 24px;
+    font-size: calc(24px * var(--ui-scale));
     line-height: 0;
     color: var(--link);
   }
@@ -393,7 +393,7 @@
   .hint {
     grid-column: 1 / -1;
     margin: 0;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -407,7 +407,7 @@
     align-items: baseline;
     gap: 12px;
     margin: 0 0 4px;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     font-weight: 400;
   }
 
@@ -430,7 +430,7 @@
 
   .toggle code {
     font-family: var(--font-mono);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--accent-a);
     overflow-wrap: anywhere;
   }
@@ -499,7 +499,7 @@
 
   .key code {
     font-family: var(--font-mono);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--accent-b);
   }
 
@@ -509,13 +509,13 @@
 
   .full {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-faint);
     overflow-wrap: anywhere;
   }
 
   .sub {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.45;
     color: var(--ink-mute);
   }
@@ -537,7 +537,7 @@
 
   .value code {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     overflow-wrap: anywhere;
   }
 
@@ -548,13 +548,13 @@
 
   .masked {
     font-family: var(--font-mono);
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     letter-spacing: 0.2em;
     color: var(--ink-soft);
   }
 
   .secret {
-    font-size: 19px;
+    font-size: calc(19px * var(--ui-scale));
     color: var(--accent-c);
   }
 
@@ -568,7 +568,7 @@
 
   .note code {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     overflow-wrap: anywhere;
   }
 

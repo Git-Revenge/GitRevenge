@@ -591,7 +591,7 @@
     gap: 6px 14px;
     padding: 6px 14px;
     border-bottom: 1px solid var(--paper-edge);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -633,7 +633,7 @@
 
   .sum code {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .hidden-note {
@@ -661,7 +661,7 @@
     padding: 2px 8px;
     border-radius: 999px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     white-space: nowrap;
   }
 
@@ -729,7 +729,7 @@
   .hide {
     gap: 8px;
     padding: 4px 6px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink);
   }
 
@@ -748,12 +748,12 @@
     border-bottom: 1px solid var(--paper-edge);
     background: var(--warning-wash);
     color: var(--ink);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .where {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -793,7 +793,7 @@
     padding: 12px 32px;
     border-bottom: 1px solid var(--hairline);
     background: var(--paper-warm);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .muted {
@@ -803,7 +803,7 @@
   }
 
   .hint {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     font-style: italic;
   }
 </style>

@@ -973,7 +973,7 @@
     border-radius: var(--r-sm);
     background: var(--paper);
     font-family: var(--font-hand);
-    font-size: 18px;
+    font-size: calc(18px * var(--ui-scale));
     line-height: 1;
     color: var(--ink-faint);
     transform: translate(-50%, -50%) rotate(-2deg);
@@ -989,7 +989,7 @@
     border-radius: var(--r-sm);
     background: var(--paper-deep);
     font-family: var(--font-hand);
-    font-size: 18px;
+    font-size: calc(18px * var(--ui-scale));
     line-height: 1.1;
     color: var(--ink-soft);
     transform: translate(-50%, -50%) rotate(-2deg);
@@ -1078,7 +1078,7 @@
 
   .node.is-group .shape b {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     font-weight: 500;
     color: var(--ink-soft);
   }
@@ -1103,7 +1103,7 @@
 
   .node.is-author .shape b {
     font-family: var(--font-mono);
-    font-size: clamp(12px, calc(var(--size) * 0.34), 16px);
+    font-size: calc(clamp(12px, calc(var(--size) * 0.34), 16px) * var(--ui-scale));
     font-weight: 500;
     line-height: 1;
   }
@@ -1186,19 +1186,19 @@
     overflow: hidden;
     text-overflow: ellipsis;
     font-family: var(--font-mono);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     font-weight: 500;
   }
 
   .node.is-trunk .shape span {
-    font-family: var(--font-serif);
-    font-size: 13px;
+    font-family: var(--font-ui);
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .node i {
     font-family: var(--font-hand);
     font-style: normal;
-    font-size: 18px;
+    font-size: calc(18px * var(--ui-scale));
     line-height: 1;
     transform: rotate(-3deg);
   }
@@ -1244,14 +1244,14 @@
     overflow: hidden;
     text-overflow: ellipsis;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     font-weight: 400;
     line-height: 1.35;
   }
 
   .name small {
-    font-family: var(--font-serif);
-    font-size: 12.5px;
+    font-family: var(--font-ui);
+    font-size: calc(12.5px * var(--ui-scale));
     line-height: 1.3;
     color: var(--ink-mute);
   }
@@ -1281,7 +1281,7 @@
     border-radius: var(--r-md);
     background: var(--paper);
     box-shadow: var(--shadow);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.4;
     color: var(--ink-soft);
     animation: drop-in var(--dur-base) var(--ease-ink);
@@ -1292,7 +1292,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
     font-weight: 500;
     color: var(--ink);
   }
@@ -1319,7 +1319,7 @@
     gap: 6px;
     white-space: nowrap;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .also .who b {
@@ -1340,7 +1340,7 @@
 
   .also .who small {
     flex: none;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -1372,7 +1372,7 @@
     border-radius: var(--r-sm);
     background: color-mix(in srgb, var(--paper) 88%, transparent);
     font-family: var(--font-hand);
-    font-size: 19px;
+    font-size: calc(19px * var(--ui-scale));
     line-height: 1.15;
     text-align: center;
     color: var(--ink-soft);
@@ -1408,7 +1408,7 @@
     border-radius: 50%;
     background: var(--paper);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--link-hover);
     transform: translate(-50%, -50%);
     cursor: pointer;
@@ -1464,8 +1464,8 @@
     border: none;
     border-radius: var(--btn-r-sm);
     background: none;
-    font-family: var(--font-serif);
-    font-size: 13px;
+    font-family: var(--font-ui);
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
     cursor: pointer;
   }
@@ -1490,7 +1490,7 @@
   }
 
   .zoom .btn {
-    font-size: 16px;
+    font-size: calc(16px * var(--ui-scale));
     line-height: 1;
   }
 
@@ -1498,7 +1498,7 @@
     min-width: 120px;
     padding: 0 4px;
     text-align: center;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
     white-space: nowrap;
   }
@@ -1510,7 +1510,7 @@
     display: flex;
     flex-direction: column;
     gap: 7px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
     pointer-events: none;
   }

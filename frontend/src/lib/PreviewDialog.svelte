@@ -297,7 +297,7 @@
 
   .mono {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .card {
@@ -430,7 +430,7 @@
 
   .arrow {
     font-family: var(--font-hand);
-    font-size: 22px;
+    font-size: calc(22px * var(--ui-scale));
     line-height: 1;
   }
 </style>

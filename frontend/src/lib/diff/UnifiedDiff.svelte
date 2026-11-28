@@ -290,8 +290,8 @@
 
 <style>
   .unified {
-    font-family: var(--font-mono);
-    font-size: 13px;
+    font-family: var(--font-code);
+    font-size: calc(13px * var(--code-scale));
     line-height: 1.6;
     tab-size: 4;
   }
@@ -477,15 +477,15 @@
     border-radius: 4px;
     color: var(--ink-soft);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .block-note {
     padding-left: 12px;
     color: var(--ink-mute);
-    font-family: var(--font-serif);
+    font-family: var(--font-ui);
     font-style: italic;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     user-select: none;
   }
 
@@ -516,9 +516,9 @@
   .move-note {
     padding-left: 12px;
     color: var(--tone, var(--syn-string));
-    font-family: var(--font-serif);
+    font-family: var(--font-ui);
     font-style: italic;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     user-select: none;
   }
 
@@ -537,8 +537,8 @@
     padding: 8px 12px;
     background: var(--paper-warm);
     border-top: 1px solid var(--paper-edge);
-    font-family: var(--font-serif);
-    font-size: 14px;
+    font-family: var(--font-ui);
+    font-size: calc(14px * var(--ui-scale));
   }
 
   footer span {
@@ -552,7 +552,7 @@
     margin: 0;
     padding: 10px 14px;
     color: var(--ink-mute);
-    font-family: var(--font-serif);
+    font-family: var(--font-ui);
     font-style: italic;
   }
 </style>

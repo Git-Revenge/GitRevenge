@@ -162,7 +162,7 @@
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   td {
@@ -189,7 +189,7 @@
 
   kbd {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     padding: 1px 6px;
     border: 1px solid var(--paper-edge);
     border-radius: var(--r-sm);

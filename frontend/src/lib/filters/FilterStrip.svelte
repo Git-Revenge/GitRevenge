@@ -149,13 +149,13 @@
     border-radius: 999px;
     background: var(--selected);
     color: var(--ink);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .key {
     flex: none;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -202,7 +202,7 @@
     border: 0;
     background: none;
     color: var(--ink-mute);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     cursor: pointer;
   }
 
@@ -229,7 +229,7 @@
     align-items: center;
     gap: 4px 10px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 

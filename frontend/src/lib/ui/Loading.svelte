@@ -29,7 +29,7 @@
     margin: 0;
     padding: 12px;
     color: var(--ink-mute);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     font-style: italic;
     animation: arrive var(--dur-base) var(--ease-ink);
   }

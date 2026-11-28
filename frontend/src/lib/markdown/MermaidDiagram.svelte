@@ -59,7 +59,7 @@
 
   .error {
     color: var(--danger);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   pre {
@@ -67,7 +67,7 @@
     background: var(--paper-warm);
     border-radius: var(--r-sm);
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     overflow-x: auto;
   }
 

@@ -154,7 +154,7 @@
     align-items: center;
     gap: 10px;
     margin: 0;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -192,7 +192,7 @@
   .editor :global(.cm-editor) {
     background: none;
     color: var(--code-text);
-    font-size: 14px;
+    font-size: calc(14px * var(--code-scale));
   }
 
   .editor :global(.cm-editor.cm-focused) {
@@ -200,7 +200,7 @@
   }
 
   .editor :global(.cm-scroller) {
-    font-family: var(--font-mono);
+    font-family: var(--font-code);
     line-height: 1.75;
   }
 
@@ -241,7 +241,7 @@
   }
 
   .why .hand {
-    font-size: 26px;
+    font-size: calc(26px * var(--ui-scale));
     line-height: 1.05;
     color: var(--danger);
     transform: rotate(-2.5deg);
@@ -249,7 +249,7 @@
   }
 
   .detail {
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink-soft);
   }
 </style>

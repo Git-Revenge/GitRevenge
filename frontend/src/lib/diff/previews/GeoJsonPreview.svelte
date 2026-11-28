@@ -243,7 +243,7 @@
     justify-content: space-between;
     gap: 4px 16px;
     margin: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -373,7 +373,7 @@
     border-radius: var(--r-sm);
     background: none;
     font: inherit;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale));
     color: var(--ink);
     text-align: left;
     cursor: pointer;
@@ -397,7 +397,7 @@
 
   .more {
     padding: 5px 8px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     font-style: italic;
     color: var(--ink-mute);
   }
@@ -412,7 +412,7 @@
 
   .props table {
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .props th,
@@ -426,7 +426,7 @@
 
   .props th {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     font-weight: 400;
     color: var(--ink-mute);
   }

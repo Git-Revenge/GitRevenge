@@ -198,7 +198,7 @@
   legend {
     padding: 0 0 8px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink-mute);
@@ -209,7 +209,7 @@
     grid-template-columns: 70px minmax(0, 1fr);
     gap: 8px 12px;
     align-items: center;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   .grid label {
@@ -226,7 +226,7 @@
   .count,
   .hint,
   .foot {
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -247,7 +247,7 @@
     border-radius: var(--r-sm);
     background: var(--paper-warm);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--accent-b);
     overflow-wrap: anywhere;
   }

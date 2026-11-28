@@ -129,7 +129,7 @@
     margin: 0;
     padding: 0 0 6px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     font-weight: 400;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -165,12 +165,12 @@
 
   .mail {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
   .n {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
     white-space: nowrap;
   }
@@ -184,7 +184,7 @@
 
   .fields .mono {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .plan {
@@ -205,7 +205,7 @@
     background: var(--code-bg);
     color: var(--code-text);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 1.6;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -219,7 +219,7 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -231,12 +231,12 @@
     padding: 10px 12px;
     border-radius: var(--r-md);
     background: var(--danger-wash);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   code {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--accent-b);
   }
 </style>

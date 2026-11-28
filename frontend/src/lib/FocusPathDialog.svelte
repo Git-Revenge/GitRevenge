@@ -128,7 +128,7 @@
   .message,
   .none {
     margin: 0;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     line-height: 1.55;
     color: var(--ink-soft);
   }
@@ -151,7 +151,7 @@
     display: block;
     padding: 6px 12px;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
     cursor: pointer;
     overflow: hidden;

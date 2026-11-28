@@ -806,7 +806,7 @@
     flex: 0 1 auto;
     min-width: 0;
     margin: 0 auto 0 0;
-    font-size: 19px;
+    font-size: calc(19px * var(--ui-scale));
     font-weight: 500;
     letter-spacing: -0.015em;
     line-height: 1.2;
@@ -858,7 +858,7 @@
     background: none;
     border: none;
     outline: none;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   /* The clear button replaces the browser's own. */
@@ -895,7 +895,7 @@
     justify-content: space-between;
     gap: 8px;
     color: var(--ink-soft);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .care-bar .btn {
@@ -911,7 +911,7 @@
     border: none;
     border-radius: 999px;
     color: var(--ink-mute);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .chip:hover:not(:disabled) {
@@ -926,7 +926,7 @@
 
   /* 12px is the design system's floor, which the app's shared 11px meta style is under. */
   .panel :global(.meta) {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .scroll {

@@ -101,17 +101,17 @@
     flex-direction: column;
     gap: 4px;
     min-width: 0;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   .d {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
   code {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
     white-space: nowrap;
   }
@@ -124,7 +124,7 @@
   .choice {
     display: flex;
     gap: 14px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .choice input {
@@ -133,7 +133,7 @@
 
   select,
   .mono {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     max-width: 280px;
   }
 

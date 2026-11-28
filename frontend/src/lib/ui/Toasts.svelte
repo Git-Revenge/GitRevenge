@@ -86,7 +86,7 @@
   .message {
     flex: 1;
     min-width: 0;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     line-height: 1.4;
   }
 </style>

@@ -250,14 +250,14 @@
   }
 
   .what {
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink);
     line-height: 1.35;
   }
 
   .kind {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ink-mute);
@@ -265,7 +265,7 @@
 
   .names {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-soft);
     line-height: 1.5;
     overflow-wrap: anywhere;
@@ -273,7 +273,7 @@
 
   .mono {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .acts {

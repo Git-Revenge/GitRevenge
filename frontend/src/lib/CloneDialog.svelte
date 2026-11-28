@@ -298,14 +298,14 @@
 
   .options summary {
     cursor: pointer;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
   /* Not the uppercase meta style: a branch's name is said as it's written. */
   .summary {
     margin-left: 4px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -330,7 +330,7 @@
   legend {
     float: left;
     padding: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -338,7 +338,7 @@
     display: flex;
     flex-direction: column;
     gap: 5px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     min-width: 0;
   }
 
@@ -357,7 +357,7 @@
 
   .line input:not([type='radio']) {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     padding: 3px 6px;
     border: 1px solid var(--paper-edge);
     border-radius: 4px;
@@ -376,27 +376,27 @@
 
   .hint {
     margin: 2px 0 0;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
     line-height: 1.45;
     color: var(--ink-mute);
   }
 
   .problem {
     margin: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--warning);
   }
 
   .lead {
     margin: 0 0 12px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     line-height: 1.5;
     color: var(--ink-soft);
   }
 
   .lead .mono {
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
     overflow-wrap: anywhere;
   }
 
@@ -406,7 +406,7 @@
     gap: 8px;
     margin: 0;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
     overflow-wrap: anywhere;
   }

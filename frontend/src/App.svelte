@@ -323,7 +323,7 @@
 
   .problem h1 {
     margin: 6px 0 12px;
-    font-size: 36px;
+    font-size: calc(36px * var(--ui-scale));
     font-weight: 400;
     letter-spacing: -0.02em;
     line-height: 1.1;
@@ -333,7 +333,7 @@
   }
 
   .problem p {
-    font-size: 16px;
+    font-size: calc(16px * var(--ui-scale));
     line-height: 1.6;
   }
 

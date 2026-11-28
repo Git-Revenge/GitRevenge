@@ -166,7 +166,7 @@
 
   .hint {
     margin: 0 0 6px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.5;
     color: var(--ink-soft);
   }
@@ -192,7 +192,7 @@
   }
 
   .n {
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   .mono {
@@ -200,20 +200,20 @@
   }
 
   .d {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .warn {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--danger);
   }
 
   .pill {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.06em;
     text-transform: uppercase;
     padding: 2px 8px;

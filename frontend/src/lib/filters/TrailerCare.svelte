@@ -322,7 +322,7 @@
 
   h3 {
     margin: 0 0 6px;
-    font-size: 16px;
+    font-size: calc(16px * var(--ui-scale));
     font-weight: 500;
   }
 
@@ -366,14 +366,14 @@
     flex: 1 1 auto;
     min-width: 0;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .written {
     margin: 0 0 8px;
     padding-left: 18px;
     color: var(--ink-soft);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .fold {
@@ -412,7 +412,7 @@
     border: 1px solid var(--paper-edge);
     border-radius: var(--r-sm);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .tools {
@@ -435,7 +435,7 @@
     min-width: 0;
     height: 28px;
     padding: 0 8px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .table {
@@ -448,7 +448,7 @@
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   thead th {
@@ -532,7 +532,7 @@
   select {
     max-width: 150px;
     height: 26px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .why {
@@ -548,6 +548,6 @@
   .kept {
     margin: 0;
     color: var(--ink-soft);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 </style>

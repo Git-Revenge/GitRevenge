@@ -60,7 +60,7 @@
 <style>
   .tree {
     padding: 12px 16px 24px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .bar {
@@ -94,7 +94,7 @@
     margin: 0;
     padding: 0;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.7;
   }
 

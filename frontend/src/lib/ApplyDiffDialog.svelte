@@ -165,7 +165,7 @@
   .lead,
   .note {
     margin: 0 0 10px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     line-height: 1.5;
     color: var(--ink-soft);
   }
@@ -175,12 +175,12 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .mono {
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
   }
 
   .rows {
@@ -220,20 +220,20 @@
 
   .counts {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
   .hint,
   .foot {
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
   .status {
     padding: 2px 8px;
     border-radius: 10px;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
     white-space: nowrap;
     max-width: 220px;
     overflow: hidden;
@@ -269,7 +269,7 @@
   legend {
     float: left;
     padding: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -277,7 +277,7 @@
     display: flex;
     flex-direction: column;
     gap: 5px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   .choices label {

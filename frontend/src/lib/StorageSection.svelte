@@ -143,14 +143,14 @@
   }
 
   .what {
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink);
     line-height: 1.35;
   }
 
   .kind {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ink-mute);
@@ -159,7 +159,7 @@
   .due,
   .hint,
   .note {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.45;
     color: var(--ink-soft);
   }

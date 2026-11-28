@@ -140,7 +140,7 @@
 
   h2 {
     margin: 0;
-    font-size: 34px;
+    font-size: calc(34px * var(--ui-scale));
     font-weight: 400;
     letter-spacing: -0.02em;
     line-height: 1.1;
@@ -185,13 +185,13 @@
   }
 
   .repo {
-    font-size: 17px;
+    font-size: calc(17px * var(--ui-scale));
     font-weight: 500;
   }
 
   .mono {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   td.action {

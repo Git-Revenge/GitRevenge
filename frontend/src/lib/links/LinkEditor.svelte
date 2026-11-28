@@ -271,7 +271,7 @@
     border-radius: 999px;
     border: 1px solid var(--paper-edge);
     background: var(--paper);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -297,11 +297,11 @@
   .mono,
   textarea {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .hint {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 1.45;
     color: var(--ink-mute);
   }
@@ -325,7 +325,7 @@
   }
 
   legend {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     font-weight: 600;
     color: var(--ink-soft);
     margin-bottom: 6px;
@@ -336,7 +336,7 @@
     padding: 10px 12px;
     border-radius: var(--r-md);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 1.55;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -354,7 +354,7 @@
   .sample {
     margin: 0;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     white-space: pre-wrap;
   }
 
@@ -365,14 +365,14 @@
 
   .out {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-soft);
     overflow-wrap: anywhere;
   }
 
   code {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .foot {

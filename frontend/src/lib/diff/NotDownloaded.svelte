@@ -109,6 +109,6 @@
     align-items: center;
     gap: 8px;
     margin: 0;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 </style>

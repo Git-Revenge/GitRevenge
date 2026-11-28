@@ -815,7 +815,7 @@
     background: none;
     color: var(--ink-soft);
     font: inherit;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     text-align: left;
     cursor: pointer;
   }
@@ -855,7 +855,7 @@
     background: none;
     color: var(--ink);
     font: inherit;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     outline: none;
   }
 
@@ -877,7 +877,7 @@
 
   .count {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -885,7 +885,7 @@
   .group {
     margin: 14px 0 0;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     font-weight: 500;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -895,7 +895,7 @@
   .none .hand {
     margin-right: 10px;
     font-family: var(--font-hand);
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     color: var(--ink-sepia);
   }
 
@@ -914,7 +914,7 @@
 
   h3 {
     margin: 0;
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     font-weight: 500;
   }
 
@@ -922,7 +922,7 @@
   .kept {
     margin: 2px 0 0;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ink-mute);
@@ -952,7 +952,7 @@
   .setting input:not([type='checkbox'], [type='range']),
   .setting select {
     padding: 7px 10px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     border-radius: var(--r-sm);
     transition: border-color var(--dur-base);
   }
@@ -980,7 +980,7 @@
   }
 
   .name {
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     color: var(--ink);
   }
 
@@ -992,14 +992,14 @@
 
   .mono {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .text-box {
     flex: 0 1 300px;
     min-width: 0;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .row {
@@ -1014,20 +1014,20 @@
 
   .hint {
     margin: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.5;
     color: var(--ink-mute);
   }
 
   .hint code {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     overflow-wrap: anywhere;
   }
 
   .none {
     margin: 16px 0;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -1065,7 +1065,7 @@
   .also {
     margin-left: 10px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ink-mute);
@@ -1078,7 +1078,7 @@
     background: color-mix(in srgb, var(--accent-a) 10%, transparent);
     color: var(--accent-a);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .kinds {
@@ -1098,12 +1098,12 @@
   .kind-hint {
     flex: 1;
     color: var(--ink-mute);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .form-field input {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   input[type='range'] {
@@ -1124,7 +1124,7 @@
     align-items: center;
     gap: 8px;
     min-height: 30px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -1136,7 +1136,7 @@
   .row-error {
     flex-basis: 100%;
     margin: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .muted {
@@ -1149,7 +1149,7 @@
   }
 
   .note {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--success);
   }
 </style>

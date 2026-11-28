@@ -727,7 +727,7 @@
   .cell .hand,
   .here {
     font-family: var(--font-hand);
-    font-size: 18px;
+    font-size: calc(18px * var(--ui-scale));
     line-height: 1;
     color: var(--accent-a);
     transform: rotate(-2deg);
@@ -802,7 +802,7 @@
     align-items: center;
     gap: 6px;
     min-width: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     font-style: italic;
     color: var(--ink-mute);
   }
@@ -823,7 +823,7 @@
   .more {
     flex: none;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -833,7 +833,7 @@
     right: 0;
     padding: 2px 10px;
     background: color-mix(in srgb, var(--paper) 88%, transparent);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
     font-style: italic;
     color: var(--ink-mute);
   }
@@ -894,7 +894,7 @@
   }
 
   .count {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-faint);
   }
 
@@ -956,8 +956,8 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: var(--font-serif);
-    font-size: 13px;
+    font-family: var(--font-ui);
+    font-size: calc(13px * var(--ui-scale));
     line-height: 18px;
     color: var(--ink-soft);
     pointer-events: none;
@@ -1007,8 +1007,8 @@
     border: none;
     border-radius: 10px;
     background: var(--paper-deep);
-    font-family: var(--font-serif);
-    font-size: 12.5px;
+    font-family: var(--font-ui);
+    font-size: calc(12.5px * var(--ui-scale));
     font-style: italic;
     color: var(--ink-soft);
     cursor: pointer;
@@ -1120,7 +1120,7 @@
   .lanes text {
     text-anchor: middle;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     font-weight: 500;
     letter-spacing: -0.03em;
     fill: var(--ink-soft);
@@ -1236,7 +1236,7 @@
     background: var(--paper-deep);
     box-shadow: 0 0 0 2px var(--lane);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -1246,7 +1246,7 @@
     min-width: min(60%, 320px);
     overflow: hidden;
     text-overflow: ellipsis;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     font-weight: 500;
   }
 
@@ -1265,7 +1265,7 @@
 
   .sha {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .none {

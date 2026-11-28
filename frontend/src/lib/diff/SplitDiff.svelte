@@ -345,7 +345,7 @@
 
 <style>
   .split {
-    font-size: 13px;
+    font-size: calc(13px * var(--code-scale));
     tab-size: 4;
     height: 100%;
   }
@@ -362,8 +362,8 @@
     background: var(--paper-warm);
     border-bottom: 1px solid var(--paper-edge);
     color: var(--ink-mute);
-    font-family: var(--font-serif);
-    font-size: 13px;
+    font-family: var(--font-ui);
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .head {
@@ -548,7 +548,7 @@
   }
 
   .split :global(.cm-content) {
-    font-family: var(--font-mono);
+    font-family: var(--font-code);
   }
 
   /* The lines and words come from the Go diff (sideMarks), not MergeView's own. */
@@ -602,9 +602,9 @@
   .split :global(.cm-block-note) {
     padding-left: 12px;
     color: var(--ink-mute);
-    font-family: var(--font-serif);
+    font-family: var(--font-ui);
     font-style: italic;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     user-select: none;
   }
 
@@ -649,16 +649,16 @@
   .split :global(.cm-move-note) {
     padding-left: 12px;
     color: var(--tone, var(--syn-string));
-    font-family: var(--font-serif);
+    font-family: var(--font-ui);
     font-style: italic;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     user-select: none;
   }
 
   .split :global(.cm-collapsedLines) {
     background: var(--paper-warm);
     color: var(--ink-mute);
-    font-family: var(--font-serif);
+    font-family: var(--font-ui);
     font-style: italic;
   }
 

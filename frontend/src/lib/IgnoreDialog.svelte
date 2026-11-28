@@ -194,7 +194,7 @@
 
   .lede {
     margin: 0;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -216,7 +216,7 @@
 
   legend,
   .form-field > span {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     font-weight: 600;
     color: var(--ink-soft);
     margin-bottom: 6px;
@@ -229,7 +229,7 @@
     min-height: 34px;
     padding: 0 10px;
     border-radius: var(--r-md);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     cursor: pointer;
   }
 
@@ -253,7 +253,7 @@
 
   code {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--accent-b);
     overflow-wrap: anywhere;
   }
@@ -269,13 +269,13 @@
     height: 32px;
     padding: 0 10px;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     border-radius: var(--r-md);
   }
 
   .hint {
     margin: 4px 0 0;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 1.45;
     color: var(--ink-mute);
   }
@@ -302,7 +302,7 @@
     padding: 12px;
     background: var(--paper-warm);
     border-radius: var(--r-md);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     transition: opacity var(--dur-base) var(--ease-ink);
   }
 
@@ -321,7 +321,7 @@
     padding: 12px;
     background: var(--warning-wash);
     border-radius: var(--r-md);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.45;
   }
 

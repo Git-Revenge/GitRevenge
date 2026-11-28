@@ -87,19 +87,19 @@
   }
 
   strong {
-    font-size: 17px;
+    font-size: calc(17px * var(--ui-scale));
     font-weight: 600;
   }
 
   span {
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     line-height: 1.5;
     color: var(--ink-soft);
   }
 
   .mono {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink);
   }
 </style>

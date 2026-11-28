@@ -104,7 +104,7 @@
 
 <style>
   .file {
-    font-size: 13px;
+    font-size: calc(13px * var(--code-scale));
     tab-size: 4;
   }
 
@@ -120,7 +120,7 @@
   }
 
   .file :global(.cm-content) {
-    font-family: var(--font-mono);
+    font-family: var(--font-code);
   }
 
   .file :global(.cm-selectionBackground) {

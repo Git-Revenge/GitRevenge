@@ -211,7 +211,7 @@
     border-radius: 50%;
     background: var(--paper-warm);
     font-family: var(--font-mono);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   .who {
@@ -230,7 +230,7 @@
   .n {
     min-width: 0;
     overflow: hidden;
-    font-size: 18px;
+    font-size: calc(18px * var(--ui-scale));
     font-weight: 500;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -242,7 +242,7 @@
     align-items: center;
     gap: 4px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink-mute);
@@ -253,7 +253,7 @@
     min-height: 18px;
     overflow: hidden;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -270,7 +270,7 @@
 
   .label {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink-mute);
@@ -278,12 +278,12 @@
 
   .as {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     overflow-wrap: anywhere;
   }
 
   .by {
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink-soft);
   }
 

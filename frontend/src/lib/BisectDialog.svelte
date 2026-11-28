@@ -123,7 +123,7 @@
   }
 
   .lede {
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -159,7 +159,7 @@
   .what {
     grid-column: 2;
     min-height: 18px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -182,7 +182,7 @@
   }
 
   .count strong {
-    font-size: 30px;
+    font-size: calc(30px * var(--ui-scale));
     font-weight: 500;
     line-height: 1;
     color: var(--ink);

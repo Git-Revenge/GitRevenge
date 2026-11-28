@@ -61,7 +61,7 @@
 
   .note {
     margin: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     font-style: italic;
     color: var(--ink-mute);
   }

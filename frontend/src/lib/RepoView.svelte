@@ -1005,7 +1005,7 @@
     white-space: nowrap;
     text-overflow: ellipsis;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -1015,7 +1015,7 @@
     padding: 3px 10px;
     border-radius: var(--r-sm);
     background: color-mix(in srgb, var(--link) 12%, transparent);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--link);
   }
 
