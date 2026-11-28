@@ -20,7 +20,7 @@ In **Split**, a **ribbon** runs between the sides. The sides aren't padded to li
 ![A workflow file in Split: the ribbon joins a change, three additions, formatting and a move from one side to the other](../img/diff-split-light.webp#gh-light-mode-only)
 ![A workflow file in Split: the ribbon joins a change, three additions, formatting and a move from one side to the other](../img/diff-split-dark.webp#gh-dark-mode-only)
 
-To pad the sides instead, turn the ribbon off in [Settings](settings.md).
+To pad the sides instead, turn the ribbon off in [Settings › Diffs](settings.md#diffs).
 
 A row above the diff counts the lines added and removed and the moves; read as code, it also counts the changes, renames and formatting. <kbd>F7</kbd> and <kbd>Shift</kbd>+<kbd>F7</kbd> step through the changes, as the arrows beside the count do, and the change you're on is marked at its left edge.
 
@@ -32,7 +32,7 @@ When your git config names a diff tool, **Open in** *the tool*, such as **Open i
 
 ## Lines and words
 
-Every diff starts from lines, matched up as git does: by the `diff.algorithm` in your git config (Myers when it says nothing), unless you pick Myers, Minimal, Patience or Histogram in [Settings](settings.md). Inside a changed line, the words that changed are marked, so a renamed variable doesn't read as a rewritten line.
+Every diff starts from lines, matched up as git does: by the `diff.algorithm` in your git config (Myers when it says nothing), unless you pick Myers, Minimal, Patience or Histogram in [Settings › Diffs](settings.md#diffs). Inside a changed line, the words that changed are marked, so a renamed variable doesn't read as a rewritten line.
 
 ## Reading the code
 
@@ -77,7 +77,7 @@ Moves are found three ways:
 ![Compare with the original: the moved rule against the lines it came from, two values changed](../img/move-compare-light.webp#gh-light-mode-only)
 ![Compare with the original: the moved rule against the lines it came from, two values changed](../img/move-compare-dark.webp#gh-dark-mode-only)
 
-[Settings](settings.md) can turn finding moves off.
+[Settings › Diffs](settings.md#diffs) can turn finding moves off.
 
 ## Languages read as code
 

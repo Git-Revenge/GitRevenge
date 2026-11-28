@@ -257,7 +257,7 @@ The default **Timeline** view is the one described above: a line for each day, a
 
 Switch between them with the view menu in the bar above the graph. Its button shows the view in use; click it, or press <kbd>Enter</kbd> on it, and pick another. Settings and the command palette switch views too.
 
-Two more views, **Horizontal** and **Map**, are experimental. They're off until you switch them on in [Settings](settings.md), and then join the view menu under a handwritten "experimental" label. [Experimental views](experimental-views.md) covers both.
+Two more views, **Horizontal** and **Map**, are experimental. They're off until you switch them on in [Settings › Views](settings.md#views), and then join the view menu under a handwritten "experimental" label. [Experimental views](experimental-views.md) covers both.
 
 The graph's commit count, **Kinds**, the view menu and the search share that bar with Undo, Redo, Fetch, Pull and Push, and the bar stays on one line at every width. As it narrows, the commit count moves into the search field ("Search 411 commits") and the view menu shows only its icon, then the search becomes an icon that opens the field over the bar, then Undo and Redo lose their words, then Fetch, Pull and Push. In a very narrow panel the view menu goes too; Settings and the command palette still have it. While a file is open, the bar steps aside for the file's own header.
 

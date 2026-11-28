@@ -18,7 +18,7 @@ Git Revenge is free, and there's nothing to sign up for. Download the Windows in
 
 - **Linux:** install from the project's apt or dnf repository, so updates come with the rest of your system. See [Linux](#linux).
 
-When a new release comes out, the app tells you at startup. You can also check by hand with **Check for updates** in the command palette. That check is the only request the app makes on its own, and [Settings](settings.md) turns it off.
+When a new release comes out, the app tells you at startup. You can also check by hand with **Check for updates** in the command palette. That check is the only request the app makes on its own, and [Settings › Git and updates](settings.md#git-and-updates) turns it off.
 
 ## From a terminal
 
@@ -36,7 +36,7 @@ The command opens the app as its icon does, with the tabs you had open. It doesn
 
 ## What you need
 
-- **git 2.50 or newer.** Git Revenge doesn't bundle git. It finds the one on your `PATH`, or you can point it at a specific one in [Settings](settings.md).
+- **git 2.50 or newer.** Git Revenge doesn't bundle git. It finds the one on your `PATH`, or you can point it at a specific one in [Settings › Git and updates](settings.md#git-and-updates).
 - **git-lfs**, if you want the [LFS features](remotes.md#lfs).
 
 Check your version with:
@@ -177,7 +177,7 @@ Git Revenge is local-first. It makes one request of its own, and everything else
 
 | What | Where it goes | When |
 |---|---|---|
-| The update check | GitHub's releases API, for the latest version number | At startup, and when you choose **Check for updates**. Turn it off in [Settings](settings.md). |
+| The update check | GitHub's releases API, for the latest version number | At startup, and when you choose **Check for updates**. Turn it off in [Settings › Git and updates](settings.md#git-and-updates). |
 | Fetch, pull, push and clone | Your remotes, through your own `git`, credential helpers and SSH agent | When you ask for one, and a fetch after a push if you turn on [After a push, fetch the other places it went](settings.md#pushing) |
 | A link | Your web browser | When you click a link, such as a [smart link](settings.md#links), one in a commit message, or a remote's [page on its forge](remotes.md#forges-and-web-pages). The app only builds the address |
 

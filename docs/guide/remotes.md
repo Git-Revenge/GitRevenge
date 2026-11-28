@@ -54,7 +54,7 @@ A push to [several places](#pushing-to-several-places) says how each one went in
 
 The **Remotes** panel of the sidebar lists your remotes and their branches. Each remote says where it lives and how fresh it is:
 
-- **A chip after its name** shows its host. It carries the forge's mark (GitHub, GitLab, Gitea, Forgejo, Codeberg or Bitbucket) when the remote [opens on the web](#forges-and-web-pages). Otherwise it shows a cloud for a host the app doesn't know, a server for one reached only by SSH, and a folder for a path on this machine. **Forge marks in their brands' colours**, in **Settings › Appearance**, colours the marks; they're ink by default.
+- **A chip after its name** shows its host. It carries the forge's mark (GitHub, GitLab, Gitea, Forgejo, Codeberg or Bitbucket) when the remote [opens on the web](#forges-and-web-pages). Otherwise it shows a cloud for a host the app doesn't know, a server for one reached only by SSH, and a folder for a path on this machine. **Forge marks in their brands' colours**, in [Settings › Look](settings.md#look), colours the marks; they're ink by default.
 - **At the right** is how long ago it was fetched, such as `4m` or `9d`. It turns ochre after a week.
 - **A small fan** means it [pushes to several places](#pushing-to-several-places).
 - **Hovering** shows its fetch and push addresses, when it was fetched, how many branches it has, and which local branches track it.

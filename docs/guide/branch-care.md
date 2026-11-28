@@ -2,7 +2,7 @@
 
 Repositories pile up branches: release branches, a `gh-pages` site, dozens of `dependabot/…` branches, work stacked on other work, and branches whose pull requests merged weeks ago. This page covers the tools for keeping that tidy.
 
-Everything here is set per repository and kept in its git config (`.git/config`), which is never committed, so it never changes what anyone else sees. Set the same keys in your global git config to give every repository your own defaults; a repository's own setting wins, and its list of patterns replaces the global list rather than adding to it. Open **Settings** with a repository's tab active and look under **This repository**.
+Everything here is set per repository and kept in its git config (`.git/config`), which is never committed, so it never changes what anyone else sees. Set the same keys in your global git config to give every repository your own defaults; a repository's own setting wins, and its list of patterns replaces the global list rather than adding to it. Open **Settings** with a repository's tab active and look under [This repository](settings.md#this-repository).
 
 ## Branch kinds
 
@@ -23,7 +23,7 @@ A pattern matches the branch name without its remote, so `release/*` covers `rel
 ### Changing them
 
 - **One branch:** right-click it and choose **Mark `name` as…**, then pick a kind or **Ordinary branch**. If a wider pattern still claims the branch (`release/2.0` under `release/*`, say), you're told which one to change.
-- **Patterns:** in Settings, under **This repository**, each kind has a field. Separate patterns with commas or spaces. **Use defaults** puts a kind back.
+- **Patterns:** in Settings, under **This repository**, **Branch kinds** says which kinds no longer match their defaults, and **Change…** opens a field for each. Separate patterns with commas or spaces. **Use defaults** puts a kind back.
 
 ### How kinds look
 

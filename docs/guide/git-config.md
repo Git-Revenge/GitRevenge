@@ -6,7 +6,7 @@ The **Git Config** tab edits git's own settings files: your global config, a rep
 
 - From the command palette: **Edit global git config**, or **Edit this repository's git config** when a repository is open.
 - Right-click a repository's tab and choose **Edit git config…**.
-- In **Settings**, under Git, choose **Edit git config…**.
+- In **Settings**, under **Git and updates**, choose **Edit git config…**. Settings closes, since Git Config is a tab.
 - In the commit composer, click **change** next to the name you commit as, or click the **Signed** mark. The tab opens at the file that sets that value, with the row highlighted.
 
 The tab sits after your repository tabs. A dot on it means a file has unsaved changes. Closing it with unsaved changes asks first.

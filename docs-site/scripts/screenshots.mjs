@@ -713,7 +713,22 @@ scenes.settings = (page) =>
     await p.keyboard.down('Control')
     await p.keyboard.press(',')
     await p.keyboard.up('Control')
+    await p.waitForSelector('nav[aria-label="Settings sections"]', { timeout: 30000 })
+    // Opens at Look, where it was left; the search box has the focus, so blur it.
+    await toSection(p, 'Look')
+    await p.evaluate(() => document.activeElement?.blur())
     await sleep(800)
+  })
+
+/** A search in Settings, finding rows in more than one section (#1097). */
+scenes.settingsSearch = (page) =>
+  stills(page, 'settings-search', async (p) => {
+    await reset(p, ['tidewater'], { clean: true })
+    await p.keyboard.down('Control')
+    await p.keyboard.press(',')
+    await p.keyboard.up('Control')
+    await searchSettings(p, 'branch')
+    await sleep(500)
   })
 
 scenes.reflog = (page) =>
@@ -1462,10 +1477,11 @@ scenes.links = (page) =>
     await p.keyboard.down('Control')
     await p.keyboard.press(',')
     await p.keyboard.up('Control')
-    // The links are read after the dialog opens.
+    // Settings opens at a section of its own; the links are read once Links shows.
+    await p.waitForSelector('nav[aria-label="Settings sections"]', { timeout: 30000 })
+    await toSection(p, 'Links')
     await p.waitForSelector('input[aria-label="Tidewater issues on"]', { timeout: 30000 })
     await sleep(500)
-    await toSection(p, 'Links')
     await park(p)
   })
 
@@ -1474,8 +1490,29 @@ async function toSection(p, name) {
   await p.evaluate((name) => {
     const nav = document.querySelector('nav[aria-label="Settings sections"]')
     ;[...(nav?.querySelectorAll('button') ?? [])].find((b) => b.textContent.trim() === name)?.click()
+    // The search box has the focus when Settings opens: its ring doesn't belong in the picture.
+    document.activeElement?.blur()
   }, name)
   await sleep(300)
+}
+
+/** Scrolls a dialog's fieldset to the top, with a little air above its legend. */
+async function toLegend(p, name) {
+  await p.evaluate((name) => {
+    const legend = [...document.querySelectorAll('legend')].find((l) => l.textContent.trim() === name)
+    let box = legend?.parentElement
+    while (box && !(box.scrollHeight > box.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement
+    if (box) box.scrollTop += legend.getBoundingClientRect().top - box.getBoundingClientRect().top - 24
+  }, name)
+  await sleep(300)
+}
+
+/** Types into the search above the Settings sections. */
+async function searchSettings(p, text) {
+  await p.waitForSelector('input[aria-label="Search settings"]', { timeout: 30000 })
+  await p.click('input[aria-label="Search settings"]')
+  await p.keyboard.type(text, { delay: 40 })
+  await sleep(500)
 }
 
 // ── Remotes ───────────────────────────────────────────────────────────────────────────
@@ -1593,7 +1630,7 @@ scenes.remotesDialog = (page) =>
     await click(p, 'button[aria-label="Manage remotes"]', { pause: 700 })
     await click(p, `::-p-xpath(//li[.//span[contains(@class,'name') and normalize-space(.)='origin']]//button[normalize-space(.)='Edit'])`, { pause: 1000 })
     // The form is under the list: bring its fetch rules and push URLs into view.
-    await toSection(p, 'Fetching')
+    await toLegend(p, 'Fetching')
     await park(p)
   })
 
