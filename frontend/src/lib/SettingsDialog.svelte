@@ -1,16 +1,5 @@
 <script lang="ts" module>
-  /** The sections, most used first (#1094): Look and Diffs often, Views and Git and updates about once. */
-  export const SECTIONS = [
-    { id: 'look', label: 'Look' },
-    { id: 'diffs', label: 'Diffs' },
-    { id: 'repo', label: 'This repository' },
-    { id: 'links', label: 'Links' },
-    { id: 'pushing', label: 'Pushing' },
-    { id: 'keyboard', label: 'Keyboard' },
-    { id: 'views', label: 'Views' },
-    { id: 'git', label: 'Git and updates' },
-  ] as const
-  export type SectionId = (typeof SECTIONS)[number]['id']
+  import type { SectionId } from './settingsIndex'
 
   // The section shown last, so Settings opens where it was left, until the app restarts.
   let remembered: SectionId = 'look'
@@ -35,6 +24,7 @@
   import LinksSettings from './links/LinksSettings.svelte'
   import PushingSettings from './PushingSettings.svelte'
   import { trailerCare } from './filters/careDialog.svelte'
+  import { SECTIONS, searchSettings } from './settingsIndex'
 
   let { onClose }: { onClose: () => void } = $props()
 
@@ -99,6 +89,30 @@
   function show(id: SectionId) {
     section = id
     remembered = id
+    query = ''
+  }
+
+  // Search (#1097): every matching setting, from any section, each under its section's name.
+  let query = $state('')
+  let searchBox = $state<HTMLInputElement | null>(null)
+  const searching = $derived(query.trim() !== '')
+  const found = $derived(searchSettings(query))
+  const foundIn = (id: SectionId) => found.filter((f) => f.section === id).length
+  /** Whether a row shows: always, unless a search leaves it out. */
+  const shows = (id: string) => !searching || found.some((f) => f.id === id)
+  /** The sections on the right: the one chosen, or every one a search finds something in. */
+  const paneSections = $derived<SectionId[]>(searching ? SECTIONS.filter((s) => foundIn(s.id) > 0).map((s) => s.id) : [section])
+  // The box has the focus when the panel opens, after the panel takes it.
+  $effect(() => {
+    searchBox?.focus()
+  })
+
+  /** Escape clears a search; with none, it goes on to close the panel. */
+  function searchKey(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || !query) return
+    e.preventDefault()
+    e.stopPropagation()
+    query = ''
   }
 
   /** Where the shown section's settings are kept, under its title. */
@@ -311,18 +325,37 @@
     <div class="body">
       <div class="settings">
         <nav aria-label="Settings sections">
+          <label class="search">
+            <Icon name="search" size={14} />
+            <input type="search" bind:this={searchBox} bind:value={query} onkeydown={searchKey} placeholder="Search settings" aria-label="Search settings" spellcheck="false" autocomplete="off" />
+          </label>
           {#each SECTIONS as s (s.id)}
-            <button type="button" aria-current={section === s.id ? 'page' : undefined} onclick={() => show(s.id)}>{s.label}</button>
+            {@const n = foundIn(s.id)}
+            <button type="button" class:empty={searching && n === 0} aria-current={!searching && section === s.id ? 'page' : undefined} onclick={() => show(s.id)}
+              >{s.label}{#if searching}<span class="count" aria-label="{n} found">{n || ''}</span>{/if}</button
+            >
           {/each}
         </nav>
 
         <div class="pane">
           <header class="pane-head">
-            <h3>{SECTIONS.find((s) => s.id === section)?.label}</h3>
-            <p class="kept">{keptLine}</p>
+            {#if searching}
+              <h3>Settings matching “{query.trim()}”</h3>
+              <p class="kept">{found.length === 1 ? '1 setting' : `${found.length} settings`}</p>
+            {:else}
+              <h3>{SECTIONS.find((s) => s.id === section)?.label}</h3>
+              <p class="kept">{keptLine}</p>
+            {/if}
           </header>
 
-          {#if section === 'look'}
+          {#if searching && found.length === 0}
+            <p class="none"><span class="hand">nothing here</span>No setting matches that. Try a word for what it does, such as dark, push or folder.</p>
+          {/if}
+
+          {#each paneSections as sec (sec)}
+          {#if searching}<h4 class="group">{SECTIONS.find((s) => s.id === sec)?.label}</h4>{/if}
+          {#if sec === 'look'}
+            {#if shows('theme')}
             <div class="setting">
               <span class="what"><span class="name" id="theme-label">Theme</span></span>
               <div class="segmented" role="group" aria-labelledby="theme-label">
@@ -334,11 +367,15 @@
               </div>
               {@render problem('theme')}
             </div>
+            {/if}
+            {#if shows('zoom')}
             <label class="setting">
               <span class="what"><span class="name">Zoom</span><span class="hint">Scales the whole app.</span></span>
               <span class="control"><span class="mono">{p.zoom}%</span><input type="range" min="80" max="150" step="5" bind:value={p.zoom} onchange={() => saveApp('zoom', 'Zoom')} aria-valuetext="{p.zoom} percent" aria-label="Zoom" /></span>
               {@render problem('zoom')}
             </label>
+            {/if}
+            {#if shows('density')}
             <div class="setting">
               <span class="what"
                 ><span class="name" id="density-label">Commit graph</span><span class="hint">Timeline gives each day a line and authors beside their commits; Compact is one commit to a line.</span></span
@@ -352,8 +389,12 @@
               </div>
               {@render problem('graphDensity')}
             </div>
+            {/if}
+            {#if shows('forge')}
             {@render toggle('forge-colors', 'Forge marks in their brands’ colours', 'GitHub, GitLab and the like, on the Remotes panel.', () => !!p?.forgeColors, (v) => setApp('forgeColors', v, 'Forge marks'), false, 'forgeColors')}
-          {:else if section === 'diffs'}
+            {/if}
+          {:else if sec === 'diffs'}
+            {#if shows('diffCode')}
             {@render toggle(
               'diff-code',
               'Read code to compare it',
@@ -367,9 +408,17 @@
               {#each p.languages ?? [] as l (l)}<span class="lang">{l}</span>{/each}
               <p class="hint">Read as code, with nothing to download. Other files get the line diff.</p>
             </div>
+            {/if}
+            {#if shows('diffFormat')}
             {@render toggle('diff-format', 'Hide formatting-only changes', 'Whitespace, line breaks and how a value is written. Diffs you stage from show them anyway.', () => !!p?.diffHideFormatting, (v) => setApp('diffHideFormatting', v, 'Hide formatting-only changes'), !p.diffCode, 'diffHideFormatting')}
+            {/if}
+            {#if shows('moves')}
             {@render toggle('diff-moves', 'Find moved code', 'A block that moved shows once, as a move, instead of a deletion and an addition.', () => !!p?.diffMoves, (v) => setApp('diffMoves', v, 'Find moved code'), false, 'diffMoves')}
+            {/if}
+            {#if shows('ribbon')}
             {@render toggle('diff-ribbon', 'Ribbon between the sides', 'In the split view, bands join old lines to new ones, and the sides aren’t padded to line up.', () => !!p?.diffRibbon, (v) => setApp('diffRibbon', v, 'Ribbon between the sides'), false, 'diffRibbon')}
+            {/if}
+            {#if shows('algorithm')}
             <label class="setting">
               <span class="what"
                 ><span class="name">Line diff</span><span class="hint"
@@ -386,12 +435,14 @@
               </select>
               {@render problem('diffAlgorithm')}
             </label>
-          {:else if section === 'repo'}
+            {/if}
+          {:else if sec === 'repo'}
             {#if !repoPath}
               <p class="none">No repository is open. Open one to set its hidden branches, branch kinds, bot authors and how its trailers are read.</p>
             {:else if !repo}
               <Loading />
             {:else}
+              {#if shows('hidden')}
               <label class="setting">
                 <span class="what"><span class="name" id="hidden-name">Hidden branches</span><span class="hint" id="hidden-hint">Left out of the sidebar and the graph. Patterns, with commas or spaces between them.</span></span>
                 <input
@@ -407,6 +458,8 @@
                 />
                 {@render problem('repo.hide')}
               </label>
+              {/if}
+              {#if shows('kinds')}
               <div class="setting stack">
                 <span class="what"
                   ><span class="name">Branch kinds</span><span class="hint"
@@ -438,6 +491,8 @@
                 </div>
                 {@render problem('repo.kinds')}
               </div>
+              {/if}
+              {#if shows('cleanup')}
               {@render toggle(
                 'cleanup',
                 'Clean up merged branches after each pull',
@@ -447,6 +502,8 @@
                 false,
                 'repo.cleanupOnPull',
               )}
+              {/if}
+              {#if shows('notes')}
               {@render toggle(
                 'sync-notes',
                 'Sync notes on fetch, pull and push',
@@ -456,6 +513,8 @@
                 false,
                 'repo.syncNotes',
               )}
+              {/if}
+              {#if shows('bots')}
               <label class="setting">
                 <span class="what"
                   ><span class="name" id="bot-authors-name">Bot authors</span><span class="hint" id="bot-authors-hint"
@@ -476,6 +535,8 @@
                 />
                 {@render problem('repo.botAuthors')}
               </label>
+              {/if}
+              {#if shows('care')}
               <div class="setting">
                 <span class="what"
                   ><span class="name">Trailer care</span><span class="hint"
@@ -491,8 +552,9 @@
                   }}><Icon name="filter" size={14} />Trailer care…</button
                 >
               </div>
+              {/if}
             {/if}
-          {:else if section === 'links'}
+          {:else if sec === 'links'}
             <LinksSettings
               bare
               active={repoPath}
@@ -501,9 +563,9 @@
                 void gitConfig.show(repo)
               }}
             />
-          {:else if section === 'pushing'}
+          {:else if sec === 'pushing'}
             <PushingSettings bare repo={repoPath} />
-          {:else if section === 'keyboard'}
+          {:else if sec === 'keyboard'}
             <div class="setting">
               <span class="what"><span class="name">Keyboard shortcuts</span><span class="hint">Every command in the palette, with its keys. Record new ones for any of them. Ctrl+/ lists them.</span></span>
               <button
@@ -515,8 +577,9 @@
                 }}><Icon name="keyboard" size={14} />Customize…</button
               >
             </div>
-          {:else if section === 'views'}
+          {:else if sec === 'views'}
             {#each EXPERIMENTS as x (x.id)}
+              {#if shows(`view-${x.id}`)}
               {@render toggle(
                 `view-${x.id}`,
                 x.label,
@@ -530,9 +593,13 @@
                 false,
                 'experimentalViews',
               )}
+              {/if}
             {/each}
+            {#if !searching}
             <p class="hint">Off until you ask. A view you switch on joins the graph’s view menu; the graph still opens in Timeline. These can change or go away between versions.</p>
-          {:else if section === 'git'}
+            {/if}
+          {:else if sec === 'git'}
+            {#if shows('gitPath')}
             <label class="setting stack">
               <span class="what"
                 ><span class="name">Git executable</span><span class="hint">Empty finds it automatically. In use now: <code>{p.gitInUse || 'none found'}</code>. A change takes effect after restarting Git Revenge.</span></span
@@ -544,6 +611,8 @@
               {#if restartNote}<span class="note" role="status">Saved. Restart Git Revenge to use the new git.</span>{/if}
               {@render problem('gitPath')}
             </label>
+            {/if}
+            {#if shows('cloneDir')}
             <label class="setting stack">
               <span class="what"><span class="name">Clone into</span><span class="hint">Where new clones go. Empty is the folder of the last repository you opened.</span></span>
               <span class="row">
@@ -552,7 +621,11 @@
               </span>
               {@render problem('cloneDir')}
             </label>
+            {/if}
+            {#if shows('updates')}
             {@render toggle('updates', 'Check GitHub for a newer version at startup', 'The only request the app makes on its own.', () => !!p?.updateChecks, (v) => setApp('updateChecks', v, 'Check for a newer version'), false, 'updateChecks')}
+            {/if}
+            {#if shows('gitConfig')}
             <div class="setting">
               <span class="what"><span class="name">Git config</span><span class="hint">Your name, email, aliases and everything else git reads, in the Git Config tab.</span></span>
               <button
@@ -564,7 +637,9 @@
                 }}><Icon name="gear" size={14} />Edit git config…</button
               >
             </div>
+            {/if}
           {/if}
+          {/each}
         </div>
       </div>
 
@@ -644,6 +719,76 @@
   nav button[aria-current='page'] {
     background: color-mix(in srgb, var(--accent) 12%, transparent);
     color: var(--link-hover, var(--ink));
+  }
+
+  /* The search above the sections (#1097). */
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    padding: 6px 10px;
+    border: 1px solid var(--paper-edge);
+    border-radius: var(--r-sm);
+    background: var(--paper);
+    color: var(--ink-mute);
+  }
+
+  .search:focus-within {
+    border-color: var(--link);
+    box-shadow: 0 0 0 3px var(--selection);
+  }
+
+  .search input {
+    flex: 1;
+    min-width: 0;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+  }
+
+  /* Escape clears it; the engine's own clear button is in its own colours. */
+  .search input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
+  nav button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  nav button.empty {
+    color: var(--ink-mute);
+    opacity: 0.6;
+  }
+
+  .count {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-mute);
+  }
+
+  /* While searching, each section's rows under its name. */
+  .group {
+    margin: 14px 0 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-a);
+  }
+
+  .none .hand {
+    margin-right: 10px;
+    font-family: var(--font-hand);
+    font-size: 20px;
+    color: var(--ink-sepia);
   }
 
   .pane {

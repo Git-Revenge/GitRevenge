@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { calls, open } from './support'
+import { calls, events, open } from './support'
 
 /** Shows one section of the Settings panel, by its name in the list down the left. */
 const section = (page: Page, name: string) => page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name, exact: true }).click()
@@ -156,5 +156,65 @@ test.describe('settings saved as you go', () => {
     await page.getByRole('textbox', { name: 'Clone into' }).fill('/home/me/src')
     await page.keyboard.press('Escape')
     await expect.poll(async () => (await saves(page)).map((c) => [c[1], (c[0] as { cloneDir: string }).cloneDir])).toEqual([['cloneDir', '/home/me/src']])
+  })
+})
+
+// #1097: a search above the sections finds settings in any of them.
+test.describe('searching the settings', () => {
+  const prefs = { theme: '', graphDensity: '', experimentalViews: [], updateChecks: true, gitPath: '', gitInUse: '/usr/bin/git', cloneDir: '', zoom: 100 }
+  const repo = { kinds: [], hide: [], hideKinds: [], showKinds: [], foldableKinds: [], botAuthors: [], builtInBotAuthor: '*[bot]', cleanupOnPull: false, syncNotes: false }
+  const box = (page: Page) => page.getByRole('searchbox', { name: 'Search settings' })
+  const nav = (page: Page) => page.getByRole('navigation', { name: 'Settings sections' })
+
+  test('has the focus when the panel opens', async ({ page }) => {
+    await open(page, 'settings', { responses: { Preferences: prefs } })
+    await expect(box(page)).toBeFocused()
+  })
+
+  test('shows every match from any section, each under its section’s name', async ({ page }) => {
+    await open(page, 'settings', { responses: { Preferences: prefs, RepoPreferences: repo } })
+    await box(page).fill('push')
+    await expect(page.getByRole('heading', { name: 'Settings matching “push”', level: 3 })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 4 })).toHaveText(['This repository', 'Pushing'])
+    await expect(page.getByRole('checkbox', { name: 'Sync notes on fetch, pull and push' })).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Bot authors' })).toHaveCount(0)
+    await expect(page.getByRole('group', { name: 'Theme' })).toHaveCount(0)
+  })
+
+  test('finds a setting by a word it is known by', async ({ page }) => {
+    await open(page, 'settings', { responses: { Preferences: prefs } })
+    await box(page).fill('Dark')
+    await expect(page.getByRole('group', { name: 'Theme' })).toBeVisible()
+    await expect(page.getByText('1 setting', { exact: true })).toBeVisible()
+    await expect(page.getByRole('slider', { name: 'Zoom' })).toHaveCount(0)
+  })
+
+  test('counts each section’s matches, and greys the ones with none', async ({ page }) => {
+    await open(page, 'settings', { responses: { Preferences: prefs } })
+    await box(page).fill('folder')
+    await expect(nav(page).getByRole('button', { name: /^Git and updates/ })).toContainText('1')
+    await expect(nav(page).getByRole('button', { name: /^Look/ })).toHaveClass(/empty/)
+    await expect(nav(page).getByRole('button', { name: /^Git and updates/ })).not.toHaveClass(/empty/)
+    await nav(page).getByRole('button', { name: /^Look/ }).click()
+    await expect(box(page)).toHaveValue('')
+    await expect(page.getByRole('heading', { name: 'Look', level: 3 })).toBeVisible()
+  })
+
+  test('says when nothing is found', async ({ page }) => {
+    await open(page, 'settings', { responses: { Preferences: prefs } })
+    await box(page).fill('quantum')
+    await expect(page.getByText('No setting matches that.', { exact: false })).toBeVisible()
+    await expect(page.getByText('0 settings', { exact: true })).toBeVisible()
+  })
+
+  test('Escape clears the search, and a second Escape closes the panel', async ({ page }) => {
+    await open(page, 'settings', { responses: { Preferences: prefs } })
+    await box(page).fill('zoom')
+    await box(page).press('Escape')
+    await expect(box(page)).toHaveValue('')
+    await expect(page.getByRole('heading', { name: 'Look', level: 3 })).toBeVisible()
+    expect(await events(page, 'close')).toHaveLength(0)
+    await box(page).press('Escape')
+    await expect.poll(async () => (await events(page, 'close')).length).toBe(1)
   })
 })
