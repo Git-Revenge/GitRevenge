@@ -985,7 +985,7 @@
   .also {
     margin-left: 10px;
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ink-mute);
