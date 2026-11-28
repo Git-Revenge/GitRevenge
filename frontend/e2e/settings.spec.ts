@@ -218,3 +218,58 @@ test.describe('searching the settings', () => {
     await expect.poll(async () => (await events(page, 'close')).length).toBe(1)
   })
 })
+
+// #1098: long parts fold, and a setting that also changes in place says where.
+test.describe('folded parts of settings, and where else a setting lives', () => {
+  const prefs = { theme: '', graphDensity: '', experimentalViews: [], updateChecks: true, gitPath: '', gitInUse: '/usr/bin/git', cloneDir: '', zoom: 100, diffCode: true, languages: ['Go', 'Rust', 'TypeScript'] }
+  const kinds = [
+    { kind: 'trunk', patterns: ['main'], defaults: ['main'] },
+    { kind: 'feature', patterns: ['feat/*'], defaults: ['feature/*'] },
+    { kind: 'bug', patterns: ['fix/*'], defaults: ['bug/*'] },
+  ]
+  const repo = { kinds, hide: [], hideKinds: [], showKinds: [], foldableKinds: [], botAuthors: [], builtInBotAuthor: '*[bot]', cleanupOnPull: false, syncNotes: false }
+
+  test('branch kinds fold to one row naming the changed ones, and open in place', async ({ page }) => {
+    await open(page, 'settings', { responses: { Preferences: prefs, RepoPreferences: repo } })
+    await section(page, 'This repository')
+    await expect(page.getByText('3 kinds, Feature and Bug changed', { exact: true })).toBeVisible()
+    const toggle = page.getByRole('button', { name: 'Change… Branch kinds' })
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.getByRole('textbox', { name: 'Trunk', exact: true })).toHaveCount(0)
+    await toggle.click()
+    await expect(page.getByRole('button', { name: 'Done Branch kinds' })).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.getByRole('textbox', { name: 'Trunk', exact: true })).toHaveValue('main')
+    await expect(page.getByRole('textbox', { name: 'Feature', exact: true })).toHaveValue('feat/*')
+    await page.getByRole('button', { name: 'Use defaults for Feature' }).click()
+    await expect(page.getByRole('textbox', { name: 'Feature', exact: true })).toHaveValue('feature/*')
+    await expect(page.getByText('3 kinds, Bug changed', { exact: true })).toBeVisible()
+  })
+
+  test('says none changed when every kind is as it comes', async ({ page }) => {
+    const plain = { ...repo, kinds: kinds.map((k) => ({ ...k, patterns: k.defaults })) }
+    await open(page, 'settings', { responses: { Preferences: prefs, RepoPreferences: plain } })
+    await section(page, 'This repository')
+    await expect(page.getByText('3 kinds, none changed', { exact: true })).toBeVisible()
+  })
+
+  test('the languages read as code fold to a count that opens to the list', async ({ page }) => {
+    await open(page, 'settings', { responses: { Preferences: prefs } })
+    await section(page, 'Diffs')
+    const count = page.getByRole('button', { name: '3 languages' })
+    await expect(count).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.getByRole('list', { name: 'Languages read as code' })).toHaveCount(0)
+    await count.click()
+    await expect(page.getByRole('list', { name: 'Languages read as code' }).getByRole('listitem')).toHaveText(['Go', 'Rust', 'TypeScript'])
+  })
+
+  test('a setting that also changes in place says where', async ({ page }) => {
+    await open(page, 'settings', { responses: { Preferences: prefs, RepoPreferences: repo } })
+    await expect(page.getByText('also in the graph’s view menu', { exact: true })).toBeVisible()
+    await section(page, 'Diffs')
+    await expect(page.getByText('also in each diff', { exact: true })).toHaveCount(2)
+    await expect(page.getByRole('checkbox', { name: 'Read code to compare it' })).toBeVisible()
+    await section(page, 'This repository')
+    await expect(page.getByText('also in each branch’s menu', { exact: true })).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Hidden branches' })).toBeVisible()
+  })
+})

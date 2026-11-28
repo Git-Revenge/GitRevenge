@@ -85,6 +85,17 @@
   const joinPatterns = (list: string[]) => list.join(', ')
   const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i])
 
+  // Long parts fold (#1098): the seven kinds' pattern boxes, and the languages read as code.
+  let kindsOpen = $state(false)
+  let langsOpen = $state(false)
+  const listAnd = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
+  /** "7 kinds, Feature changed": how many, and which no longer match their defaults. */
+  const kindsSummary = $derived.by(() => {
+    if (!repo) return ''
+    const changed = repo.kinds.filter((k) => !sameList(splitPatterns(kindText[k.kind] ?? ''), k.defaults)).map((k) => KIND_LABELS[k.kind]?.label ?? k.kind)
+    return `${repo.kinds.length} kinds, ${changed.length ? `${listAnd(changed)} changed` : 'none changed'}`
+  })
+
   let section = $state<SectionId>(remembered)
   function show(id: SectionId) {
     section = id
@@ -292,6 +303,7 @@
         status = undoing ? { text: `${label}: put back.` } : { text: `${label}: saved.`, undo: () => setRepo(field, before, label, true) }
       } catch (e) {
         rowError[`repo.${field}`] = errorText(e)
+        if (field === 'kinds') kindsOpen = true
         setRepoValue(field, copy(savedRepo[field]))
       }
     })
@@ -378,7 +390,7 @@
             {#if shows('density')}
             <div class="setting">
               <span class="what"
-                ><span class="name" id="density-label">Commit graph</span><span class="hint">Timeline gives each day a line and authors beside their commits; Compact is one commit to a line.</span></span
+                ><span class="name"><span id="density-label">Commit graph</span>{@render where('the graph’s view menu')}</span><span class="hint">Timeline gives each day a line and authors beside their commits; Compact is one commit to a line.</span></span
               >
               <div class="segmented" role="group" aria-labelledby="density-label">
                 {#each DENSITIES as d (d.value)}
@@ -403,14 +415,22 @@
               (v) => setApp('diffCode', v, 'Read code to compare it'),
               false,
               'diffCode',
+              'each diff',
             )}
-            <div class="langs" aria-label="Languages read as code">
-              {#each p.languages ?? [] as l (l)}<span class="lang">{l}</span>{/each}
-              <p class="hint">Read as code, with nothing to download. Other files get the line diff.</p>
+            <div class="langs">
+              <p class="hint">
+                Read as code, with nothing to download:
+                <button type="button" class="more" aria-expanded={langsOpen} aria-controls="langs-list" onclick={() => (langsOpen = !langsOpen)}>{(p.languages ?? []).length} languages</button>. Other files get the line diff.
+              </p>
+              {#if langsOpen}
+                <div class="lang-list" id="langs-list" role="list" aria-label="Languages read as code">
+                  {#each p.languages ?? [] as l (l)}<span class="lang" role="listitem">{l}</span>{/each}
+                </div>
+              {/if}
             </div>
             {/if}
             {#if shows('diffFormat')}
-            {@render toggle('diff-format', 'Hide formatting-only changes', 'Whitespace, line breaks and how a value is written. Diffs you stage from show them anyway.', () => !!p?.diffHideFormatting, (v) => setApp('diffHideFormatting', v, 'Hide formatting-only changes'), !p.diffCode, 'diffHideFormatting')}
+            {@render toggle('diff-format', 'Hide formatting-only changes', 'Whitespace, line breaks and how a value is written. Diffs you stage from show them anyway.', () => !!p?.diffHideFormatting, (v) => setApp('diffHideFormatting', v, 'Hide formatting-only changes'), !p.diffCode, 'diffHideFormatting', 'each diff')}
             {/if}
             {#if shows('moves')}
             {@render toggle('diff-moves', 'Find moved code', 'A block that moved shows once, as a move, instead of a deletion and an addition.', () => !!p?.diffMoves, (v) => setApp('diffMoves', v, 'Find moved code'), false, 'diffMoves')}
@@ -444,9 +464,9 @@
             {:else}
               {#if shows('hidden')}
               <label class="setting">
-                <span class="what"><span class="name" id="hidden-name">Hidden branches</span><span class="hint" id="hidden-hint">Left out of the sidebar and the graph. Patterns, with commas or spaces between them.</span></span>
+                <span class="what"><span class="name"><span id="hidden-name">Hidden branches</span>{@render where('each branch’s menu')}</span><span class="hint" id="hidden-hint">Left out of the sidebar and the graph. Patterns, with commas or spaces between them.</span></span>
                 <input
-                  class="text"
+                  class="text-box"
                   bind:value={hideText}
                   oninput={() => typed('hide', 'Hidden branches')}
                   onchange={() => saveRepo('hide', 'Hidden branches')}
@@ -460,25 +480,34 @@
               </label>
               {/if}
               {#if shows('kinds')}
-              <div class="setting stack">
-                <span class="what"
-                  ><span class="name">Branch kinds</span><span class="hint"
-                    >Kinds change how branches look and behave. Patterns match the branch name without the remote, so <code>release/*</code> also matches <code>origin/release/1.4</code>; <code>*</code>
-                    matches any run of characters.</span
-                  ></span
+              <div class="setting">
+                <span class="what"><span class="name" id="kinds-name">Branch kinds</span><span class="hint" id="kinds-summary">{kindsSummary}</span></span>
+                <button type="button" class="btn quiet" id="kinds-toggle" aria-expanded={kindsOpen} aria-controls="kinds-list" aria-labelledby="kinds-toggle kinds-name" aria-describedby="kinds-summary" onclick={() => (kindsOpen = !kindsOpen)}
+                  >{kindsOpen ? 'Done' : 'Change…'}</button
                 >
-                <div class="kinds">
+                {#if kindsOpen}
+                <div class="kinds" id="kinds-list">
+                  <p class="hint">
+                    Kinds change how branches look and behave. Patterns match the branch name without the remote, so <code>release/*</code> also matches <code>origin/release/1.4</code>; <code>*</code> matches any run
+                    of characters.
+                  </p>
                   {#each repo.kinds as k (k.kind)}
                     {@const custom = !sameList(splitPatterns(kindText[k.kind] ?? ''), k.defaults)}
-                    <label class="form-field">
+                    {@const kindName = KIND_LABELS[k.kind]?.label ?? k.kind}
+                    <!-- The label names the box by its for: wrapped round the row, it named the
+                         Use defaults button instead, the first control in it. -->
+                    <div class="form-field">
                       <span class="kind-label">
-                        {KIND_LABELS[k.kind]?.label ?? k.kind}
+                        <label for="kind-{k.kind}">{kindName}</label>
                         <span class="kind-hint">{KIND_LABELS[k.kind]?.hint ?? ''}</span>
                         {#if custom}
-                          <button type="button" class="btn sm text" onclick={() => setRepo('kinds', { ...kindText, [k.kind]: joinPatterns(k.defaults) }, 'Branch kinds')}>Use defaults</button>
+                          <button type="button" class="btn sm text" aria-label="Use defaults for {kindName}" onclick={() => setRepo('kinds', { ...kindText, [k.kind]: joinPatterns(k.defaults) }, 'Branch kinds')}
+                            >Use defaults</button
+                          >
                         {/if}
                       </span>
                       <input
+                        id="kind-{k.kind}"
                         bind:value={kindText[k.kind]}
                         oninput={() => typed('kinds', 'Branch kinds')}
                         onchange={() => saveRepo('kinds', 'Branch kinds')}
@@ -486,9 +515,10 @@
                         spellcheck="false"
                         autocomplete="off"
                       />
-                    </label>
+                    </div>
                   {/each}
                 </div>
+                {/if}
                 {@render problem('repo.kinds')}
               </div>
               {/if}
@@ -523,7 +553,7 @@
                   ></span
                 >
                 <input
-                  class="text"
+                  class="text-box"
                   bind:value={botText}
                   oninput={() => typed('botAuthors', 'Bot authors')}
                   onchange={() => saveRepo('botAuthors', 'Bot authors')}
@@ -605,7 +635,7 @@
                 ><span class="name">Git executable</span><span class="hint">Empty finds it automatically. In use now: <code>{p.gitInUse || 'none found'}</code>. A change takes effect after restarting Git Revenge.</span></span
               >
               <span class="row">
-                <input class="text" bind:value={p.gitPath} onchange={() => saveApp('gitPath', 'Git executable')} placeholder={p.gitInUse} aria-label="Git executable" />
+                <input class="text-box" bind:value={p.gitPath} onchange={() => saveApp('gitPath', 'Git executable')} placeholder={p.gitInUse} aria-label="Git executable" />
                 <button type="button" class="btn quiet" onclick={chooseGit}><Icon name="folder" size={14} />Choose…</button>
               </span>
               {#if restartNote}<span class="note" role="status">Saved. Restart Git Revenge to use the new git.</span>{/if}
@@ -616,7 +646,7 @@
             <label class="setting stack">
               <span class="what"><span class="name">Clone into</span><span class="hint">Where new clones go. Empty is the folder of the last repository you opened.</span></span>
               <span class="row">
-                <input class="text" bind:value={p.cloneDir} onchange={() => saveApp('cloneDir', 'Clone into')} aria-label="Clone into" />
+                <input class="text-box" bind:value={p.cloneDir} onchange={() => saveApp('cloneDir', 'Clone into')} aria-label="Clone into" />
                 <button type="button" class="btn quiet" onclick={chooseCloneDir}><Icon name="folder" size={14} />Choose…</button>
               </span>
               {@render problem('cloneDir')}
@@ -658,12 +688,17 @@
 
 <!-- A setting that's on or off: its name and what it does, and the box at the right. Its error
      key, the field's name, shows why a change didn't save. -->
-{#snippet toggle(id: string, name: string, hint: string, get: () => boolean, set: (on: boolean) => void, disabled = false, errKey = '')}
+{#snippet toggle(id: string, name: string, hint: string, get: () => boolean, set: (on: boolean) => void, disabled = false, errKey = '', also = '')}
   <label class="setting" for={id}>
-    <span class="what"><span class="name" id="{id}-name">{name}</span><span class="hint" id="{id}-hint">{hint}</span></span>
+    <span class="what"><span class="name"><span id="{id}-name">{name}</span>{#if also}{@render where(also)}{/if}</span><span class="hint" id="{id}-hint">{hint}</span></span>
     <input type="checkbox" {id} checked={get()} {disabled} onchange={(e) => set(e.currentTarget.checked)} aria-labelledby="{id}-name" aria-describedby="{id}-hint" />
     {#if errKey}{@render problem(errKey)}{/if}
   </label>
+{/snippet}
+
+<!-- Where else a setting changes, in place (#1098): its lasting default is here. -->
+{#snippet where(place: string)}
+  <span class="also">also in {place}</span>
 {/snippet}
 
 <!-- Why a setting's last change didn't save. -->
@@ -880,7 +915,7 @@
     font-size: 13px;
   }
 
-  .text {
+  .text-box {
     flex: 0 1 300px;
     min-width: 0;
     font-family: var(--font-mono);
@@ -918,14 +953,43 @@
 
   .langs {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    flex-direction: column;
+    gap: 8px;
     padding: 0 0 12px;
     border-bottom: 1px dashed var(--paper-edge);
   }
 
-  .langs .hint {
-    flex-basis: 100%;
+  .lang-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* A count that opens to its list, as a link reads. */
+  .more {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--link);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+
+  .more:hover {
+    color: var(--link-hover, var(--link));
+  }
+
+  /* Where else a setting changes, after its name. */
+  .also {
+    margin-left: 10px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    white-space: nowrap;
   }
 
   .lang {
@@ -938,6 +1002,7 @@
   }
 
   .kinds {
+    flex-basis: 100%;
     display: flex;
     flex-direction: column;
     gap: 8px;
