@@ -9,11 +9,10 @@ const sources = {
   ...import.meta.glob('../style.css', { query: '?raw', import: 'default', eager: true }),
 } as Record<string, string>
 
-/** The viewport units a source uses directly, outside comments and the --vh/--vw definitions. */
+/** The viewport units a source uses directly, outside CSS comments and the --vh/--vw definitions. */
 export function viewportUnits(source: string): string[] {
   const bare = source
     .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
     .split('\n')
     .filter((line) => !/--v[hw]\s*:/.test(line))
     .join('\n')
