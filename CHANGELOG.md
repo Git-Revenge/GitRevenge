@@ -112,6 +112,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Fixed
 
+- A box in Settings that fails to save, such as a git executable path that doesn't exist, keeps what you typed instead of going back to the saved value. The reason shows under it and the box has the focus to fix it. Closing Settings stops once to say the box isn't saved; closing again keeps what's saved.
 - A branch kind's pattern box in Settings had no name for a screen reader once its patterns were changed: its label named the **Use defaults** button instead.
 - Saving Settings no longer forgets a repository's hidden remotes and its quiet window for tidying, which a save used to clear.
 - With a focus on, the bar above the graph cut the focus chip's name and the commit count ("Focused on src/a…", "290 OF 1,512 CO…") where it had room for everything but the chip. The bar's steps count the chip now: the count moves into the search field first, and once the search is an icon, the chip keeps only its own (#1072).
