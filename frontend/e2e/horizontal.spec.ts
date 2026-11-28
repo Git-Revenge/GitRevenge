@@ -374,6 +374,7 @@ test.describe('experimental views in settings', () => {
 
   test('are off until asked for, and a tick is saved', async ({ page }) => {
     await open(page, 'settings', { responses: { Preferences: prefs } })
+    await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Views' }).click()
     const box = page.getByRole('checkbox', { name: 'Horizontal' })
     await expect(box).not.toBeChecked()
     await box.check()
@@ -383,6 +384,7 @@ test.describe('experimental views in settings', () => {
 
   test('shows one that is already on, and unticking it saves that', async ({ page }) => {
     await open(page, 'settings', { responses: { Preferences: { ...prefs, experimentalViews: ['horizontal'] } } })
+    await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Views' }).click()
     const box = page.getByRole('checkbox', { name: 'Horizontal' })
     await expect(box).toBeChecked()
     await box.uncheck()

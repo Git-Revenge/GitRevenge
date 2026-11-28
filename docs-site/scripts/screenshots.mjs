@@ -1469,13 +1469,11 @@ scenes.links = (page) =>
     await park(p)
   })
 
-/** Scrolls a section of the Settings dialog to its top, with a little air above its heading. */
+/** Shows a section of the Settings panel, by its name in the list down the left. */
 async function toSection(p, name) {
   await p.evaluate((name) => {
-    const legend = [...document.querySelectorAll('legend')].find((l) => l.textContent.trim() === name)
-    let box = legend?.parentElement
-    while (box && !(box.scrollHeight > box.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement
-    if (box) box.scrollTop += legend.getBoundingClientRect().top - box.getBoundingClientRect().top - 24
+    const nav = document.querySelector('nav[aria-label="Settings sections"]')
+    ;[...(nav?.querySelectorAll('button') ?? [])].find((b) => b.textContent.trim() === name)?.click()
   }, name)
   await sleep(300)
 }
@@ -1605,7 +1603,7 @@ scenes.pushing = (page) =>
     await p.keyboard.down('Control')
     await p.keyboard.press(',')
     await p.keyboard.up('Control')
-    await p.waitForSelector('::-p-xpath(//legend[normalize-space(.)="Pushing"])', { timeout: 30000 })
+    await p.waitForSelector('nav[aria-label="Settings sections"]', { timeout: 30000 })
     await sleep(800)
     await toSection(p, 'Pushing')
     await park(p)
