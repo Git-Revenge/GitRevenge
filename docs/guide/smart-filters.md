@@ -132,7 +132,7 @@ The Horizontal view and the Map don't show pinned keys.
 
 ## Trailer care
 
-Some inconsistencies aren't the app's to settle. **Trailer care** is where you say how this repository's trailers should be read. Open it from **Settings › Smart filters**, from **Needs care** in the panel, which counts the questions waiting, or with **Trailer care** in the command palette.
+Some inconsistencies aren't the app's to settle. **Trailer care** is where you say how this repository's trailers should be read. Open it from [Settings › This repository](settings.md#trailer-care), where it opens over Settings, from **Needs care** in the panel, which counts the questions waiting, or with **Trailer care** in the command palette.
 
 Nothing in Trailer care changes a commit. An answer is a rule, and a rule only says how to read what's already written. Every one can be undone.
 

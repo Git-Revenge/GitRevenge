@@ -7,7 +7,7 @@ Emily is back from two weeks away, and Tidewater has moved on without her. Befor
 
 ## Steps
 
-1. **Switch the Map on.** It's [experimental](../guide/experimental-views.md), so it's off until asked for. Open **Settings** (<kbd>Ctrl</kbd>+<kbd>,</kbd>) and tick **Map** under **Experimental views**.
+1. **Switch the Map on.** It's [experimental](../guide/experimental-views.md), so it's off until asked for. Open **Settings** (<kbd>Ctrl</kbd>+<kbd>,</kbd>) and switch on **Map** under **Views**.
 
 2. **Open the Map.** Pick **Map** from the view menu above the graph. Each branch and tag is a node around `main`. A bigger node has more commits of its own, and a node further out has sat still for longer, so recent work is close in and forgotten work is at the edge.
 

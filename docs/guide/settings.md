@@ -2,34 +2,72 @@
 
 Open **Settings** with <kbd>Ctrl</kbd>+<kbd>,</kbd> or from the command palette.
 
-![The Settings panel](../img/settings-light.webp#gh-light-mode-only)
-![The Settings panel](../img/settings-dark.webp#gh-dark-mode-only)
+![The Settings panel at Look, its sections down the left](../img/settings-light.webp#gh-light-mode-only)
+![The Settings panel at Look, its sections down the left](../img/settings-dark.webp#gh-dark-mode-only)
+
+Its sections run down the left, the ones you're likely to want first, and one shows at a time:
+
+| Section | What's in it | Kept |
+|---|---|---|
+| [Look](#look) | Theme, zoom, the commit graph, forge colours | On this computer |
+| [Diffs](#diffs) | Reading code, formatting, moved code, the ribbon, the line diff | On this computer |
+| [This repository](#this-repository) | Hidden branches, branch kinds, cleaning up, notes, bot authors, Trailer care | In the repository's git config |
+| [Links](#links) | Smart links and forges | In the repository's git config or your global one, link by link |
+| [Pushing](#pushing) | Where pushes go | In the repository's git config or your global one, as you choose |
+| [Keyboard](#keyboard) | Changing the keyboard shortcuts | On this computer |
+| [Views](#views) | The experimental views | On this computer |
+| [Git and updates](#git-and-updates) | The git executable, where clones go, checking for updates, git config | On this computer |
+
+Under each section's title, a line says where its settings are kept. Settings opens at the section you left it on, until the app restarts.
+
+### Saved as you go
+
+There's no **Save** button. A change takes effect at once and is saved on its own, so a change made elsewhere while Settings is open, such as hiding a branch from its menu, isn't lost. A box you type in saves when you leave it, or a moment after you stop typing. The line at the foot of the panel says what was saved last, with **Undo** to put it back.
+
+If a setting can't be saved, the reason shows beside it. A switch or a choice goes back to what's saved. A box you typed in keeps what you typed and gets the focus back, to put right; closing Settings stops once to say it isn't saved, and closing again keeps what's saved.
+
+### Searching
+
+The box above the sections finds a setting by its name, its line of explanation, or a word it's known by: **dark** finds Theme, **folder** finds Clone into. Every word you type must match. Each section says how many it found, and the settings found show together under their sections' names. <kbd>Escape</kbd> clears the search.
+
+![Settings searched for "branch", finding settings under This repository, Links, Pushing and Views](../img/settings-search-light.webp#gh-light-mode-only)
+![Settings searched for "branch", finding settings under This repository, Links, Pushing and Views](../img/settings-search-dark.webp#gh-dark-mode-only)
+
+A setting that also changes in place says where, beside its name: the commit graph in the graph's view menu, reading code and hiding formatting in each diff, hidden branches in each branch's menu. Settings holds the lasting default.
+
+## Look
 
 | Setting | What it does |
 |---|---|
 | **Theme** | System, Light or Dark. Switching cross-fades the window. |
-| **Commit graph** | Timeline (a line for each day, and authors beside their commits) or Compact (one commit per line). |
 | **Zoom** | Scales the whole app, from 80% to 150%. |
+| **Commit graph** | Timeline (a line for each day, and authors beside their commits) or Compact (one commit per line). Also in the graph's view menu. |
 | **Forge marks in their brands' colours** | The GitHub, GitLab and other forge marks in the [Remotes panel](remotes.md#the-remotes-panel) take their brands' colours. Off draws them in ink. Off by default. |
-| **Read code to compare it** | [Diffs](diffs.md#reading-the-code) of files in the languages read as code find changes token by token, with formatting and renames told apart. Off compares whole lines, as git does. Each diff has **Code** and **Lines** to switch. On by default. |
-| **Hide formatting-only changes** | Diffs start with formatting hidden. Where you stage, it's never hidden. Each diff has **Hide formatting** to switch. Off by default. |
-| **Line diff** | How [diffs](diffs.md#lines-and-words) match up lines, for files not read as code and for **Lines**: as git does (the repository's `diff.algorithm`, or Myers), or Myers, Minimal, Patience or Histogram. |
-| **Ribbon between the sides** | In the split diff, bands join old lines to new ones and the sides aren't padded to line up. Off pads them. On by default. |
-| **Find moved code** | A block that moved shows once, as a move, instead of a deletion and an addition, including code edited on the way or wrapped in new structure (see [Moved code](diffs.md#moved-code)). On by default. |
-| **Experimental views** | A checkbox each for [Horizontal and Map](experimental-views.md). A view you switch on joins the graph's view menu, and nothing changes until you pick it there. Switching one off takes the graph back to Timeline or Compact. These can change or go away between versions. |
-| **Git executable** | Which `git` to use. Leave it empty to find it on your `PATH`. A change takes effect after a restart. |
-| **Clone into** | Where new clones go. Empty means the folder of the last repository you opened. |
-| **Updates** | Whether to check GitHub for a newer version at startup. This is the only request the app makes on its own. |
 
-With a repository's tab active, a **This repository** section adds settings that belong to it:
+## Diffs
 
 | Setting | What it does |
 |---|---|
-| **Trunk, Release, Environment, Docs, Bot, Feature, Bug** | The patterns that decide each [branch kind](branch-care.md#branch-kinds). **Use defaults** puts one back. |
+| **Read code to compare it** | [Diffs](diffs.md#reading-the-code) of files in the languages read as code find changes token by token, with formatting and renames told apart. Off compares whole lines, as git does. Each diff has **Code** and **Lines** to switch. On by default. The count of languages opens to their list. |
+| **Hide formatting-only changes** | Diffs start with formatting hidden. Where you stage, it's never hidden. Each diff has **Hide formatting** to switch. Off by default. |
+| **Find moved code** | A block that moved shows once, as a move, instead of a deletion and an addition, including code edited on the way or wrapped in new structure (see [Moved code](diffs.md#moved-code)). On by default. |
+| **Ribbon between the sides** | In the split diff, bands join old lines to new ones and the sides aren't padded to line up. Off pads them. On by default. |
+| **Line diff** | How [diffs](diffs.md#lines-and-words) match up lines, for files not read as code and for **Lines**: as git does (the repository's `diff.algorithm`, or Myers), or Myers, Minimal, Patience or Histogram. |
+
+## This repository
+
+With a repository's tab active, this section holds the settings that belong to it. With none open, it says so.
+
+| Setting | What it does |
+|---|---|
+| **Hidden branches** | Patterns of branches to leave out of the sidebar and graph. Also in each branch's menu. [More](branch-care.md#hiding-branches). |
+| **Branch kinds** | The patterns that decide each [branch kind](branch-care.md#branch-kinds): Trunk, Release, Environment, Docs, Bot, Feature and Bug. The row says which no longer match their defaults; **Change…** opens a box for each, and **Use defaults** puts one back. |
 | **Clean up merged branches after each pull** | Deletes local branches whose upstream was deleted and that have nothing unpushed. [More](branch-care.md#cleaning-up-merged-branches). |
 | **Sync notes on fetch, pull and push** | Shares git notes with the remote. [More](branch-care.md#syncing-notes). |
-| **Hidden branches** | Patterns of branches to leave out of the sidebar and graph. [More](branch-care.md#hiding-branches). |
 | **Bot authors** | Patterns of authors that aren't people. [More](#bot-authors). |
+| **Trailer care** | How the repository's trailers are read. [More](#trailer-care). |
+
+These are kept in the repository's git config, under `gitrevenge` keys, where the [Git Config tab](git-config.md) shows them with the rest; set them in your global config to make them your defaults everywhere.
 
 ### Bot authors
 
@@ -45,11 +83,9 @@ Two places use them. [Insights](insights.md#shipped) lists what a bot shipped wi
 
 In git config the setting is `gitrevenge.botAuthor`, once for each pattern.
 
-The settings under **This repository** are kept in the repository's git config, under `gitrevenge` keys, where the [Git Config tab](git-config.md) shows them with the rest; set them in your global config to make them your defaults everywhere. The app's own settings are saved to `settings.json`; see [where your data lives](install.md#where-your-data-lives). Git's own settings, such as your name, email and aliases, are edited in the [Git Config tab](git-config.md): choose **Edit git config…** under Git.
+### Trailer care
 
-## Smart filters
-
-**Settings › Smart filters** has one button, **Trailer care…**, which opens for the repository whose tab is active. Trailer care is where a repository says how its [trailers](smart-filters.md) are read: a misspelled key read as the right one, two keys read as one, what a key's values are, and whether the Smart filters panel offers it. Nothing there changes a commit.
+**Trailer care…** opens over Settings for the repository whose tab is active; closing it comes back to Settings. Trailer care is where a repository says how its [trailers](smart-filters.md) are read: a misspelled key read as the right one, two keys read as one, what a key's values are, and whether the Smart filters panel offers it. Nothing there changes a commit.
 
 It's also behind **Needs care** in the sidebar's Smart filters panel, and **Trailer care** in the command palette. [Smart filters](smart-filters.md#trailer-care) covers what it asks and what its table shows.
 
@@ -134,6 +170,25 @@ A rule is kept in git config, the repository's or your global one, and a reposit
 
 **Always push … to ▸** in a branch's menu sends one branch somewhere else (`branch.<name>.pushRemote`). [Where a push goes](remotes.md#where-a-push-goes) has the order these are read in.
 
+## Keyboard
+
+**Customize…** opens the keyboard shortcuts over Settings: every command in the palette, with its keys, and new keys recorded for any of them. Closing it comes back to Settings. See [Changing them](#changing-them), and the [keyboard shortcuts](#keyboard-shortcuts) themselves below.
+
+## Views
+
+A switch each for [Horizontal and Map](experimental-views.md). A view you switch on joins the graph's view menu, and nothing changes until you pick it there. Switching one off takes the graph back to Timeline or Compact. These can change or go away between versions.
+
+## Git and updates
+
+| Setting | What it does |
+|---|---|
+| **Git executable** | Which `git` to use. Leave it empty to find it on your `PATH`. A change takes effect after a restart. |
+| **Clone into** | Where new clones go. Empty means the folder of the last repository you opened. |
+| **Check GitHub for a newer version at startup** | This is the only request the app makes on its own. |
+| **Git config** | Git's own settings, such as your name, email and aliases. **Edit git config…** opens the [Git Config tab](git-config.md), and Settings closes, since it's a tab. |
+
+The app's own settings, the ones kept on this computer, are saved to `settings.json`; see [where your data lives](install.md#where-your-data-lives).
+
 ## The command palette
 
 <kbd>Ctrl</kbd>+<kbd>K</kbd> opens the command palette: every command in the app, searchable, with its shortcut if it has one. Type a few letters of what you want and press <kbd>Enter</kbd>.
@@ -184,4 +239,4 @@ In the sidebar's list, the keys are different: see [the commit graph](graph.md#b
 
 ### Changing them
 
-Choose **Customize keyboard shortcuts…** from the command palette or Settings. Every command in the palette is listed, with its keys. Record new keys for any of them, including commands that have none yet. Changes are saved as you make them.
+Choose **Customize keyboard shortcuts…** from the command palette, or **Customize…** in [Settings › Keyboard](#keyboard), where it opens over Settings. Every command in the palette is listed, with its keys. Record new keys for any of them, including commands that have none yet. Changes are saved as you make them.
