@@ -378,8 +378,7 @@ test.describe('experimental views in settings', () => {
     const box = page.getByRole('checkbox', { name: 'Horizontal' })
     await expect(box).not.toBeChecked()
     await box.check()
-    await page.getByRole('button', { name: 'Save' }).click()
-    await expect.poll(async () => ((await calls(page, 'SetPreferences'))[0]?.[0] as { experimentalViews: string[] } | undefined)?.experimentalViews).toEqual(['horizontal'])
+    await expect.poll(async () => ((await calls(page, 'SetPreference')).find((c) => c[1] === 'experimentalViews')?.[0] as { experimentalViews: string[] } | undefined)?.experimentalViews).toEqual(['horizontal'])
   })
 
   test('shows one that is already on, and unticking it saves that', async ({ page }) => {
@@ -388,8 +387,7 @@ test.describe('experimental views in settings', () => {
     const box = page.getByRole('checkbox', { name: 'Horizontal' })
     await expect(box).toBeChecked()
     await box.uncheck()
-    await page.getByRole('button', { name: 'Save' }).click()
-    await expect.poll(async () => ((await calls(page, 'SetPreferences'))[0]?.[0] as { experimentalViews: string[] } | undefined)?.experimentalViews).toEqual([])
+    await expect.poll(async () => ((await calls(page, 'SetPreference')).find((c) => c[1] === 'experimentalViews')?.[0] as { experimentalViews: string[] } | undefined)?.experimentalViews).toEqual([])
   })
 })
 

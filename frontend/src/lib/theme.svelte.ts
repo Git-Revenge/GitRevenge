@@ -9,7 +9,8 @@ type Mode = '' | Resolved
 
 const media = window.matchMedia('(prefers-color-scheme: dark)')
 
-type Transitions = Document & { startViewTransition?: (update: () => Promise<void>) => unknown }
+type Transition = { ready?: Promise<void>; finished?: Promise<void>; updateCallbackDone?: Promise<void> }
+type Transitions = Document & { startViewTransition?: (update: () => Promise<void>) => Transition | undefined }
 
 /** Sets data-theme on the document root. A change of theme cross-fades the whole window through
  * a view transition where the engine has one (WebView2 and WebKit do), over --dur-base from
@@ -24,10 +25,17 @@ function applyTheme(theme: Resolved) {
     root.dataset.theme = theme
     return
   }
-  doc.startViewTransition(() => {
+  const fade = doc.startViewTransition(() => {
     root.dataset.theme = theme
     return new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
   })
+  // Settings applies a theme as it's picked (#1096), so a second change (or Undo) can cut a
+  // fade short. The engine then rejects the fade's promises, though the theme is set: not an
+  // error to report.
+  const quiet = () => {}
+  fade?.ready?.catch(quiet)
+  fade?.finished?.catch(quiet)
+  fade?.updateCallbackDone?.catch(quiet)
 }
 
 /** Appearance: the colour theme, applied as data-theme on the document root, the graph's row

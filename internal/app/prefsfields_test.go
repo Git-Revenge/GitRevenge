@@ -1,0 +1,128 @@
+package app
+
+import (
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"github.com/git-revenge/gitrevenge/internal/settings"
+)
+
+// #1096: the settings panel saves each change as it's made, one field at a time, while other
+// parts of the app change settings too. A field save writes its field and nothing else.
+
+func TestSetPreferenceKeepsChangesMadeMeanwhile(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	open, err := a.Preferences() // what the panel read when it opened
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Meanwhile: the Horizontal view is switched on and chosen, and the zoom changes.
+	if err := a.SetPreference(Preferences{ExperimentalViews: []string{"horizontal"}}, "experimentalViews"); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.SetGraphView("horizontal"); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.SetPreference(Preferences{Zoom: 125}, "zoom"); err != nil {
+		t.Fatal(err)
+	}
+	open.Theme = "dark"
+	if err := a.SetPreference(open, "theme"); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := a.Preferences()
+	if got.Theme != "dark" || got.Zoom != 125 || !slices.Equal(got.ExperimentalViews, []string{"horizontal"}) {
+		t.Fatalf("after saving the theme: %+v", got)
+	}
+	m, _ := a.sessions()
+	if v := m.Settings().Get().GraphView; v != "horizontal" {
+		t.Fatalf("graph view = %q, want horizontal", v)
+	}
+}
+
+func TestSetPreferenceChecksOnlyItsField(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	// A half-typed git path in the panel doesn't stop the theme saving.
+	p := Preferences{Theme: "light", Zoom: 100, GitPath: filepath.Join(t.TempDir(), "gi")}
+	if err := a.SetPreference(p, "theme"); err != nil {
+		t.Fatalf("theme with a bad git path elsewhere: %v", err)
+	}
+	if err := a.SetPreference(p, "gitPath"); err == nil {
+		t.Fatal("a git path that isn't there was saved")
+	}
+	for _, field := range []string{"gitInUse", "languages", "Theme", ""} {
+		if err := a.SetPreference(p, field); err == nil {
+			t.Errorf("%q: saved a field the panel doesn't save", field)
+		}
+	}
+	got, _ := a.Preferences()
+	if got.Theme != "light" || got.GitPath != "" {
+		t.Fatalf("saved = %+v", got)
+	}
+}
+
+func TestSetRepoPreferenceKeepsChangesMadeMeanwhile(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	repo := t.TempDir()
+	open, err := a.RepoPreferences(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Meanwhile: the Kinds menu hides bot branches, the sidebar hides a branch and a remote,
+	// and a quiet window is chosen.
+	m, _ := a.sessions()
+	if err := a.updateRepoSettings(m, a.repoKey(repo), func(rs *settings.RepoSettings) {
+		rs.HideKinds = []string{"bot"}
+		rs.Hide = []string{"wip/try"}
+		rs.HideRemotes = []string{"upstream"}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.SetQuietDays(repo, 30); err != nil {
+		t.Fatal(err)
+	}
+	open.SyncNotes = true
+	if err := a.SetRepoPreference(repo, open, "syncNotes"); err != nil {
+		t.Fatal(err)
+	}
+	rs := m.Settings().Get().Repo(a.repoKey(repo))
+	if !rs.SyncNotes || !slices.Equal(rs.HideKinds, []string{"bot"}) || !slices.Equal(rs.Hide, []string{"wip/try"}) || !slices.Equal(rs.HideRemotes, []string{"upstream"}) || rs.QuietDays != 30 {
+		t.Fatalf("after saving sync notes: %+v", rs)
+	}
+	if err := a.SetRepoPreference(repo, open, "remotes"); err == nil {
+		t.Fatal("saved a field the panel doesn't save")
+	}
+	open.Hide = []string{"has space"}
+	if err := a.SetRepoPreference(repo, open, "hide"); err == nil {
+		t.Fatal("saved a pattern with a space")
+	}
+}
+
+// Saving every field still leaves what these preferences don't cover: it used to rebuild the
+// repository's settings and drop hidden remotes and the quiet window.
+func TestSetRepoPreferencesKeepsWhatItDoesNotCover(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	repo := t.TempDir()
+	m, _ := a.sessions()
+	if err := a.updateRepoSettings(m, a.repoKey(repo), func(rs *settings.RepoSettings) {
+		rs.HideRemotes = []string{"upstream"}
+		rs.QuietDays = 14
+		rs.StackParents = map[string]string{"feature/b": "feature/a"}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	p, _ := a.RepoPreferences(repo)
+	p.CleanupOnPull = true
+	if err := a.SetRepoPreferences(repo, p); err != nil {
+		t.Fatal(err)
+	}
+	rs := m.Settings().Get().Repo(a.repoKey(repo))
+	if !rs.CleanupOnPull || !slices.Equal(rs.HideRemotes, []string{"upstream"}) || rs.QuietDays != 14 || rs.StackParents["feature/b"] != "feature/a" {
+		t.Fatalf("after saving every field: %+v", rs)
+	}
+}

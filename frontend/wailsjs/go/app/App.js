@@ -1018,6 +1018,10 @@ export function SetPeopleTab(arg1) {
   return window['go']['app']['App']['SetPeopleTab'](arg1);
 }
 
+export function SetPreference(arg1, arg2) {
+  return window['go']['app']['App']['SetPreference'](arg1, arg2);
+}
+
 export function SetPreferences(arg1) {
   return window['go']['app']['App']['SetPreferences'](arg1);
 }
@@ -1040,6 +1044,10 @@ export function SetRemoteFetchRules(arg1, arg2, arg3) {
 
 export function SetRemotePushURLs(arg1, arg2, arg3) {
   return window['go']['app']['App']['SetRemotePushURLs'](arg1, arg2, arg3);
+}
+
+export function SetRepoPreference(arg1, arg2, arg3) {
+  return window['go']['app']['App']['SetRepoPreference'](arg1, arg2, arg3);
 }
 
 export function SetRepoPreferences(arg1, arg2) {

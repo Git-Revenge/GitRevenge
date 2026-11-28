@@ -19,7 +19,7 @@
 <script lang="ts">
   // The settings panel, in sections down the left. The app's own settings are saved to the local
   // settings file (ADR 0005), a repository's to its git config (ADR 0009).
-  import { ChooseFile, ChooseFolder, GitDiffAlgorithm, Preferences, RepoPreferences, SetPreferences, SetRepoPreferences } from '../../wailsjs/go/app/App.js'
+  import { ChooseFile, ChooseFolder, GitDiffAlgorithm, Preferences, RepoPreferences, SetPreference, SetRepoPreference } from '../../wailsjs/go/app/App.js'
   import { commands } from './commands.svelte'
   import { app } from '../../wailsjs/go/models'
   import { errorText } from './errors'
@@ -29,7 +29,6 @@
   import { theme } from './theme.svelte'
   import { EXPERIMENTS } from './graph/views'
   import Icon from './ui/Icon.svelte'
-  import InkButton from './ui/InkButton.svelte'
   import Modal from './ui/Modal.svelte'
   import { update } from './update.svelte'
   import Loading from './ui/Loading.svelte'
@@ -65,7 +64,6 @@
   }
   let initialGit = ''
   let error = $state('')
-  let saving = $state(false)
   let restartNote = $state(false)
 
   // This repository's own settings (ADR 0009), when a repository tab is active. Patterns are
@@ -128,6 +126,7 @@
         kindText = Object.fromEntries(res.kinds.map((k) => [k.kind, joinPatterns(k.patterns)]))
         hideText = joinPatterns(res.hide)
         botText = joinPatterns(res.botAuthors ?? [])
+        savedRepo = Object.fromEntries(REPO_FIELDS.map((f) => [f, copy(repoValue(f))])) as Record<RepoField, unknown>
       })
       .catch((e) => (error = errorText(e)))
   })
@@ -163,6 +162,7 @@
     void Preferences()
       .then((res) => {
         p = res
+        saved = copy(res)
         initialGit = res.gitPath
       })
       .catch((e) => (error = errorText(e)))
@@ -170,59 +170,145 @@
 
   async function chooseGit() {
     const f = await ChooseFile('Choose the git executable')
-    if (f && p) p.gitPath = f
+    if (f) setApp('gitPath', f, 'Git executable')
   }
 
   async function chooseCloneDir() {
     const d = await ChooseFolder('Folder to clone repositories into')
-    if (d && p) p.cloneDir = d
+    if (d) setApp('cloneDir', d, 'Clone into')
   }
 
-  async function save() {
+  // Saved as you go (#1096): each change saves its own setting, and only that one, since other
+  // parts of the app change settings while the panel is open. Saves go one after another.
+  type AppField = 'theme' | 'graphDensity' | 'experimentalViews' | 'updateChecks' | 'gitPath' | 'cloneDir' | 'zoom' | 'forgeColors' | 'diffAlgorithm' | 'diffRibbon' | 'diffMoves' | 'diffCode' | 'diffHideFormatting'
+  const REPO_FIELDS = ['kinds', 'hide', 'botAuthors', 'cleanupOnPull', 'syncNotes'] as const
+  type RepoField = (typeof REPO_FIELDS)[number]
+
+  const copy = <T,>(x: T): T => (x === undefined ? x : JSON.parse(JSON.stringify(x)))
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+  /** What's saved, to compare a change with, put back on an error, and undo to. */
+  let saved: app.Preferences | null = null
+  let savedRepo: Record<RepoField, unknown> | null = null
+  /** The line at the foot: what was saved last, and how to undo it. */
+  let status = $state<{ text: string; undo?: () => void } | null>(null)
+  /** Why a setting didn't save, by its field ("repo." before a repository's). */
+  let rowError = $state<Record<string, string>>({})
+  let queue: Promise<unknown> = Promise.resolve()
+  const inTurn = (job: () => Promise<void>) => (queue = queue.then(job, job))
+
+  function setApp<K extends AppField>(field: K, value: app.Preferences[K], label: string, undoing = false) {
     if (!p) return
-    error = ''
-    saving = true
-    try {
-      await SetPreferences(p)
-      if (repo) await SetRepoPreferences(repoPath, repoToSave(repo))
-      // Apply what can change now; the git executable waits for a restart.
-      theme.mode = p.theme as typeof theme.mode
-      theme.density = p.graphDensity === 'compact' ? 'compact' : 'comfortable'
-      theme.experimental = p.experimentalViews ?? []
-      // A view switched off stops showing: the graph goes back to its rows.
-      if (!theme.experimental.includes(theme.savedView)) theme.savedView = ''
-      update.checksOn = p.updateChecks
-      prefs.zoom = p.zoom
-      prefs.cloneDir = p.cloneDir
-      prefs.forgeColors = p.forgeColors
-      prefs.diffRibbon = p.diffRibbon
-      prefs.diffAlgorithm = p.diffAlgorithm
-      prefs.diffMoves = p.diffMoves
-      prefs.diffCode = p.diffCode
-      prefs.diffHideFormatting = p.diffHideFormatting
-      prefs.apply()
-      if (p.gitPath !== initialGit) {
-        restartNote = true
-        initialGit = p.gitPath
-      } else onClose()
-    } catch (e) {
-      error = errorText(e)
-    } finally {
-      saving = false
-    }
+    p[field] = value
+    void saveApp(field, label, undoing)
+  }
+
+  function saveApp(field: AppField, label: string, undoing = false) {
+    if (!p || !saved || same(saved[field], p[field])) return
+    const before = copy(saved[field])
+    return inTurn(async () => {
+      if (!p || !saved) return
+      try {
+        // A snapshot: a change made while this one saves mustn't alter what's sent.
+        await SetPreference($state.snapshot(p) as app.Preferences, field)
+        ;(saved as unknown as Record<AppField, unknown>)[field] = copy(p[field])
+        delete rowError[field]
+        applySaved()
+        if (field === 'gitPath') restartNote = saved.gitPath !== initialGit
+        status = undoing ? { text: `${label}: put back.` } : { text: `${label}: saved.`, undo: () => setApp(field, before as app.Preferences[typeof field], label, true) }
+      } catch (e) {
+        rowError[field] = errorText(e)
+        ;(p as unknown as Record<AppField, unknown>)[field] = copy(saved[field])
+      }
+    })
+  }
+
+  /** Applies what's saved to the app at once; the git executable waits for a restart. */
+  function applySaved() {
+    const s = saved
+    if (!s) return
+    theme.mode = s.theme as typeof theme.mode
+    theme.density = s.graphDensity === 'compact' ? 'compact' : 'comfortable'
+    theme.experimental = s.experimentalViews ?? []
+    // A view switched off stops showing: the graph goes back to its rows.
+    if (!theme.experimental.includes(theme.savedView)) theme.savedView = ''
+    update.checksOn = s.updateChecks
+    prefs.zoom = s.zoom
+    prefs.cloneDir = s.cloneDir
+    prefs.forgeColors = s.forgeColors
+    prefs.diffRibbon = s.diffRibbon
+    prefs.diffAlgorithm = s.diffAlgorithm
+    prefs.diffMoves = s.diffMoves
+    prefs.diffCode = s.diffCode
+    prefs.diffHideFormatting = s.diffHideFormatting
+    prefs.apply()
+  }
+
+  /** A repository setting as the panel holds it: patterns as their text. */
+  function repoValue(f: RepoField): unknown {
+    if (f === 'hide') return hideText
+    if (f === 'botAuthors') return botText
+    if (f === 'kinds') return { ...kindText }
+    return repo?.[f]
+  }
+
+  function setRepoValue(f: RepoField, v: unknown) {
+    if (f === 'hide') hideText = v as string
+    else if (f === 'botAuthors') botText = v as string
+    else if (f === 'kinds') kindText = { ...(v as Record<string, string>) }
+    else if (repo) repo[f] = v as boolean
+  }
+
+  function setRepo(f: RepoField, v: unknown, label: string, undoing = false) {
+    setRepoValue(f, v)
+    void saveRepo(f, label, undoing)
+  }
+
+  function saveRepo(field: RepoField, label: string, undoing = false) {
+    clearTimeout(typing[field])
+    if (!repo || !savedRepo || same(savedRepo[field], repoValue(field))) return
+    const before = copy(savedRepo[field])
+    return inTurn(async () => {
+      if (!repo || !savedRepo) return
+      const value = copy(repoValue(field))
+      try {
+        await SetRepoPreference(repoPath, repoToSave(repo), field)
+        savedRepo[field] = value
+        delete rowError[`repo.${field}`]
+        status = undoing ? { text: `${label}: put back.` } : { text: `${label}: saved.`, undo: () => setRepo(field, before, label, true) }
+      } catch (e) {
+        rowError[`repo.${field}`] = errorText(e)
+        setRepoValue(field, copy(savedRepo[field]))
+      }
+    })
+  }
+
+  // A pattern box also saves a moment after typing stops, as well as when it's left.
+  const typing: Partial<Record<RepoField, ReturnType<typeof setTimeout>>> = {}
+  function typed(field: RepoField, label: string) {
+    clearTimeout(typing[field])
+    typing[field] = setTimeout(() => void saveRepo(field, label), 1000)
+  }
+
+  /** Closes the panel, saving a box that's still being typed in. */
+  function close() {
+    void saveApp('gitPath', 'Git executable')
+    void saveApp('cloneDir', 'Clone into')
+    for (const [f, label] of [
+      ['hide', 'Hidden branches'],
+      ['botAuthors', 'Bot authors'],
+      ['kinds', 'Branch kinds'],
+    ] as const)
+      void saveRepo(f, label)
+    onClose()
   }
 </script>
 
-<Modal title="Settings" eyebrow="make it yours" width={1040} {onClose}>
+<Modal title="Settings" eyebrow="make it yours" width={1040} onClose={close}>
   {#if !p}
     {#if error}<p class="muted">{error}</p>{:else}<Loading />{/if}
   {:else}
-    <form
-      onsubmit={(e) => {
-        e.preventDefault()
-        void save()
-      }}
-    >
+    <div class="body">
       <div class="settings">
         <nav aria-label="Settings sections">
           {#each SECTIONS as s (s.id)}
@@ -241,15 +327,17 @@
               <span class="what"><span class="name" id="theme-label">Theme</span></span>
               <div class="segmented" role="group" aria-labelledby="theme-label">
                 {#each THEMES as t (t.value)}
-                  <button type="button" aria-pressed={p.theme === t.value} tabindex={p.theme === t.value ? 0 : -1} title={t.title} onclick={() => p && (p.theme = t.value)} onkeydown={(e) => pick(e, THEMES, p?.theme ?? '', (v) => p && (p.theme = v))}
+                  <button type="button" aria-pressed={p.theme === t.value} tabindex={p.theme === t.value ? 0 : -1} title={t.title} onclick={() => setApp('theme', t.value, 'Theme')} onkeydown={(e) => pick(e, THEMES, p?.theme ?? '', (v) => setApp('theme', v, 'Theme'))}
                     >{t.label}</button
                   >
                 {/each}
               </div>
+              {@render problem('theme')}
             </div>
             <label class="setting">
               <span class="what"><span class="name">Zoom</span><span class="hint">Scales the whole app.</span></span>
-              <span class="control"><span class="mono">{p.zoom}%</span><input type="range" min="80" max="150" step="5" bind:value={p.zoom} aria-valuetext="{p.zoom} percent" aria-label="Zoom" /></span>
+              <span class="control"><span class="mono">{p.zoom}%</span><input type="range" min="80" max="150" step="5" bind:value={p.zoom} onchange={() => saveApp('zoom', 'Zoom')} aria-valuetext="{p.zoom} percent" aria-label="Zoom" /></span>
+              {@render problem('zoom')}
             </label>
             <div class="setting">
               <span class="what"
@@ -257,28 +345,31 @@
               >
               <div class="segmented" role="group" aria-labelledby="density-label">
                 {#each DENSITIES as d (d.value)}
-                  <button type="button" aria-pressed={p.graphDensity === d.value} tabindex={p.graphDensity === d.value ? 0 : -1} title={d.title} onclick={() => p && (p.graphDensity = d.value)} onkeydown={(e) => pick(e, DENSITIES, p?.graphDensity ?? '', (v) => p && (p.graphDensity = v))}
+                  <button type="button" aria-pressed={p.graphDensity === d.value} tabindex={p.graphDensity === d.value ? 0 : -1} title={d.title} onclick={() => setApp('graphDensity', d.value, 'Commit graph')} onkeydown={(e) => pick(e, DENSITIES, p?.graphDensity ?? '', (v) => setApp('graphDensity', v, 'Commit graph'))}
                     >{d.label}</button
                   >
                 {/each}
               </div>
+              {@render problem('graphDensity')}
             </div>
-            {@render toggle('forge-colors', 'Forge marks in their brands’ colours', 'GitHub, GitLab and the like, on the Remotes panel.', () => !!p?.forgeColors, (v) => p && (p.forgeColors = v))}
+            {@render toggle('forge-colors', 'Forge marks in their brands’ colours', 'GitHub, GitLab and the like, on the Remotes panel.', () => !!p?.forgeColors, (v) => setApp('forgeColors', v, 'Forge marks'), false, 'forgeColors')}
           {:else if section === 'diffs'}
             {@render toggle(
               'diff-code',
               'Read code to compare it',
               p.diffCode ? 'Changes are found token by token, with formatting and renames told apart. Off compares whole lines, as git does.' : 'Off: every diff compares whole lines, as git does.',
               () => !!p?.diffCode,
-              (v) => p && (p.diffCode = v),
+              (v) => setApp('diffCode', v, 'Read code to compare it'),
+              false,
+              'diffCode',
             )}
             <div class="langs" aria-label="Languages read as code">
               {#each p.languages ?? [] as l (l)}<span class="lang">{l}</span>{/each}
               <p class="hint">Read as code, with nothing to download. Other files get the line diff.</p>
             </div>
-            {@render toggle('diff-format', 'Hide formatting-only changes', 'Whitespace, line breaks and how a value is written. Diffs you stage from show them anyway.', () => !!p?.diffHideFormatting, (v) => p && (p.diffHideFormatting = v), !p.diffCode)}
-            {@render toggle('diff-moves', 'Find moved code', 'A block that moved shows once, as a move, instead of a deletion and an addition.', () => !!p?.diffMoves, (v) => p && (p.diffMoves = v))}
-            {@render toggle('diff-ribbon', 'Ribbon between the sides', 'In the split view, bands join old lines to new ones, and the sides aren’t padded to line up.', () => !!p?.diffRibbon, (v) => p && (p.diffRibbon = v))}
+            {@render toggle('diff-format', 'Hide formatting-only changes', 'Whitespace, line breaks and how a value is written. Diffs you stage from show them anyway.', () => !!p?.diffHideFormatting, (v) => setApp('diffHideFormatting', v, 'Hide formatting-only changes'), !p.diffCode, 'diffHideFormatting')}
+            {@render toggle('diff-moves', 'Find moved code', 'A block that moved shows once, as a move, instead of a deletion and an addition.', () => !!p?.diffMoves, (v) => setApp('diffMoves', v, 'Find moved code'), false, 'diffMoves')}
+            {@render toggle('diff-ribbon', 'Ribbon between the sides', 'In the split view, bands join old lines to new ones, and the sides aren’t padded to line up.', () => !!p?.diffRibbon, (v) => setApp('diffRibbon', v, 'Ribbon between the sides'), false, 'diffRibbon')}
             <label class="setting">
               <span class="what"
                 ><span class="name">Line diff</span><span class="hint"
@@ -287,12 +378,13 @@
                     : ''}, unless you pick one here.</span
                 ></span
               >
-              <select bind:value={p.diffAlgorithm} aria-label="Line diff">
+              <select bind:value={p.diffAlgorithm} onchange={() => saveApp('diffAlgorithm', 'Line diff')} aria-label="Line diff">
                 <option value="">As git does ({gitAlgorithm || 'myers'})</option>
                 {#each ALGORITHMS as a (a.value)}
                   <option value={a.value}>{a.label}</option>
                 {/each}
               </select>
+              {@render problem('diffAlgorithm')}
             </label>
           {:else if section === 'repo'}
             {#if !repoPath}
@@ -302,7 +394,18 @@
             {:else}
               <label class="setting">
                 <span class="what"><span class="name" id="hidden-name">Hidden branches</span><span class="hint" id="hidden-hint">Left out of the sidebar and the graph. Patterns, with commas or spaces between them.</span></span>
-                <input class="text" bind:value={hideText} placeholder="For example wip/*, gh-pages" spellcheck="false" autocomplete="off" aria-labelledby="hidden-name" aria-describedby="hidden-hint" />
+                <input
+                  class="text"
+                  bind:value={hideText}
+                  oninput={() => typed('hide', 'Hidden branches')}
+                  onchange={() => saveRepo('hide', 'Hidden branches')}
+                  placeholder="For example wip/*, gh-pages"
+                  spellcheck="false"
+                  autocomplete="off"
+                  aria-labelledby="hidden-name"
+                  aria-describedby="hidden-hint"
+                />
+                {@render problem('repo.hide')}
               </label>
               <div class="setting stack">
                 <span class="what"
@@ -319,27 +422,39 @@
                         {KIND_LABELS[k.kind]?.label ?? k.kind}
                         <span class="kind-hint">{KIND_LABELS[k.kind]?.hint ?? ''}</span>
                         {#if custom}
-                          <button type="button" class="btn sm text" onclick={() => (kindText[k.kind] = joinPatterns(k.defaults))}>Use defaults</button>
+                          <button type="button" class="btn sm text" onclick={() => setRepo('kinds', { ...kindText, [k.kind]: joinPatterns(k.defaults) }, 'Branch kinds')}>Use defaults</button>
                         {/if}
                       </span>
-                      <input bind:value={kindText[k.kind]} placeholder={k.defaults.length ? '' : 'None by default'} spellcheck="false" autocomplete="off" />
+                      <input
+                        bind:value={kindText[k.kind]}
+                        oninput={() => typed('kinds', 'Branch kinds')}
+                        onchange={() => saveRepo('kinds', 'Branch kinds')}
+                        placeholder={k.defaults.length ? '' : 'None by default'}
+                        spellcheck="false"
+                        autocomplete="off"
+                      />
                     </label>
                   {/each}
                 </div>
+                {@render problem('repo.kinds')}
               </div>
               {@render toggle(
                 'cleanup',
                 'Clean up merged branches after each pull',
                 'Deletes a local branch once its upstream is deleted, if it has nothing unpushed. Trunk, Release, Environment and Docs branches, the branch you’re on and worktree branches are always kept. Undo brings them back.',
                 () => !!repo?.cleanupOnPull,
-                (v) => repo && (repo.cleanupOnPull = v),
+                (v) => setRepo('cleanupOnPull', v, 'Clean up merged branches'),
+                false,
+                'repo.cleanupOnPull',
               )}
               {@render toggle(
                 'sync-notes',
                 'Sync notes on fetch, pull and push',
                 'Brings the remote’s notes in on fetch and pull, and sends yours when you push. Notes that have diverged are left alone, with a note saying so.',
                 () => !!repo?.syncNotes,
-                (v) => repo && (repo.syncNotes = v),
+                (v) => setRepo('syncNotes', v, 'Sync notes'),
+                false,
+                'repo.syncNotes',
               )}
               <label class="setting">
                 <span class="what"
@@ -348,7 +463,18 @@
                     <code>{repo.builtInBotAuthor?.replace('*', '') || '[bot]'}</code> is always a bot. Insights lists what these authors shipped with the dependency updates.</span
                   ></span
                 >
-                <input class="text" bind:value={botText} placeholder="For example Release Bot, *@bots.example.com" spellcheck="false" autocomplete="off" aria-labelledby="bot-authors-name" aria-describedby="bot-authors-hint" />
+                <input
+                  class="text"
+                  bind:value={botText}
+                  oninput={() => typed('botAuthors', 'Bot authors')}
+                  onchange={() => saveRepo('botAuthors', 'Bot authors')}
+                  placeholder="For example Release Bot, *@bots.example.com"
+                  spellcheck="false"
+                  autocomplete="off"
+                  aria-labelledby="bot-authors-name"
+                  aria-describedby="bot-authors-hint"
+                />
+                {@render problem('repo.botAuthors')}
               </label>
               <div class="setting">
                 <span class="what"
@@ -360,7 +486,7 @@
                   type="button"
                   class="btn quiet"
                   onclick={() => {
-                    onClose()
+                    close()
                     trailerCare.show(repoPath)
                   }}><Icon name="filter" size={14} />Trailer care…</button
                 >
@@ -371,7 +497,7 @@
               bare
               active={repoPath}
               onShowConfig={(repo) => {
-                onClose()
+                close()
                 void gitConfig.show(repo)
               }}
             />
@@ -384,7 +510,7 @@
                 type="button"
                 class="btn quiet"
                 onclick={() => {
-                  onClose()
+                  close()
                   commands.keybindingsOpen = true
                 }}><Icon name="keyboard" size={14} />Customize…</button
               >
@@ -399,8 +525,10 @@
                 (on) => {
                   if (!p) return
                   const rest = (p.experimentalViews ?? []).filter((v) => v !== x.id)
-                  p.experimentalViews = on ? [...rest, x.id] : rest
+                  setApp('experimentalViews', on ? [...rest, x.id] : rest, x.label)
                 },
+                false,
+                'experimentalViews',
               )}
             {/each}
             <p class="hint">Off until you ask. A view you switch on joins the graph’s view menu; the graph still opens in Timeline. These can change or go away between versions.</p>
@@ -410,25 +538,28 @@
                 ><span class="name">Git executable</span><span class="hint">Empty finds it automatically. In use now: <code>{p.gitInUse || 'none found'}</code>. A change takes effect after restarting Git Revenge.</span></span
               >
               <span class="row">
-                <input class="text" bind:value={p.gitPath} placeholder={p.gitInUse} aria-label="Git executable" />
+                <input class="text" bind:value={p.gitPath} onchange={() => saveApp('gitPath', 'Git executable')} placeholder={p.gitInUse} aria-label="Git executable" />
                 <button type="button" class="btn quiet" onclick={chooseGit}><Icon name="folder" size={14} />Choose…</button>
               </span>
+              {#if restartNote}<span class="note" role="status">Saved. Restart Git Revenge to use the new git.</span>{/if}
+              {@render problem('gitPath')}
             </label>
             <label class="setting stack">
               <span class="what"><span class="name">Clone into</span><span class="hint">Where new clones go. Empty is the folder of the last repository you opened.</span></span>
               <span class="row">
-                <input class="text" bind:value={p.cloneDir} aria-label="Clone into" />
+                <input class="text" bind:value={p.cloneDir} onchange={() => saveApp('cloneDir', 'Clone into')} aria-label="Clone into" />
                 <button type="button" class="btn quiet" onclick={chooseCloneDir}><Icon name="folder" size={14} />Choose…</button>
               </span>
+              {@render problem('cloneDir')}
             </label>
-            {@render toggle('updates', 'Check GitHub for a newer version at startup', 'The only request the app makes on its own.', () => !!p?.updateChecks, (v) => p && (p.updateChecks = v))}
+            {@render toggle('updates', 'Check GitHub for a newer version at startup', 'The only request the app makes on its own.', () => !!p?.updateChecks, (v) => setApp('updateChecks', v, 'Check for a newer version'), false, 'updateChecks')}
             <div class="setting">
               <span class="what"><span class="name">Git config</span><span class="hint">Your name, email, aliases and everything else git reads, in the Git Config tab.</span></span>
               <button
                 type="button"
                 class="btn quiet"
                 onclick={() => {
-                  onClose()
+                  close()
                   void gitConfig.show(session.activeTab?.path ?? '')
                 }}><Icon name="gear" size={14} />Edit git config…</button
               >
@@ -438,28 +569,38 @@
       </div>
 
       {#if error}<p class="error" role="alert">{error}</p>{/if}
-      {#if restartNote}<p class="note" role="status">Saved. Restart Git Revenge to use the new git.</p>{/if}
-      <span class="buttons">
-        <InkButton type="submit" disabled={saving}>Save</InkButton>
-        <InkButton variant="secondary" onclick={onClose}>{restartNote ? 'Close' : 'Cancel'}</InkButton>
-      </span>
-    </form>
+      <footer class="saved" role="status">
+        <Icon name="check" size={14} />
+        <span>{status?.text ?? 'Changes are saved as you make them.'}</span>
+        {#if status?.undo}
+          {@const undo = status.undo}
+          <button type="button" class="btn sm text" onclick={undo}>Undo</button>
+        {/if}
+      </footer>
+    </div>
   {/if}
 </Modal>
 
-<!-- A setting that's on or off: its name and what it does, and the box at the right. -->
-{#snippet toggle(id: string, name: string, hint: string, get: () => boolean, set: (on: boolean) => void, disabled = false)}
+<!-- A setting that's on or off: its name and what it does, and the box at the right. Its error
+     key, the field's name, shows why a change didn't save. -->
+{#snippet toggle(id: string, name: string, hint: string, get: () => boolean, set: (on: boolean) => void, disabled = false, errKey = '')}
   <label class="setting" for={id}>
     <span class="what"><span class="name" id="{id}-name">{name}</span><span class="hint" id="{id}-hint">{hint}</span></span>
     <input type="checkbox" {id} checked={get()} {disabled} onchange={(e) => set(e.currentTarget.checked)} aria-labelledby="{id}-name" aria-describedby="{id}-hint" />
+    {#if errKey}{@render problem(errKey)}{/if}
   </label>
 {/snippet}
 
+<!-- Why a setting's last change didn't save. -->
+{#snippet problem(key: string)}
+  {#if rowError[key]}<span class="form-error row-error" role="alert">{rowError[key]}</span>{/if}
+{/snippet}
+
 <style>
-  form {
+  .body {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 10px;
   }
 
   /* The sections down the left, the one shown on the right; each scrolls by itself. */
@@ -687,9 +828,25 @@
     accent-color: var(--accent);
   }
 
-  .buttons {
+  /* The foot: what was saved last, and Undo. */
+  .saved {
     display: flex;
+    align-items: center;
     gap: 8px;
+    min-height: 30px;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+
+  .saved :global(svg) {
+    color: var(--success);
+  }
+
+  /* Why a change didn't save, under its row. */
+  .row-error {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 13px;
   }
 
   .muted {
@@ -702,6 +859,7 @@
   }
 
   .note {
+    font-size: 13px;
     color: var(--success);
   }
 </style>

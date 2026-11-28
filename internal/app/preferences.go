@@ -100,31 +100,56 @@ func (a *App) Preferences() (Preferences, error) {
 	}, nil
 }
 
-// SetPreferences checks and saves the settings panel's settings.
+// prefFields are the Preferences fields the settings panel saves, by their JSON names.
+var prefFields = []string{"theme", "graphDensity", "experimentalViews", "updateChecks", "gitPath", "cloneDir", "zoom", "forgeColors", "diffAlgorithm", "diffRibbon", "diffMoves", "diffCode", "diffHideFormatting"}
+
+// SetPreferences checks and saves all of the settings panel's settings.
 func (a *App) SetPreferences(p Preferences) error {
-	switch p.Theme {
-	case "", "light", "dark":
-	default:
-		return userError("Unknown theme " + p.Theme + ".")
+	return a.savePreferences(p, prefFields)
+}
+
+// SetPreference checks and saves one of p's fields, named as in JSON, leaving every other
+// setting as it's stored. The settings panel saves each change as it's made, and other parts
+// of the app (the zoom keys, the graph's view menu) change settings while it's open.
+func (a *App) SetPreference(p Preferences, field string) error {
+	if !slices.Contains(prefFields, field) {
+		return userError("Unknown setting " + field + ".")
 	}
-	switch p.GraphDensity {
-	case "", "compact":
-	default:
-		return userError("Unknown graph density " + p.GraphDensity + ".")
-	}
-	for _, v := range p.ExperimentalViews {
-		if !slices.Contains(experimentalViews, v) {
-			return userError("Unknown graph view " + v + ".")
+	return a.savePreferences(p, []string{field})
+}
+
+// savePreferences checks the named fields of p and saves them, and only them.
+func (a *App) savePreferences(p Preferences, fields []string) error {
+	has := func(f string) bool { return slices.Contains(fields, f) }
+	if has("theme") {
+		switch p.Theme {
+		case "", "light", "dark":
+		default:
+			return userError("Unknown theme " + p.Theme + ".")
 		}
 	}
-	if p.DiffAlgorithm != "" && !slices.Contains(semdiff.Algorithms, p.DiffAlgorithm) {
+	if has("graphDensity") {
+		switch p.GraphDensity {
+		case "", "compact":
+		default:
+			return userError("Unknown graph density " + p.GraphDensity + ".")
+		}
+	}
+	if has("experimentalViews") {
+		for _, v := range p.ExperimentalViews {
+			if !slices.Contains(experimentalViews, v) {
+				return userError("Unknown graph view " + v + ".")
+			}
+		}
+	}
+	if has("diffAlgorithm") && p.DiffAlgorithm != "" && !slices.Contains(semdiff.Algorithms, p.DiffAlgorithm) {
 		return userError("Unknown line diff " + p.DiffAlgorithm + ".")
 	}
-	if p.Zoom < minZoom || p.Zoom > maxZoom {
+	if has("zoom") && (p.Zoom < minZoom || p.Zoom > maxZoom) {
 		return userError("Zoom must be between 80% and 150%.")
 	}
 	p.GitPath = strings.TrimSpace(p.GitPath)
-	if p.GitPath != "" {
+	if has("gitPath") && p.GitPath != "" {
 		in, err := git.Probe(context.Background(), p.GitPath)
 		if err != nil {
 			return userError("That doesn't look like a working git: " + err.Error())
@@ -134,7 +159,7 @@ func (a *App) SetPreferences(p Preferences) error {
 		}
 	}
 	p.CloneDir = strings.TrimSpace(p.CloneDir)
-	if p.CloneDir != "" {
+	if has("cloneDir") && p.CloneDir != "" {
 		if !filepath.IsAbs(p.CloneDir) {
 			return userError("Choose a full path for the clone folder.")
 		}
@@ -151,28 +176,54 @@ func (a *App) SetPreferences(p Preferences) error {
 		zoom = 0
 	}
 	return m.Settings().Update(func(s *settings.Settings) {
-		s.Theme = p.Theme
-		s.GraphDensity = p.GraphDensity
-		s.ExperimentalViews = nil
-		for _, v := range experimentalViews {
-			if slices.Contains(p.ExperimentalViews, v) {
-				s.ExperimentalViews = append(s.ExperimentalViews, v)
+		if has("theme") {
+			s.Theme = p.Theme
+		}
+		if has("graphDensity") {
+			s.GraphDensity = p.GraphDensity
+		}
+		if has("experimentalViews") {
+			s.ExperimentalViews = nil
+			for _, v := range experimentalViews {
+				if slices.Contains(p.ExperimentalViews, v) {
+					s.ExperimentalViews = append(s.ExperimentalViews, v)
+				}
+			}
+			// A view switched off stops showing.
+			if !slices.Contains(s.ExperimentalViews, s.GraphView) {
+				s.GraphView = ""
 			}
 		}
-		// A view switched off stops showing.
-		if !slices.Contains(s.ExperimentalViews, s.GraphView) {
-			s.GraphView = ""
+		if has("updateChecks") {
+			s.UpdateChecksOff = !p.UpdateChecks
 		}
-		s.UpdateChecksOff = !p.UpdateChecks
-		s.GitPath = p.GitPath
-		s.CloneDir = p.CloneDir
-		s.Zoom = zoom
-		s.ForgeColors = p.ForgeColors
-		s.DiffAlgorithm = p.DiffAlgorithm
-		s.DiffRibbonOff = !p.DiffRibbon
-		s.DiffMovesOff = !p.DiffMoves
-		s.DiffLinesOnly = !p.DiffCode
-		s.DiffHideFormatting = p.DiffHideFormatting
+		if has("gitPath") {
+			s.GitPath = p.GitPath
+		}
+		if has("cloneDir") {
+			s.CloneDir = p.CloneDir
+		}
+		if has("zoom") {
+			s.Zoom = zoom
+		}
+		if has("forgeColors") {
+			s.ForgeColors = p.ForgeColors
+		}
+		if has("diffAlgorithm") {
+			s.DiffAlgorithm = p.DiffAlgorithm
+		}
+		if has("diffRibbon") {
+			s.DiffRibbonOff = !p.DiffRibbon
+		}
+		if has("diffMoves") {
+			s.DiffMovesOff = !p.DiffMoves
+		}
+		if has("diffCode") {
+			s.DiffLinesOnly = !p.DiffCode
+		}
+		if has("diffHideFormatting") {
+			s.DiffHideFormatting = p.DiffHideFormatting
+		}
 	})
 }
 
