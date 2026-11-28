@@ -88,7 +88,7 @@
 <style>
   .spelling {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
   }
 

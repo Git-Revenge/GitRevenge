@@ -176,11 +176,11 @@
     flex-direction: column;
     gap: 2px;
     min-width: 0;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   .d {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -189,7 +189,7 @@
   }
 
   select {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     max-width: 220px;
   }
 
@@ -200,14 +200,14 @@
 
   code {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
     white-space: nowrap;
   }
 
   .pill {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.06em;
     text-transform: uppercase;
     padding: 2px 8px;
@@ -219,7 +219,7 @@
 
   .hint {
     margin: 6px 0 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
   }
 </style>

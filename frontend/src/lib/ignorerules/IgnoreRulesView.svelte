@@ -314,7 +314,7 @@
   }
 
   .eb {
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     color: var(--accent-a);
     padding: 10px 14px 2px;
     transform: rotate(-1.5deg);
@@ -330,7 +330,7 @@
     border: 0;
     border-radius: 0;
     background: transparent;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     text-align: left;
     width: 100%;
   }
@@ -345,7 +345,7 @@
 
   .src .name {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -354,7 +354,7 @@
   .src .n {
     margin-left: auto;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -365,7 +365,7 @@
 
   .dot {
     color: var(--link);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .newdir {
@@ -378,13 +378,13 @@
     flex: 1;
     min-width: 0;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .path {
     padding: 0 14px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
     overflow-wrap: anywhere;
   }
@@ -395,7 +395,7 @@
 
   .aside {
     margin: 12px 14px;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 1.45;
     color: var(--ink-mute);
   }
@@ -418,13 +418,13 @@
   .head h1 {
     margin: 0;
     font-family: var(--font-mono);
-    font-size: 16px;
+    font-size: calc(16px * var(--ui-scale));
     font-weight: 500;
   }
 
   .note,
   .mute {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -441,7 +441,7 @@
     border: 0;
     border-radius: 0;
     background: transparent;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -458,7 +458,7 @@
     padding: 10px 12px;
     border-radius: var(--r-md);
     background: var(--danger-wash);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .empty {
@@ -492,7 +492,7 @@
 
   .ln {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-faint);
     text-align: right;
     padding-right: 4px;
@@ -502,7 +502,7 @@
 
   .pat {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     text-align: left;
     border: 0;
     background: transparent;
@@ -529,7 +529,7 @@
   }
 
   .what {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
     white-space: nowrap;
   }
@@ -577,7 +577,7 @@
 
   .addrow input {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .text {
@@ -585,7 +585,7 @@
     margin: 12px 20px;
     resize: none;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.6;
     padding: 10px 12px;
     border-radius: var(--r-md);
@@ -598,7 +598,7 @@
     padding: 12px 20px;
     border-top: 1px solid var(--paper-edge);
     background: var(--paper-warm);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .check {
@@ -614,7 +614,7 @@
 
   .check .mono {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .answer,
@@ -625,7 +625,7 @@
     padding: 12px;
     border-radius: var(--r-md);
     background: var(--paper-warm);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.45;
   }
 
@@ -636,7 +636,7 @@
 
   code {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--accent-b);
     overflow-wrap: anywhere;
   }

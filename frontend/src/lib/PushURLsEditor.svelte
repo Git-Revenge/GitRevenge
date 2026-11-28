@@ -82,7 +82,7 @@
 
   .lead {
     margin: 0;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   .dest {
@@ -104,7 +104,7 @@
   /* Cut from the start: the end of an address (the repository's name) tells them apart. */
   .url {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -116,7 +116,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -130,7 +130,7 @@
 
   .add select,
   .mono {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     max-width: 320px;
   }
 
@@ -140,7 +140,7 @@
 
   code {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     margin-left: auto;
   }
 </style>

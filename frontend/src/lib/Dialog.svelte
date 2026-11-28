@@ -110,7 +110,7 @@
 
   .message {
     margin: 0;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     line-height: 1.55;
     color: var(--ink-soft);
     white-space: pre-wrap;

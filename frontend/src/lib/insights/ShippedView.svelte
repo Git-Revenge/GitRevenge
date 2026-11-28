@@ -140,7 +140,7 @@
 
   .src {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     padding: 1px 7px;
     border-radius: 999px;
     background: var(--paper-deep);
@@ -195,13 +195,13 @@
     align-items: baseline;
     gap: 12px;
     margin: 0 0 4px;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     font-weight: 400;
   }
 
   .ref {
     font-family: var(--font-mono);
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     color: var(--accent-a);
   }
 
@@ -222,7 +222,7 @@
   }
 
   .nudge {
-    font-size: 18px;
+    font-size: calc(18px * var(--ui-scale));
     color: var(--accent-c);
   }
 
@@ -242,14 +242,14 @@
   }
 
   .sub {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
   .sub code,
   .foot code {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .rework {
@@ -258,7 +258,7 @@
 
   .size {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -271,7 +271,7 @@
   }
 
   .cycle {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
     text-align: right;
   }
@@ -282,7 +282,7 @@
 
   .foot {
     margin: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 

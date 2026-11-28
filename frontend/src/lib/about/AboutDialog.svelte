@@ -161,7 +161,7 @@
 
   .sponsor p {
     margin: 0;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     line-height: 1.55;
     color: var(--ink-soft);
   }
@@ -174,7 +174,7 @@
   }
 
   .ask .hand {
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
   }
 
   h3 {
@@ -221,12 +221,12 @@
 
   .name {
     justify-self: start;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     font-weight: 500;
   }
 
   .aside {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     font-style: italic;
     white-space: nowrap;
   }
@@ -237,7 +237,7 @@
 
   .role {
     grid-column: 2 / -1;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.5;
     color: var(--ink-mute);
   }

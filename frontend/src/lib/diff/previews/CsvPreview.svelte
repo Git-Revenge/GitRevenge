@@ -73,7 +73,7 @@
     align-items: center;
     gap: 6px 18px;
     margin-bottom: 10px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .scroll {
@@ -83,7 +83,7 @@
   table {
     border-collapse: collapse;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   th,

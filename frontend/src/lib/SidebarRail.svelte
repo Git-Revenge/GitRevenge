@@ -112,7 +112,7 @@
     background: var(--paper-deep);
     color: var(--ink-soft);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 15px;
     text-align: center;
   }

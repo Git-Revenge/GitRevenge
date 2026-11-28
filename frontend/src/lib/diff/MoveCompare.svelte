@@ -42,7 +42,7 @@
   .where {
     margin: 0 0 12px;
     color: var(--ink-soft);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     line-height: 1.5;
   }
 

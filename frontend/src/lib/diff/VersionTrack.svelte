@@ -128,7 +128,7 @@
     border: 0;
     background: none;
     color: var(--ink-mute);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     cursor: pointer;
   }
 
@@ -142,12 +142,12 @@
   }
 
   .subject {
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     color: var(--ink);
   }
 
   .by {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -156,7 +156,7 @@
     border: 0;
     background: none;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--accent-b);
     cursor: pointer;
   }
@@ -167,7 +167,7 @@
 
   .mono {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .rail {
@@ -284,7 +284,7 @@
   .years span {
     position: absolute;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.06em;
     color: var(--ink-mute);
   }
@@ -295,12 +295,12 @@
     align-items: center;
     gap: 4px 8px;
     margin: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
   .note code {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 </style>

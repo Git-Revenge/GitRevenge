@@ -865,14 +865,14 @@
     flex-wrap: wrap;
     align-items: baseline;
     gap: 2px 8px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   /* What the commit itself has, when the mailmap shows someone else. */
   .says {
     display: block;
     margin: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -891,7 +891,7 @@
     max-width: 100%;
     overflow: hidden;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     text-overflow: ellipsis;
     white-space: nowrap;
     vertical-align: bottom;
@@ -926,7 +926,7 @@
 
   .sha {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .sig-mark {
@@ -934,7 +934,7 @@
     align-items: center;
     gap: 3px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .sig-mark.sig-good {
@@ -961,7 +961,7 @@
     border: 0;
     border-radius: 0;
     background: none;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink-soft);
     white-space: nowrap;
   }
@@ -1028,7 +1028,7 @@
 
   h3 {
     margin: 0 0 6px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     font-weight: 500;
     color: var(--ink-soft);
   }
@@ -1097,7 +1097,7 @@
 
   .edge-note {
     font-family: var(--font-hand);
-    font-size: 18px;
+    font-size: calc(18px * var(--ui-scale));
     line-height: 1;
     color: var(--ink-mute);
     padding: 0 4px;
@@ -1109,13 +1109,13 @@
     align-items: center;
     gap: 6px;
     margin: 0 0 8px;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
     line-height: 1.45;
     color: var(--ink-mute);
   }
 
   .merge-note {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -1165,7 +1165,7 @@
     padding: 0 6px;
     border-radius: var(--r-sm);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     white-space: nowrap;
   }
 
@@ -1234,7 +1234,7 @@
     white-space: nowrap;
     text-overflow: ellipsis;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -1294,7 +1294,7 @@
     white-space: nowrap;
     text-overflow: ellipsis;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink);
   }
 
@@ -1305,7 +1305,7 @@
     white-space: nowrap;
     text-overflow: ellipsis;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -1318,7 +1318,7 @@
     border-radius: 4px;
     color: var(--ink-mute);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .fmt-only.hidden {
@@ -1331,7 +1331,7 @@
   .binary {
     flex: none;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .added {
@@ -1378,7 +1378,7 @@
 
   h2 {
     margin: 0 0 6px;
-    font-size: 19px;
+    font-size: calc(19px * var(--ui-scale));
     font-weight: 500;
     line-height: 1.25;
     letter-spacing: -0.015em;
@@ -1392,7 +1392,7 @@
     margin: 0 0 12px;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     line-height: 1.6;
     color: var(--ink-soft);
   }
@@ -1408,7 +1408,7 @@
   dd {
     margin: 0;
     overflow-wrap: anywhere;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   .refs {
@@ -1457,7 +1457,7 @@
   .notes textarea {
     width: 100%;
     font: inherit;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   .note-actions {
@@ -1491,7 +1491,7 @@
   .key-id {
     display: block;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
     overflow-wrap: anywhere;
   }
@@ -1549,7 +1549,7 @@
 
   .email {
     display: block;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1559,7 +1559,7 @@
   .when {
     display: block;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -1568,20 +1568,20 @@
     border-radius: var(--r-sm);
     background: var(--paper-warm);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--accent-b);
     overflow-wrap: anywhere;
   }
 
   .parents {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--accent-b);
   }
 
   .note {
     margin: 0 0 8px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     font-style: italic;
     color: var(--ink-mute);
   }
@@ -1637,7 +1637,7 @@
 
   .status {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
@@ -1662,7 +1662,7 @@
 
   .file {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     overflow-wrap: anywhere;
   }
 

@@ -203,7 +203,7 @@
 
   code {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .intro code {
@@ -222,7 +222,7 @@
     background: none;
     border: 1px solid var(--paper-edge);
     border-radius: 999px;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
   }
 
   .add-toggle:hover:not(:disabled) {
@@ -231,7 +231,7 @@
 
   .plus {
     font-family: var(--font-hand);
-    font-size: 24px;
+    font-size: calc(24px * var(--ui-scale));
     line-height: 0;
     color: var(--link);
   }
@@ -266,7 +266,7 @@
   }
 
   .alias .name {
-    font-size: 16px;
+    font-size: calc(16px * var(--ui-scale));
     color: var(--accent-b);
     overflow-wrap: anywhere;
   }
@@ -283,7 +283,7 @@
   }
 
   .value {
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink-soft);
     overflow-wrap: anywhere;
   }
@@ -311,7 +311,7 @@
     background: var(--code-bg);
     color: var(--code-text);
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.6;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -344,7 +344,7 @@
     align-items: baseline;
     gap: 8px;
     margin: 0;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--warning);
   }
 
@@ -385,7 +385,7 @@
 
   .field.name {
     width: 180px;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     color: var(--accent-b);
   }
 
@@ -405,14 +405,14 @@
   }
 
   .aside .hand {
-    font-size: 24px;
+    font-size: calc(24px * var(--ui-scale));
     transform: rotate(-3deg);
     white-space: nowrap;
   }
 
   .aside p {
     margin: 0;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink-mute);
   }
 

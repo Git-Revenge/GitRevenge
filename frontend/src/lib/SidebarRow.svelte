@@ -222,7 +222,7 @@ ${capitalize(tidyStatus(tidyMark)!.spoken)}: Tidy can delete it` : '')}
     border: none;
     border-radius: 0;
     color: var(--ink-soft);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     text-align: left;
     white-space: nowrap;
     cursor: pointer;
@@ -393,7 +393,7 @@ ${capitalize(tidyStatus(tidyMark)!.spoken)}: Tidy can delete it` : '')}
     gap: 2px;
     flex: none;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -407,7 +407,7 @@ ${capitalize(tidyStatus(tidyMark)!.spoken)}: Tidy can delete it` : '')}
   .tidy {
     gap: 6px;
     padding: 2px 10px 2px calc(28px + var(--depth, 0) * 14px);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--link);
   }
 
@@ -445,7 +445,7 @@ ${capitalize(tidyStatus(tidyMark)!.spoken)}: Tidy can delete it` : '')}
     border: 1px solid currentColor;
     border-radius: 4px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 16px;
     font-weight: 400;
   }
@@ -517,7 +517,7 @@ ${capitalize(tidyStatus(tidyMark)!.spoken)}: Tidy can delete it` : '')}
     background: var(--paper-deep);
     color: var(--ink-soft);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.02em;
   }
 
@@ -555,7 +555,7 @@ ${capitalize(tidyStatus(tidyMark)!.spoken)}: Tidy can delete it` : '')}
     margin-left: auto;
     flex: none;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0;
     text-transform: none;
     color: var(--ink-mute);
@@ -571,7 +571,7 @@ ${capitalize(tidyStatus(tidyMark)!.spoken)}: Tidy can delete it` : '')}
 
   .note {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0;
     text-transform: none;
     color: var(--ink-mute);
@@ -581,7 +581,7 @@ ${capitalize(tidyStatus(tidyMark)!.spoken)}: Tidy can delete it` : '')}
     margin-left: auto;
     flex: none;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     font-weight: 400;
     color: var(--link);
   }

@@ -711,7 +711,7 @@
     align-items: center;
     gap: 10px;
     padding: 6px 12px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink);
     background: var(--paper-warm);
     border-top: 1px solid var(--paper-edge);
@@ -758,13 +758,13 @@
 
   .ask h2 {
     margin: 0;
-    font-size: 19px;
+    font-size: calc(19px * var(--ui-scale));
     font-weight: 400;
   }
 
   .ask p {
     margin: 0;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     line-height: 1.5;
     color: var(--ink-soft);
   }
@@ -785,13 +785,13 @@
     align-items: center;
     gap: 8px;
     margin-right: auto;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
   table {
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.6;
   }
 
@@ -857,7 +857,7 @@
     gap: 4px 16px;
     margin: 0;
     padding: 4px 12px;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-soft);
     background: var(--paper-warm);
   }
@@ -900,7 +900,7 @@
     padding: 6px 16px;
     border-bottom: 1px dashed var(--paper-edge);
     background: color-mix(in srgb, var(--success) 12%, var(--paper));
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink);
   }
 
@@ -914,7 +914,7 @@
     z-index: 1;
     margin: 0;
     padding: 4px 12px;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
     background: var(--paper-warm);
   }
@@ -922,7 +922,7 @@
   .no-text {
     margin: 32px auto;
     max-width: 560px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink-mute);
     text-align: center;
   }
@@ -941,7 +941,7 @@
     background: var(--paper-warm);
     overflow: hidden;
     text-overflow: ellipsis;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   /* A long name gives up its width: the date is what's being looked for. */
@@ -957,7 +957,7 @@
     background: none;
     border: none;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--accent-a);
   }
 
@@ -982,17 +982,19 @@
   .when {
     flex: none;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .num {
+    font-size: calc(13px * var(--code-scale));
     text-align: right;
     color: var(--ink-faint);
     user-select: none;
   }
 
   .code {
-    font-family: var(--font-mono);
+    font-family: var(--font-code);
+    font-size: calc(13px * var(--code-scale));
     tab-size: 4;
   }
 

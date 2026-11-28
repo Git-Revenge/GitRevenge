@@ -500,13 +500,13 @@
   }
 
   .kicker {
-    font-size: 30px;
+    font-size: calc(30px * var(--ui-scale));
     color: var(--link);
   }
 
   h1 {
     margin: 8px 0 0;
-    font-size: clamp(40px, calc(5.5 * var(--vw)), 68px);
+    font-size: calc(clamp(40px, calc(5.5 * var(--vw)), 68px) * var(--ui-scale));
     font-weight: 400;
     line-height: 1;
     letter-spacing: -0.03em;
@@ -523,7 +523,7 @@
   .lede {
     margin: 16px 0 0;
     max-width: 56ch;
-    font-size: 18px;
+    font-size: calc(18px * var(--ui-scale));
     line-height: 1.55;
     color: var(--ink-soft);
   }
@@ -554,7 +554,7 @@
 
   h2 {
     margin: 0;
-    font-size: 30px;
+    font-size: calc(30px * var(--ui-scale));
     font-weight: 400;
     letter-spacing: -0.02em;
   }
@@ -617,7 +617,7 @@
   }
 
   .name {
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     font-weight: 500;
     letter-spacing: -0.01em;
     white-space: nowrap;
@@ -626,7 +626,7 @@
 
   .path {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-faint);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -705,14 +705,14 @@
 
   .num {
     font-family: var(--font-hand);
-    font-size: 34px;
+    font-size: calc(34px * var(--ui-scale));
     line-height: 1;
     opacity: 0.85;
   }
 
   h3 {
     margin: 10px 0 8px;
-    font-size: 22px;
+    font-size: calc(22px * var(--ui-scale));
     font-weight: 500;
     letter-spacing: -0.01em;
   }

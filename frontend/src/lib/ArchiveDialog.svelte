@@ -230,7 +230,7 @@
   legend {
     float: left;
     padding: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -238,7 +238,7 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     min-width: 0;
   }
 
@@ -257,7 +257,7 @@
   .line label {
     flex: none;
     width: 92px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -267,7 +267,7 @@
   }
 
   .line input {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     font-family: var(--font-mono);
     padding: 4px 7px;
     border: 1px solid var(--paper-edge);
@@ -292,7 +292,7 @@
     border-radius: 3px;
     background: var(--paper-warm);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--accent-b);
     overflow-wrap: anywhere;
   }
@@ -303,14 +303,14 @@
     flex-wrap: wrap;
     gap: 6px;
     margin: 0;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
     line-height: 1.45;
     color: var(--ink-mute);
   }
 
   .problem {
     margin: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--warning);
   }
 
@@ -321,7 +321,7 @@
     padding: 10px 12px;
     border-radius: var(--r-md);
     background: var(--paper-warm);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   .exists p {

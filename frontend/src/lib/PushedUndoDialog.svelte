@@ -64,7 +64,7 @@
 <style>
   .text {
     margin: 0 0 12px;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     line-height: 1.55;
   }
 

@@ -3022,7 +3022,7 @@
     max-width: 260px;
     height: 28px;
     padding: 0 10px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     border-radius: var(--r-sm);
   }
 
@@ -3040,14 +3040,14 @@
     min-width: 0;
     padding-left: 8px;
     border-radius: var(--r-sm);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
     background: color-mix(in srgb, var(--accent-a) 14%, transparent);
   }
 
   .focus-name code {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .focus-name {
@@ -3065,13 +3065,13 @@
     display: inline-block;
     visibility: hidden;
     pointer-events: none;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     white-space: nowrap;
   }
 
   .focus-measure code {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .focus-measure [data-t]::before {
@@ -3089,7 +3089,7 @@
     padding: 5px 12px;
     border-bottom: 1px dashed var(--paper-edge);
     background: var(--paper);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.4;
     color: var(--ink-soft);
   }
@@ -3102,7 +3102,7 @@
   .path-note code,
   .nothing code {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     overflow-wrap: anywhere;
   }
 
@@ -3125,7 +3125,7 @@
 
   .count {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
     white-space: nowrap;
   }
@@ -3142,7 +3142,7 @@
     border-bottom: 1px solid var(--paper-edge);
     background: var(--paper-warm);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink-mute);
@@ -3259,7 +3259,7 @@
     background: var(--ink);
     color: var(--paper);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     white-space: nowrap;
     pointer-events: none;
   }
@@ -3307,8 +3307,8 @@
     box-shadow:
       0 0 0 1px var(--paper-edge),
       var(--shadow);
-    font-family: var(--font-serif);
-    font-size: 13px;
+    font-family: var(--font-ui);
+    font-size: calc(13px * var(--ui-scale));
     font-weight: 500;
     color: var(--ink);
     cursor: pointer;
@@ -3332,7 +3332,7 @@
     background: var(--paper);
     color: var(--ink);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     white-space: nowrap;
     cursor: pointer;
   }
@@ -3400,7 +3400,7 @@
 
   .go-head .new {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--link-hover);
@@ -3421,7 +3421,7 @@
     background: var(--paper);
     box-shadow: var(--shadow);
     pointer-events: none;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.45;
   }
 
@@ -3445,7 +3445,7 @@
   .note-card .ref {
     display: block;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink-mute);
@@ -3488,7 +3488,7 @@
   .more {
     padding: 2px 7px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 

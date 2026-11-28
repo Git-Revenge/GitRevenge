@@ -146,31 +146,35 @@
 
   .hand {
     font-family: var(--font-hand);
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     color: var(--accent-a);
   }
 
   h2 {
     margin: 0;
-    font-size: 19px;
+    font-size: calc(19px * var(--ui-scale));
     font-weight: 500;
     overflow-wrap: anywhere;
   }
 
   .said {
     margin: 2px 0 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
-  .mono,
-  .marked,
-  .side {
+  .mono {
     font-family: var(--font-mono);
   }
 
+  /* The two versions' lines are file contents (#1115). */
+  .marked,
+  .side {
+    font-family: var(--font-code);
+  }
+
   .id {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--accent-b);
   }
 
@@ -194,7 +198,7 @@
     background: none;
     color: var(--ink);
     font: inherit;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale));
     cursor: pointer;
   }
 
@@ -206,7 +210,7 @@
   .around {
     margin: 0;
     padding: 10px 18px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     line-height: 1.5;
     color: var(--ink-soft);
     background: var(--paper-warm);
@@ -235,21 +239,21 @@
   h3 {
     margin: 0 0 6px;
     padding: 0 18px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     font-weight: 500;
   }
 
   .marked .row {
     display: grid;
     grid-template-columns: 52px 18px minmax(0, 1fr);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
     line-height: 1.65;
   }
 
   .mark {
     padding-right: 8px;
-    font-family: var(--font-serif, inherit);
-    font-size: 12px;
+    font-family: var(--font-ui);
+    font-size: calc(12px * var(--ui-scale));
     text-align: right;
   }
 
@@ -313,13 +317,13 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 10px;
     padding: 0 18px;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
     line-height: 1.65;
   }
 
   .side .row.head {
-    font-family: var(--font-serif, inherit);
-    font-size: 12.5px;
+    font-family: var(--font-ui);
+    font-size: calc(12.5px * var(--ui-scale));
     color: var(--ink-mute);
     padding-bottom: 4px;
   }

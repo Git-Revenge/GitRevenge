@@ -190,7 +190,7 @@
 
   .where {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -204,7 +204,7 @@
   }
 
   .force {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .add {

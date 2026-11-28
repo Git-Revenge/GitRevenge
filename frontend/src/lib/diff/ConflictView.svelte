@@ -607,7 +607,7 @@
     border-radius: var(--r-sm);
     background: var(--paper-deep);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 18px;
     color: var(--ink-soft);
   }
@@ -689,7 +689,7 @@
     max-height: 40%;
     border-bottom: 2px solid var(--code-edge, var(--paper-edge));
     overflow: auto;
-    font-size: 13px;
+    font-size: calc(13px * var(--code-scale));
   }
 
   .pane {
@@ -710,8 +710,8 @@
     min-height: 32px;
     margin: 0;
     padding: 2px 8px 2px 12px;
-    font-family: var(--font-serif);
-    font-size: 13px;
+    font-family: var(--font-ui);
+    font-size: calc(13px * var(--ui-scale));
     font-weight: 600;
     color: var(--code-text);
     background: rgba(255, 255, 255, 0.06);
@@ -732,7 +732,7 @@
     margin: 0;
     padding: 4px 0;
     overflow-x: auto;
-    font-family: var(--font-mono);
+    font-family: var(--font-code);
     color: var(--code-text);
     tab-size: 4;
   }
@@ -775,7 +775,7 @@
   }
 
   .ln.none .t {
-    font-family: var(--font-serif);
+    font-family: var(--font-ui);
     font-style: italic;
     color: var(--code-comment);
   }
@@ -783,8 +783,8 @@
   .origin {
     margin: 0;
     padding: 2px 12px 6px;
-    font-family: var(--font-serif);
-    font-size: 12px;
+    font-family: var(--font-ui);
+    font-size: calc(12px * var(--ui-scale));
     color: var(--code-comment);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -801,8 +801,8 @@
     border: 1px solid rgba(255, 255, 255, 0.22);
     border-radius: 999px;
     background: none;
-    font-family: var(--font-serif);
-    font-size: 13px;
+    font-family: var(--font-ui);
+    font-size: calc(13px * var(--ui-scale));
     color: var(--code-text);
     cursor: pointer;
   }
@@ -845,7 +845,7 @@
   .plain {
     text-transform: none;
     letter-spacing: 0;
-    font-family: var(--font-serif);
+    font-family: var(--font-ui);
     color: var(--ink-mute);
   }
 
@@ -853,7 +853,7 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    font-size: 13px;
+    font-size: calc(13px * var(--code-scale));
     tab-size: 4;
   }
 
@@ -870,7 +870,7 @@
   }
 
   .editor :global(.cm-content) {
-    font-family: var(--font-mono);
+    font-family: var(--font-code);
     caret-color: var(--code-text);
   }
 
@@ -890,7 +890,7 @@
     white-space: normal;
     margin-top: 2px;
     border-top: 1px solid rgba(255, 255, 255, 0.16);
-    font-family: var(--font-serif);
+    font-family: var(--font-ui);
     cursor: default;
   }
 
@@ -911,7 +911,7 @@
   }
 
   .editor :global(.place-label) {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     font-weight: 600;
   }
 
@@ -941,20 +941,20 @@
 
   .editor :global(.place-side-name) {
     display: block;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--code-comment);
   }
 
   .editor :global(.place-side-text) {
     margin: 2px 0 0;
     overflow-x: auto;
-    font-family: var(--font-mono);
-    font-size: 13px;
+    font-family: var(--font-code);
+    font-size: calc(13px * var(--code-scale));
     color: var(--code-text);
   }
 
   .editor :global(.place-side-none) {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     font-style: italic;
     color: var(--code-comment);
   }
@@ -992,7 +992,7 @@
 
   .editor :global(.place-why) {
     min-width: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     font-style: italic;
     color: var(--code-comment);
   }
@@ -1000,7 +1000,7 @@
   /* The tokens a reason names, as they're written. */
   .editor :global(.place-why code) {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     font-style: normal;
     color: var(--code-text);
   }
@@ -1073,7 +1073,7 @@
 
   h3 {
     margin: 0;
-    font-size: 18px;
+    font-size: calc(18px * var(--ui-scale));
     font-weight: 500;
     letter-spacing: -0.01em;
   }
@@ -1100,7 +1100,7 @@
 
   .mono {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .name {
@@ -1115,7 +1115,7 @@
 
   .note {
     flex: none;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -1145,7 +1145,7 @@
   /* rerere's part (#938): a resolution reused, and the offer to turn it on. */
   .card p {
     margin: 0;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     line-height: 1.5;
     color: var(--ink-soft);
   }
@@ -1160,7 +1160,7 @@
     padding: 1px 7px;
     border-radius: 4px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     background: var(--accent-b-wash, var(--paper-warm));
     color: var(--accent-b, var(--ink-soft));
   }
@@ -1175,13 +1175,13 @@
 
   .drivers p {
     margin: 0;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     line-height: 1.5;
     color: var(--ink-soft);
   }
 
   .drivers .cmd {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
     overflow-wrap: anywhere;
   }

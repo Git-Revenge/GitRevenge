@@ -125,7 +125,7 @@
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   th {
@@ -135,7 +135,7 @@
     background: var(--paper);
     text-align: left;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     font-weight: 400;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -150,7 +150,7 @@
 
   .mono {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     white-space: nowrap;
   }
 

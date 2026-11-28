@@ -265,14 +265,14 @@
   .cover,
   .note {
     margin: 0 0 12px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     line-height: 1.5;
     color: var(--ink-soft);
   }
 
   .mono {
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
   }
 
   .cover {
@@ -285,7 +285,7 @@
   .who,
   .meta,
   .foot {
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -325,7 +325,7 @@
 
   .n {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -336,20 +336,20 @@
   }
 
   .subject {
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     overflow-wrap: anywhere;
   }
 
   .meta {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.04em;
   }
 
   .status {
     padding: 2px 8px;
     border-radius: 10px;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
     white-space: nowrap;
     max-width: 220px;
     overflow: hidden;
@@ -385,7 +385,7 @@
   legend {
     float: left;
     padding: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -393,7 +393,7 @@
     display: flex;
     flex-direction: column;
     gap: 5px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   .choices.row {
@@ -423,7 +423,7 @@
     flex: 1;
     min-width: 180px;
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
     padding: 3px 7px;
     border: 1px solid var(--paper-edge);
     border-radius: 4px;

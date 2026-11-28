@@ -121,7 +121,7 @@
   }
 
   .pages {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .pages input {

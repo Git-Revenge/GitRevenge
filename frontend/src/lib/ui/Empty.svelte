@@ -20,7 +20,7 @@
     margin: 0;
     padding: 16px 12px;
     color: var(--ink-mute);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     line-height: 1.5;
     animation: fade-in var(--dur-base) var(--ease-ink);
   }
@@ -34,7 +34,7 @@
   .hand {
     flex: none;
     font-family: var(--font-hand);
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     line-height: 1;
     color: var(--accent-c);
     transform: rotate(-2deg);

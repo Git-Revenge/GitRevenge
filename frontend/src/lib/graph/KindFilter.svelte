@@ -116,7 +116,7 @@
     min-width: 0;
     height: 24px;
     padding: 0 8px;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .fold.pressed {
@@ -131,7 +131,7 @@
     gap: 8px;
     padding: 5px 8px;
     border-radius: var(--r-sm);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     white-space: nowrap;
     cursor: pointer;
   }

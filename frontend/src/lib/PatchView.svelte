@@ -28,8 +28,8 @@
     margin: 0;
     padding: 6px 0;
     overflow: auto;
-    font-family: var(--font-mono);
-    font-size: 12px;
+    font-family: var(--font-code);
+    font-size: calc(12px * var(--code-scale));
     line-height: 1.55;
     background: var(--paper);
     border: 1px solid var(--paper-edge);
@@ -71,7 +71,7 @@
 
   .more {
     margin: 8px 0 0;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 

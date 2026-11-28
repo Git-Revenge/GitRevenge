@@ -307,7 +307,7 @@
 
   .brand {
     margin-left: 12px;
-    font-size: 26px;
+    font-size: calc(26px * var(--ui-scale));
     line-height: 1;
     transform-origin: left;
   }
@@ -345,33 +345,33 @@
 
   .field {
     width: 100%;
-    font-family: var(--font-serif);
-    font-size: 14px;
+    font-family: var(--font-ui);
+    font-size: calc(14px * var(--ui-scale));
   }
 
   .sub-field {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
   .resolved,
   .as-of {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
   .resolved {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .as-of code,
   .who code {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--accent-b);
   }
 
@@ -389,7 +389,7 @@
     border: none;
     border-radius: var(--r-md);
     color: var(--ink-soft);
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     text-align: left;
   }
 
@@ -418,7 +418,7 @@
   .count {
     margin-left: auto;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-faint);
   }
 
@@ -434,7 +434,7 @@
     gap: 4px;
     padding: 12px;
     border-top: 1px dotted var(--paper-edge);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -481,7 +481,7 @@
 
   h1 {
     margin: 0;
-    font-size: 34px;
+    font-size: calc(34px * var(--ui-scale));
     font-weight: 400;
     letter-spacing: -0.02em;
     line-height: 1.1;
@@ -493,7 +493,7 @@
   .repos {
     margin-top: 8px;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -575,7 +575,7 @@
   }
 
   .num {
-    font-size: 44px;
+    font-size: calc(44px * var(--ui-scale));
     line-height: 1;
     letter-spacing: -0.02em;
   }
@@ -585,7 +585,7 @@
   }
 
   .note {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -598,7 +598,7 @@
     align-items: baseline;
     gap: 12px;
     margin: 0;
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     font-weight: 500;
     letter-spacing: -0.01em;
   }
@@ -636,7 +636,7 @@
     display: flex;
     justify-content: space-between;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-faint);
   }
 
@@ -673,12 +673,12 @@
   }
 
   .branch {
-    font-size: 14px !important;
+    font-size: calc(14px * var(--ui-scale)) !important;
     overflow-wrap: anywhere;
   }
 
   .sub {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -704,7 +704,7 @@
 
   .when {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-faint);
     white-space: nowrap;
   }
@@ -714,12 +714,12 @@
     align-items: baseline;
     gap: 12px;
     margin: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
   .same .hand {
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     color: var(--accent-c);
     white-space: nowrap;
   }

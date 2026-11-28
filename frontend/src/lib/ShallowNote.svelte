@@ -29,7 +29,7 @@
   .shallow-note {
     margin: 0;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ink-mute);

@@ -146,7 +146,7 @@
 
   h2 {
     margin: 0;
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     font-weight: 500;
     line-height: 1.25;
     letter-spacing: -0.01em;
@@ -161,7 +161,7 @@
   .who,
   .foot {
     margin: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -171,7 +171,7 @@
 
   .mono {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .say {
@@ -243,7 +243,7 @@
 
   .more,
   .when {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 

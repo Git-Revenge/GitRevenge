@@ -40,7 +40,7 @@
     padding: 2px 7px;
     border-radius: var(--r-sm);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 1.4;
     color: var(--ink-soft);
     background: color-mix(in srgb, var(--chip) 16%, transparent);

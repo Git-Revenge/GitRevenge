@@ -193,7 +193,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .stop input {
@@ -231,14 +231,14 @@
   }
 
   .name {
-    font-size: 16px;
+    font-size: calc(16px * var(--ui-scale));
     font-weight: 500;
   }
 
   .url {
     color: var(--ink-mute);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

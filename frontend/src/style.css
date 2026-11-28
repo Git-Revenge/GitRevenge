@@ -9,6 +9,17 @@
   --font-serif: 'Fraunces Variable', 'Crimson Pro', Georgia, serif;
   --font-hand: 'Caveat Variable', 'Segoe Script', cursive;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+
+  /* Interface text and code text, apart from zoom (#1114). The app's own words are set in
+     --font-ui at sizes times --ui-scale; file contents (diffs, the file view, blame, the conflict
+     tool, patches, the raw config editor) in --font-code at sizes times --code-scale. Labels,
+     chips and hashes keep --font-mono and follow --ui-scale (--code-text is the code colour,
+     not a size). Every pixel font size is written calc(Npx * var(--ui-scale)) or
+     calc(Npx * var(--code-scale)); textFloor.test.ts holds that. */
+  --ui-scale: 1;
+  --code-scale: 1;
+  --font-ui: var(--font-serif);
+  --font-code: var(--font-mono);
   --ease-ink: cubic-bezier(0.2, 0.6, 0.2, 1);
 
   /* The window's height and width in hundredths, at any zoom (#1106). The app's zoom is CSS
@@ -35,9 +46,9 @@
   --btn-px-sm: 12px;
   --btn-px-md: 14px;
   --btn-px-lg: 20px;
-  --btn-fs-sm: 13px;
-  --btn-fs-md: 14px;
-  --btn-fs-lg: 15px;
+  --btn-fs-sm: calc(13px * var(--ui-scale));
+  --btn-fs-md: calc(14px * var(--ui-scale));
+  --btn-fs-lg: calc(15px * var(--ui-scale));
   --btn-r-sm: var(--r-md);
   --btn-r-md: var(--r-md);
   --btn-r-lg: var(--r-md);
@@ -215,8 +226,8 @@ body,
 body {
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: 14px;
+  font-family: var(--font-ui);
+  font-size: calc(14px * var(--ui-scale));
   font-optical-sizing: auto;
 }
 
@@ -291,7 +302,7 @@ textarea {
 /* Mono meta text: dates, counts, labels. Uppercase in CSS, normal case in source. */
 .meta {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--ui-scale));
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-mute);
@@ -300,7 +311,7 @@ textarea {
 /* A handwritten margin note. One or two per view. */
 .hand {
   font-family: var(--font-hand);
-  font-size: 22px;
+  font-size: calc(22px * var(--ui-scale));
   line-height: 1.1;
   color: var(--accent-a);
   display: inline-block;
@@ -329,7 +340,7 @@ textarea {
   background: none;
   border: none;
   border-radius: var(--r);
-  font-family: var(--font-serif);
+  font-family: var(--font-ui);
   font-size: var(--fs);
   font-weight: 500;
   letter-spacing: 0.01em;
@@ -654,7 +665,7 @@ html.busy * {
 .view-file {
   min-width: 0;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: calc(13px * var(--ui-scale));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -665,7 +676,7 @@ html.busy * {
   border-radius: var(--r-sm);
   background: var(--wash-hover);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--ui-scale));
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-mute);
@@ -695,7 +706,7 @@ html.busy * {
   background: none;
   border: none;
   border-radius: var(--btn-r-sm);
-  font-family: var(--font-serif);
+  font-family: var(--font-ui);
   font-size: var(--btn-fs-sm);
   color: var(--ink-mute);
   transition:
@@ -800,7 +811,7 @@ html.busy * {
   padding: 6px 10px;
   border-radius: var(--r-sm);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: calc(13px * var(--ui-scale));
   transition: border-color var(--dur-base);
 }
 
@@ -817,7 +828,7 @@ html.busy * {
   background: color-mix(in srgb, var(--accent-a) 14%, transparent);
   color: var(--accent-a);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc(12px * var(--ui-scale));
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -855,7 +866,7 @@ html.busy * {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-size: 13px;
+  font-size: calc(13px * var(--ui-scale));
   color: var(--ink-soft);
 }
 
@@ -863,7 +874,7 @@ html.busy * {
 .form-field select,
 .form-field textarea {
   padding: 7px 10px;
-  font-size: 14px;
+  font-size: calc(14px * var(--ui-scale));
   border-radius: var(--r-sm);
   transition: border-color var(--dur-base);
 }
@@ -885,7 +896,7 @@ html.busy * {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: calc(14px * var(--ui-scale));
 }
 
 .form-check input {
@@ -894,7 +905,7 @@ html.busy * {
 
 .form-note {
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--ui-scale));
   line-height: 1.55;
   color: var(--ink-mute);
 }
@@ -906,7 +917,7 @@ html.busy * {
   border-radius: var(--r-sm);
   background: var(--danger-wash);
   color: var(--ink);
-  font-size: 13px;
+  font-size: calc(13px * var(--ui-scale));
   white-space: pre-wrap;
 }
 

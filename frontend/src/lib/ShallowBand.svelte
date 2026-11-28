@@ -89,21 +89,21 @@
   }
 
   .stops {
-    font-size: 24px;
+    font-size: calc(24px * var(--ui-scale));
     line-height: 1;
     color: var(--link);
   }
 
   .kind {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink-mute);
   }
 
   .why {
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     line-height: 1.5;
     color: var(--ink-soft);
     max-width: 60ch;

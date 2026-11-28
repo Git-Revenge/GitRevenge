@@ -168,7 +168,7 @@
     align-items: center;
     gap: 8px 12px;
     padding: 10px 14px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -180,7 +180,7 @@
 
   .sha {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -195,7 +195,7 @@
   .when {
     white-space: nowrap;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .badge {
@@ -203,7 +203,7 @@
     border-radius: var(--r-sm);
     background: var(--selected);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--accent-a);
   }
 

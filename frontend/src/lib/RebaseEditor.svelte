@@ -487,7 +487,7 @@
   }
 
   h2 {
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     line-height: 1.3;
     padding-top: 2px;
     overflow: hidden;
@@ -496,17 +496,17 @@
   }
 
   h3 {
-    font-size: 18px;
+    font-size: calc(18px * var(--ui-scale));
   }
 
   .mono,
   .sha {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .note {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -516,7 +516,7 @@
 
   .arrow {
     font-family: var(--font-hand);
-    font-size: 22px;
+    font-size: calc(22px * var(--ui-scale));
     line-height: 1;
   }
 
@@ -567,7 +567,7 @@
     border-radius: var(--r-sm);
     background: var(--paper-deep);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 18px;
     color: var(--ink-soft);
   }
@@ -644,8 +644,8 @@
     border: 1px solid var(--paper-edge);
     border-radius: var(--r-md);
     background: var(--paper);
-    font-family: var(--font-serif);
-    font-size: 14px;
+    font-family: var(--font-ui);
+    font-size: calc(14px * var(--ui-scale));
     font-weight: 500;
     color: var(--ink);
   }
@@ -705,8 +705,8 @@
     border-radius: var(--r-sm);
     background: none;
     text-align: left;
-    font-family: var(--font-serif);
-    font-size: 14px;
+    font-family: var(--font-ui);
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink);
   }
 
@@ -729,7 +729,7 @@
   }
 
   .menu button > span {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -762,7 +762,7 @@
   textarea {
     width: 100%;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .sha {

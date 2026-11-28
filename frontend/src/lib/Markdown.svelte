@@ -164,7 +164,7 @@
 
 <style>
   .markdown {
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     line-height: 1.6;
     color: var(--ink-soft);
     overflow-wrap: anywhere;
@@ -185,7 +185,7 @@
 
   .markdown :global(:is(h2, h3, h4, h5, h6)) {
     margin: 14px 0 6px;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     font-weight: 600;
     color: var(--ink);
   }
@@ -193,26 +193,26 @@
   /* A document reads at body size, with a heading scale and a measure. */
   .document {
     max-width: 72ch;
-    font-size: 16px;
+    font-size: calc(16px * var(--ui-scale));
     line-height: 1.65;
     color: var(--ink);
   }
 
   .document :global(h2) {
     margin: 22px 0 10px;
-    font-size: 28px;
+    font-size: calc(28px * var(--ui-scale));
     font-weight: 500;
     letter-spacing: -0.01em;
   }
 
   .document :global(h3) {
     margin: 20px 0 8px;
-    font-size: 22px;
+    font-size: calc(22px * var(--ui-scale));
     font-weight: 500;
   }
 
   .document :global(h4) {
-    font-size: 18px;
+    font-size: calc(18px * var(--ui-scale));
   }
 
   ul,
@@ -231,7 +231,7 @@
 
   code {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--accent-b);
     background: var(--paper-warm);
     padding: 1px 4px;
@@ -264,7 +264,7 @@
 
   table {
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   th,

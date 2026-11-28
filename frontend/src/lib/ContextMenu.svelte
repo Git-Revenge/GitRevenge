@@ -273,7 +273,7 @@
     background: none;
     border: none;
     border-radius: var(--r-sm);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     text-align: left;
     white-space: nowrap;
   }
@@ -319,7 +319,7 @@
 
   .hint {
     display: block;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -337,14 +337,14 @@
   }
 
   .heading-label {
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     font-weight: 600;
     color: var(--ink);
   }
 
   .heading-hint {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
     white-space: nowrap;
     overflow: hidden;
@@ -354,7 +354,7 @@
   kbd {
     flex: none;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 

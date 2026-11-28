@@ -31,7 +31,7 @@
     min-width: 0;
     height: 28px;
     padding: 0 9px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     border-radius: var(--r-sm);
   }
 

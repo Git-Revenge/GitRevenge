@@ -226,7 +226,7 @@
 
   h2 {
     margin: 0;
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     font-weight: 500;
     line-height: 1.25;
     letter-spacing: -0.01em;
@@ -241,7 +241,7 @@
   .foot,
   .more {
     margin: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -256,11 +256,11 @@
 
   .mono {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   h2 .id {
-    font-size: 17px;
+    font-size: calc(17px * var(--ui-scale));
     color: var(--accent-b);
   }
 
@@ -277,7 +277,7 @@
 
   .more code {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .files,
@@ -351,7 +351,7 @@
 
   .by .show {
     min-height: 28px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   .commits > li {

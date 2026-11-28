@@ -114,7 +114,7 @@
     background: var(--paper);
     box-shadow: var(--shadow-pop, 0 6px 24px rgb(0 0 0 / 0.16));
     color: var(--ink);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     text-align: left;
   }
 
@@ -149,7 +149,7 @@
   .key {
     flex: none;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -182,7 +182,7 @@
     flex: none;
     margin-left: auto;
     color: var(--ink-mute);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     font-variant-numeric: tabular-nums;
   }
 
@@ -200,6 +200,6 @@
     padding: 6px 8px 4px;
     border-top: 1px dashed var(--paper-edge);
     color: var(--ink-mute);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 </style>

@@ -918,7 +918,7 @@
   }
 
   .ignored .note {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -930,7 +930,7 @@
   .name.ig .why {
     margin-left: auto;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     font-style: normal;
     color: var(--ink-faint);
     overflow: hidden;
@@ -984,7 +984,7 @@
     padding: 10px 12px;
     border-radius: var(--r-md);
     background: color-mix(in srgb, var(--warning) 14%, transparent);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     line-height: 1.4;
   }
 
@@ -1003,7 +1003,7 @@
 
   .next {
     margin: 2px 0 0;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     line-height: 1.35;
     color: var(--ink-soft);
   }
@@ -1073,7 +1073,7 @@
     white-space: nowrap;
     text-overflow: ellipsis;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -1082,7 +1082,7 @@
   .binary {
     flex: none;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -1094,7 +1094,7 @@
     border-radius: 4px;
     color: var(--ink-mute);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .from {
@@ -1109,7 +1109,7 @@
   .deleted {
     flex: none;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .added,
@@ -1130,12 +1130,12 @@
     align-items: baseline;
     gap: 6px;
     margin: 0;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
   .what {
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -1161,7 +1161,7 @@
 
   h2 {
     margin: 2px 0 0;
-    font-size: 21px;
+    font-size: calc(21px * var(--ui-scale));
     font-weight: 500;
     letter-spacing: -0.015em;
     font-variation-settings:
@@ -1271,7 +1271,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   /* Row actions appear on hover or focus, so the list reads calmly. */
@@ -1324,7 +1324,7 @@
     display: flex;
     gap: 2px;
     align-items: center;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     font-style: italic;
     color: var(--danger);
   }
@@ -1353,7 +1353,7 @@
     flex: 1;
     padding: 7px 10px;
     border-radius: var(--r-sm);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
     resize: vertical;
   }
 
@@ -1368,7 +1368,7 @@
     min-width: 22px;
     text-align: right;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -1407,7 +1407,7 @@
     align-items: baseline;
     gap: 2px 6px;
     margin: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 

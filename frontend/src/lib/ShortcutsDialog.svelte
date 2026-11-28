@@ -112,7 +112,7 @@
   }
 
   dt {
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   dd {
@@ -130,12 +130,12 @@
     border-radius: var(--r-sm);
     background: var(--paper-warm);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     white-space: nowrap;
   }
 
   .or {
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     font-style: italic;
     color: var(--ink-mute);
   }

@@ -122,7 +122,7 @@
   .facts {
     margin: 0;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ink-mute);
@@ -147,7 +147,7 @@
   .prompt {
     padding-top: 9px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
     text-align: right;
     white-space: pre;
@@ -161,7 +161,7 @@
     background: var(--code-bg);
     color: var(--code-text);
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.5;
   }
 
@@ -178,7 +178,7 @@
     padding: 6px 2px;
     overflow-x: auto;
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.45;
     color: var(--ink);
     white-space: pre;
@@ -205,7 +205,7 @@
   .out.error pre {
     margin: 0;
     overflow-x: auto;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
   }
 
   /* A plot keeps the size it was saved at, up to the column's width. */
@@ -223,7 +223,7 @@
 
   .out-table table {
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .out-table th,
@@ -241,7 +241,7 @@
 
   .hidden-out {
     margin: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     font-style: italic;
     color: var(--ink-mute);
   }

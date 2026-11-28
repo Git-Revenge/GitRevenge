@@ -115,7 +115,7 @@
 
   .filter {
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale));
     padding: 6px 8px;
     border: 1px solid var(--paper-edge);
     border-radius: 4px;
@@ -139,7 +139,7 @@
     gap: 4px;
     padding: 3px 8px;
     border-bottom: 1px dashed var(--hairline);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   .row.picked {
@@ -171,7 +171,7 @@
 
   .name {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -179,20 +179,20 @@
 
   .files {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
     white-space: nowrap;
   }
 
   .none {
     padding: 8px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
   .sum {
     margin: 0;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale));
     line-height: 1.5;
     color: var(--ink-soft);
   }

@@ -173,7 +173,7 @@
     border-radius: 999px;
     background: var(--selected);
     color: var(--ink);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .open {
@@ -205,7 +205,7 @@
   .verb {
     flex: none;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -264,21 +264,21 @@
     flex-direction: column;
     gap: 4px;
     min-width: 0;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
   .field input,
   .field select {
     min-width: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .checks {
     display: flex;
     flex-wrap: wrap;
     gap: 6px 18px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .checks label {
@@ -299,7 +299,7 @@
   legend {
     margin-bottom: 6px;
     padding: 0;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
@@ -308,7 +308,7 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 8px;
     align-items: start;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .how input {
@@ -317,7 +317,7 @@
 
   .hint {
     display: block;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 

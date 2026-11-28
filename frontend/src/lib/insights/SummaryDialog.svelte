@@ -89,7 +89,7 @@
     background: var(--code-bg);
     color: var(--code-text);
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.7;
     white-space: pre-wrap;
   }
@@ -99,12 +99,12 @@
     padding: 10px 14px;
     border-radius: var(--r-md);
     background: color-mix(in srgb, var(--ink-ochre) 20%, transparent);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   .note {
     flex: 1 1 260px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
   }
 </style>

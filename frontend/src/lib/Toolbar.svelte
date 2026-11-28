@@ -270,7 +270,7 @@
 
   .confirm-text {
     margin: 0;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     line-height: 1.55;
   }
 
@@ -315,7 +315,7 @@
     gap: 8px;
     padding-left: 12px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
     white-space: nowrap;
   }

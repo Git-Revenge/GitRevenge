@@ -187,7 +187,7 @@
 
   .brand {
     margin-left: 12px;
-    font-size: 26px;
+    font-size: calc(26px * var(--ui-scale));
     line-height: 1;
     transform-origin: left;
   }
@@ -215,7 +215,7 @@
     border: none;
     border-radius: var(--r-md);
     color: var(--ink-soft);
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale));
     text-align: left;
   }
 
@@ -257,20 +257,20 @@
 
   .path {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-faint);
   }
 
   .count {
     margin-left: auto;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-faint);
   }
 
   .aside {
     margin: auto 12px 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.5;
     color: var(--ink-mute);
   }
@@ -309,7 +309,7 @@
 
   h1 {
     margin: 0;
-    font-size: 34px;
+    font-size: calc(34px * var(--ui-scale));
     font-weight: 400;
     letter-spacing: -0.02em;
     line-height: 1.1;
@@ -323,7 +323,7 @@
     align-items: center;
     gap: 10px;
     margin-top: 8px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
     overflow-wrap: anywhere;
   }
@@ -345,7 +345,7 @@
 
   kbd {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     opacity: 0.8;
   }
 
@@ -393,7 +393,7 @@
   code,
   .disk {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .disk {

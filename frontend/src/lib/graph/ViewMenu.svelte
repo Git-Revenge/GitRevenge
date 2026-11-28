@@ -136,7 +136,7 @@
     border: none;
     border-radius: var(--btn-r-sm);
     background: var(--paper-deep);
-    font-family: var(--font-serif);
+    font-family: var(--font-ui);
     font-size: var(--btn-fs-sm);
     color: var(--ink);
     white-space: nowrap;
@@ -174,8 +174,8 @@
     border: none;
     border-radius: var(--r-sm);
     background: none;
-    font-family: var(--font-serif);
-    font-size: 14px;
+    font-family: var(--font-ui);
+    font-size: calc(14px * var(--ui-scale));
     color: var(--ink);
     text-align: left;
     white-space: nowrap;
@@ -212,7 +212,7 @@
     align-self: flex-start;
     padding: 2px 8px 4px;
     font-family: var(--font-hand);
-    font-size: 18px;
+    font-size: calc(18px * var(--ui-scale));
     line-height: 1;
     color: var(--accent-a);
     transform: rotate(-2deg);

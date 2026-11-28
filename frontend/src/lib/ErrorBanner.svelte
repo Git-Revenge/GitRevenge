@@ -188,14 +188,14 @@
   }
 
   .detail {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     line-height: 1.45;
     color: var(--ink-soft);
   }
 
   .quote {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 1.5;
     color: var(--ink-soft);
     overflow-wrap: anywhere;
@@ -246,7 +246,7 @@
     max-height: min(calc(40 * var(--vh)), 320px);
     overflow: auto;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 1.6;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -273,7 +273,7 @@
   .note {
     flex: 1;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     font-style: italic;
     color: var(--code-comment);
   }

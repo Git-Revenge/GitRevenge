@@ -137,7 +137,7 @@
     align-items: center;
     gap: 8px;
     margin-bottom: 6px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .files {
@@ -175,7 +175,7 @@
 
   .mono {
     font-family: var(--font-mono);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .path {
@@ -188,7 +188,7 @@
 
   .status {
     flex: none;
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 

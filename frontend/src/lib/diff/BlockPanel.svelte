@@ -104,7 +104,7 @@
 
   .hand {
     font-family: var(--font-hand);
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     color: var(--accent-a);
     transform: rotate(-1.5deg);
     transform-origin: left;
@@ -119,14 +119,14 @@
   h2 {
     flex: 1;
     margin: 0;
-    font-size: 17px;
+    font-size: calc(17px * var(--ui-scale));
     font-weight: 500;
   }
 
   .count,
   .problem {
     margin: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale));
     color: var(--ink-soft);
   }
 
@@ -155,14 +155,14 @@
 
   .meta {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ink-mute);
   }
 
   .what {
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale));
   }
 
   .sha {
@@ -170,7 +170,7 @@
     border: 0;
     background: none;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     color: var(--accent-b);
     cursor: pointer;
   }
@@ -186,7 +186,7 @@
     overflow-x: auto;
     border-radius: var(--r-sm);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: calc(12px * var(--ui-scale));
     line-height: 1.6;
   }
 

@@ -169,13 +169,13 @@
   .hand {
     align-self: flex-start;
     margin-bottom: 4px;
-    font-size: 20px;
+    font-size: calc(20px * var(--ui-scale));
     line-height: 1.2;
   }
 
   h2 {
     margin: 0;
-    font-size: 22px;
+    font-size: calc(22px * var(--ui-scale));
     font-weight: 500;
     letter-spacing: -0.015em;
     line-height: 1.2;
@@ -185,7 +185,7 @@
   }
 
   h2.large {
-    font-size: 26px;
+    font-size: calc(26px * var(--ui-scale));
     line-height: 1.15;
   }
 
