@@ -173,12 +173,12 @@
 {#if commands.shortcutsOpen}
   <Lazy load={() => import('./lib/ShortcutsDialog.svelte')} onClose={() => (commands.shortcutsOpen = false)} />
 {/if}
-{#if commands.keybindingsOpen}
-  <Lazy load={() => import('./lib/KeybindingsDialog.svelte')} onClose={() => (commands.keybindingsOpen = false)} />
-{/if}
-
 {#if commands.settingsOpen}
   <Lazy load={() => import('./lib/SettingsDialog.svelte')} onClose={() => (commands.settingsOpen = false)} />
+{/if}
+<!-- After Settings, so the shortcuts and Trailer care open over it (#1099). -->
+{#if commands.keybindingsOpen}
+  <Lazy load={() => import('./lib/KeybindingsDialog.svelte')} onClose={() => (commands.keybindingsOpen = false)} />
 {/if}
 
 {#if commands.aboutOpen}
