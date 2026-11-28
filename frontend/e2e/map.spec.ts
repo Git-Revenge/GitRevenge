@@ -393,6 +393,7 @@ test.describe('the Map view in settings', () => {
 
   test('is one of the experimental views to switch on', async ({ page }) => {
     await open(page, 'settings', { responses: { Preferences: prefs } })
+    await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Views' }).click()
     await page.getByRole('checkbox', { name: 'Map' }).check()
     await page.getByRole('button', { name: 'Save' }).click()
     await expect.poll(async () => ((await calls(page, 'SetPreferences'))[0]?.[0] as { experimentalViews: string[] } | undefined)?.experimentalViews).toEqual(['map'])

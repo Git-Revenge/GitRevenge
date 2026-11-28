@@ -7,7 +7,8 @@
   import type { app } from '../../wailsjs/go/models'
   import { errorText } from './errors'
 
-  let { repo }: { repo: string } = $props()
+  // bare: inside the Settings panel, whose section title already names it.
+  let { repo, bare = false }: { repo: string; bare?: boolean } = $props()
 
   let scope = $state<'local' | 'global'>('local')
   let data = $state<app.PushSettings | null>(null)
@@ -67,7 +68,7 @@
 </script>
 
 <fieldset class="pushing">
-  <legend class="meta">Pushing</legend>
+  <legend class={bare ? 'visually-hidden' : 'meta'}>Pushing</legend>
   {#if !repo}
     <p class="hint">Open a repository to see where its pushes go.</p>
   {:else}

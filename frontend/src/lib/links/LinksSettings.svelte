@@ -13,7 +13,8 @@
   import LinkEditor from './LinkEditor.svelte'
   import { linkStore } from './links.svelte'
 
-  let { active, onShowConfig }: { active: string; onShowConfig: (repo: string) => void } = $props()
+  // bare: inside the Settings panel, whose section title already names it.
+  let { active, onShowConfig, bare = false }: { active: string; onShowConfig: (repo: string) => void; bare?: boolean } = $props()
 
   // svelte-ignore state_referenced_locally
   let picked = $state(active || session.tabs[0]?.path || '')
@@ -101,7 +102,7 @@
 </script>
 
 <fieldset class="links">
-  <legend class="meta">Links</legend>
+  <legend class={bare ? 'visually-hidden' : 'meta'}>Links</legend>
   <p class="hint">
     Text in commit messages, trailers and branch names that matches a pattern becomes a link that opens in your browser. Git Revenge never contacts these sites. Links live in git config: {repo
       ? `${repoName}'s .git/config, or`
