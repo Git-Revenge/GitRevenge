@@ -261,6 +261,16 @@
     document.getElementById(b.box())?.focus()
   }
 
+  // Trailer care and the shortcuts open over Settings, which waits beneath at its section (#1099).
+  // Git Config is a tab, not a panel: shown from anywhere, Trailer care's link to it included,
+  // it takes Settings away, as the panel would otherwise cover it.
+  let onConfigTab = session.active === session.configTabId
+  $effect(() => {
+    const now = session.active === session.configTabId
+    if (now && !onConfigTab) void close()
+    onConfigTab = now
+  })
+
   /** Whether the last close stopped to ask for a box to be fixed: closing again closes. */
   let closeAsked = false
   /** What each box last failed to save, so the same text isn't tried again on leaving or closing. */
@@ -643,11 +653,7 @@
                 <button
                   type="button"
                   class="btn quiet"
-                  onclick={() => {
-                    void close().then((closed) => {
-                      if (closed) trailerCare.show(repoPath)
-                    })
-                  }}><Icon name="filter" size={14} />Trailer care…</button
+                  onclick={() => trailerCare.show(repoPath)}><Icon name="filter" size={14} />Trailer care…</button
                 >
               </div>
               {/if}
@@ -670,11 +676,7 @@
               <button
                 type="button"
                 class="btn quiet"
-                onclick={() => {
-                  void close().then((closed) => {
-                    if (closed) commands.keybindingsOpen = true
-                  })
-                }}><Icon name="keyboard" size={14} />Customize…</button
+                onclick={() => (commands.keybindingsOpen = true)}><Icon name="keyboard" size={14} />Customize…</button
               >
             </div>
           {:else if sec === 'views'}
@@ -727,7 +729,7 @@
             {/if}
             {#if shows('gitConfig')}
             <div class="setting">
-              <span class="what"><span class="name">Git config</span><span class="hint">Your name, email, aliases and everything else git reads, in the Git Config tab.</span></span>
+              <span class="what"><span class="name">Git config</span><span class="hint">Your name, email, aliases and everything else git reads. Opens the Git Config tab.</span></span>
               <button
                 type="button"
                 class="btn quiet"

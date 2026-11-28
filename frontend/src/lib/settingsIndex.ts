@@ -61,7 +61,7 @@ export const SETTINGS: Setting[] = [
   { id: 'gitPath', section: 'git', name: 'Git executable', hint: 'A change takes effect after restarting Git Revenge.', words: 'path binary program' },
   { id: 'cloneDir', section: 'git', name: 'Clone into', hint: 'Where new clones go.', words: 'folder directory clone' },
   { id: 'updates', section: 'git', name: 'Check GitHub for a newer version at startup', hint: 'The only request the app makes on its own.', words: 'updates version release' },
-  { id: 'gitConfig', section: 'git', name: 'Git config', hint: 'Your name, email, aliases and everything else git reads.', words: 'user name email alias config' },
+  { id: 'gitConfig', section: 'git', name: 'Git config', hint: 'Your name, email, aliases and everything else git reads. Opens the Git Config tab.', words: 'user name email alias config' },
 ]
 
 /** The settings a search finds: each of its words in a setting's name, explanation or other
