@@ -32,6 +32,8 @@ type Preferences struct {
 	CloneDir string `json:"cloneDir"`
 	// Zoom scales the interface, as a percentage (80 to 150).
 	Zoom int `json:"zoom"`
+	// TextSize is the interface text size, as a percentage: 100, 112 or 125 (#1116).
+	TextSize int `json:"textSize"`
 	// ForgeColors draws forge marks in their brands' colours rather than ink.
 	ForgeColors bool `json:"forgeColors"`
 	// DiffAlgorithm is the line diff for the diff views, or "" to follow each repository's
@@ -57,6 +59,9 @@ const (
 	maxZoom = 150
 )
 
+// textSizes are the interface text sizes, as percentages: Default, Larger and Largest.
+var textSizes = []int{100, 112, 125}
+
 // gitOverride is the git executable chosen in settings, read before the settings store
 // opens (discovery runs first).
 func (a *App) gitOverride() string {
@@ -81,6 +86,10 @@ func (a *App) Preferences() (Preferences, error) {
 	if zoom == 0 {
 		zoom = 100
 	}
+	textSize := s.TextSize
+	if textSize == 0 {
+		textSize = 100
+	}
 	return Preferences{
 		Theme:              s.Theme,
 		GraphDensity:       s.GraphDensity,
@@ -90,6 +99,7 @@ func (a *App) Preferences() (Preferences, error) {
 		GitInUse:           a.Environment().GitPath,
 		CloneDir:           s.CloneDir,
 		Zoom:               zoom,
+		TextSize:           textSize,
 		ForgeColors:        s.ForgeColors,
 		DiffAlgorithm:      s.DiffAlgorithm,
 		DiffRibbon:         !s.DiffRibbonOff,
@@ -101,7 +111,7 @@ func (a *App) Preferences() (Preferences, error) {
 }
 
 // prefFields are the Preferences fields the settings panel saves, by their JSON names.
-var prefFields = []string{"theme", "graphDensity", "experimentalViews", "updateChecks", "gitPath", "cloneDir", "zoom", "forgeColors", "diffAlgorithm", "diffRibbon", "diffMoves", "diffCode", "diffHideFormatting"}
+var prefFields = []string{"theme", "graphDensity", "experimentalViews", "updateChecks", "gitPath", "cloneDir", "zoom", "textSize", "forgeColors", "diffAlgorithm", "diffRibbon", "diffMoves", "diffCode", "diffHideFormatting"}
 
 // SetPreferences checks and saves all of the settings panel's settings.
 func (a *App) SetPreferences(p Preferences) error {
@@ -147,6 +157,13 @@ func (a *App) savePreferences(p Preferences, fields []string) error {
 	}
 	if has("zoom") && (p.Zoom < minZoom || p.Zoom > maxZoom) {
 		return userError("Zoom must be between 80% and 150%.")
+	}
+	// Left out, as by a caller from before it was a setting, it's the default.
+	if p.TextSize == 0 {
+		p.TextSize = 100
+	}
+	if has("textSize") && !slices.Contains(textSizes, p.TextSize) {
+		return userError("Text size must be Default, Larger or Largest.")
 	}
 	p.GitPath = strings.TrimSpace(p.GitPath)
 	if has("gitPath") && p.GitPath != "" {
@@ -205,6 +222,12 @@ func (a *App) savePreferences(p Preferences, fields []string) error {
 		}
 		if has("zoom") {
 			s.Zoom = zoom
+		}
+		if has("textSize") {
+			s.TextSize = p.TextSize
+			if s.TextSize == 100 {
+				s.TextSize = 0
+			}
 		}
 		if has("forgeColors") {
 			s.ForgeColors = p.ForgeColors

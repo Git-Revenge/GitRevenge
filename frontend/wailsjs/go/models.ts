@@ -2220,6 +2220,7 @@ export namespace app {
 	    gitInUse: string;
 	    cloneDir: string;
 	    zoom: number;
+	    textSize: number;
 	    forgeColors: boolean;
 	    diffAlgorithm: string;
 	    diffRibbon: boolean;
@@ -2242,6 +2243,7 @@ export namespace app {
 	        this.gitInUse = source["gitInUse"];
 	        this.cloneDir = source["cloneDir"];
 	        this.zoom = source["zoom"];
+	        this.textSize = source["textSize"];
 	        this.forgeColors = source["forgeColors"];
 	        this.diffAlgorithm = source["diffAlgorithm"];
 	        this.diffRibbon = source["diffRibbon"];

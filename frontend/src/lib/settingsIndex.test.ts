@@ -11,7 +11,7 @@ describe('searching the settings', () => {
   })
 
   it('finds a setting by its line of explanation', () => {
-    expect(ids('sidebar')).toEqual(['hidden'])
+    expect(ids('left out')).toEqual(['hidden'])
   })
 
   it('finds a setting by the words it is known by', () => {
