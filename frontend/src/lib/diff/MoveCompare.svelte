@@ -47,7 +47,7 @@
   }
 
   .diff {
-    max-height: 60vh;
+    max-height: calc(60 * var(--vh));
     overflow: auto;
     border: 1px solid var(--paper-edge);
     border-radius: var(--r-md);

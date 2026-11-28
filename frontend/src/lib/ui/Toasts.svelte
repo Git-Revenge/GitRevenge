@@ -69,7 +69,7 @@
     flex-direction: column;
     align-items: flex-end;
     gap: 8px;
-    max-width: min(440px, calc(100vw - 32px));
+    max-width: min(440px, calc(100 * var(--vw) - 32px));
     pointer-events: none;
   }
 

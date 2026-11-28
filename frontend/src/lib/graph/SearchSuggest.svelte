@@ -106,7 +106,7 @@
     top: calc(100% + 4px);
     right: 0;
     z-index: 30;
-    width: min(420px, 90vw);
+    width: min(420px, calc(90 * var(--vw)));
     padding: 4px;
     box-sizing: border-box;
     border: 1px solid var(--paper-edge);

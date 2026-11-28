@@ -99,7 +99,7 @@
     aria-modal="true"
     aria-labelledby="{id}-title"
     tabindex="-1"
-    style:width="min({width}px, calc(100vw - 32px))"
+    style:width="min({width}px, calc(100 * var(--vw) - 32px))"
     bind:this={panel}
     onkeydown={onKey}
   >
@@ -134,7 +134,7 @@
 
   .panel {
     position: relative;
-    max-height: calc(100vh - 32px);
+    max-height: calc(100 * var(--vh) - 32px);
     overflow: auto;
     display: flex;
     flex-direction: column;

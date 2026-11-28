@@ -397,7 +397,7 @@
   }
 
   .disk {
-    max-height: 40vh;
+    max-height: calc(40 * var(--vh));
     overflow: auto;
     margin: 12px 0;
     padding: 12px 14px;

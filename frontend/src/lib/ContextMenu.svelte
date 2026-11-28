@@ -249,9 +249,9 @@
     position: fixed;
     z-index: 100;
     min-width: 220px;
-    max-width: min(480px, calc(100vw - 8px));
+    max-width: min(480px, calc(100 * var(--vw) - 8px));
     /* A commit's menu combines every ref on it and can outgrow the window. */
-    max-height: calc(100vh - 8px);
+    max-height: calc(100 * var(--vh) - 8px);
     overflow-y: auto;
     box-sizing: border-box;
     padding: 4px;

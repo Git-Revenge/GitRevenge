@@ -118,7 +118,7 @@
   }
 
   .list {
-    max-height: 60vh;
+    max-height: calc(60 * var(--vh));
     overflow: auto;
   }
 

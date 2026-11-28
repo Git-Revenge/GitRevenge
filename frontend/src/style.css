@@ -11,6 +11,13 @@
   --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
   --ease-ink: cubic-bezier(0.2, 0.6, 0.2, 1);
 
+  /* The window's height and width in hundredths, at any zoom (#1106). The app's zoom is CSS
+     zoom on this element, which scales vh and vw with everything else: at 150%, 100vh drew
+     half as tall again as the window, and a dialog sized to fit ran off its top and bottom.
+     prefs.apply() sets --zoom; use calc(N * var(--vh)) wherever vh would go. */
+  --vh: calc(1vh / var(--zoom, 1));
+  --vw: calc(1vw / var(--zoom, 1));
+
   /* Corners. Three radii and the pill cover the app: sm for things inside a row (fields,
      tags, labels, inline code), md for things you press or that float (buttons, menus, the
      palette, cards), lg for dialogs, and 999px for chips and counts. Ink blobs keep their own

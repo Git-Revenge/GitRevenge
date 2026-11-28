@@ -261,7 +261,7 @@
     position: relative;
     flex: 999 1 420px;
     min-width: 0;
-    height: max(360px, calc(100vh - 240px));
+    height: max(360px, calc(100 * var(--vh) - 240px));
     border: 1px solid var(--paper-edge);
     border-radius: var(--r-sm);
     background: var(--paper-warm);
@@ -351,7 +351,7 @@
     gap: 12px;
     flex: 1 1 220px;
     min-width: 0;
-    max-height: max(360px, calc(100vh - 240px));
+    max-height: max(360px, calc(100 * var(--vh) - 240px));
     overflow-y: auto;
   }
 

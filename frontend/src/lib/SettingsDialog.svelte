@@ -791,7 +791,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0;
-    height: min(560px, calc(100vh - 230px));
+    height: min(560px, calc(100 * var(--vh) - 230px));
     min-height: 0;
     border-top: 1px solid var(--paper-edge);
     border-bottom: 1px solid var(--paper-edge);

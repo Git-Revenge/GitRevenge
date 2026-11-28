@@ -81,7 +81,7 @@
   }
 
   .md {
-    max-height: 50vh;
+    max-height: calc(50 * var(--vh));
     overflow: auto;
     margin: 0;
     padding: 16px 18px;

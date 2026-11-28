@@ -85,7 +85,7 @@
   video {
     display: block;
     max-width: 100%;
-    max-height: 70vh;
+    max-height: calc(70 * var(--vh));
     border-radius: var(--r-sm);
     background: var(--code-bg);
   }
