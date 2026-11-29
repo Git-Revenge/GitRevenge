@@ -146,7 +146,7 @@
 
   .hand {
     font-family: var(--font-hand);
-    font-size: calc(20px * var(--ui-scale));
+    font-size: calc(20px * var(--motif-hand-scale) * var(--ui-scale));
     color: var(--accent-a);
   }
 

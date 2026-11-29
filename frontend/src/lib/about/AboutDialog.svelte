@@ -149,7 +149,7 @@
     background: var(--accent);
     opacity: 0.12;
     mix-blend-mode: multiply;
-    filter: url(#wc-edge);
+    filter: var(--motif-edge);
     border-radius: 22px 30px 26px 34px / 30px 24px 32px 22px;
     pointer-events: none;
   }
@@ -174,7 +174,7 @@
   }
 
   .ask .hand {
-    font-size: calc(20px * var(--ui-scale));
+    font-size: calc(20px * var(--motif-hand-scale) * var(--ui-scale));
   }
 
   h3 {

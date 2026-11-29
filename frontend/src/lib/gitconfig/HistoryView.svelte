@@ -214,7 +214,7 @@
     bottom: 10px;
     width: 4px;
     background: var(--link);
-    filter: url(#wc-edge);
+    filter: var(--motif-edge);
     border-radius: 45% 55% 50% 50% / 55% 45%;
     opacity: 0.9;
   }
@@ -280,7 +280,7 @@
     height: 10px;
     background: var(--accent);
     opacity: 0.8;
-    filter: url(#wc-edge);
+    filter: var(--motif-edge);
     border-radius: 45% 55% 50% 50% / 55% 45%;
   }
 

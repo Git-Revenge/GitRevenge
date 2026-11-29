@@ -237,7 +237,7 @@
 
   /* Past its threshold. */
   .val.over {
-    background: color-mix(in srgb, var(--ink-ochre) 22%, transparent);
+    background: color-mix(in srgb, var(--caution) 22%, transparent);
     color: var(--warning);
   }
 
@@ -251,7 +251,7 @@
   }
 
   .hand {
-    font-size: calc(20px * var(--ui-scale));
+    font-size: calc(20px * var(--motif-hand-scale) * var(--ui-scale));
     color: var(--accent-c);
     white-space: nowrap;
   }

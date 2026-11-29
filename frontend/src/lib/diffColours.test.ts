@@ -65,7 +65,7 @@ describe('diff colours come from the code tokens', () => {
 
   it('sets every --diff-* token a view reads, on the code ground and outside it', () => {
     const used = new Set([...Object.values(sources)].flatMap((s) => [...reads(s)]).filter((t) => t.startsWith('--diff-')))
-    const washes = sets(styles, ':root, .code-ground, .ink-ground')
+    const washes = sets(styles, ':root, .code-ground, .block-ground')
     const onGround = new Set([...sets(styles, '.code-ground'), ...washes])
     const outside = new Set([...sets(styles, ':root'), ...sets(styles, ":root, :root[data-theme='light']"), ...washes])
     expect(used.size).toBeGreaterThan(10)

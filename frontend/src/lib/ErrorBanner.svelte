@@ -138,7 +138,7 @@
     </div>
   </div>
   {#if open}
-    <div class="details ink-ground" id="{id}-details" in:reveal out:reveal={{ out: true }}>
+    <div class="details block-ground" id="{id}-details" in:reveal out:reveal={{ out: true }}>
       <pre>{#each lines as l, i (i)}<span class="line">{#if l.mark}<span class="mark">{l.mark}</span>{/if}{l.rest}</span>{/each}</pre>
       <div class="foot">
         <span class="note">{hiddenNote(problem.hidden)}</span>

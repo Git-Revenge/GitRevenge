@@ -156,7 +156,7 @@
     height: 4px;
     background: var(--link);
     opacity: 0.8;
-    filter: url(#wc-edge);
+    filter: var(--motif-edge);
     border-radius: 45% 55% 50% 50% / 55% 45%;
     pointer-events: none;
   }
@@ -169,7 +169,7 @@
   .hand {
     align-self: flex-start;
     margin-bottom: 4px;
-    font-size: calc(20px * var(--ui-scale));
+    font-size: calc(20px * var(--motif-hand-scale) * var(--ui-scale));
     line-height: 1.2;
   }
 

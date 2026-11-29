@@ -187,7 +187,7 @@
 
   .brand {
     margin-left: 12px;
-    font-size: calc(26px * var(--ui-scale));
+    font-size: calc(26px * var(--motif-hand-scale) * var(--ui-scale));
     line-height: 1;
     transform-origin: left;
   }
@@ -237,7 +237,7 @@
     bottom: 8px;
     width: 4px;
     background: var(--link);
-    filter: url(#wc-edge);
+    filter: var(--motif-edge);
     border-radius: 45% 55% 50% 50% / 55% 45%;
     opacity: 0.9;
   }
@@ -302,7 +302,7 @@
   .eyebrow {
     margin-bottom: 6px;
     color: var(--link);
-    transform: rotate(-1.5deg);
+    transform: rotate(calc(-1.5deg * var(--motif-hand-turn)));
     transform-origin: left;
     align-self: flex-start;
   }
@@ -366,7 +366,7 @@
   }
 
   .caution {
-    background: color-mix(in srgb, var(--ink-ochre) 20%, transparent);
+    background: color-mix(in srgb, var(--caution) 20%, transparent);
   }
 
   .caution > :global(svg) {

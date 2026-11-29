@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { selectors } from '../../scripts/code-themes.mjs'
 import { CODE_FAMILIES } from './codeTheme'
+import { contrast, values } from './cssTokens'
 
 // Every syntax role in every code theme holds 4.5:1 on its ground (#1129), as the app's text
 // does, and on the diff's washes (#1130): an added or removed line, a changed word in it, and the
@@ -12,28 +13,6 @@ const styles = (import.meta.glob('../style.css', { query: '?raw', import: 'defau
 
 const ROLES = ['keyword', 'string', 'escape', 'number', 'constant', 'comment', 'function', 'type', 'property', 'variable', 'operator', 'punctuation', 'tag', 'attribute', 'heading', 'invalid']
 
-/** The custom properties the blocks with exactly this selector set, with their values. */
-export function values(css: string, selector: string): Record<string, string> {
-  const bare = css.replace(/\/\*[\s\S]*?\*\//g, '')
-  const plain = (s: string) => s.replace(/\s+/g, ' ').trim()
-  const out: Record<string, string> = {}
-  for (const m of bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (plain(m[1]) !== plain(selector)) continue
-    for (const d of m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) out[d[1]] = d[2].trim()
-  }
-  return out
-}
-
-/** WCAG contrast between two #rrggbb colours. */
-export function contrast(a: string, b: string): number {
-  const lum = (hex: string) => {
-    const [r, g, bl] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
-    return 0.2126 * r + 0.7152 * g + 0.0722 * bl
-  }
-  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x)
-  return (hi + 0.05) / (lo + 0.05)
-}
-
 describe('contrast', () => {
   it('measures as WCAG does', () => {
     expect(contrast('#000000', '#ffffff')).toBeCloseTo(21)
@@ -43,7 +22,7 @@ describe('contrast', () => {
 
 const base = values(styles, ':root')
 const light = { ...base, ...values(styles, ":root, :root[data-theme='light']") }
-const dark = { ...base, ...light, ...values(styles, ":root[data-theme='dark'], .ink-ground") }
+const dark = { ...base, ...light, ...values(styles, ":root[data-theme='dark'], .block-ground") }
 const ground = values(styles, '.code-ground')
 const groundDark = { ...ground, ...values(styles, ":root[data-theme='dark'] .code-ground") }
 // Ink Paper on the code ground (#1131): following a light window, or always light.
@@ -113,7 +92,7 @@ export function wash(colour: string, ground: string, percent: number): string {
 }
 
 /** The percentage a wash token mixes at, from its color-mix(). */
-const percentOf = (token: string) => Number(/(\d+)%/.exec(values(styles, ':root, .code-ground, .ink-ground')[token] ?? '')?.[1])
+const percentOf = (token: string) => Number(/(\d+)%/.exec(values(styles, ':root, .code-ground, .block-ground')[token] ?? '')?.[1])
 
 /** The roles under 4.5:1 on a ground, as "role ratio". */
 const lowOn = (theme: Record<string, string>, ground: string) =>

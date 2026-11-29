@@ -231,7 +231,7 @@
 
   .plus {
     font-family: var(--font-hand);
-    font-size: calc(24px * var(--ui-scale));
+    font-size: calc(24px * var(--motif-hand-scale) * var(--ui-scale));
     line-height: 0;
     color: var(--link);
   }
@@ -326,7 +326,7 @@
     height: 8px;
     background: var(--accent);
     opacity: 0.75;
-    filter: url(#wc-edge);
+    filter: var(--motif-edge);
     border-radius: 45% 55% 50% 50% / 55% 45%;
   }
 
@@ -405,8 +405,8 @@
   }
 
   .aside .hand {
-    font-size: calc(24px * var(--ui-scale));
-    transform: rotate(-3deg);
+    font-size: calc(24px * var(--motif-hand-scale) * var(--ui-scale));
+    transform: rotate(calc(-3deg * var(--motif-hand-turn)));
     white-space: nowrap;
   }
 

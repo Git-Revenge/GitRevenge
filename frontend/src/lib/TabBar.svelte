@@ -218,7 +218,7 @@
     bottom: 2px;
     height: 3px;
     background: var(--link);
-    filter: url(#wc-edge);
+    filter: var(--motif-edge);
     opacity: 0.85;
     border-radius: 45% 55% 50% 50% / 55% 45%;
     pointer-events: none;

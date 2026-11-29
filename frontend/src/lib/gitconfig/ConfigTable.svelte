@@ -369,7 +369,7 @@
 
   .plus {
     font-family: var(--font-hand);
-    font-size: calc(24px * var(--ui-scale));
+    font-size: calc(24px * var(--motif-hand-scale) * var(--ui-scale));
     line-height: 0;
     color: var(--link);
   }
@@ -554,7 +554,7 @@
   }
 
   .secret {
-    font-size: calc(19px * var(--ui-scale));
+    font-size: calc(19px * var(--motif-hand-scale) * var(--ui-scale));
     color: var(--accent-c);
   }
 
