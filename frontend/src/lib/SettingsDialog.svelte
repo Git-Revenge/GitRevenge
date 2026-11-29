@@ -651,6 +651,7 @@
                       >{#each [sw.keyword, sw.string, sw.func, sw.number] as c, i (i)}<i style:background={c}></i>{/each}</span
                     >
                     <span class="family-name">{f.name}</span>
+                    {#if f.adjusted}<span class="family-note">adjusted for contrast</span>{/if}
                   </button>
                 {/each}
               </div>
@@ -1405,6 +1406,13 @@
     padding: 6px 8px;
     border: 1px solid var(--paper-edge);
     border-radius: var(--r-sm);
+  }
+
+  /* Some of its author's colours were made lighter or darker to hold 4.5:1 (#1132). */
+  .family-note {
+    margin-top: -4px;
+    font-size: calc(12px * var(--ui-scale));
+    color: var(--ink-mute);
   }
 
   .swatch i {

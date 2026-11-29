@@ -4,6 +4,8 @@
 @import '@fontsource-variable/fraunces/full-italic.css';
 @import '@fontsource-variable/caveat/index.css';
 @import '@fontsource-variable/jetbrains-mono/index.css';
+/* The code colour families besides Ink (#1132), made by scripts/code-themes.mjs. */
+@import './codeThemes.css';
 
 :root {
   --font-serif: 'Fraunces Variable', 'Crimson Pro', Georgia, serif;

@@ -32,7 +32,7 @@ function look(page: Page) {
 test('Ink follows the app by default: Ink Paper in a light window', async ({ page }) => {
   await open(page, 'settings', { responses: { Preferences: prefs() } })
   const l = look(page)
-  await expect(l.families.getByRole('button', { name: 'Ink' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(l.families.getByRole('button', { name: 'Ink', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(l.grounds.getByRole('button', { name: 'Follow the app' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText('The light version in a light window and the dark one in a dark window.')).toBeVisible()
   await expect(l.meta).toHaveText('Code · Ink Paper, JetBrains Mono, 13 px')
@@ -99,8 +99,8 @@ test('Always light keeps Ink Paper in a dark window', async ({ page }) => {
 test('choosing the family saves it, and the arrow keys move along the grounds', async ({ page }) => {
   await open(page, 'settings', { responses: { Preferences: prefs() } })
   const l = look(page)
-  // Ink is the only family until #1132; choosing it again saves nothing.
-  await l.families.getByRole('button', { name: 'Ink' }).click()
+  // Ink is chosen already: choosing it again saves nothing.
+  await l.families.getByRole('button', { name: 'Ink', exact: true }).click()
   await l.grounds.getByRole('button', { name: 'Follow the app' }).focus()
   await page.keyboard.press('ArrowRight')
   await expect(l.grounds.getByRole('button', { name: 'Always dark' })).toBeFocused()
@@ -154,4 +154,59 @@ test('the code ground changes, and Ink’s dark block for toasts and error detai
   expect(await both()).toEqual({ code: { paper: '#faf6ef', keyword: '#bd0057' }, ink: { paper: '#2a2220', keyword: '#f873a8' } })
   await look(page).grounds.getByRole('button', { name: 'Always dark' }).click()
   await expect.poll(both).toEqual({ code: { paper: '#2a2220', keyword: '#f873a8' }, ink: { paper: '#2a2220', keyword: '#f873a8' } })
+})
+
+// #1132: the other nine families, each a chip, a dark-only one held dark and one with both versions
+// following the window.
+test.describe('the other families', () => {
+  test('are chips, and those whose colours moved say so', async ({ page }) => {
+    await open(page, 'settings', { responses: { Preferences: prefs() } })
+    const chips = look(page).families.getByRole('button')
+    await expect(chips).toHaveCount(10)
+    await expect(look(page).families.locator('.family-name')).toHaveText(['Ink', 'Ink High Contrast', 'GitHub', 'Gruvbox', 'Solarized', 'One', 'Catppuccin', 'Tokyo Night', 'Dracula', 'Nord'])
+    await expect(chips.filter({ hasText: 'Solarized' })).toContainText('adjusted for contrast')
+    await expect(chips.filter({ hasText: 'Ink High Contrast' })).not.toContainText('adjusted for contrast')
+  })
+
+  test('a dark-only family stays dark, in a light window too', async ({ page }) => {
+    await open(page, 'settings', { responses: { Preferences: prefs() } })
+    const l = look(page)
+    await l.families.getByRole('button', { name: /^Dracula/ }).click()
+    await expect.poll(() => saves(page)).toEqual([['codeTheme', 'dracula']])
+    await expect(l.families.getByRole('button', { name: /^Dracula/ })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByText('Dracula has no light version, so it stays dark.')).toBeVisible()
+    for (const name of ['Follow the app', 'Always dark', 'Always light']) await expect(l.grounds.getByRole('button', { name })).toBeDisabled()
+    expect(await page.evaluate(() => ({ ...document.documentElement.dataset }))).toMatchObject({ codeTheme: 'dracula', codeGround: 'dark' })
+    await expect(l.meta).toHaveText('Code · Dracula, JetBrains Mono, 13 px')
+    expect(await background(l.code)).toBe('rgb(40, 42, 54)')
+    // Back to Ink, which follows the light window again.
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect.poll(() => background(l.code)).toBe(PAPER)
+    expect(await page.evaluate(() => document.documentElement.dataset.codeTheme ?? '')).toBe('')
+    expect(await ground(page)).toBe('')
+  })
+
+  test('a family with both versions follows the window, and Always light holds its light one', async ({ page }) => {
+    await open(page, 'settings', { responses: { Preferences: prefs({ codeTheme: 'gruvbox' }) } })
+    const l = look(page)
+    await expect(l.meta).toHaveText('Code · Gruvbox Light, JetBrains Mono, 13 px')
+    expect(await background(l.code)).toBe('rgb(251, 241, 199)')
+    await l.themes.getByRole('button', { name: 'Dark' }).click()
+    await expect.poll(() => background(l.code)).toBe('rgb(40, 40, 40)')
+    await expect(l.meta).toHaveText('Code · Gruvbox Dark, JetBrains Mono, 13 px')
+    await l.grounds.getByRole('button', { name: 'Always light' }).click()
+    await expect.poll(() => background(l.code)).toBe('rgb(251, 241, 199)')
+    await expect(l.meta).toHaveText('Code · Gruvbox Light, JetBrains Mono, 13 px')
+    expect(await saves(page)).toEqual([
+      ['theme', 'dark'],
+      ['codeGround', 'light'],
+    ])
+  })
+
+  test('the sample draws in the family chosen', async ({ page }) => {
+    await open(page, 'settings', { responses: { Preferences: prefs({ codeTheme: 'nord' }) } })
+    const keyword = look(page).keyword
+    // Nord's keyword, made lighter to hold 4.5:1 on its washes.
+    expect(await colour(keyword)).toBe('rgb(151, 184, 216)')
+  })
 })

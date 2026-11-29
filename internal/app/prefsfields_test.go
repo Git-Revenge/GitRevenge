@@ -1,6 +1,8 @@
 package app
 
 import (
+	"encoding/json"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -280,5 +282,29 @@ func TestCodeColours(t *testing.T) {
 	}
 	if got, _ := a.Preferences(); got.CodeGround != "dark" {
 		t.Fatalf("saving the code colours changed the ground to %q", got.CodeGround)
+	}
+}
+
+// #1132: the families Go accepts are the ones the frontend makes, from the same sources.
+func TestCodeThemesMatchTheFrontend(t *testing.T) {
+	t.Parallel()
+	raw, err := os.ReadFile(filepath.Join("..", "..", "frontend", "scripts", "code-themes.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sources struct {
+		Families []struct {
+			ID string `json:"id"`
+		} `json:"families"`
+	}
+	if err := json.Unmarshal(raw, &sources); err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, f := range sources.Families {
+		ids = append(ids, f.ID)
+	}
+	if !slices.Equal(ids, codeThemes) {
+		t.Fatalf("code-themes.json has %v, Go accepts %v", ids, codeThemes)
 	}
 }

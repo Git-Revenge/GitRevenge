@@ -41,7 +41,7 @@ export default defineConfig({
   test: {
     // Vitest hands CSS files over empty unless they're listed here, even with ?raw, and the
     // guard tests (textFloor, viewportUnits, diffColours) read style.css as text.
-    css: {include: [/[/\\]src[/\\]style\.css(\?|$)/]},
+    css: {include: [/[/\\]src[/\\](style|codeThemes)\.css(\?|$)/]},
   },
   server: {
     ws: {
