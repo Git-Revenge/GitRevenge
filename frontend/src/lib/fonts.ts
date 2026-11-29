@@ -1,11 +1,27 @@
-// #1118: the interface and code fonts. Each is the bundled font (""), the operating system's own
-// ("system"), or a font named by hand. A named font leads the bundled one, so a computer without
-// it shows the bundled font: checking for it only decides what Settings says.
+// #1118: the interface and code fonts. Each is the default font (""), the operating system's own
+// ("system"), or a font named by hand. A named font leads the default one, so a computer without
+// it shows the default font: checking for it only decides what Settings says. The interface can
+// also have any font that comes with the app, by its name (#1147).
 
 export type FontKind = 'ui' | 'code'
 
-/** The bundled fonts' names, as Settings shows them. */
+/** The default fonts' names, as Settings shows them. The interface's is the theme's font. */
 export const BUNDLED_NAME: Record<FontKind, string> = { ui: 'Fraunces', code: 'JetBrains Mono' }
+
+/**
+ * The fonts that come with the app, offered for the interface under any theme (#1147): each by
+ * the name Settings shows and saves, and its families as style.css and the graph's canvas name
+ * them. style.css loads them all; a theme picks one as its own.
+ */
+export const BUNDLED_UI_FONTS: readonly { name: string; stack: string }[] = [
+  { name: 'Fraunces', stack: '"Fraunces Variable", "Crimson Pro", Georgia, serif' },
+  { name: 'Inter', stack: '"Inter Variable", system-ui, sans-serif' },
+  { name: 'Atkinson Hyperlegible', stack: '"Atkinson Hyperlegible Next Variable", system-ui, sans-serif' },
+  { name: 'JetBrains Mono', stack: '"JetBrains Mono Variable", ui-monospace, monospace' },
+]
+
+/** The bundled font a choice names, for the interface. */
+export const bundledFont = (kind: FontKind, choice: string) => (kind === 'ui' ? BUNDLED_UI_FONTS.find((f) => f.name === choice) : undefined)
 
 /** The choice for the operating system's own font. */
 export const SYSTEM = 'system'
@@ -36,8 +52,8 @@ const SYSTEM_FONTS: Record<Platform, Record<FontKind, { stack: string; names: st
 /** The macOS interface font's name: there's no asking for it, but it is always there. */
 const MAC_UI = 'SF Pro'
 
-/** Whether a choice is a font named by hand. */
-export const isNamed = (choice: string) => choice !== '' && choice !== SYSTEM
+/** Whether a choice is a font named by hand, not one that comes with the app. */
+export const isNamed = (choice: string, kind: FontKind = 'code') => choice !== '' && choice !== SYSTEM && !bundledFont(kind, choice)
 
 /** A name safe to quote in a style: what the backend accepts (#1118), checked again here. */
 export const fontNameOK = (name: string) => /^[\p{L}\p{N}][\p{L}\p{N} ._'&+()-]{0,63}$/u.test(name)
@@ -47,6 +63,8 @@ export const fontNameOK = (name: string) => /^[\p{L}\p{N}][\p{L}\p{N} ._'&+()-]{
  * that isn't safe to quote is left out, as if none were chosen.
  */
 export function leading(kind: FontKind, choice: string): string {
+  const bundled = bundledFont(kind, choice)
+  if (bundled) return bundled.stack
   if (choice === SYSTEM) return SYSTEM_FONTS[platform()][kind].stack
   if (isNamed(choice) && fontNameOK(choice)) return `"${choice}"`
   return ''

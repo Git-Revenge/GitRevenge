@@ -37,8 +37,9 @@ type Preferences struct {
 	TextSize int `json:"textSize"`
 	// CodeSize is the code text size in pixels, 12 to 20 (#1117).
 	CodeSize int `json:"codeSize"`
-	// UIFont and CodeFont are the interface and code fonts (#1118): "" for the bundled one,
-	// "system" for the operating system's, or a font's name.
+	// UIFont and CodeFont are the interface and code fonts (#1118): "" for the default one,
+	// "system" for the operating system's, or a font's name. For the interface, the name of a
+	// font that comes with the app (Inter, say) picks that one (#1147).
 	UIFont   string `json:"uiFont"`
 	CodeFont string `json:"codeFont"`
 	// CodeTheme is the colours of file contents, apart from the window's theme (#1131): a family

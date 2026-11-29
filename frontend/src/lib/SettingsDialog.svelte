@@ -16,7 +16,7 @@
   import { session } from './session.svelte'
   import { prefs } from './prefs.svelte'
   import { CODE_SIZE } from './codeSize'
-  import { BUNDLED_NAME, fontNameOK, installed, isNamed, systemName, type FontKind } from './fonts'
+  import { BUNDLED_NAME, BUNDLED_UI_FONTS, bundledFont, fontNameOK, installed, isNamed, systemName, type FontKind } from './fonts'
   import { theme } from './theme.svelte'
   import { CODE_FAMILIES, familyOf, groundAttribute, type CodeGround } from './codeTheme'
   import { EXPERIMENTS } from './graph/views'
@@ -278,7 +278,8 @@
   let systemNames = $state<Record<FontKind, string>>({ ui: '', code: '' })
   void systemName('ui').then((n) => (systemNames.ui = n))
   void systemName('code').then((n) => (systemNames.code = n))
-  const fontPick = (f: FontField) => (p && isNamed(p[f])) || fontOther[f] ? 'other' : (p?.[f] ?? '')
+  const fontKind = (f: FontField): FontKind => (f === 'uiFont' ? 'ui' : 'code')
+  const fontPick = (f: FontField) => (p && isNamed(p[f], fontKind(f))) || fontOther[f] ? 'other' : (p?.[f] ?? '')
 
   async function checkFont(f: FontField, name: string) {
     fontFound[f] = undefined
@@ -292,7 +293,7 @@
     $effect(() => {
       const v = p?.[f] ?? ''
       untrack(() => {
-        if (isNamed(v)) {
+        if (isNamed(v, fontKind(f))) {
           fontNames[f] = v
           void checkFont(f, v)
         } else {
@@ -398,6 +399,7 @@
     const v = p?.[f] ?? ''
     if (v === '') return BUNDLED_NAME[kind]
     if (v === 'system') return systemNames[kind] || 'the system’s'
+    if (bundledFont(kind, v)) return v
     return fontFound[f] === false ? BUNDLED_NAME[kind] : v
   }
   /** The code colours in use (#1131): the family, and whether its dark version is drawn now. */
@@ -1015,7 +1017,12 @@
     <label class="font-pick"
       ><span>Font</span>
       <select aria-label={label} value={picked} onchange={(e) => void pickFont(f, e.currentTarget.value)}>
-        <option value="">{BUNDLED_NAME[kind]} (default)</option>
+        <option value="">{kind === 'ui' ? `The theme’s (${BUNDLED_NAME.ui})` : `${BUNDLED_NAME.code} (default)`}</option>
+        {#if kind === 'ui'}
+          <optgroup label="Comes with Git Revenge">
+            {#each BUNDLED_UI_FONTS as b (b.name)}<option value={b.name}>{b.name}</option>{/each}
+          </optgroup>
+        {/if}
         <option value="system">The system’s{systemNames[kind] ? ` (${systemNames[kind]})` : ''}</option>
         <option value="other">Another font…</option>
       </select></label

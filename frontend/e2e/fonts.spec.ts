@@ -26,11 +26,12 @@ test.beforeEach(async ({ page }) => {
 const inUse = (page: Page) => page.getByText('In use', { exact: true })
 
 test.describe('the font choices', () => {
-  test('each row offers the bundled font, the system’s and another', async ({ page }) => {
+  test('each row offers the default font, the system’s and another; the interface also every font that comes with the app', async ({ page }) => {
     await open(page, 'settings', { responses: { Preferences: prefs() } })
     const ui = page.getByRole('combobox', { name: 'Interface font' })
     const code = page.getByRole('combobox', { name: 'Code font' })
-    await expect(ui.locator('option')).toHaveText(['Fraunces (default)', /^The system’s/, 'Another font…'])
+    await expect(ui.locator('option')).toHaveText(['The theme’s (Fraunces)', 'Fraunces', 'Inter', 'Atkinson Hyperlegible', 'JetBrains Mono', /^The system’s/, 'Another font…'])
+    await expect(ui.locator('optgroup')).toHaveAttribute('label', 'Comes with Git Revenge')
     await expect(code.locator('option')).toHaveText(['JetBrains Mono (default)', /^The system’s/, 'Another font…'])
     await expect(ui).toHaveValue('')
     await expect(code).toHaveValue('')
@@ -48,6 +49,30 @@ test.describe('the font choices', () => {
     await expect(page.getByRole('combobox', { name: 'Interface font' })).toHaveValue('')
     await expect.poll(() => token(page, '--font-ui')).toBe('')
     expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/^"?Fraunces Variable/)
+  })
+
+  // #1147: a font that comes with the app is picked by its name, with no box and no check.
+  test('a font that comes with the app takes effect at once, and Undo puts the theme’s back', async ({ page }) => {
+    await open(page, 'settings', { responses: { Preferences: prefs() } })
+    const ui = page.getByRole('combobox', { name: 'Interface font' })
+    await ui.selectOption('Inter')
+    await expect.poll(() => saves(page)).toEqual([['uiFont', 'Inter']])
+    await expect(ui).toHaveValue('Inter')
+    await expect(page.getByRole('textbox', { name: 'Interface font name' })).toHaveCount(0)
+    await expect.poll(() => token(page, '--font-ui')).toBe('"Inter Variable", system-ui, sans-serif, var(--font-serif)')
+    // The font loads from the app itself.
+    expect(await page.evaluate(async () => (await document.fonts.load('16px "Inter Variable"')).length)).toBeGreaterThan(0)
+    expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/^"?Inter Variable/)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(ui).toHaveValue('')
+    await expect.poll(() => token(page, '--font-ui')).toBe('')
+  })
+
+  test('a saved font that comes with the app shows as itself, not as a name typed in', async ({ page }) => {
+    await open(page, 'settings', { responses: { Preferences: prefs({ uiFont: 'Atkinson Hyperlegible' }) } })
+    await expect(page.getByRole('combobox', { name: 'Interface font' })).toHaveValue('Atkinson Hyperlegible')
+    await expect(page.getByRole('textbox', { name: 'Interface font name' })).toHaveCount(0)
+    await expect(page.getByRole('alert')).toHaveCount(0)
   })
 
   test('Another font… asks for a name, and a font that is there is in use', async ({ page }) => {
