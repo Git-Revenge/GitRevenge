@@ -239,3 +239,46 @@ func TestFonts(t *testing.T) {
 		t.Fatalf("saving the interface font: %q, %q", got.UIFont, got.CodeFont)
 	}
 }
+
+// #1131: code colours are Ink ("") or a known family, on a ground that follows the window ("")
+// or is always dark or light; each saves apart from the other.
+func TestCodeColours(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	if got, _ := a.Preferences(); got.CodeTheme != "" || got.CodeGround != "" {
+		t.Fatalf("code colours before any is chosen = %q, %q", got.CodeTheme, got.CodeGround)
+	}
+	for _, ground := range []string{"dark", "light", ""} {
+		if err := a.SetPreference(Preferences{CodeGround: ground}, "codeGround"); err != nil {
+			t.Fatalf("%q: %v", ground, err)
+		}
+		if got, _ := a.Preferences(); got.CodeGround != ground {
+			t.Fatalf("after saving %q: %q", ground, got.CodeGround)
+		}
+	}
+	for _, ground := range []string{"Dark", "follow", "sepia"} {
+		if err := a.SetPreference(Preferences{CodeGround: ground}, "codeGround"); err == nil {
+			t.Errorf("%q: saved a ground that isn't one", ground)
+		}
+	}
+	for _, family := range codeThemes {
+		if err := a.SetPreference(Preferences{CodeTheme: family}, "codeTheme"); err != nil {
+			t.Fatalf("%q: %v", family, err)
+		}
+	}
+	for _, family := range []string{"ink", "vscode", `x"; }`} {
+		if err := a.SetPreference(Preferences{CodeTheme: family}, "codeTheme"); err == nil {
+			t.Errorf("%q: saved code colours that aren't a family", family)
+		}
+	}
+	// One's save leaves the other.
+	if err := a.SetPreference(Preferences{CodeGround: "dark"}, "codeGround"); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.SetPreference(Preferences{CodeGround: "light"}, "codeTheme"); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := a.Preferences(); got.CodeGround != "dark" {
+		t.Fatalf("saving the code colours changed the ground to %q", got.CodeGround)
+	}
+}

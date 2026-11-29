@@ -74,7 +74,7 @@
   --ink-sepia: #8a5a3c;
   --ink-ochre: #c48a1e;
 
-  /* Code grounds stay parchment-dark in both themes. */
+  /* The brand's code colours, on parchment. The code ground sets its own (below). */
   --code-text: #f0e6d2;
   --code-comment: #a49a8e;
   --code-keyword: #e8659a;
@@ -225,8 +225,8 @@
 /* File contents: diffs, the file view, blame, the conflict tool, patches, Find in files and the
    raw config editor (#1127). Every colour they read is set here, so a code theme is one block of
    these: the ground and its chrome, authors (--lane-*), the syntax (--syn-*), the brand's code
-   tokens (--code-*) and the diff's own colours (--diff-*). This is Ink Parchment, the parchment block in both themes,
-   as code has always been drawn; in a dark window its ground is a step deeper (below). The diff
+   tokens (--code-*) and the diff's own colours (--diff-*). This is Ink Parchment, the dark version;
+   in a dark window its ground is a step deeper, and Ink Paper, the light version, follows (#1131). The diff
    views read --diff-* for added, removed, moves, renames, formatting, hunks, the current place and
    a conflict's sides, never a status or lane colour; diffColours.test.ts holds that. */
 .code-ground {
@@ -255,6 +255,8 @@
   --danger: #e8659a;
   --scrim: rgba(0, 0, 0, 0.5);
   --shadow: 0 10px 36px rgba(0, 0, 0, 0.5);
+  /* What a raised or hovered part leans toward, as r, g, b for rgba(): light on a dark ground. */
+  --lift-rgb: 255, 255, 255;
 
   /* Authors, as blame's gutter marks them: the graph's lane colours, readable on this ground. */
   --lane-0: #e24a8a;
@@ -316,6 +318,91 @@
   --paper-warm: #231a17;
   --paper-deep: #2b201c;
   --paper-edge: #3a2d26;
+}
+
+/* Ink Paper, the light version (#1131): in a light window unless the code is always dark, and
+   wherever it's always light. prefs.svelte.ts sets data-code-ground only for Always dark or Always
+   light, so following the window is this rule alone, and code changes in the same fade as the
+   window. Its values are the window's light ones, with the canvas's diff colours. */
+:root[data-theme='light']:not([data-code-ground='dark']) .code-ground,
+:root[data-code-ground='light'] .code-ground {
+  --paper: #faf6ef;
+  --paper-warm: #f4ecdd;
+  --paper-deep: #ede3cf;
+  --paper-edge: #d8c9ad;
+  --ink: #1a1614;
+  --ink-soft: #3a322c;
+  --ink-mute: #6b625a;
+  --ink-faint: #776e65;
+  --accent: #cb0162;
+  --on-accent: #faf6ef;
+  --link: #cb0162;
+  --link-hover: #8f0044;
+  --accent-a: #1a5b6e;
+  --accent-b: #6b3a6e;
+  --accent-c: #8a5a3c;
+  --hairline: rgba(26, 22, 20, 0.1);
+  --wash-hover: rgba(26, 22, 20, 0.05);
+  --selected: rgba(203, 1, 98, 0.12);
+  --selection: rgba(203, 1, 98, 0.22);
+  --highlight: rgba(196, 138, 30, 0.28);
+  --success: #4d7c43;
+  --warning: #8a5c00;
+  --danger: #8f0044;
+  --scrim: rgba(26, 22, 20, 0.35);
+  --shadow: 0 10px 36px rgba(26, 22, 20, 0.18);
+  --lift-rgb: 26, 22, 20;
+
+  --lane-0: #cb0162;
+  --lane-1: #1a5b6e;
+  --lane-2: #6b3a6e;
+  --lane-3: #8a5a3c;
+  --lane-4: #8a5c00;
+  --lane-5: #3d8a9f;
+
+  --code-bg: #f4ecdd;
+  --code-text: #1a1614;
+  --code-comment: #675e56;
+  --code-keyword: #bd0057;
+  --code-function: #6b3a6e;
+  --code-string: #1a5b6e;
+  --code-number: #845600;
+  --code-type: #845436;
+  --code-punctuation: #675e56;
+
+  --syn-keyword: #bd0057;
+  --syn-string: #1a5b6e;
+  --syn-escape: #166b62;
+  --syn-number: #845600;
+  --syn-constant: #bd0057;
+  --syn-comment: #675e56;
+  --syn-function: #6b3a6e;
+  --syn-type: #845436;
+  --syn-property: #3a322c;
+  --syn-variable: #1a1614;
+  --syn-operator: #6b3a6e;
+  --syn-punctuation: #675e56;
+  --syn-tag: #bd0057;
+  --syn-attribute: #1a5b6e;
+  --syn-heading: #bd0057;
+  --syn-invalid: #8f0044;
+
+  --diff-add: #4d7c43;
+  --diff-del: #cb0162;
+  --diff-move-0: #1a5b6e;
+  --diff-move-1: #6b3a6e;
+  --diff-move-2: #8a5a3c;
+  --diff-move-3: #8a5c00;
+  --diff-rename: #8a5c00;
+  --diff-format: #675e56;
+  --diff-hunk: #cb0162;
+  --diff-current: #cb0162;
+  --diff-ours: #1a5b6e;
+  --diff-theirs: #6b3a6e;
+  --diff-edited: #845600;
+  --diff-suggested: #845436;
+
+  color-scheme: light;
 }
 
 /* The diff's colours outside the code ground, such as the colour key above a diff: the window's. */

@@ -183,7 +183,7 @@ test.describe('searching the settings', () => {
 
   test('finds a setting by a word it is known by', async ({ page }) => {
     await open(page, 'settings', { responses: { Preferences: prefs } })
-    await box(page).fill('Dark')
+    await box(page).fill('Night')
     await expect(page.getByRole('group', { name: 'Theme' })).toBeVisible()
     await expect(page.getByText('1 setting', { exact: true })).toBeVisible()
     await expect(page.getByRole('slider', { name: 'Zoom' })).toHaveCount(0)

@@ -698,7 +698,7 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    border-right: 1px solid var(--code-edge, rgba(255, 255, 255, 0.12));
+    border-right: 1px solid var(--code-edge, rgba(var(--lift-rgb), 0.12));
   }
 
   .pane:last-child {
@@ -716,7 +716,7 @@
     font-size: calc(13px * var(--ui-scale));
     font-weight: 600;
     color: var(--code-text);
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(var(--lift-rgb), 0.06);
   }
 
   .whose {
@@ -762,7 +762,7 @@
   }
 
   .pane.base .ln.own {
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(var(--lift-rgb), 0.08);
   }
 
   /* What each side changed against the original, P4Merge-style. */
@@ -806,7 +806,7 @@
     gap: 6px;
     height: 24px;
     padding: 0 10px;
-    border: 1px solid rgba(255, 255, 255, 0.22);
+    border: 1px solid rgba(var(--lift-rgb), 0.22);
     border-radius: 999px;
     background: none;
     font-family: var(--font-ui);
@@ -817,7 +817,7 @@
 
   .chip:hover,
   .editor :global(.chip:hover:not(:disabled)) {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(var(--lift-rgb), 0.1);
   }
 
   .editor :global(.chip.on) {
@@ -831,7 +831,7 @@
   }
 
   .chip kbd {
-    background: rgba(255, 255, 255, 0.16);
+    background: rgba(var(--lift-rgb), 0.16);
     color: var(--code-text);
   }
 
@@ -874,7 +874,7 @@
   .editor :global(.cm-gutters) {
     background: var(--code-bg);
     color: var(--code-comment);
-    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    border-right: 1px solid rgba(var(--lift-rgb), 0.08);
   }
 
   .editor :global(.cm-content) {
@@ -897,7 +897,7 @@
     contain: inline-size;
     white-space: normal;
     margin-top: 2px;
-    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    border-top: 1px solid rgba(var(--lift-rgb), 0.16);
     font-family: var(--font-ui);
     cursor: default;
   }
@@ -909,12 +909,12 @@
     gap: 6px;
     min-height: 34px;
     padding: 4px 10px 4px 14px;
-    background: rgba(255, 255, 255, 0.07);
+    background: rgba(var(--lift-rgb), 0.07);
     color: var(--code-text);
   }
 
   .editor :global(.place.current .place-head) {
-    background: rgba(255, 255, 255, 0.13);
+    background: rgba(var(--lift-rgb), 0.13);
     box-shadow: inset 3px 0 0 var(--diff-current);
   }
 
@@ -934,7 +934,7 @@
   .editor :global(.place-sides) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    border-bottom: 1px solid rgba(var(--lift-rgb), 0.16);
   }
 
   .editor :global(.place-side) {
@@ -944,7 +944,7 @@
   }
 
   .editor :global(.place-side.theirs) {
-    border-left: 1px solid rgba(255, 255, 255, 0.12);
+    border-left: 1px solid rgba(var(--lift-rgb), 0.12);
   }
 
   .editor :global(.place-side-name) {
@@ -976,7 +976,7 @@
   }
 
   .editor :global(.place-line.both) {
-    background: rgba(255, 255, 255, 0.07);
+    background: rgba(var(--lift-rgb), 0.07);
   }
 
   .editor :global(.place-line.edited) {
@@ -995,7 +995,7 @@
   }
 
   .editor :global(.place-line.combined) {
-    background: rgba(255, 255, 255, 0.04);
+    background: rgba(var(--lift-rgb), 0.04);
   }
 
   .editor :global(.place-why) {
@@ -1032,7 +1032,7 @@
 
   .editor :global(.origin.both) {
     border-radius: 2px;
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(var(--lift-rgb), 0.1);
   }
 
   .legend {

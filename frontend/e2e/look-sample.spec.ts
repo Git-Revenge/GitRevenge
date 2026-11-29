@@ -4,7 +4,7 @@ import { calls, open } from './support'
 // #1119: a sample of the fonts and sizes in use, under their rows in Settings › Look, following
 // each change at once; and Use defaults, which puts all four back with one Undo.
 
-const prefs = (over: Record<string, unknown> = {}) => ({ theme: '', graphDensity: '', experimentalViews: [], updateChecks: true, gitPath: '', gitInUse: '/usr/bin/git', cloneDir: '', zoom: 100, textSize: 100, codeSize: 13, uiFont: '', codeFont: '', ...over })
+const prefs = (over: Record<string, unknown> = {}) => ({ theme: '', graphDensity: '', experimentalViews: [], updateChecks: true, gitPath: '', gitInUse: '/usr/bin/git', cloneDir: '', zoom: 100, textSize: 100, codeSize: 13, uiFont: '', codeFont: '', codeTheme: '', codeGround: '', ...over })
 const saves = async (page: Page) => (await calls(page, 'SetPreference')).map((c) => [c[1], (c[0] as Record<string, unknown>)[c[1] as string]])
 const px = (l: Locator) => l.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
 const family = (l: Locator) => l.evaluate((el) => getComputedStyle(el).fontFamily)
@@ -26,7 +26,7 @@ function sample(page: Page) {
   const ui = page.getByTestId('sample-ui')
   const code = page.getByTestId('sample-code')
   return {
-    group: page.getByRole('group', { name: 'Sample of the fonts and sizes' }),
+    group: page.getByRole('group', { name: 'Sample of the fonts, sizes and code colours' }),
     ui,
     uiMeta: ui.locator('.sample-meta'),
     subject: ui.getByText('Calibrate the tide gauge before the spring run'),
@@ -42,7 +42,7 @@ test.describe('the sample', () => {
     const s = sample(page)
     await expect(s.group).toBeVisible()
     await expect(s.uiMeta).toHaveText('Interface · Fraunces, Default')
-    await expect(s.codeMeta).toHaveText('Code · JetBrains Mono, 13 px')
+    await expect(s.codeMeta).toHaveText('Code · Ink Paper, JetBrains Mono, 13 px')
     await expect(s.ui).toContainText('Sarah Lind · 3f9c2e1')
     await expect(s.lines).toContainText('return g.Reset("spring run")')
     expect(await px(s.subject)).toBe(15)
@@ -67,7 +67,7 @@ test.describe('the sample', () => {
     const larger = page.getByRole('group', { name: 'Code text' }).getByRole('button', { name: 'Larger code text' })
     await larger.click()
     await larger.click()
-    await expect(s.codeMeta).toHaveText('Code · JetBrains Mono, 15 px')
+    await expect(s.codeMeta).toHaveText('Code · Ink Paper, JetBrains Mono, 15 px')
     await expect.poll(() => px(s.lines)).toBe(15)
     expect(await px(s.subject)).toBe(15)
   })
@@ -89,12 +89,12 @@ test.describe('the sample', () => {
     const box = page.getByRole('textbox', { name: 'Code font name' })
     await box.fill(FOUND)
     await box.press('Enter')
-    await expect(s.codeMeta).toHaveText(`Code · ${FOUND}, 13 px`)
+    await expect(s.codeMeta).toHaveText(`Code · Ink Paper, ${FOUND}, 13 px`)
     await expect.poll(() => family(s.lines)).toMatch(new RegExp(`^"${FOUND}"`))
     await box.fill(MISSING)
     await box.press('Enter')
     await expect(page.getByRole('alert').filter({ hasText: `${MISSING} isn’t on this computer` })).toBeVisible()
-    await expect(s.codeMeta).toHaveText('Code · JetBrains Mono, 13 px')
+    await expect(s.codeMeta).toHaveText('Code · Ink Paper, JetBrains Mono, 13 px')
   })
 })
 
@@ -104,7 +104,7 @@ test.describe('Use defaults', () => {
   test('puts all four back at once, and one Undo brings them all back', async ({ page }) => {
     await open(page, 'settings', { responses: { Preferences: changed } })
     const s = sample(page)
-    await expect(s.codeMeta).toHaveText('Code · JetBrains Mono, 16 px')
+    await expect(s.codeMeta).toHaveText('Code · Ink Paper, JetBrains Mono, 16 px')
     const use = page.getByRole('button', { name: 'Use defaults' })
     await expect(use).toBeEnabled()
     await use.click()
@@ -114,9 +114,9 @@ test.describe('Use defaults', () => {
       ['uiFont', ''],
       ['codeFont', ''],
     ])
-    await expect(page.getByRole('status').filter({ hasText: 'Fonts and sizes: defaults in use.' })).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: 'Fonts, sizes and code colours: defaults in use.' })).toBeVisible()
     await expect(s.uiMeta).toHaveText('Interface · Fraunces, Default')
-    await expect(s.codeMeta).toHaveText('Code · JetBrains Mono, 13 px')
+    await expect(s.codeMeta).toHaveText('Code · Ink Paper, JetBrains Mono, 13 px')
     await expect(page.getByRole('group', { name: 'Interface text' }).getByRole('button', { name: 'Default' })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByRole('combobox', { name: 'Interface font' })).toHaveValue('')
     await expect(page.getByRole('combobox', { name: 'Code font' })).toHaveValue('')
@@ -125,7 +125,7 @@ test.describe('Use defaults', () => {
     await expect(use).toBeDisabled()
 
     await page.getByRole('button', { name: 'Undo' }).click()
-    await expect(page.getByRole('status').filter({ hasText: 'Fonts and sizes: put back.' })).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: 'Fonts, sizes and code colours: put back.' })).toBeVisible()
     await expect.poll(async () => (await saves(page)).slice(4)).toEqual([
       ['textSize', 125],
       ['codeSize', 16],

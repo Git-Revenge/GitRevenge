@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 // Every syntax role in every code theme holds 4.5:1 on its ground (#1129), as the app's text
 // does, and on the diff's washes (#1130): an added or removed line, a changed word in it, and the
-// conflict tool's sides. The themes are the blocks of style.css that set --syn-*: the window's, light and dark
-// (the Settings sample sits on them), and the code ground's in both windows.
+// conflict tool's sides. The themes are the blocks of style.css that set --syn-*: the window's, light and dark,
+// and the code ground's: Ink Parchment in both windows and Ink Paper (#1131).
 
 const styles = (import.meta.glob('../style.css', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)['../style.css']
 
@@ -43,11 +43,14 @@ const light = { ...base, ...values(styles, ":root, :root[data-theme='light']") }
 const dark = { ...base, ...light, ...values(styles, ":root[data-theme='dark'], .ink-ground") }
 const ground = values(styles, '.code-ground')
 const groundDark = { ...ground, ...values(styles, ":root[data-theme='dark'] .code-ground") }
+// Ink Paper on the code ground (#1131): following a light window, or always light.
+const groundLight = { ...ground, ...values(styles, ":root[data-theme='light']:not([data-code-ground='dark']) .code-ground, :root[data-code-ground='light'] .code-ground") }
 const THEMES: [string, Record<string, string>][] = [
   ['Ink Paper, the light window', light],
   ['Ink Parchment, the dark window', dark],
   ['Ink Parchment, the code ground in a light window', ground],
   ['Ink Parchment, the code ground in a dark window', groundDark],
+  ['Ink Paper, the code ground', groundLight],
 ]
 
 describe('every syntax role reads on its ground', () => {
@@ -108,7 +111,7 @@ describe('every syntax role reads on the diff washes', () => {
   it('finds the conflict tool’s side washes', () => {
     expect(sideWashes.length).toBeGreaterThan(6)
   })
-  for (const [name, theme] of [THEMES[2], THEMES[3]]) {
+  for (const [name, theme] of THEMES.slice(2)) {
     it(`${name}: the conflict tool’s sides`, () => {
       const low = sideWashes.flatMap((w) => lowOn(theme, wash(resolve(theme, w.colour), theme['--paper'], w.percent)).map((r) => `${w.where} (${w.colour} ${w.percent}%): ${r}`))
       expect(low).toEqual([])
