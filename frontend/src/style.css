@@ -196,7 +196,7 @@
   --syn-tag: #f873a8;
   --syn-attribute: #61a9be;
   --syn-heading: #f873a8;
-  --syn-invalid: #e8659a;
+  --syn-invalid: #ef7fac;
   --diff-hunk: #e8659a;
   --diff-current: #e8659a;
 
@@ -289,7 +289,7 @@
   --syn-tag: #f873a8;
   --syn-attribute: #61a9be;
   --syn-heading: #f873a8;
-  --syn-invalid: #e8659a;
+  --syn-invalid: #ef7fac;
 
   --diff-add: #7fae6a;
   --diff-del: #e8659a;
@@ -335,15 +335,20 @@
 }
 
 /* Washes derived from the status and diff tokens, for diff lines and banners. Redeclared on each
-   ground so they mix its own colours. */
+   ground so they mix its own colours. An added or removed line is washed at 8%, and a changed word
+   in it at 14% with an underline in the line's colour (#1130): light enough that every syntax
+   colour holds 4.5:1 on them (codeContrast.test.ts), and a changed word is found by its shape, not
+   its colour alone. */
 :root,
 .code-ground,
 .ink-ground {
   --success-wash: color-mix(in srgb, var(--success) 16%, transparent);
   --danger-wash: color-mix(in srgb, var(--danger) 16%, transparent);
   --warning-wash: color-mix(in srgb, var(--warning) 18%, transparent);
-  --diff-add-wash: color-mix(in srgb, var(--diff-add) 16%, transparent);
-  --diff-del-wash: color-mix(in srgb, var(--diff-del) 16%, transparent);
+  --diff-add-wash: color-mix(in srgb, var(--diff-add) 8%, transparent);
+  --diff-del-wash: color-mix(in srgb, var(--diff-del) 8%, transparent);
+  --diff-add-mark: color-mix(in srgb, var(--diff-add) 14%, transparent);
+  --diff-del-mark: color-mix(in srgb, var(--diff-del) 14%, transparent);
 }
 
 * {
@@ -1222,6 +1227,8 @@ html.busy * {
 }
 .tok-invalid {
   color: var(--syn-invalid);
+  text-decoration: underline wavy var(--syn-invalid);
+  text-underline-offset: 3px;
 }
 /* Decorators and annotations, as vs-ris draws them; links and the rest of prose markup. */
 .tok-meta {

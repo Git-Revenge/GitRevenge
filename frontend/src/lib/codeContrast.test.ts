@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 // Every syntax role in every code theme holds 4.5:1 on its ground (#1129), as the app's text
-// does. The themes are the blocks of style.css that set --syn-*: the window's, light and dark
+// does, and on the diff's washes (#1130): an added or removed line, a changed word in it, and the
+// conflict tool's sides. The themes are the blocks of style.css that set --syn-*: the window's, light and dark
 // (the Settings sample sits on them), and the code ground's in both windows.
 
 const styles = (import.meta.glob('../style.css', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)['../style.css']
@@ -37,8 +38,9 @@ describe('contrast', () => {
   })
 })
 
-const light = values(styles, ":root, :root[data-theme='light']")
-const dark = values(styles, ":root[data-theme='dark'], .ink-ground")
+const base = values(styles, ':root')
+const light = { ...base, ...values(styles, ":root, :root[data-theme='light']") }
+const dark = { ...base, ...light, ...values(styles, ":root[data-theme='dark'], .ink-ground") }
 const ground = values(styles, '.code-ground')
 const groundDark = { ...ground, ...values(styles, ":root[data-theme='dark'] .code-ground") }
 const THEMES: [string, Record<string, string>][] = [
@@ -55,6 +57,60 @@ describe('every syntax role reads on its ground', () => {
     })
     it(`${name} holds 4.5:1 on ${theme['--paper']}`, () => {
       const low = ROLES.filter((r) => contrast(theme[`--syn-${r}`], theme['--paper']) < 4.5).map((r) => `${r} ${contrast(theme[`--syn-${r}`], theme['--paper']).toFixed(2)}`)
+      expect(low).toEqual([])
+    })
+  }
+})
+
+/** A token's value as a colour, following var() within the theme. */
+function resolve(theme: Record<string, string>, name: string): string {
+  let v = theme[name] ?? ''
+  for (let i = 0; i < 5 && v.startsWith('var('); i++) v = theme[v.slice(4, -1).trim()] ?? ''
+  return v
+}
+
+/** colour laid over ground at this percentage, as color-mix(in srgb, colour N%, transparent) paints it. */
+export function wash(colour: string, ground: string, percent: number): string {
+  const ch = (hex: string, i: number) => parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16)
+  return '#' + [0, 1, 2].map((i) => Math.round(ch(colour, i) * (percent / 100) + ch(ground, i) * (1 - percent / 100)).toString(16).padStart(2, '0')).join('')
+}
+
+/** The percentage a wash token mixes at, from its color-mix(). */
+const percentOf = (token: string) => Number(/(\d+)%/.exec(values(styles, ':root, .code-ground, .ink-ground')[token] ?? '')?.[1])
+
+/** The roles under 4.5:1 on a ground, as "role ratio". */
+const lowOn = (theme: Record<string, string>, ground: string) =>
+  ROLES.filter((r) => contrast(theme[`--syn-${r}`], ground) < 4.5).map((r) => `${r} ${contrast(theme[`--syn-${r}`], ground).toFixed(2)}`)
+
+describe('every syntax role reads on the diff washes', () => {
+  it('finds the washes', () => {
+    expect([percentOf('--diff-add-wash'), percentOf('--diff-del-wash'), percentOf('--diff-add-mark'), percentOf('--diff-del-mark')]).toEqual([8, 8, 14, 14])
+  })
+  for (const [name, theme] of THEMES) {
+    for (const [token, colour] of [
+      ['--diff-add-wash', '--diff-add'],
+      ['--diff-del-wash', '--diff-del'],
+      ['--diff-add-mark', '--diff-add'],
+      ['--diff-del-mark', '--diff-del'],
+    ]) {
+      it(`${name}: ${token}`, () => {
+        expect(lowOn(theme, wash(resolve(theme, colour), theme['--paper'], percentOf(token)))).toEqual([])
+      })
+    }
+  }
+
+  // The conflict tool's sides wash its code lines and words, on the code ground. Its legend's
+  // swatches hold no text.
+  const conflict = (import.meta.glob('./diff/ConflictView.svelte', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)['./diff/ConflictView.svelte']
+  const sideWashes = [...conflict.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter((m) => !/\.key\b/.test(m[1]))
+    .flatMap((m) => [...m[2].matchAll(/background:\s*color-mix\(in srgb, var\((--diff-[\w-]+)\) (\d+)%, transparent\)/g)].map((d) => ({ where: m[1].trim(), colour: d[1], percent: Number(d[2]) })))
+  it('finds the conflict tool’s side washes', () => {
+    expect(sideWashes.length).toBeGreaterThan(6)
+  })
+  for (const [name, theme] of [THEMES[2], THEMES[3]]) {
+    it(`${name}: the conflict tool’s sides`, () => {
+      const low = sideWashes.flatMap((w) => lowOn(theme, wash(resolve(theme, w.colour), theme['--paper'], w.percent)).map((r) => `${w.where} (${w.colour} ${w.percent}%): ${r}`))
       expect(low).toEqual([])
     })
   }

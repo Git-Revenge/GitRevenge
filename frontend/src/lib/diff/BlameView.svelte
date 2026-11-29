@@ -806,7 +806,7 @@
   /* What the step shown changed (#1078). */
   tr.changed td.code,
   tr.changed td.num {
-    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
   }
 
   /* While the next step is read, the last one stays, faded, rather than blanking. */

@@ -315,19 +315,19 @@
   }
 
   .line.add {
-    background: color-mix(in srgb, var(--syn-string) 18%, transparent);
+    background: var(--diff-add-wash);
   }
 
   .line.add .mark {
-    color: var(--syn-string);
+    color: var(--diff-add);
   }
 
   .line.del {
-    background: color-mix(in srgb, var(--syn-invalid) 17%, transparent);
+    background: var(--diff-del-wash);
   }
 
   .line.del .mark {
-    color: var(--syn-invalid);
+    color: var(--diff-del);
   }
 
   .line.blank {

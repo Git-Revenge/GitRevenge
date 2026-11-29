@@ -615,13 +615,19 @@
   }
 
   .split :global(.cm-word-del) {
-    background: color-mix(in srgb, var(--diff-del) 35%, transparent);
+    background: var(--diff-del-mark);
     border-radius: 2px;
+    text-decoration: underline 2px var(--diff-del);
+    text-underline-offset: 3px;
+    text-decoration-skip-ink: none;
   }
 
   .split :global(.cm-word-add) {
-    background: color-mix(in srgb, var(--diff-add) 35%, transparent);
+    background: var(--diff-add-mark);
     border-radius: 2px;
+    text-decoration: underline 2px var(--diff-add);
+    text-underline-offset: 3px;
+    text-decoration-skip-ink: none;
   }
 
   .split :global(.cm-current) {
