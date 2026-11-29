@@ -246,7 +246,7 @@
   .marked .row {
     display: grid;
     grid-template-columns: 52px 18px minmax(0, 1fr);
-    font-size: calc(12.5px * var(--ui-scale));
+    font-size: calc(12.5px * var(--code-scale));
     line-height: 1.65;
   }
 
@@ -317,7 +317,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 10px;
     padding: 0 18px;
-    font-size: calc(12.5px * var(--ui-scale));
+    font-size: calc(12.5px * var(--code-scale));
     line-height: 1.65;
   }
 

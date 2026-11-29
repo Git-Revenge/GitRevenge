@@ -34,6 +34,8 @@ type Preferences struct {
 	Zoom int `json:"zoom"`
 	// TextSize is the interface text size, as a percentage: 100, 112 or 125 (#1116).
 	TextSize int `json:"textSize"`
+	// CodeSize is the code text size in pixels, 12 to 20 (#1117).
+	CodeSize int `json:"codeSize"`
 	// ForgeColors draws forge marks in their brands' colours rather than ink.
 	ForgeColors bool `json:"forgeColors"`
 	// DiffAlgorithm is the line diff for the diff views, or "" to follow each repository's
@@ -61,6 +63,13 @@ const (
 
 // textSizes are the interface text sizes, as percentages: Default, Larger and Largest.
 var textSizes = []int{100, 112, 125}
+
+// The code text size's limits and default, in pixels.
+const (
+	minCodeSize     = 12
+	maxCodeSize     = 20
+	defaultCodeSize = 13
+)
 
 // gitOverride is the git executable chosen in settings, read before the settings store
 // opens (discovery runs first).
@@ -90,6 +99,10 @@ func (a *App) Preferences() (Preferences, error) {
 	if textSize == 0 {
 		textSize = 100
 	}
+	codeSize := s.CodeSize
+	if codeSize == 0 {
+		codeSize = defaultCodeSize
+	}
 	return Preferences{
 		Theme:              s.Theme,
 		GraphDensity:       s.GraphDensity,
@@ -100,6 +113,7 @@ func (a *App) Preferences() (Preferences, error) {
 		CloneDir:           s.CloneDir,
 		Zoom:               zoom,
 		TextSize:           textSize,
+		CodeSize:           codeSize,
 		ForgeColors:        s.ForgeColors,
 		DiffAlgorithm:      s.DiffAlgorithm,
 		DiffRibbon:         !s.DiffRibbonOff,
@@ -111,7 +125,7 @@ func (a *App) Preferences() (Preferences, error) {
 }
 
 // prefFields are the Preferences fields the settings panel saves, by their JSON names.
-var prefFields = []string{"theme", "graphDensity", "experimentalViews", "updateChecks", "gitPath", "cloneDir", "zoom", "textSize", "forgeColors", "diffAlgorithm", "diffRibbon", "diffMoves", "diffCode", "diffHideFormatting"}
+var prefFields = []string{"theme", "graphDensity", "experimentalViews", "updateChecks", "gitPath", "cloneDir", "zoom", "textSize", "codeSize", "forgeColors", "diffAlgorithm", "diffRibbon", "diffMoves", "diffCode", "diffHideFormatting"}
 
 // SetPreferences checks and saves all of the settings panel's settings.
 func (a *App) SetPreferences(p Preferences) error {
@@ -164,6 +178,12 @@ func (a *App) savePreferences(p Preferences, fields []string) error {
 	}
 	if has("textSize") && !slices.Contains(textSizes, p.TextSize) {
 		return userError("Text size must be Default, Larger or Largest.")
+	}
+	if p.CodeSize == 0 {
+		p.CodeSize = defaultCodeSize
+	}
+	if has("codeSize") && (p.CodeSize < minCodeSize || p.CodeSize > maxCodeSize) {
+		return userError("Code text must be between 12 and 20 pixels.")
 	}
 	p.GitPath = strings.TrimSpace(p.GitPath)
 	if has("gitPath") && p.GitPath != "" {
@@ -227,6 +247,12 @@ func (a *App) savePreferences(p Preferences, fields []string) error {
 			s.TextSize = p.TextSize
 			if s.TextSize == 100 {
 				s.TextSize = 0
+			}
+		}
+		if has("codeSize") {
+			s.CodeSize = p.CodeSize
+			if s.CodeSize == defaultCodeSize {
+				s.CodeSize = 0
 			}
 		}
 		if has("forgeColors") {

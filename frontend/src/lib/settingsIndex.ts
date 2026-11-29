@@ -30,6 +30,7 @@ export const SETTINGS: Setting[] = [
   { id: 'theme', section: 'look', name: 'Theme', hint: 'System, Light or Dark.', words: 'dark light mode colour color appearance night' },
   { id: 'zoom', section: 'look', name: 'Zoom', hint: 'Scales the whole app.', words: 'size bigger smaller text font scale' },
   { id: 'textSize', section: 'look', name: 'Interface text', hint: 'Menus, the sidebar, dialogs, commit messages and the graph.', words: 'size bigger larger largest text font letters read accessibility' },
+  { id: 'codeSize', section: 'look', name: 'Code text', hint: 'File contents: diffs, blame, the conflict tool, patches and the Git config editor.', words: 'size bigger smaller larger text font letters monospace mono code diff source read accessibility' },
   { id: 'density', section: 'look', name: 'Commit graph', hint: 'Timeline gives each day a line and authors beside their commits; Compact is one commit to a line.', words: 'density rows compact timeline' },
   { id: 'forge', section: 'look', name: 'Forge marks in their brands’ colours', hint: 'GitHub, GitLab and the like, on the Remotes panel.', words: 'colors logos icons remotes forges' },
 

@@ -6,6 +6,7 @@
   import { syntaxHighlighting } from '@codemirror/language'
   import { EditorState, StateEffect, StateField } from '@codemirror/state'
   import { Decoration, EditorView, keymap, lineNumbers, type DecorationSet } from '@codemirror/view'
+  import { followCodeSize } from '../codeSize'
   import { classHighlighter } from '@lezer/highlight'
   import { onDestroy } from 'svelte'
   import { SetGitConfigText } from '../../../wailsjs/go/app/App.js'
@@ -73,6 +74,7 @@
           doc: text,
           extensions: [
             lineNumbers(),
+            followCodeSize,
             history(),
             keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
             syntaxHighlighting(classHighlighter),

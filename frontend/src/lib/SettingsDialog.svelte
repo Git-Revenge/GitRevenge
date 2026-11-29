@@ -15,6 +15,7 @@
   import { gitConfig } from './gitconfig/config.svelte'
   import { session } from './session.svelte'
   import { prefs } from './prefs.svelte'
+  import { CODE_SIZE } from './codeSize'
   import { theme } from './theme.svelte'
   import { EXPERIMENTS } from './graph/views'
   import Icon from './ui/Icon.svelte'
@@ -211,7 +212,7 @@
 
   // Saved as you go (#1096): each change saves its own setting, and only that one, since other
   // parts of the app change settings while the panel is open. Saves go one after another.
-  type AppField = 'theme' | 'graphDensity' | 'experimentalViews' | 'updateChecks' | 'gitPath' | 'cloneDir' | 'zoom' | 'textSize' | 'forgeColors' | 'diffAlgorithm' | 'diffRibbon' | 'diffMoves' | 'diffCode' | 'diffHideFormatting'
+  type AppField = 'theme' | 'graphDensity' | 'experimentalViews' | 'updateChecks' | 'gitPath' | 'cloneDir' | 'zoom' | 'textSize' | 'codeSize' | 'forgeColors' | 'diffAlgorithm' | 'diffRibbon' | 'diffMoves' | 'diffCode' | 'diffHideFormatting'
   const REPO_FIELDS = ['kinds', 'hide', 'botAuthors', 'cleanupOnPull', 'syncNotes'] as const
   type RepoField = (typeof REPO_FIELDS)[number]
 
@@ -324,6 +325,7 @@
     update.checksOn = s.updateChecks
     prefs.zoom = s.zoom
     prefs.textSize = s.textSize || 100
+    prefs.codeSize = s.codeSize || CODE_SIZE.default
     prefs.cloneDir = s.cloneDir
     prefs.forgeColors = s.forgeColors
     prefs.diffRibbon = s.diffRibbon
@@ -479,6 +481,20 @@
                 {/each}
               </div>
               {@render problem('textSize')}
+            </div>
+            {/if}
+            {#if shows('codeSize')}
+            {@const code = p.codeSize || CODE_SIZE.default}
+            <div class="setting">
+              <span class="what"
+                ><span class="name" id="code-size-label">Code text</span><span class="hint" id="code-size-hint">File contents: diffs, blame, the conflict tool, patches and the Git config editor.</span></span
+              >
+              <div class="segmented stepper" role="group" aria-labelledby="code-size-label" aria-describedby="code-size-hint">
+                <button type="button" aria-label="Smaller code text" title="Smaller" disabled={code <= CODE_SIZE.min} onclick={() => setApp('codeSize', code - 1, 'Code text')}><Icon name="minus" size={14} /></button>
+                <span class="mono size">{code} px</span>
+                <button type="button" aria-label="Larger code text" title="Larger" disabled={code >= CODE_SIZE.max} onclick={() => setApp('codeSize', code + 1, 'Code text')}><Icon name="plus" size={14} /></button>
+              </div>
+              {@render problem('codeSize')}
             </div>
             {/if}
             {#if shows('density')}
@@ -1015,6 +1031,24 @@
   .mono {
     font-family: var(--font-mono);
     font-size: calc(13px * var(--ui-scale));
+  }
+
+  /* − and + around the size, in the segmented control's tray. */
+  .stepper button {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 8px;
+  }
+
+  .stepper button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .stepper .size {
+    min-width: 6ch;
+    text-align: center;
+    color: var(--ink);
   }
 
   .text-box {
