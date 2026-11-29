@@ -2213,6 +2213,7 @@ export namespace app {
 	
 	export class Preferences {
 	    theme: string;
+	    uiTheme: string;
 	    graphDensity: string;
 	    experimentalViews: string[];
 	    updateChecks: boolean;
@@ -2241,6 +2242,7 @@ export namespace app {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.theme = source["theme"];
+	        this.uiTheme = source["uiTheme"];
 	        this.graphDensity = source["graphDensity"];
 	        this.experimentalViews = source["experimentalViews"];
 	        this.updateChecks = source["updateChecks"];

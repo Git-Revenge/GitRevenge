@@ -1,7 +1,7 @@
 import { GraphDensity, GraphViews, SetGraphDensity, SetGraphView, SetTheme, Theme } from '../../wailsjs/go/app/App.js'
 import type { Density } from './graph/draw'
 import { currentView, savedFor, type GraphView } from './graph/views'
-import { reducedMotion } from './ui/motion'
+import { crossFade, lastUITheme } from './uiTheme'
 
 type Resolved = 'light' | 'dark'
 /** A saved choice, or '' to follow the operating system. */
@@ -9,33 +9,16 @@ type Mode = '' | Resolved
 
 const media = window.matchMedia('(prefers-color-scheme: dark)')
 
-type Transition = { ready?: Promise<void>; finished?: Promise<void>; updateCallbackDone?: Promise<void> }
-type Transitions = Document & { startViewTransition?: (update: () => Promise<void>) => Transition | undefined }
-
-/** Sets data-theme on the document root. A change of theme cross-fades the whole window through
- * a view transition where the engine has one (WebView2 and WebKit do), over --dur-base from
- * style.css; the first paint, and anyone asking for less motion, switch at once. The update
- * waits two frames so the graph's canvas, which repaints on the next frame, is in the new
- * picture rather than flipping after the fade. */
+/** Sets data-theme on the document root. A change cross-fades the whole window (crossFade); the
+ * first paint switches at once. */
 function applyTheme(theme: Resolved) {
   const root = document.documentElement
   if (root.dataset.theme === theme) return
-  const doc = document as Transitions
-  if (!root.dataset.theme || !doc.startViewTransition || reducedMotion()) {
+  if (!root.dataset.theme) {
     root.dataset.theme = theme
     return
   }
-  const fade = doc.startViewTransition(() => {
-    root.dataset.theme = theme
-    return new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
-  })
-  // Settings applies a theme as it's picked (#1096), so a second change (or Undo) can cut a
-  // fade short. The engine then rejects the fade's promises, though the theme is set: not an
-  // error to report.
-  const quiet = () => {}
-  fade?.ready?.catch(quiet)
-  fade?.finished?.catch(quiet)
-  fade?.updateCallbackDone?.catch(quiet)
+  crossFade(() => (root.dataset.theme = theme))
 }
 
 /** Appearance: the colour theme, applied as data-theme on the document root, the graph's row
@@ -54,8 +37,11 @@ class ThemeState {
   resolved: Resolved = $derived(this.mode || this.system)
 
   constructor() {
-    // Set before the first render so the page never paints in the wrong theme.
+    // Set before the first render so the page never paints in the wrong theme: light or dark,
+    // and the window's theme as it was at the last start (#1148).
     document.documentElement.dataset.theme = this.resolved
+    const last = lastUITheme()
+    if (last) document.documentElement.dataset.uiTheme = last
     media.addEventListener('change', (e) => (this.system = e.matches ? 'dark' : 'light'))
     $effect.root(() => {
       $effect(() => {

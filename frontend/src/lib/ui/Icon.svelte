@@ -25,7 +25,7 @@
 
 <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false" class:washed={!!wash}>
   {#if wash}
-    <path class="wash" style:fill="var(--ink-{wash})" d="M6.2 4.6C9.6 2.4 16.8 3 19.6 6.6c2.6 3.4 1.4 9.6-2.4 12.2-3.6 2.4-9.4 2-12.2-1.2-2.8-3.4-2.6-10.6 1.2-13z" />
+    <path class="wash" style:fill="var(--icon-wash-{wash})" d="M6.2 4.6C9.6 2.4 16.8 3 19.6 6.6c2.6 3.4 1.4 9.6-2.4 12.2-3.6 2.4-9.4 2-12.2-1.2-2.8-3.4-2.6-10.6 1.2-13z" />
   {/if}
   <path d={PATHS[name]} fill="none" stroke="currentColor" stroke-width={stroke} stroke-linecap="round" stroke-linejoin="round" />
 </svg>
@@ -40,7 +40,7 @@
   }
 
   .wash {
-    opacity: 0.3;
+    opacity: calc(0.3 * var(--motif-splash));
     transform: translate(2px, 1px) rotate(-12deg);
     transform-origin: 12px 12px;
   }

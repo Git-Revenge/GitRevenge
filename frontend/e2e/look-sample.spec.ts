@@ -114,7 +114,7 @@ test.describe('Use defaults', () => {
       ['uiFont', ''],
       ['codeFont', ''],
     ])
-    await expect(page.getByRole('status').filter({ hasText: 'Fonts, sizes and code colours: defaults in use.' })).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: 'Theme, fonts, sizes and code colours: defaults in use.' })).toBeVisible()
     await expect(s.uiMeta).toHaveText('Interface · Fraunces, Default')
     await expect(s.codeMeta).toHaveText('Code · Ink Paper, JetBrains Mono, 13 px')
     await expect(page.getByRole('group', { name: 'Interface text' }).getByRole('button', { name: 'Default' })).toHaveAttribute('aria-pressed', 'true')
@@ -125,7 +125,7 @@ test.describe('Use defaults', () => {
     await expect(use).toBeDisabled()
 
     await page.getByRole('button', { name: 'Undo' }).click()
-    await expect(page.getByRole('status').filter({ hasText: 'Fonts, sizes and code colours: put back.' })).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: 'Theme, fonts, sizes and code colours: put back.' })).toBeVisible()
     await expect.poll(async () => (await saves(page)).slice(4)).toEqual([
       ['textSize', 125],
       ['codeSize', 16],

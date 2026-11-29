@@ -666,7 +666,17 @@ export function setInterfaceFont(lead: string) {
   SERIF = lead ? `${lead}, ${BUNDLED_SERIF}` : BUNDLED_SERIF
 }
 const MONO = '"JetBrains Mono Variable", ui-monospace, Consolas, monospace'
-const HAND = '"Caveat Variable", "Segoe Script", cursive'
+const BUNDLED_HAND = '"Caveat Variable", "Segoe Script", cursive'
+let HAND = BUNDLED_HAND
+/** How the theme sets its handwritten text (#1148): scaled, and tilted by this much of the usual. */
+let handScale = 1
+let handTurn = 1
+/** Sets the handwritten note's font, as the theme's --font-hand names it, its scale and tilt. */
+export function setHandFont(family: string, scale: number, turn: number) {
+  HAND = family ? `${family}, ${BUNDLED_HAND}` : BUNDLED_HAND
+  handScale = scale
+  handTurn = turn
+}
 
 /** The graph's one handwritten note, beside the checked-out commit's label. */
 export const HERE_NOTE = 'you’re here'
@@ -683,13 +693,13 @@ export function hereNotePlace(labelsEnd: number, noteWidth: number, columnWidth:
 /** Draws the note after the labels, tilted like every hand note in the app, and returns where
  * it ends; or returns labelsEnd when there wasn't room. */
 function drawNote(ctx: CanvasRenderingContext2D, text: string, color: string, labelsEnd: number, mid: number, columnWidth: number): number {
-  setFont(ctx, `18px ${HAND}`)
+  setFont(ctx, `${18 * handScale}px ${HAND}`)
   const w = ctx.measureText(text).width
   const x = hereNotePlace(labelsEnd, w, columnWidth)
   if (x === null) return labelsEnd
   ctx.save()
   ctx.translate(x, mid + 1)
-  ctx.rotate(HERE_TILT)
+  ctx.rotate(HERE_TILT * handTurn)
   ctx.fillStyle = color
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'

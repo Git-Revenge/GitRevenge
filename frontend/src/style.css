@@ -29,7 +29,9 @@
      calc(Npx * var(--code-scale)); textFloor.test.ts holds that. */
   --ui-scale: 1;
   --code-scale: 1;
-  --font-ui: var(--font-serif);
+  /* The theme's interface font, which a font chosen in Settings goes before (#1147, #1148). */
+  --font-theme: var(--font-serif);
+  --font-ui: var(--font-theme);
   --font-code: var(--font-mono);
   --ease-ink: cubic-bezier(0.2, 0.6, 0.2, 1);
 
@@ -98,6 +100,12 @@
   --chip-3: var(--ink-sepia);
   --chip-5: var(--ink-ochre);
   --caution: var(--ink-ochre);
+  /* The watercolour wash behind an icon in a header or an empty state, by its tone (Icon.svelte). */
+  --icon-wash-rose: var(--ink-rose);
+  --icon-wash-teal: var(--ink-teal);
+  --icon-wash-plum: var(--ink-plum);
+  --icon-wash-sepia: var(--ink-sepia);
+  --icon-wash-ochre: var(--ink-ochre);
 
   /* Ink's motifs, as switches a theme sets (#1144). Ink turns every one on; the components
      reach the motifs only through these.
@@ -276,6 +284,248 @@
   --paper-warm: #231a17;
   --paper-deep: #2b201c;
   --paper-edge: #3a2d26;
+}
+
+/* Corporate (#1148): slate and a muted steel blue, set in Inter, with small square corners and
+   none of Ink's motifs. Handwritten notes stay, as plain labels in Inter: upright, and scaled to
+   sit beside the text around them. Its blocks out-rank Ink's by their selectors, except the dark
+   block, which ties with Ink's dark-window block and so comes after it in this file. */
+:root[data-ui-theme='corporate'] {
+  --font-theme: var(--font-inter);
+  --font-hand: var(--font-inter);
+  --r-sm: 3px;
+  --r-md: 4px;
+  --r-lg: 6px;
+  --motif-edge: none;
+  --motif-bleed: none;
+  --motif-bleed-on: 0;
+  --motif-grain: 0;
+  --motif-splash: 0;
+  --motif-hand-scale: 0.72;
+  --motif-hand-turn: 0;
+  --motif-link-style: normal;
+  --motif-link-bar: 0;
+  --motif-btn-tracking: 0;
+  --motif-meta-font: var(--font-inter);
+  --motif-meta-case: none;
+  --motif-meta-tracking: 0;
+
+  /* The brand's code colours, on --code-bg (an error's details): GitHub Dark's. */
+  --code-text: #e6edf3;
+  --code-comment: #8b949e;
+  --code-keyword: #ff7b72;
+  --code-function: #d2a8ff;
+  --code-string: #a5d6ff;
+  --code-number: #79c0ff;
+  --code-type: #ffa657;
+  --code-punctuation: #e6edf3;
+}
+
+:root[data-ui-theme='corporate'][data-theme='light'] {
+  --paper: #f6f7f9;
+  --paper-warm: #ffffff;
+  --paper-deep: #eceff3;
+  --paper-edge: #d3d9e1;
+  --ink: #1b2330;
+  --ink-soft: #364152;
+  --ink-mute: #556172;
+  --ink-faint: #5f6b7c;
+  --accent: #2c5a85;
+  --on-accent: #ffffff;
+  --link: #2c5a85;
+  --link-hover: #1b3d5e;
+  --accent-a: #3a6762;
+  --accent-b: #55507a;
+  --accent-c: #7a5a2e;
+  --hairline: rgba(27, 35, 48, 0.1);
+  --wash-hover: rgba(27, 35, 48, 0.05);
+  --selected: rgba(44, 90, 133, 0.1);
+  --selection: rgba(44, 90, 133, 0.22);
+  --highlight: rgba(214, 168, 78, 0.28);
+  --success: #2f6b45;
+  --warning: #855a00;
+  --danger: #a53a3a;
+  --code-bg: #1d2530;
+  --scrim: rgba(27, 35, 48, 0.35);
+  --shadow: 0 8px 28px rgba(27, 35, 48, 0.16);
+
+  --lane-0: #2c5a85;
+  --lane-1: #4f7d6e;
+  --lane-2: #6a5f92;
+  --lane-3: #8a6a3a;
+  --lane-4: #5d7896;
+  --lane-5: #94566a;
+
+  --decor-1: #2c5a85;
+  --decor-2: #4f7d6e;
+  --decor-3: #6a5f92;
+  --decor-4: #8a6a3a;
+  --chip-0: #2c5a85;
+  --chip-1: #94566a;
+  --chip-2: #55507a;
+  --chip-3: #7a5a2e;
+  --chip-5: #855a00;
+  --caution: #d6a84e;
+  --icon-wash-rose: #94566a;
+  --icon-wash-teal: #3a6762;
+  --icon-wash-plum: #55507a;
+  --icon-wash-sepia: #7a5a2e;
+  --icon-wash-ochre: #855a00;
+
+  /* Syntax outside the code ground: GitHub Light's, as the code colours match it. */
+  --syn-keyword: #c61427;
+  --syn-string: #0a3069;
+  --syn-escape: #116329;
+  --syn-number: #0550ae;
+  --syn-constant: #0550ae;
+  --syn-comment: #59636e;
+  --syn-function: #6639ba;
+  --syn-type: #953800;
+  --syn-property: #0550ae;
+  --syn-variable: #1f2328;
+  --syn-operator: #c61427;
+  --syn-punctuation: #1f2328;
+  --syn-tag: #116329;
+  --syn-attribute: #0550ae;
+  --syn-heading: #c61427;
+  --syn-invalid: #c61427;
+  --diff-hunk: #2c5a85;
+  --diff-current: #2c5a85;
+
+  color-scheme: light;
+}
+
+:root[data-ui-theme='corporate'][data-theme='dark'] {
+  --paper: #161b22;
+  --paper-warm: #1d232c;
+  --paper-deep: #242b36;
+  --paper-edge: #323b48;
+  --ink: #e4e8ee;
+  --ink-soft: #c3cad4;
+  --ink-mute: #9aa4b1;
+  --ink-faint: #8c96a4;
+  --accent: #7ea6cf;
+  --on-accent: #101722;
+  --link: #8db2d8;
+  --link-hover: #b3cde8;
+  --accent-a: #7fb3a8;
+  --accent-b: #a9a2d6;
+  --accent-c: #c9a56e;
+  --hairline: rgba(228, 232, 238, 0.12);
+  --wash-hover: rgba(228, 232, 238, 0.05);
+  --selected: rgba(126, 166, 207, 0.16);
+  --selection: rgba(126, 166, 207, 0.28);
+  --highlight: rgba(214, 168, 78, 0.3);
+  --success: #74b48c;
+  --warning: #d6a84e;
+  --danger: #e58a8a;
+  --code-bg: #0e1218;
+  --scrim: rgba(0, 0, 0, 0.5);
+  --shadow: 0 10px 32px rgba(0, 0, 0, 0.5);
+
+  --lane-0: #7ea6cf;
+  --lane-1: #7fb3a8;
+  --lane-2: #a9a2d6;
+  --lane-3: #c9a56e;
+  --lane-4: #93abc6;
+  --lane-5: #d48ea2;
+
+  --decor-1: #7ea6cf;
+  --decor-2: #7fb3a8;
+  --decor-3: #a9a2d6;
+  --decor-4: #c9a56e;
+  --chip-0: #7ea6cf;
+  --chip-1: #d48ea2;
+  --chip-2: #a9a2d6;
+  --chip-3: #c9a56e;
+  --chip-5: #d6a84e;
+  --caution: #d6a84e;
+  --icon-wash-rose: #d48ea2;
+  --icon-wash-teal: #7fb3a8;
+  --icon-wash-plum: #a9a2d6;
+  --icon-wash-sepia: #c9a56e;
+  --icon-wash-ochre: #d6a84e;
+
+  /* Syntax outside the code ground: GitHub Dark's. */
+  --syn-keyword: #ff7b72;
+  --syn-string: #a5d6ff;
+  --syn-escape: #7ee787;
+  --syn-number: #79c0ff;
+  --syn-constant: #79c0ff;
+  --syn-comment: #8b949e;
+  --syn-function: #d2a8ff;
+  --syn-type: #ffa657;
+  --syn-property: #79c0ff;
+  --syn-variable: #e6edf3;
+  --syn-operator: #ff7b72;
+  --syn-punctuation: #e6edf3;
+  --syn-tag: #7ee787;
+  --syn-attribute: #79c0ff;
+  --syn-heading: #ff7b72;
+  --syn-invalid: #ff584f;
+  --diff-hunk: #7ea6cf;
+  --diff-current: #7ea6cf;
+
+  color-scheme: dark;
+}
+
+/* Corporate's dark block: slate, a step off the window in either theme. It sets every colour
+   the dark window does, since in a light window there's no dark block above it to inherit. */
+:root[data-ui-theme='corporate'] .block-ground {
+  --paper: #1d2530;
+  --paper-warm: #252e3a;
+  --paper-deep: #2c3644;
+  --paper-edge: #3a4554;
+  --ink: #e4e8ee;
+  --ink-soft: #c3cad4;
+  --ink-mute: #a3adba;
+  --ink-faint: #97a1af;
+  --accent: #7ea6cf;
+  --on-accent: #101722;
+  --link: #8db2d8;
+  --link-hover: #b3cde8;
+  --accent-a: #7fb3a8;
+  --accent-b: #a9a2d6;
+  --accent-c: #c9a56e;
+  --hairline: rgba(228, 232, 238, 0.12);
+  --wash-hover: rgba(228, 232, 238, 0.06);
+  --selected: rgba(126, 166, 207, 0.18);
+  --selection: rgba(126, 166, 207, 0.3);
+  --success: #74b48c;
+  --warning: #d6a84e;
+  --danger: #e58a8a;
+  --code-text: #e6edf3;
+  --code-comment: #8b949e;
+  --code-keyword: #ff7b72;
+  --code-function: #d2a8ff;
+  --code-string: #a5d6ff;
+  --code-number: #79c0ff;
+  --code-type: #ffa657;
+  --code-punctuation: #e6edf3;
+  --syn-keyword: #ff7b72;
+  --syn-string: #a5d6ff;
+  --syn-escape: #7ee787;
+  --syn-number: #79c0ff;
+  --syn-constant: #79c0ff;
+  --syn-comment: #8b949e;
+  --syn-function: #d2a8ff;
+  --syn-type: #ffa657;
+  --syn-property: #79c0ff;
+  --syn-variable: #e6edf3;
+  --syn-operator: #ff7b72;
+  --syn-punctuation: #e6edf3;
+  --syn-tag: #7ee787;
+  --syn-attribute: #79c0ff;
+  --syn-heading: #ff7b72;
+  --syn-invalid: #ff584f;
+  color-scheme: dark;
+}
+
+:root[data-ui-theme='corporate'][data-theme='dark'] .block-ground {
+  --paper: #0e1218;
+  --paper-warm: #151a22;
+  --paper-deep: #1b212b;
+  --paper-edge: #2a323e;
 }
 
 /* File contents: diffs, the file view, blame, the conflict tool, patches, Find in files and the
