@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { branch, calls, open } from './support'
 
@@ -10,20 +9,18 @@ const prefs = (over: Record<string, unknown> = {}) => ({ theme: '', graphDensity
 const token = (page: Page, name: string) => page.evaluate((n) => document.documentElement.style.getPropertyValue(n), name)
 const saves = async (page: Page) => (await calls(page, 'SetPreference')).map((c) => [c[1], (c[0] as Record<string, string>)[c[1] as string]])
 
-// A font that's there on any computer: the handwriting font's file, added to the page under a
-// name of its own before anything runs.
+// A font that's there on any computer: the handwriting font's file, served by the test and added
+// to the page under a name of its own before anything runs.
 const FOUND = 'Found Font 1118'
 const MISSING = 'No Such Font 1118'
-const fontFile = readFileSync(new URL('../node_modules/@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2', import.meta.url)).toString('base64')
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(
-    ([name, data]) => {
-      const face = new FontFace(name, Uint8Array.from(atob(data), (c) => c.charCodeAt(0)))
-      document.fonts.add(face)
-      void face.load()
-    },
-    [FOUND, fontFile] as const,
-  )
+  // Relative to the frontend folder, where the tests run.
+  await page.route('**/found-font-1118.woff2', (route) => route.fulfill({ path: 'node_modules/@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2', contentType: 'font/woff2' }))
+  await page.addInitScript((name) => {
+    const face = new FontFace(name, 'url(/found-font-1118.woff2)')
+    document.fonts.add(face)
+    void face.load()
+  }, FOUND)
 })
 /** The mark beside a font that's there. */
 const inUse = (page: Page) => page.getByText('In use', { exact: true })
