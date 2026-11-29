@@ -973,10 +973,10 @@
     border-radius: var(--r-sm);
     background: var(--paper);
     font-family: var(--font-hand);
-    font-size: calc(18px * var(--ui-scale));
+    font-size: calc(18px * var(--motif-hand-scale) * var(--ui-scale));
     line-height: 1;
     color: var(--ink-faint);
-    transform: translate(-50%, -50%) rotate(-2deg);
+    transform: translate(-50%, -50%) rotate(calc(-2deg * var(--motif-hand-turn)));
     pointer-events: none;
     white-space: nowrap;
   }
@@ -989,10 +989,10 @@
     border-radius: var(--r-sm);
     background: var(--paper-deep);
     font-family: var(--font-hand);
-    font-size: calc(18px * var(--ui-scale));
+    font-size: calc(18px * var(--motif-hand-scale) * var(--ui-scale));
     line-height: 1.1;
     color: var(--ink-soft);
-    transform: translate(-50%, -50%) rotate(-2deg);
+    transform: translate(-50%, -50%) rotate(calc(-2deg * var(--motif-hand-turn)));
     white-space: nowrap;
     cursor: pointer;
   }
@@ -1198,9 +1198,9 @@
   .node i {
     font-family: var(--font-hand);
     font-style: normal;
-    font-size: calc(18px * var(--ui-scale));
+    font-size: calc(18px * var(--motif-hand-scale) * var(--ui-scale));
     line-height: 1;
-    transform: rotate(-3deg);
+    transform: rotate(calc(-3deg * var(--motif-hand-turn)));
   }
 
   .name i {
@@ -1372,11 +1372,11 @@
     border-radius: var(--r-sm);
     background: color-mix(in srgb, var(--paper) 88%, transparent);
     font-family: var(--font-hand);
-    font-size: calc(19px * var(--ui-scale));
+    font-size: calc(19px * var(--motif-hand-scale) * var(--ui-scale));
     line-height: 1.15;
     text-align: center;
     color: var(--ink-soft);
-    transform: translateX(-50%) rotate(-1.5deg);
+    transform: translateX(-50%) rotate(calc(-1.5deg * var(--motif-hand-turn)));
     pointer-events: none;
   }
 

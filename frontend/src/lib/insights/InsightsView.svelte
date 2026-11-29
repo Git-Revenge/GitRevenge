@@ -307,7 +307,7 @@
 
   .brand {
     margin-left: 12px;
-    font-size: calc(26px * var(--ui-scale));
+    font-size: calc(26px * var(--motif-hand-scale) * var(--ui-scale));
     line-height: 1;
     transform-origin: left;
   }
@@ -410,7 +410,7 @@
     bottom: 8px;
     width: 4px;
     background: var(--link);
-    filter: url(#wc-edge);
+    filter: var(--motif-edge);
     border-radius: 45% 55% 50% 50% / 55% 45%;
     opacity: 0.9;
   }
@@ -475,7 +475,7 @@
     align-self: flex-start;
     margin-bottom: 6px;
     color: var(--link);
-    transform: rotate(-1.5deg);
+    transform: rotate(calc(-1.5deg * var(--motif-hand-turn)));
     transform-origin: left;
   }
 
@@ -551,7 +551,7 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    filter: url(#wc-edge);
+    filter: var(--motif-edge);
     border-radius: 46% 54% 52% 48% / 14% 18% 16% 12%;
   }
 
@@ -719,7 +719,7 @@
   }
 
   .same .hand {
-    font-size: calc(20px * var(--ui-scale));
+    font-size: calc(20px * var(--motif-hand-scale) * var(--ui-scale));
     color: var(--accent-c);
     white-space: nowrap;
   }

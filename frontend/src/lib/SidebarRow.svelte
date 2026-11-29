@@ -451,23 +451,23 @@ ${capitalize(tidyStatus(tidyMark)!.spoken)}: Tidy can delete it` : '')}
   }
 
   .chip.t0 {
-    background: var(--ink-teal);
-    border-color: var(--ink-teal);
+    background: var(--chip-0);
+    border-color: var(--chip-0);
     color: var(--paper);
   }
 
   .chip.t1 {
-    color: var(--ink-rose);
+    color: var(--chip-1);
   }
 
   .chip.t2 {
-    background: var(--ink-plum);
-    border-color: var(--ink-plum);
+    background: var(--chip-2);
+    border-color: var(--chip-2);
     color: var(--paper);
   }
 
   .chip.t3 {
-    color: var(--ink-sepia);
+    color: var(--chip-3);
   }
 
   .chip.t4 {
@@ -477,7 +477,7 @@ ${capitalize(tidyStatus(tidyMark)!.spoken)}: Tidy can delete it` : '')}
   }
 
   .chip.t5 {
-    color: var(--ink-ochre);
+    color: var(--chip-5);
     border-style: dashed;
   }
 

@@ -76,6 +76,50 @@
   --ink-sepia: #8a5a3c;
   --ink-ochre: #c48a1e;
 
+  /* Fills and marks a theme sets (#1145): components read these, never the raw inks above.
+     Decor is the watercolour blobs and splashes; chips are the sidebar's kinds of ref; caution
+     is the highlighter behind a warning or a narrowed list. */
+  --decor-1: var(--ink-rose);
+  --decor-2: var(--ink-teal-soft);
+  --decor-3: var(--ink-plum);
+  --decor-4: var(--ink-sepia);
+  --chip-0: var(--ink-teal);
+  --chip-1: var(--ink-rose);
+  --chip-2: var(--ink-plum);
+  --chip-3: var(--ink-sepia);
+  --chip-5: var(--ink-ochre);
+  --caution: var(--ink-ochre);
+
+  /* Ink's motifs, as switches a theme sets (#1144). Ink turns every one on; the components
+     reach the motifs only through these.
+     - edge, bleed: the watercolour filters (InkFilters.svelte); none for a clean edge.
+     - bleed-on, grain, splash: 1 shows the ink bleed behind primary buttons, the paper grain,
+       and the blobs and splashes; 0 hides them.
+     - hand-*: handwritten text (--font-hand) is scaled by hand-scale, its tilt by hand-turn,
+       and a note (.hand) starts with hand-prefix, such as '// '.
+     - link-*: a text button's slant, and the strength of the painterly bar under it.
+     - btn-*: a button label's weight and tracking, and an edge drawn round a filled one.
+     - focus-*: the focus ring's width and style; its colour is always --link.
+     - meta-*: the .meta labels' font, case and tracking. */
+  --motif-edge: url(#wc-edge);
+  --motif-bleed: url(#ink-bleed);
+  --motif-bleed-on: 1;
+  --motif-grain: 1;
+  --motif-splash: 1;
+  --motif-hand-scale: 1;
+  --motif-hand-turn: 1;
+  --motif-hand-prefix: none;
+  --motif-link-style: italic;
+  --motif-link-bar: 1;
+  --motif-btn-weight: 500;
+  --motif-btn-tracking: 0.01em;
+  --motif-btn-edge: 0px;
+  --motif-focus-width: 2px;
+  --motif-focus-style: solid;
+  --motif-meta-font: var(--font-mono);
+  --motif-meta-case: uppercase;
+  --motif-meta-tracking: 0.08em;
+
   /* The brand's code colours, on parchment. The code ground sets its own (below). */
   --code-text: #f0e6d2;
   --code-comment: #a49a8e;
@@ -148,7 +192,7 @@
 }
 
 :root[data-theme='dark'],
-.ink-ground {
+.block-ground {
   --paper: #1a1614;
   --paper-warm: #241c19;
   --paper-deep: #2a211c;
@@ -205,9 +249,10 @@
   color-scheme: dark;
 }
 
-/* The brand's dark block, in both themes: toasts, an error's details and the insights summary.
-   They aren't file contents, so they keep Ink whatever colours the code is in (#1127). */
-.ink-ground {
+/* The theme's dark block, in both windows: toasts, an error's details and the insights summary.
+   They aren't file contents, so they keep the theme's colours whatever colours the code is in
+   (#1127). This is Ink's parchment; a theme sets its own (#1145). */
+.block-ground {
   --paper: #2a2220;
   --paper-warm: #322825;
   --paper-deep: #3a2e2a;
@@ -217,7 +262,7 @@
   color-scheme: dark;
 }
 
-:root[data-theme='dark'] .ink-ground {
+:root[data-theme='dark'] .block-ground {
   --paper: #1a1210;
   --paper-warm: #231a17;
   --paper-deep: #2b201c;
@@ -430,7 +475,7 @@
    its colour alone. */
 :root,
 .code-ground,
-.ink-ground {
+.block-ground {
   --success-wash: color-mix(in srgb, var(--success) 16%, transparent);
   --danger-wash: color-mix(in srgb, var(--danger) 16%, transparent);
   --warning-wash: color-mix(in srgb, var(--warning) 18%, transparent);
@@ -519,7 +564,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--link);
+  outline: var(--motif-focus-width) var(--motif-focus-style) var(--link);
   outline-offset: 2px;
 }
 
@@ -529,21 +574,26 @@ textarea {
 
 /* Mono meta text: dates, counts, labels. Uppercase in CSS, normal case in source. */
 .meta {
-  font-family: var(--font-mono);
+  font-family: var(--motif-meta-font);
   font-size: calc(12px * var(--ui-scale));
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: var(--motif-meta-tracking);
+  text-transform: var(--motif-meta-case);
   color: var(--ink-mute);
 }
 
 /* A handwritten margin note. One or two per view. */
 .hand {
   font-family: var(--font-hand);
-  font-size: calc(22px * var(--ui-scale));
+  font-size: calc(22px * var(--motif-hand-scale) * var(--ui-scale));
   line-height: 1.1;
   color: var(--accent-a);
   display: inline-block;
-  transform: rotate(-2deg);
+  transform: rotate(calc(-2deg * var(--motif-hand-turn)));
+}
+
+/* A theme can start a note with a mark of its own, such as a comment's slashes. */
+.hand::before {
+  content: var(--motif-hand-prefix);
 }
 
 /* The button family: one shape in three sizes (sm, md, lg) and five variants (primary,
@@ -570,8 +620,8 @@ textarea {
   border-radius: var(--r);
   font-family: var(--font-ui);
   font-size: var(--fs);
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  font-weight: var(--motif-btn-weight);
+  letter-spacing: var(--motif-btn-tracking);
   line-height: 1;
   white-space: nowrap;
   color: var(--ink);
@@ -658,14 +708,15 @@ textarea {
 .btn.danger::after {
   inset: 0;
   border-radius: var(--r);
+  box-shadow: inset 0 0 0 var(--motif-btn-edge) var(--ink);
 }
 
 .btn.primary::before,
 .btn.danger::before {
   inset: 3px -4px -5px 4px;
   border-radius: 45% 55% 50% 50% / 55% 45%;
-  filter: url(#ink-bleed);
-  opacity: 0.28;
+  filter: var(--motif-bleed);
+  opacity: calc(0.28 * var(--motif-bleed-on));
   mix-blend-mode: multiply;
   transition:
     transform var(--dur-move) var(--ease-ink),
@@ -680,13 +731,13 @@ textarea {
 .btn.primary:hover:not(:disabled)::before,
 .btn.danger:hover:not(:disabled)::before {
   transform: translate(1px, 2px) scale(1.06);
-  opacity: 0.4;
+  opacity: calc(0.4 * var(--motif-bleed-on));
 }
 
 .btn.primary:active:not(:disabled)::before,
 .btn.danger:active:not(:disabled)::before {
   transform: scale(0.96);
-  opacity: 0.18;
+  opacity: calc(0.18 * var(--motif-bleed-on));
 }
 
 .btn.primary:disabled::before,
@@ -740,7 +791,7 @@ textarea {
   min-width: 0;
   padding: 0 4px;
   color: var(--link);
-  font-style: italic;
+  font-style: var(--motif-link-style);
   font-weight: 400;
 }
 
@@ -754,7 +805,7 @@ textarea {
   height: 0.4em;
   border-radius: 3px 6px 4px 5px;
   background: var(--accent);
-  opacity: 0.18;
+  opacity: calc(0.18 * var(--motif-link-bar));
   pointer-events: none;
   transition: opacity var(--dur-base);
 }
@@ -766,7 +817,7 @@ textarea {
 
 .btn.text:hover:not(:disabled)::after,
 .btn.text:focus-visible::after {
-  opacity: 0.4;
+  opacity: calc(0.4 * var(--motif-link-bar));
 }
 
 /* Text that destroys something: the same italic link in the danger colour, with the bar to
@@ -785,7 +836,7 @@ textarea {
   height: 0.4em;
   border-radius: 3px 6px 4px 5px;
   background: var(--danger);
-  opacity: 0.18;
+  opacity: calc(0.18 * var(--motif-link-bar));
   filter: none;
   mix-blend-mode: normal;
   transform: none;
@@ -797,7 +848,7 @@ textarea {
 
 .btn.text.danger:hover:not(:disabled)::after,
 .btn.text.danger:focus-visible::after {
-  opacity: 0.4;
+  opacity: calc(0.4 * var(--motif-link-bar));
   transform: none;
 }
 

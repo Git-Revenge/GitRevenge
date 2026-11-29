@@ -1155,8 +1155,8 @@
   .none .hand {
     margin-right: 10px;
     font-family: var(--font-hand);
-    font-size: calc(20px * var(--ui-scale));
-    color: var(--ink-sepia);
+    font-size: calc(20px * var(--motif-hand-scale) * var(--ui-scale));
+    color: var(--accent-c);
   }
 
   .pane {
@@ -1327,7 +1327,7 @@
     width: calc(20px * var(--ui-scale));
     height: calc(20px * var(--ui-scale));
     border-radius: 50%;
-    background: var(--ink-teal);
+    background: var(--chip-0);
     color: var(--paper);
     font-size: calc(12px * var(--ui-scale));
   }

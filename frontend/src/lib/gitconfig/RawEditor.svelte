@@ -187,7 +187,7 @@
     height: 10px;
     background: var(--accent);
     opacity: 0.8;
-    filter: url(#wc-edge);
+    filter: var(--motif-edge);
     border-radius: 45% 55% 50% 50% / 55% 45%;
   }
 
@@ -243,10 +243,10 @@
   }
 
   .why .hand {
-    font-size: calc(26px * var(--ui-scale));
+    font-size: calc(26px * var(--motif-hand-scale) * var(--ui-scale));
     line-height: 1.05;
     color: var(--danger);
-    transform: rotate(-2.5deg);
+    transform: rotate(calc(-2.5deg * var(--motif-hand-turn)));
     transform-origin: left;
   }
 

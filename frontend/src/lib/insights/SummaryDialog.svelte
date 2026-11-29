@@ -51,7 +51,7 @@
     <label class="form-check"><input type="checkbox" bind:checked={groupByReference} /> Group by reference</label>
   </div>
 
-  <pre class="md ink-ground" aria-label="Summary text">{text}</pre>
+  <pre class="md block-ground" aria-label="Summary text">{text}</pre>
 
   {#if insights.pending}
     <p class="pending" role="status">
@@ -98,7 +98,7 @@
     margin: 14px 0 0;
     padding: 10px 14px;
     border-radius: var(--r-md);
-    background: color-mix(in srgb, var(--ink-ochre) 20%, transparent);
+    background: color-mix(in srgb, var(--caution) 20%, transparent);
     font-size: calc(14px * var(--ui-scale));
   }
 

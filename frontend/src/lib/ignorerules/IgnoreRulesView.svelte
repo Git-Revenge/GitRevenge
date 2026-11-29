@@ -314,10 +314,10 @@
   }
 
   .eb {
-    font-size: calc(20px * var(--ui-scale));
+    font-size: calc(20px * var(--motif-hand-scale) * var(--ui-scale));
     color: var(--accent-a);
     padding: 10px 14px 2px;
-    transform: rotate(-1.5deg);
+    transform: rotate(calc(-1.5deg * var(--motif-hand-turn)));
     transform-origin: left;
   }
 

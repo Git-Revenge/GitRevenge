@@ -89,7 +89,7 @@
   }
 
   .stops {
-    font-size: calc(24px * var(--ui-scale));
+    font-size: calc(24px * var(--motif-hand-scale) * var(--ui-scale));
     line-height: 1;
     color: var(--link);
   }

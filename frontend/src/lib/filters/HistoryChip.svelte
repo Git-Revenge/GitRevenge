@@ -191,7 +191,7 @@
   }
 
   .open:focus-visible {
-    outline: 2px solid var(--ink-rose);
+    outline: var(--motif-focus-width) var(--motif-focus-style) var(--link);
     outline-offset: 1px;
   }
 

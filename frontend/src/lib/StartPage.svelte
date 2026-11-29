@@ -217,7 +217,7 @@
   }
 
   /** Group cards cycle through the inks for their splash. */
-  const TONES = ['var(--ink-rose)', 'var(--ink-teal-soft)', 'var(--ink-plum)', 'var(--ink-sepia)']
+  const TONES = ['var(--decor-1)', 'var(--decor-2)', 'var(--decor-3)', 'var(--decor-4)']
 
   onMount(load)
 </script>
@@ -451,12 +451,12 @@
     width: 100%;
     height: 100%;
     pointer-events: none;
-    opacity: 0.06;
+    opacity: calc(0.06 * var(--motif-grain));
     mix-blend-mode: multiply;
   }
 
   :global([data-theme='dark']) .grain {
-    opacity: 0.09;
+    opacity: calc(0.09 * var(--motif-grain));
     mix-blend-mode: screen;
   }
 
@@ -465,7 +465,7 @@
     pointer-events: none;
     filter: blur(70px);
     border-radius: 45% 55% 50% 50% / 55% 45%;
-    opacity: 0.2;
+    opacity: calc(0.2 * var(--motif-splash));
   }
 
   .blob.rose {
@@ -473,7 +473,7 @@
     right: 6%;
     width: 420px;
     height: 300px;
-    background: var(--ink-rose);
+    background: var(--decor-1);
   }
 
   .blob.teal {
@@ -481,11 +481,11 @@
     right: 24%;
     width: 260px;
     height: 220px;
-    background: var(--ink-teal-soft);
+    background: var(--decor-2);
   }
 
   :global([data-theme='dark']) .blob {
-    opacity: 0.14;
+    opacity: calc(0.14 * var(--motif-splash));
   }
 
   .start {
@@ -500,7 +500,7 @@
   }
 
   .kicker {
-    font-size: calc(30px * var(--ui-scale));
+    font-size: calc(30px * var(--motif-hand-scale) * var(--ui-scale));
     color: var(--link);
   }
 
@@ -687,8 +687,8 @@
     width: 58px;
     height: 50px;
     background: var(--splash);
-    opacity: 0.45;
-    filter: url(#wc-edge);
+    opacity: calc(0.45 * var(--motif-splash));
+    filter: var(--motif-edge);
     mix-blend-mode: multiply;
     border-radius: 62% 38% 46% 54% / 48% 56% 44% 52%;
     pointer-events: none;
@@ -696,7 +696,7 @@
 
   :global([data-theme='dark']) .splash {
     mix-blend-mode: screen;
-    opacity: 0.4;
+    opacity: calc(0.4 * var(--motif-splash));
   }
 
   .card-body {
@@ -705,7 +705,7 @@
 
   .num {
     font-family: var(--font-hand);
-    font-size: calc(34px * var(--ui-scale));
+    font-size: calc(34px * var(--motif-hand-scale) * var(--ui-scale));
     line-height: 1;
     opacity: 0.85;
   }
@@ -749,7 +749,7 @@
     background: var(--splash);
     opacity: 0.6;
     border-radius: 50%;
-    filter: url(#wc-edge);
+    filter: var(--motif-edge);
   }
 
   .repo:hover:not(:disabled) {

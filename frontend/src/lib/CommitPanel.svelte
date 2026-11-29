@@ -1097,7 +1097,7 @@
 
   .edge-note {
     font-family: var(--font-hand);
-    font-size: calc(18px * var(--ui-scale));
+    font-size: calc(18px * var(--motif-hand-scale) * var(--ui-scale));
     line-height: 1;
     color: var(--ink-mute);
     padding: 0 4px;
@@ -1360,14 +1360,14 @@
     width: 220px;
     height: 170px;
     border-radius: 45% 55% 50% 50% / 55% 45%;
-    background: var(--ink-rose);
+    background: var(--decor-1);
     filter: blur(60px);
-    opacity: 0.16;
+    opacity: calc(0.16 * var(--motif-splash));
     pointer-events: none;
   }
 
   :global([data-theme='dark']) .blob {
-    opacity: 0.12;
+    opacity: calc(0.12 * var(--motif-splash));
   }
 
   header {

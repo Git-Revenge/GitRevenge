@@ -179,7 +179,7 @@
   }
 
   .hand {
-    font-size: calc(20px * var(--ui-scale));
+    font-size: calc(20px * var(--motif-hand-scale) * var(--ui-scale));
     color: var(--danger);
     white-space: nowrap;
   }

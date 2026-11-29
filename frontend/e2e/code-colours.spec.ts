@@ -149,7 +149,7 @@ test('the code ground changes, and Ink’s dark block for toasts and error detai
         el.remove()
         return out
       }
-      return { code: make('code-ground'), ink: make('ink-ground') }
+      return { code: make('code-ground'), ink: make('block-ground') }
     })
   expect(await both()).toEqual({ code: { paper: '#faf6ef', keyword: '#bd0057' }, ink: { paper: '#2a2220', keyword: '#f873a8' } })
   await look(page).grounds.getByRole('button', { name: 'Always dark' }).click()

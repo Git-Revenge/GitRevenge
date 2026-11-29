@@ -222,7 +222,7 @@
   }
 
   .nudge {
-    font-size: calc(18px * var(--ui-scale));
+    font-size: calc(18px * var(--motif-hand-scale) * var(--ui-scale));
     color: var(--accent-c);
   }
 

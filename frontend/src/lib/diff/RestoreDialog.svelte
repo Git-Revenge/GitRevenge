@@ -79,7 +79,7 @@
     margin: 0;
     padding: 10px 12px;
     border-radius: var(--r-sm);
-    background: color-mix(in srgb, var(--ink-ochre) 18%, transparent);
+    background: color-mix(in srgb, var(--caution) 18%, transparent);
     font-size: calc(14px * var(--ui-scale));
     line-height: 1.5;
     color: var(--ink);

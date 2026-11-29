@@ -516,7 +516,7 @@
 
   .arrow {
     font-family: var(--font-hand);
-    font-size: calc(22px * var(--ui-scale));
+    font-size: calc(22px * var(--motif-hand-scale) * var(--ui-scale));
     line-height: 1;
   }
 

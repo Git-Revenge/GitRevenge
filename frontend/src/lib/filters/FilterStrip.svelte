@@ -247,13 +247,13 @@
   }
 
   .history-state.partial {
-    color: var(--ink-teal);
+    color: var(--accent-a);
   }
 
   .narrow {
     padding: 4px 8px;
     border-radius: var(--r-sm);
-    background: color-mix(in srgb, var(--ink-ochre) 16%, transparent);
+    background: color-mix(in srgb, var(--caution) 16%, transparent);
     color: var(--ink);
   }
 </style>

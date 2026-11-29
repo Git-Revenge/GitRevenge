@@ -212,10 +212,10 @@
     align-self: flex-start;
     padding: 2px 8px 4px;
     font-family: var(--font-hand);
-    font-size: calc(18px * var(--ui-scale));
+    font-size: calc(18px * var(--motif-hand-scale) * var(--ui-scale));
     line-height: 1;
     color: var(--accent-a);
-    transform: rotate(-2deg);
+    transform: rotate(calc(-2deg * var(--motif-hand-turn)));
   }
 
   @media (prefers-reduced-motion: reduce) {
