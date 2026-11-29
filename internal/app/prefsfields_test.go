@@ -3,6 +3,7 @@ package app
 import (
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/git-revenge/gitrevenge/internal/settings"
@@ -199,5 +200,42 @@ func TestCodeSize(t *testing.T) {
 	}
 	if got, _ := a.Preferences(); got.CodeSize != 13 {
 		t.Fatalf("after a full save without one: %d", got.CodeSize)
+	}
+}
+
+// #1118: the interface and code fonts are the bundled one, the system's, or a font's name,
+// kept as typed (trimmed) whether or not this computer has it.
+func TestFonts(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	if got, _ := a.Preferences(); got.UIFont != "" || got.CodeFont != "" {
+		t.Fatalf("fonts before any is chosen = %q, %q", got.UIFont, got.CodeFont)
+	}
+	for _, font := range []string{"system", "  Atkinson Hyperlegible ", "Berkeley Mono", "Noto Sans CJK JP", "Source Code Pro (TT)", "Ubuntu Mono-Regular", "Fira Code 5.2", "Iosevka Term_SS04", "Bitstream Vera Sans Mono", "Hack & Co", "Font+", "Schriftart Größe", "思源黑体", ""} {
+		for _, field := range []string{"uiFont", "codeFont"} {
+			if err := a.SetPreference(Preferences{UIFont: font, CodeFont: font}, field); err != nil {
+				t.Fatalf("%s %q: %v", field, font, err)
+			}
+		}
+		got, _ := a.Preferences()
+		want := strings.TrimSpace(font)
+		if got.UIFont != want || got.CodeFont != want {
+			t.Fatalf("after saving %q: %q, %q", font, got.UIFont, got.CodeFont)
+		}
+	}
+	for _, font := range []string{`Fira"; } body { color: red`, `a\b`, "semi;colon", "<b>", "-dash first", "tab\there", strings.Repeat("x", 65)} {
+		if err := a.SetPreference(Preferences{UIFont: font}, "uiFont"); err == nil {
+			t.Errorf("%q: saved a font name that isn't one", font)
+		}
+		if err := a.SetPreference(Preferences{CodeFont: font}, "codeFont"); err == nil {
+			t.Errorf("%q: saved a code font name that isn't one", font)
+		}
+	}
+	// One font's save leaves the other.
+	if err := a.SetPreference(Preferences{UIFont: "system", CodeFont: "Berkeley Mono"}, "uiFont"); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := a.Preferences(); got.UIFont != "system" || got.CodeFont != "" {
+		t.Fatalf("saving the interface font: %q, %q", got.UIFont, got.CodeFont)
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"unicode"
 
 	"github.com/git-revenge/gitrevenge/internal/git"
 	"github.com/git-revenge/gitrevenge/internal/semdiff"
@@ -36,6 +37,10 @@ type Preferences struct {
 	TextSize int `json:"textSize"`
 	// CodeSize is the code text size in pixels, 12 to 20 (#1117).
 	CodeSize int `json:"codeSize"`
+	// UIFont and CodeFont are the interface and code fonts (#1118): "" for the bundled one,
+	// "system" for the operating system's, or a font's name.
+	UIFont   string `json:"uiFont"`
+	CodeFont string `json:"codeFont"`
 	// ForgeColors draws forge marks in their brands' colours rather than ink.
 	ForgeColors bool `json:"forgeColors"`
 	// DiffAlgorithm is the line diff for the diff views, or "" to follow each repository's
@@ -70,6 +75,27 @@ const (
 	maxCodeSize     = 20
 	defaultCodeSize = 13
 )
+
+// systemFont is the font choice for the operating system's own.
+const systemFont = "system"
+
+// fontNameOK says whether a font name is one to keep: letters, numbers, spaces and a few marks
+// that font names use, up to 64 characters. It goes into the page's styles as a quoted name, so
+// quotes, backslashes and anything that could end the value aren't allowed.
+func fontNameOK(name string) bool {
+	if name == "" || len([]rune(name)) > 64 {
+		return false
+	}
+	for i, r := range name {
+		switch {
+		case unicode.IsLetter(r) || unicode.IsDigit(r):
+		case i > 0 && strings.ContainsRune(" ._'&+()-", r):
+		default:
+			return false
+		}
+	}
+	return true
+}
 
 // gitOverride is the git executable chosen in settings, read before the settings store
 // opens (discovery runs first).
@@ -114,6 +140,8 @@ func (a *App) Preferences() (Preferences, error) {
 		Zoom:               zoom,
 		TextSize:           textSize,
 		CodeSize:           codeSize,
+		UIFont:             s.UIFont,
+		CodeFont:           s.CodeFont,
 		ForgeColors:        s.ForgeColors,
 		DiffAlgorithm:      s.DiffAlgorithm,
 		DiffRibbon:         !s.DiffRibbonOff,
@@ -125,7 +153,7 @@ func (a *App) Preferences() (Preferences, error) {
 }
 
 // prefFields are the Preferences fields the settings panel saves, by their JSON names.
-var prefFields = []string{"theme", "graphDensity", "experimentalViews", "updateChecks", "gitPath", "cloneDir", "zoom", "textSize", "codeSize", "forgeColors", "diffAlgorithm", "diffRibbon", "diffMoves", "diffCode", "diffHideFormatting"}
+var prefFields = []string{"theme", "graphDensity", "experimentalViews", "updateChecks", "gitPath", "cloneDir", "zoom", "textSize", "codeSize", "uiFont", "codeFont", "forgeColors", "diffAlgorithm", "diffRibbon", "diffMoves", "diffCode", "diffHideFormatting"}
 
 // SetPreferences checks and saves all of the settings panel's settings.
 func (a *App) SetPreferences(p Preferences) error {
@@ -184,6 +212,13 @@ func (a *App) savePreferences(p Preferences, fields []string) error {
 	}
 	if has("codeSize") && (p.CodeSize < minCodeSize || p.CodeSize > maxCodeSize) {
 		return userError("Code text must be between 12 and 20 pixels.")
+	}
+	p.UIFont = strings.TrimSpace(p.UIFont)
+	p.CodeFont = strings.TrimSpace(p.CodeFont)
+	for _, f := range []struct{ field, font string }{{"uiFont", p.UIFont}, {"codeFont", p.CodeFont}} {
+		if has(f.field) && f.font != "" && f.font != systemFont && !fontNameOK(f.font) {
+			return userError("A font's name can have letters, numbers, spaces and . _ ' & + ( ) -, up to 64 characters.")
+		}
 	}
 	p.GitPath = strings.TrimSpace(p.GitPath)
 	if has("gitPath") && p.GitPath != "" {
@@ -254,6 +289,12 @@ func (a *App) savePreferences(p Preferences, fields []string) error {
 			if s.CodeSize == defaultCodeSize {
 				s.CodeSize = 0
 			}
+		}
+		if has("uiFont") {
+			s.UIFont = p.UIFont
+		}
+		if has("codeFont") {
+			s.CodeFont = p.CodeFont
 		}
 		if has("forgeColors") {
 			s.ForgeColors = p.ForgeColors

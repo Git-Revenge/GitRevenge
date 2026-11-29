@@ -658,7 +658,13 @@ function messageRight(lay: Layout): number {
   return lay.authorW ? lay.authorX - 22 : lay.dateW ? lay.dateX - 22 : lay.shaX - MARKS_W
 }
 
-const SERIF = '"Fraunces Variable", Georgia, serif'
+const BUNDLED_SERIF = '"Fraunces Variable", Georgia, serif'
+/** The graph's words are in the interface font: the bundled one, or the one chosen before it (#1118). */
+let SERIF = BUNDLED_SERIF
+/** Sets the families the interface font puts before the bundled one, '' for none. */
+export function setInterfaceFont(lead: string) {
+  SERIF = lead ? `${lead}, ${BUNDLED_SERIF}` : BUNDLED_SERIF
+}
 const MONO = '"JetBrains Mono Variable", ui-monospace, Consolas, monospace'
 const HAND = '"Caveat Variable", "Segoe Script", cursive'
 

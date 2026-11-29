@@ -87,6 +87,10 @@ type Settings struct {
 	// CodeSize is the code text size in pixels (12 to 20); 0 means 13. It sizes file contents:
 	// diffs, blame, the conflict tool, patches and the raw config editor (#1117).
 	CodeSize int `json:"codeSize,omitempty"`
+	// UIFont and CodeFont are the interface and code fonts: "" for the bundled one, "system"
+	// for the operating system's, or a font's name, kept even when this computer lacks it (#1118).
+	UIFont   string `json:"uiFont,omitempty"`
+	CodeFont string `json:"codeFont,omitempty"`
 	// ForgeColors draws forge marks in their brands' colours rather than ink.
 	ForgeColors bool `json:"forgeColors,omitempty"`
 	// DiffAlgorithm is the line diff the diff views use (see semdiff.Algorithms), or empty to

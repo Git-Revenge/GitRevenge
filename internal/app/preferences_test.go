@@ -24,7 +24,7 @@ func TestPreferencesRoundTrip(t *testing.T) {
 		t.Skip("git not installed")
 	}
 	dir := t.TempDir()
-	want := Preferences{Theme: "dark", GraphDensity: "compact", ExperimentalViews: []string{}, UpdateChecks: false, GitPath: gitPath, CloneDir: dir, Zoom: 125, TextSize: 112, CodeSize: 16}
+	want := Preferences{Theme: "dark", GraphDensity: "compact", ExperimentalViews: []string{}, UpdateChecks: false, GitPath: gitPath, CloneDir: dir, Zoom: 125, TextSize: 112, CodeSize: 16, UIFont: "system", CodeFont: "Berkeley Mono"}
 	if err := a.SetPreferences(want); err != nil {
 		t.Fatal(err)
 	}

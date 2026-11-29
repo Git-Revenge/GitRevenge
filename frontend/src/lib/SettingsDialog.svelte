@@ -16,6 +16,7 @@
   import { session } from './session.svelte'
   import { prefs } from './prefs.svelte'
   import { CODE_SIZE } from './codeSize'
+  import { BUNDLED_NAME, fontNameOK, installed, isNamed, systemName, type FontKind } from './fonts'
   import { theme } from './theme.svelte'
   import { EXPERIMENTS } from './graph/views'
   import Icon from './ui/Icon.svelte'
@@ -26,7 +27,7 @@
   import PushingSettings from './PushingSettings.svelte'
   import { trailerCare } from './filters/careDialog.svelte'
   import { SECTIONS, searchSettings } from './settingsIndex'
-  import { tick } from 'svelte'
+  import { tick, untrack } from 'svelte'
 
   let { onClose }: { onClose: () => void } = $props()
 
@@ -212,7 +213,7 @@
 
   // Saved as you go (#1096): each change saves its own setting, and only that one, since other
   // parts of the app change settings while the panel is open. Saves go one after another.
-  type AppField = 'theme' | 'graphDensity' | 'experimentalViews' | 'updateChecks' | 'gitPath' | 'cloneDir' | 'zoom' | 'textSize' | 'codeSize' | 'forgeColors' | 'diffAlgorithm' | 'diffRibbon' | 'diffMoves' | 'diffCode' | 'diffHideFormatting'
+  type AppField = 'theme' | 'graphDensity' | 'experimentalViews' | 'updateChecks' | 'gitPath' | 'cloneDir' | 'zoom' | 'textSize' | 'codeSize' | 'uiFont' | 'codeFont' | 'forgeColors' | 'diffAlgorithm' | 'diffRibbon' | 'diffMoves' | 'diffCode' | 'diffHideFormatting'
   const REPO_FIELDS = ['kinds', 'hide', 'botAuthors', 'cleanupOnPull', 'syncNotes'] as const
   type RepoField = (typeof REPO_FIELDS)[number]
 
@@ -240,6 +241,8 @@
   const BOXES: Record<string, { label: string; section: SectionId; box: () => string }> = {
     gitPath: { label: 'Git executable', section: 'git', box: () => 'git-path' },
     cloneDir: { label: 'Clone into', section: 'git', box: () => 'clone-dir' },
+    uiFont: { label: 'Interface font', section: 'look', box: () => 'uiFont-name' },
+    codeFont: { label: 'Code font', section: 'look', box: () => 'codeFont-name' },
     'repo.hide': { label: 'Hidden branches', section: 'repo', box: () => 'hidden-box' },
     'repo.botAuthors': { label: 'Bot authors', section: 'repo', box: () => 'bot-authors-box' },
     // The first kind whose patterns aren't the ones saved.
@@ -252,6 +255,62 @@
         return `kind-${k?.kind}`
       },
     },
+  }
+
+  // The interface and code fonts (#1118): the bundled one, the system's, or Another font…, which
+  // shows a box for its name. A name is checked when it's saved, and kept even when it's missing.
+  type FontField = 'uiFont' | 'codeFont'
+  const FONT_LABEL: Record<FontField, string> = { uiFont: 'Interface font', codeFont: 'Code font' }
+  /** Another font… chosen, before a name is typed. */
+  let fontOther = $state<Record<FontField, boolean>>({ uiFont: false, codeFont: false })
+  /** What each font's name box holds. */
+  let fontNames = $state<Record<FontField, string>>({ uiFont: '', codeFont: '' })
+  /** Whether this computer has the named font: unknown until it's checked. */
+  let fontFound = $state<Record<FontField, boolean | undefined>>({ uiFont: undefined, codeFont: undefined })
+  /** The system's fonts' names, where they can be told. */
+  let systemNames = $state<Record<FontKind, string>>({ ui: '', code: '' })
+  void systemName('ui').then((n) => (systemNames.ui = n))
+  void systemName('code').then((n) => (systemNames.code = n))
+  const fontPick = (f: FontField) => (p && isNamed(p[f])) || fontOther[f] ? 'other' : (p?.[f] ?? '')
+
+  async function checkFont(f: FontField, name: string) {
+    fontFound[f] = undefined
+    if (!fontNameOK(name)) return
+    const has = await installed(name)
+    if (p?.[f] === name) fontFound[f] = has
+  }
+  // What's saved, or put back by Undo, shows in the box and is checked. Each font has its own
+  // watch, so choosing Another font… for one doesn't close the other's box.
+  for (const f of ['uiFont', 'codeFont'] as const) {
+    $effect(() => {
+      const v = p?.[f] ?? ''
+      untrack(() => {
+        if (isNamed(v)) {
+          fontNames[f] = v
+          void checkFont(f, v)
+        } else {
+          fontOther[f] = false
+          fontFound[f] = undefined
+        }
+      })
+    })
+  }
+
+  async function pickFont(f: FontField, choice: string) {
+    if (choice !== 'other') {
+      setApp(f, choice, FONT_LABEL[f])
+      return
+    }
+    fontOther[f] = true
+    await tick()
+    document.getElementById(`${f}-name`)?.focus()
+    nameFont(f)
+  }
+  /** Saves the name in a font's box, when there is one and it isn't what's there already. */
+  function nameFont(f: FontField) {
+    const name = fontNames[f].trim()
+    if (!p || !name || (name === p[f] && !rowError[f])) return
+    setApp(f, name, FONT_LABEL[f])
   }
 
   /** Brings a box that didn't save into view and gives it the focus, to be put right. */
@@ -326,6 +385,8 @@
     prefs.zoom = s.zoom
     prefs.textSize = s.textSize || 100
     prefs.codeSize = s.codeSize || CODE_SIZE.default
+    prefs.uiFont = s.uiFont ?? ''
+    prefs.codeFont = s.codeFont ?? ''
     prefs.cloneDir = s.cloneDir
     prefs.forgeColors = s.forgeColors
     prefs.diffRibbon = s.diffRibbon
@@ -391,6 +452,8 @@
   async function close(): Promise<boolean> {
     void saveApp('gitPath', 'Git executable')
     void saveApp('cloneDir', 'Clone into')
+    if (fontPick('uiFont') === 'other') nameFont('uiFont')
+    if (fontPick('codeFont') === 'other') nameFont('codeFont')
     for (const [f, label] of [
       ['hide', 'Hidden branches'],
       ['botAuthors', 'Bot authors'],
@@ -481,6 +544,7 @@
                 {/each}
               </div>
               {@render problem('textSize')}
+              {@render fontChoice('uiFont', 'ui', 'Interface font')}
             </div>
             {/if}
             {#if shows('codeSize')}
@@ -495,6 +559,7 @@
                 <button type="button" aria-label="Larger code text" title="Larger" disabled={code >= CODE_SIZE.max} onclick={() => setApp('codeSize', code + 1, 'Code text')}><Icon name="plus" size={14} /></button>
               </div>
               {@render problem('codeSize')}
+              {@render fontChoice('codeFont', 'code', 'Code font')}
             </div>
             {/if}
             {#if shows('density')}
@@ -813,6 +878,32 @@
 {/snippet}
 
 <!-- Why a setting's last change didn't save. -->
+{#snippet fontChoice(f: FontField, kind: FontKind, label: string)}
+  {@const picked = fontPick(f)}
+  <div class="font">
+    <label class="font-pick"
+      ><span>Font</span>
+      <select aria-label={label} value={picked} onchange={(e) => void pickFont(f, e.currentTarget.value)}>
+        <option value="">{BUNDLED_NAME[kind]} (default)</option>
+        <option value="system">The system’s{systemNames[kind] ? ` (${systemNames[kind]})` : ''}</option>
+        <option value="other">Another font…</option>
+      </select></label
+    >
+    {#if picked === 'other'}
+      <label class="font-name"
+        ><span>Font name</span>
+        <input id="{f}-name" bind:value={fontNames[f]} onchange={() => nameFont(f)} aria-invalid={!!rowError[f] || fontFound[f] === false} aria-label="{label} name" spellcheck="false" autocomplete="off" /></label
+      >
+      {#if !rowError[f] && fontFound[f] === true}
+        <span class="font-found"><Icon name="check" size={12} />In use</span>
+      {:else if !rowError[f] && fontFound[f] === false}
+        <p class="font-missing" role="alert">{p?.[f]} isn’t on this computer, so {BUNDLED_NAME[kind]} stays in use. Install it, or check the spelling.</p>
+      {/if}
+      {@render problem(f)}
+    {/if}
+  </div>
+{/snippet}
+
 {#snippet problem(key: string)}
   {#if rowError[key]}<span class="form-error row-error" role="alert">{rowError[key]}</span>{/if}
 {/snippet}
@@ -1031,6 +1122,50 @@
   .mono {
     font-family: var(--font-mono);
     font-size: calc(13px * var(--ui-scale));
+  }
+
+  /* A row's font: its own line under the row, the choice and any name box beside each other. */
+  .font {
+    flex-basis: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+  }
+
+  .font-pick,
+  .font-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: calc(13px * var(--ui-scale));
+    color: var(--ink-mute);
+  }
+
+  .font-pick select {
+    width: 15rem;
+  }
+
+  .font-name input {
+    width: 14rem;
+  }
+
+  .font-found {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: calc(13px * var(--ui-scale));
+    color: var(--success);
+  }
+
+  .font-missing {
+    flex-basis: 100%;
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: var(--r-sm);
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
+    font-size: calc(13px * var(--ui-scale));
+    color: var(--ink);
   }
 
   /* − and + around the size, in the segmented control's tray. */
