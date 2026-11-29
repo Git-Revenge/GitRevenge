@@ -372,6 +372,63 @@
     })
   }
 
+  // The fonts and sizes (#1119): a sample of each in use, and Use defaults for all four, with one
+  // Undo for them together.
+  /** The sample's diff: each line's kind, and its text in parts, some with a syntax colour. */
+  const SAMPLE_DIFF: { kind: string; parts: [string, string][] }[] = [
+    { kind: 'hunk', parts: [['', '@@ -12,6 +12,7 @@ func Calibrate(g *Gauge) {']] },
+    { kind: '', parts: [['', '  '], ['keyword', 'if'], ['', ' g.Offset == '], ['number', '0'], ['', ' {']] },
+    { kind: 'del', parts: [['', '-   '], ['keyword', 'return'], ['', ' ErrDrift']] },
+    { kind: 'add', parts: [['', '+   '], ['keyword', 'return'], ['', ' g.Reset('], ['string', '"spring run"'], ['', ')']] },
+    { kind: '', parts: [['', '  }']] },
+  ]
+  const LOOK_DEFAULTS = { textSize: 100, codeSize: CODE_SIZE.default, uiFont: '', codeFont: '' }
+  type LookField = keyof typeof LOOK_DEFAULTS
+  const LOOK_FIELDS = Object.keys(LOOK_DEFAULTS) as LookField[]
+  const sizeName = (size: number) => TEXT_SIZES.find((t) => t.value === String(size || 100))?.label ?? 'Default'
+  /** The font a row's text is in: the bundled one stands in for a named font that's missing. */
+  function fontInUse(f: FontField, kind: FontKind): string {
+    const v = p?.[f] ?? ''
+    if (v === '') return BUNDLED_NAME[kind]
+    if (v === 'system') return systemNames[kind] || 'the system’s'
+    return fontFound[f] === false ? BUNDLED_NAME[kind] : v
+  }
+  /** Whether the four are as they come, as the panel shows them. */
+  const lookDefault = $derived(!!p && LOOK_FIELDS.every((f) => same(p![f] || LOOK_DEFAULTS[f], LOOK_DEFAULTS[f])) && !fontOther.uiFont && !fontOther.codeFont)
+
+  /** Sets several Look settings at once, saving each that changes, with one Undo for them all. */
+  function setLook(values: Partial<Record<LookField, unknown>>, label: string, undoing = false) {
+    if (!p || !saved) return
+    const fields = LOOK_FIELDS.filter((f) => f in values)
+    const before: Partial<Record<LookField, unknown>> = {}
+    for (const f of fields) {
+      ;(p as unknown as Record<LookField, unknown>)[f] = copy(values[f])
+      if (f === 'uiFont' || f === 'codeFont') fontOther[f] = false
+      if (same(saved[f], values[f])) delete rowError[f]
+      else before[f] = copy(saved[f])
+    }
+    const changing = fields.filter((f) => f in before)
+    if (!changing.length) return
+    void inTurn(async () => {
+      if (!p || !saved) return
+      const done: Partial<Record<LookField, unknown>> = {}
+      for (const f of changing) {
+        try {
+          await SetPreference($state.snapshot(p) as app.Preferences, f)
+          ;(saved as unknown as Record<LookField, unknown>)[f] = copy(p[f])
+          delete rowError[f]
+          done[f] = before[f]
+        } catch (e) {
+          rowError[f] = errorText(e)
+          ;(p as unknown as Record<LookField, unknown>)[f] = copy(saved[f])
+        }
+      }
+      applySaved()
+      if (!Object.keys(done).length) return
+      status = undoing ? { text: `${label}: put back.` } : { text: `${label}: defaults in use.`, undo: () => setLook(done, label, true) }
+    })
+  }
+
   /** Applies what's saved to the app at once; the git executable waits for a restart. */
   function applySaved() {
     const s = saved
@@ -560,6 +617,29 @@
               </div>
               {@render problem('codeSize')}
               {@render fontChoice('codeFont', 'code', 'Code font')}
+            </div>
+            {/if}
+            {#if shows('textSize') || shows('codeSize')}
+            <div class="sample-row">
+              <div class="sample" role="group" aria-label="Sample of the fonts and sizes">
+                <div class="sample-ui" data-testid="sample-ui">
+                  <span class="sample-meta">Interface · {fontInUse('uiFont', 'ui')}, {sizeName(p.textSize)}</span>
+                  <span class="sample-subject">Calibrate the tide gauge before the spring run</span>
+                  <span class="sample-body">Readings drifted 4cm on the north pier. This resets the offset and logs why.</span>
+                  <span class="sample-who"><span class="sample-avatar" aria-hidden="true">SL</span>Sarah Lind · <span class="sample-hash">3f9c2e1</span></span>
+                </div>
+                <div class="sample-code" data-testid="sample-code">
+                  <span class="sample-meta">Code · {fontInUse('codeFont', 'code')}, {p.codeSize || CODE_SIZE.default} px</span>
+                  <div class="sample-lines">
+                    {#each SAMPLE_DIFF as line, i (i)}
+                      <span class={line.kind}
+                        >{#each line.parts as [tok, text], j (j)}{#if tok}<span class="tok-{tok}">{text}</span>{:else}{text}{/if}{/each}</span
+                      >
+                    {/each}
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="btn quiet defaults" disabled={lookDefault} onclick={() => setLook(LOOK_DEFAULTS, 'Fonts and sizes')}>Use defaults</button>
             </div>
             {/if}
             {#if shows('density')}
@@ -1122,6 +1202,111 @@
   .mono {
     font-family: var(--font-mono);
     font-size: calc(13px * var(--ui-scale));
+  }
+
+  /* The fonts and sizes as they are, side by side: words as the interface draws them, and a diff. */
+  .sample-row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 12px 0;
+    border-bottom: 1px dashed var(--paper-edge);
+  }
+
+  .sample {
+    align-self: stretch;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 12px;
+  }
+
+  .sample-ui,
+  .sample-code {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 12px 14px;
+    border-radius: var(--r-md);
+  }
+
+  .sample-ui {
+    background: var(--paper-warm);
+    font-family: var(--font-ui);
+  }
+
+  .sample-code {
+    border: 1px solid var(--paper-edge);
+    background: var(--paper);
+  }
+
+  .sample-meta {
+    font-family: var(--font-mono);
+    font-size: calc(12px * var(--ui-scale));
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    overflow-wrap: anywhere;
+  }
+
+  .sample-subject {
+    font-size: calc(15px * var(--ui-scale));
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .sample-body,
+  .sample-who {
+    font-size: calc(14px * var(--ui-scale));
+    color: var(--ink-soft);
+  }
+
+  .sample-who {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink-mute);
+  }
+
+  .sample-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: calc(20px * var(--ui-scale));
+    height: calc(20px * var(--ui-scale));
+    border-radius: 50%;
+    background: var(--ink-teal);
+    color: var(--paper);
+    font-size: calc(12px * var(--ui-scale));
+  }
+
+  .sample-hash {
+    font-family: var(--font-mono);
+    font-size: calc(12px * var(--ui-scale));
+  }
+
+  .sample-lines {
+    display: flex;
+    flex-direction: column;
+    overflow-x: auto;
+    font-family: var(--font-code);
+    font-size: calc(13px * var(--code-scale));
+    line-height: 1.6;
+    white-space: pre;
+    color: var(--ink);
+  }
+
+  .sample-lines .hunk {
+    color: var(--ink-mute);
+  }
+
+  .sample-lines .add {
+    background: var(--success-wash);
+  }
+
+  .sample-lines .del {
+    background: var(--danger-wash);
   }
 
   /* A row's font: its own line under the row, the choice and any name box beside each other. */
