@@ -90,3 +90,21 @@ test('a branch with every flag keeps room for its name', async ({ page }) => {
   expect(nameBox!.height).toBeLessThanOrEqual(lineHeight * 3 + 1)
 })
 
+
+// #1161: the Window control fits the rail on one line in every theme, Phosphor's wide mono too.
+test.describe('the Window control', () => {
+  for (const theme of ['', 'corporate', 'phosphor', 'contrast'])
+    test(`stays on one line in ${theme || 'ink'}`, async ({ page }) => {
+      await open(page, 'insights', scenario)
+      await page.evaluate((t) => {
+        if (t) document.documentElement.dataset.uiTheme = t
+      }, theme)
+      await page.evaluate(() => document.fonts.ready)
+      const tops = await page
+        .getByRole('group', { name: 'Window' })
+        .getByRole('button')
+        .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))
+      expect(tops).toHaveLength(3)
+      expect(new Set(tops).size).toBe(1)
+    })
+})
