@@ -7,6 +7,7 @@
       "target": 9,
       "credit": null,
       "versions": {
+        "light": { "name": "Ink High Contrast Light", "bg": "#ffffff", "fg": "#000000", "comment": "#363636", "keyword": "#730000", "string": "#003e35", "number": "#002993", "constant": "#002993", "func": "#530c80", "type": "#522d00", "prop": "#1a1a1a", "op": "#530c80", "punct": "#333333", "tag": "#730000", "escape": "#003e35", "add": "#004009", "del": "#730000" },
         "dark": { "name": "Ink High Contrast", "bg": "#120e0c", "fg": "#fffaf0", "comment": "#d5cbbe", "keyword": "#ffb6e7", "string": "#93d7ea", "number": "#f7c568", "constant": "#ffb6e7", "func": "#e7c0eb", "type": "#f2c59a", "prop": "#f4ecdd", "op": "#e7c0eb", "punct": "#e0d4bd", "tag": "#ffb7e7", "escape": "#a9e0d2", "add": "#b0d99b", "del": "#ffb7e7" }
       }
     },

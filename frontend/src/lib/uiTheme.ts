@@ -67,6 +67,14 @@ export const UI_THEMES: UITheme[] = [
     code: 'phosphor',
     swatch: { light: ['#f3f6ef', '#1e6e38', '#8a5c00'], dark: ['#0c100d', '#5ee08a', '#e6b450'] },
   },
+  {
+    id: 'contrast',
+    name: 'High Contrast',
+    line: 'Black and white at 7:1 or more, in Atkinson Hyperlegible.',
+    font: 'Atkinson Hyperlegible',
+    code: 'ink-contrast',
+    swatch: { light: ['#ffffff', '#0b3ea8', '#000000'], dark: ['#000000', '#ffd23f', '#8cc8ff'] },
+  },
 ]
 
 export const uiThemeOf = (id: string): UITheme => UI_THEMES.find((t) => t.id === id) ?? UI_THEMES[0]

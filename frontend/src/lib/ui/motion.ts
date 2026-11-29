@@ -58,7 +58,8 @@ export function reducedMotion(): boolean {
   // The graph asks this several times for every row of every frame it draws. A query stays
   // current by itself, so it's made once and read from then on.
   if (lessMotion?.of !== window) lessMotion = { of: window, query: window.matchMedia?.('(prefers-reduced-motion: reduce)') }
-  return !!lessMotion.query?.matches
+  // High Contrast moves as little as the system's reduced motion asks, whatever it says (#1150).
+  return !!lessMotion.query?.matches || (typeof document !== 'undefined' && document.documentElement?.dataset.uiTheme === 'contrast')
 }
 
 /** A duration that collapses to 0 under reduced motion. */

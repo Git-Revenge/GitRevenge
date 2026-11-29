@@ -12,9 +12,9 @@ const body = (page: Page) => page.evaluate(() => ({ background: getComputedStyle
 const themes = (page: Page) => page.getByRole('group', { name: 'Theme', exact: true })
 const codeMeta = (page: Page) => page.getByTestId('sample-code').locator('.sample-meta')
 
-test('the Theme row offers Ink, Corporate and Phosphor, with Ink chosen', async ({ page }) => {
+test('the Theme row offers all four, with Ink chosen', async ({ page }) => {
   await open(page, 'settings', { responses: { Preferences: prefs() } })
-  await expect(themes(page).locator('.family-name')).toHaveText(['Ink', 'Corporate', 'Phosphor'])
+  await expect(themes(page).locator('.family-name')).toHaveText(['Ink', 'Corporate', 'Phosphor', 'High Contrast'])
   await expect(themes(page).getByRole('button', { name: /^Ink/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('group', { name: 'Light or dark', exact: true })).toBeVisible()
   expect(await root(page)).toEqual({ uiTheme: '', codeTheme: '' })
@@ -83,6 +83,23 @@ test('Phosphor sets everything in mono, with its code colours and its notes as c
   await page.getByRole('group', { name: 'Light or dark', exact: true }).getByRole('button', { name: 'Dark' }).click()
   await expect.poll(() => body(page)).toMatchObject({ background: 'rgb(12, 16, 13)' })
   await expect(codeMeta(page)).toHaveText('Code · Phosphor Dark, JetBrains Mono, 13 px')
+})
+
+// #1150: High Contrast is black and white in Atkinson Hyperlegible, with Ink High Contrast's code
+// colours in a light version as well as the dark, chips outlined when on, and links underlined.
+test('High Contrast sets Atkinson, outlines what is on, and matches Ink High Contrast in either window', async ({ page }) => {
+  await open(page, 'settings', { responses: { Preferences: prefs() } })
+  await themes(page).getByRole('button', { name: /^High Contrast/ }).click()
+  await expect.poll(() => saves(page)).toEqual([['uiTheme', 'contrast']])
+  await expect.poll(() => root(page)).toEqual({ uiTheme: 'contrast', codeTheme: 'ink-contrast' })
+  await expect.poll(() => body(page)).toEqual({ background: 'rgb(255, 255, 255)', font: expect.stringMatching(/^"?Atkinson Hyperlegible Next Variable/) })
+  await expect(codeMeta(page)).toHaveText('Code · Ink High Contrast Light, JetBrains Mono, 13 px')
+  await expect(page.getByRole('combobox', { name: 'Interface font' }).locator('option').first()).toHaveText('The theme’s (Atkinson Hyperlegible)')
+  const chip = themes(page).getByRole('button', { name: /^High Contrast/ })
+  expect(await chip.evaluate((el) => [getComputedStyle(el).outlineStyle, getComputedStyle(el).outlineWidth])).toEqual(['solid', '2px'])
+  await page.getByRole('group', { name: 'Light or dark', exact: true }).getByRole('button', { name: 'Dark' }).click()
+  await expect.poll(() => body(page)).toMatchObject({ background: 'rgb(0, 0, 0)' })
+  await expect(codeMeta(page)).toHaveText('Code · Ink High Contrast, JetBrains Mono, 13 px')
 })
 
 // A note that carries information is never hidden: Corporate sets it as a plain label, upright,

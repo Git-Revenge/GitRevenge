@@ -122,6 +122,19 @@ describe('reducedMotion', () => {
     expect(reducedMotion()).toBe(true)
   })
 
+  // #1150: High Contrast moves as little as reduced motion asks, whatever the system says.
+  it('is true under High Contrast', async () => {
+    const { reducedMotion } = await import('./motion')
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) })
+    const dataset: Record<string, string> = {}
+    vi.stubGlobal('document', { documentElement: { dataset } })
+    expect(reducedMotion()).toBe(false)
+    dataset.uiTheme = 'contrast'
+    expect(reducedMotion()).toBe(true)
+    dataset.uiTheme = 'corporate'
+    expect(reducedMotion()).toBe(false)
+  })
+
   it('is false where there is no window to ask', async () => {
     const { reducedMotion } = await import('./motion')
     vi.stubGlobal('window', undefined)
