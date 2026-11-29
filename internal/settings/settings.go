@@ -81,6 +81,9 @@ type Settings struct {
 	CloneDir string `json:"cloneDir,omitempty"`
 	// Zoom scales the whole interface, as a percentage; 0 means 100.
 	Zoom int `json:"zoom,omitempty"`
+	// TextSize is the interface text size, as a percentage (100, 112 or 125); 0 means 100.
+	// Unlike Zoom it grows only the letters and the rows they sit in (#1116).
+	TextSize int `json:"textSize,omitempty"`
 	// ForgeColors draws forge marks in their brands' colours rather than ink.
 	ForgeColors bool `json:"forgeColors,omitempty"`
 	// DiffAlgorithm is the line diff the diff views use (see semdiff.Algorithms), or empty to

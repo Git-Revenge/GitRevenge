@@ -314,6 +314,8 @@ const mounts = {
     const { default: GraphView } = await import('../src/lib/graph/GraphView.svelte')
     // A test about the saved view has the app read it first, as the app does when it starts.
     if (scenario.responses?.GraphViews) await (await import('../src/lib/theme.svelte')).theme.load()
+    // And one about the text size or zoom has it read the settings, as the app does (#1116).
+    if (scenario.responses?.Preferences) await (await import('../src/lib/prefs.svelte')).prefs.load()
     const wip = scenario.wip ? { changes: scenario.wip.changes, active: false, open: record('wip') } : undefined
     mount(GraphView, { target: host, props: { path: '/repo', wip, onSelect: record('select'), onSelection: (s: { count: number } | null) => win.__events.push(['selection', s?.count ?? 0]), onNote: (row: { index: number }) => win.__events.push(['note', row.index]), onContext: (row: { index: number }) => win.__events.push(['context-row', row.index]), onDrop: record('drop'), onFileHistory: record('file-history'), ...(scenario.suggests ? { onFilterAdd: record('filter-add'), onFilterDrop: record('filter-drop') } : {}), ...(scenario.finds ? { onFindInFiles: record('find-in-files') } : {}), ...(scenario.histories ? { onHistorySearch: record('history-search') } : {}), history: (scenario.graphHistory ?? null) as never, sparse: scenario.sparse ?? false, highlight: scenario.highlight ?? null, filterPicks: scenario.filterPicks ?? [], pins: scenario.pins ?? [], ...(scenario.graphChips ? { onFilterPick: record('filter-pick') } : {}), trailersUnread: scenario.trailersUnread ?? 0 } })
   },

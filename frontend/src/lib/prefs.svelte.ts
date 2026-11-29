@@ -4,6 +4,8 @@ import { Preferences } from '../../wailsjs/go/app/App.js'
  * whether forge marks wear their brands' colours, and how diffs are drawn. */
 class Prefs {
   zoom = $state(100)
+  /** The interface text size, as a percentage: 100, 112 or 125 (#1116). The graph grows with it. */
+  textSize = $state(100)
   cloneDir = $state('')
   forgeColors = $state(false)
   /** The split view joins its sides with the ribbon rather than padding them. */
@@ -23,6 +25,7 @@ class Prefs {
     try {
       const p = await Preferences()
       this.zoom = p.zoom
+      this.textSize = p.textSize || 100
       this.cloneDir = p.cloneDir
       this.forgeColors = p.forgeColors
       this.diffRibbon = p.diffRibbon
@@ -37,12 +40,20 @@ class Prefs {
   }
 
   /** Scales the whole interface. The UI is sized in pixels, so a root font size wouldn't.
-   * --zoom lets --vh and --vw undo the zoom on viewport units (#1106). */
+   * --zoom lets --vh and --vw undo the zoom on viewport units (#1106). --ui-scale is the
+   * interface text size, which every font size in the app's own words is multiplied by (#1116). */
   apply() {
     const root = document.documentElement.style
     root.zoom = this.zoom === 100 ? '' : `${this.zoom}%`
     if (this.zoom === 100) root.removeProperty('--zoom')
     else root.setProperty('--zoom', String(this.zoom / 100))
+    if (this.textSize === 100) root.removeProperty('--ui-scale')
+    else root.setProperty('--ui-scale', String(this.textSize / 100))
+  }
+
+  /** The interface text size as a multiplier, for what draws its own text (the graph). */
+  get textScale() {
+    return this.textSize / 100
   }
 }
 

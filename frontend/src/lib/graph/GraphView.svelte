@@ -8,6 +8,7 @@
   import { findSummary } from '../find/find'
   import { changeMark, type ChangeMark, type HistoryChange, type HistoryOptions } from '../filters/history'
   import { session } from '../session.svelte'
+  import { prefs } from '../prefs.svelte'
   import { ClipboardSetText } from '../../../wailsjs/runtime/runtime.js'
   import { onBackend } from '../events'
   import { repoReads } from '../repoReads'
@@ -246,9 +247,26 @@
     const when = monthAt(marks.months, Math.max(0, commitOf(anchor.index)))
     dragMonth = when === null ? '' : monthLabel(when)
   }
+  /**
+   * How much an element is drawn larger than it's laid out: the app's zoom times the graph's
+   * text size (#1116). Pointer positions and boxes come in screen pixels; rows are laid out in
+   * the element's own.
+   */
+  function zoomOf(el: HTMLElement | undefined): number {
+    const w = el?.offsetWidth ?? 0
+    return w > 0 ? el!.getBoundingClientRect().width / w : 1
+  }
+  /** A pointer's place in an element, in the element's own pixels. */
+  function within(el: HTMLElement, p: { clientX: number; clientY: number } | { x: number; y: number }) {
+    const r = el.getBoundingClientRect()
+    const z = zoomOf(el)
+    const x = 'clientX' in p ? p.clientX : p.x
+    const y = 'clientY' in p ? p.clientY : p.y
+    return { x: (x - r.left) / z, y: (y - r.top) / z }
+  }
   function rulerDown(e: PointerEvent) {
     if (e.button !== 0 || !rulerEl) return
-    const y = e.clientY - rulerEl.getBoundingClientRect().top
+    const y = within(rulerEl, e).y
     // On the box: drag it from where it was taken. Off it: the box comes to the pointer, and
     // the drag carries on from its middle.
     const onBox = y >= box.top && y <= box.top + box.height
@@ -259,7 +277,7 @@
   }
   function rulerMove(e: PointerEvent) {
     if (!rulerEl) return
-    const y = e.clientY - rulerEl.getBoundingClientRect().top
+    const y = within(rulerEl, e).y
     if (rulerDrag) {
       rulerTo(y - rulerDrag.grab)
       return
@@ -287,7 +305,7 @@
     const text = span ? `Commit ${(Math.max(0, commitOf(first)) + 1).toLocaleString()} of ${loading && estimate > total ? 'about ' : ''}${span.toLocaleString()}` : ''
     if (text !== throughText) throughText = text
     if (!rulerCanvas) return
-    const dpr = window.devicePixelRatio || 1
+    const dpr = (window.devicePixelRatio || 1) * zoomOf(scroller)
     if (rulerCanvas.width !== Math.round(RULER_W * dpr) || rulerCanvas.height !== Math.round(h * dpr)) {
       rulerCanvas.width = Math.round(RULER_W * dpr)
       rulerCanvas.height = Math.round(h * dpr)
@@ -1285,10 +1303,10 @@
 
   /** Expands the labels under the pointer, if it's over any, and closes them otherwise. */
   function updateExpanded() {
-    const rect = scroller?.getBoundingClientRect()
-    const i = pointer && rect && !drag?.active ? commitAtY(pointer.y - rect.top) : -1
+    const at = pointer && scroller ? within(scroller, pointer) : null
+    const i = at && !drag?.active ? commitAtY(at.y) : -1
     const span = labelSpans.get(i)
-    const x = pointer && rect ? pointer.x - rect.left : -1
+    const x = at ? at.x : -1
     const row = cache.get(i)
     if (!span || !row || x < span[0] || x > span[1]) {
       if (expanded) expanded = null
@@ -1550,9 +1568,10 @@
     const row = cache.get(i)
     if (!row || !onAuthor || !columns) return
     const rect = scroller.getBoundingClientRect()
-    const top = Math.min(Math.max(relY(i), 0), rect.height - 8)
-    const bottom = Math.min(top + heightOf(i), rect.height)
-    onAuthor(row, rect.left + (authorAcross(i)?.[0] ?? columns.textX), rect.top + bottom + 2, rect.top + top)
+    const z = zoomOf(scroller)
+    const top = Math.min(Math.max(relY(i), 0), rect.height / z - 8)
+    const bottom = Math.min(top + heightOf(i), rect.height / z)
+    onAuthor(row, rect.left + (authorAcross(i)?.[0] ?? columns.textX) * z, rect.top + bottom * z + 2, rect.top + top * z)
   }
 
   /** Whether the pointer is on an author, which takes a click. */
@@ -1664,9 +1683,9 @@
 
   /** Shows the notes of the commit whose mark the pointer is on, and hides them otherwise. */
   function updateNoteCard() {
-    const rect = scroller?.getBoundingClientRect()
-    const i = pointer && rect && !drag?.active ? commitAtY(pointer.y - rect.top) : -1
-    const x = pointer && rect ? pointer.x - rect.left : -1
+    const at = pointer && scroller ? within(scroller, pointer) : null
+    const i = at && !drag?.active ? commitAtY(at.y) : -1
+    const x = at ? at.x : -1
     const row = cache.get(i)
     if (!row || !columns || !onNoteMark(i, x)) {
       if (noteCard) noteCard = null
@@ -1712,6 +1731,13 @@
     if (signed) schedule()
   }
 
+  /** The graph's zoom for the interface text size (#1116), or none at the default. */
+  const graphZoom = $derived(prefs.textScale === 1 ? undefined : prefs.textScale)
+  // A new size lays the rows out again, and they're drawn at the new scale.
+  $effect(() => {
+    void graphZoom
+    untrack(() => schedule())
+  })
   function schedule() {
     if (!frame) frame = requestAnimationFrame(draw)
   }
@@ -1752,7 +1778,7 @@
       if (p >= 1) glide = null
       else schedule()
     }
-    const dpr = window.devicePixelRatio || 1
+    const dpr = (window.devicePixelRatio || 1) * zoomOf(scroller)
     // The rows stop where the ruler begins.
     const w = Math.max(0, scroller.clientWidth - RULER_W)
     const h = scroller.clientHeight
@@ -1971,8 +1997,7 @@
   }
 
   function rowAt(e: MouseEvent): number {
-    const rect = scroller.getBoundingClientRect()
-    const i = commitAtY(e.clientY - rect.top)
+    const i = commitAtY(within(scroller, e).y)
     return i >= 0 && i < span ? i : -1
   }
 
@@ -2510,7 +2535,7 @@
   {/if}
   <!-- Compact is a table, so its columns are named. The timeline has one column of words. -->
   {#if columns?.refW && density === 'compact' && rowsView}
-    <div class="columns">
+    <div class="columns" style:zoom={graphZoom} style:--ui-scale={graphZoom ? 1 : undefined}>
       <span style:left="12px">Branch / tag</span>
       {#if columns.graphW >= 56}<span style:left="{columns.refW + columns.m.pad}px">Graph</span>{/if}
       <span style:left="{columns.textX}px">Message</span>
@@ -2542,7 +2567,7 @@
     </div>
   {/if}
   <div class="stage">
-  <div class="viewport" inert={!rowsView}>
+  <div class="viewport" inert={!rowsView} style:zoom={graphZoom} style:--ui-scale={graphZoom ? 1 : undefined}>
     <canvas bind:this={canvas}></canvas>
     <!-- The caller's row above the first commit. It's real DOM, so it keeps its own semantics and
          focus, placed where row zero is and scrolled with the history. It comes before the grid,
@@ -2595,23 +2620,23 @@
         const i = rowAt(e)
         if (i < 0) {
           // A fold's line opens and closes it.
-          const fold = foldAtY(e.clientY - scroller.getBoundingClientRect().top)
+          const fold = foldAtY(within(scroller, e).y)
           if (fold) toggleFold(fold)
           return
         }
         // A click on a pinned key's chip filters by its value, and selects nothing: the
         // commit may be about to leave the graph.
-        const rect = scroller.getBoundingClientRect()
-        const chip = chipAt(i, e.clientX - rect.left, e.clientY - rect.top)
+        const at = within(scroller, e)
+        const chip = chipAt(i, at.x, at.y)
         if (chip) return onFilterPick?.(chip.key, chip.value)
         // Ctrl (⌘ on a Mac) and Shift select several (#1018).
         if (e.ctrlKey || e.metaKey || e.shiftKey) return pickWith(i, e.ctrlKey || e.metaKey, e.shiftKey)
         single(i)
         // A click on the note mark also asks for the note itself.
         const row = cache.get(i)
-        if (row && onNoteMark(i, e.clientX - rect.left)) onNote?.(row)
+        if (row && onNoteMark(i, at.x)) onNote?.(row)
         // And one on the author, for the card about them.
-        else if (row && onAuthorText(i, e.clientX - rect.left, e.clientY - rect.top)) askAuthor(i)
+        else if (row && onAuthorText(i, at.x, at.y)) askAuthor(i)
       }}
       onmousedown={(e) => {
         if (e.button !== 0 || !onDrop) return
@@ -2633,13 +2658,13 @@
           schedule()
         }
         pointer = { x: e.clientX, y: e.clientY }
-        const rect = scroller.getBoundingClientRect()
-        const over = foldAtY(e.clientY - rect.top)?.key ?? ''
-        const author = i >= 0 && !drag?.active && onAuthorText(i, e.clientX - rect.left, e.clientY - rect.top)
-        const onChip = i >= 0 && !drag?.active ? chipAt(i, e.clientX - rect.left, e.clientY - rect.top) : undefined
+        const at = within(scroller, e)
+        const over = foldAtY(at.y)?.key ?? ''
+        const author = i >= 0 && !drag?.active && onAuthorText(i, at.x, at.y)
+        const onChip = i >= 0 && !drag?.active ? chipAt(i, at.x, at.y) : undefined
         const chip = onChip ? chipId(onChip) : ''
         // A history search's mark names each file in full, in its tooltip.
-        const change = i >= 0 && !drag?.active && !onChip ? (changeAt(i, e.clientX - rect.left, e.clientY - rect.top)?.says ?? '') : ''
+        const change = i >= 0 && !drag?.active && !onChip ? (changeAt(i, at.x, at.y)?.says ?? '') : ''
         if (over !== hoveredFold || author !== hoveredAuthor || chip !== hoveredChip || change !== hoveredChange) {
           hoveredFold = over
           hoveredAuthor = author

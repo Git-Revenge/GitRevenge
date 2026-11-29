@@ -37,6 +37,11 @@
     { value: 'light', label: 'Light', title: 'Ink Paper' },
     { value: 'dark', label: 'Dark', title: 'Ink Parchment' },
   ]
+  const TEXT_SIZES = [
+    { value: '100', label: 'Default', title: 'The text as it comes' },
+    { value: '112', label: 'Larger', title: 'Text and the graph’s rows at 112%' },
+    { value: '125', label: 'Largest', title: 'Text and the graph’s rows at 125%' },
+  ]
   const DENSITIES = [
     { value: '', label: 'Timeline', title: 'Two lines per commit, with authors' },
     { value: 'compact', label: 'Compact', title: 'One line per commit' },
@@ -206,7 +211,7 @@
 
   // Saved as you go (#1096): each change saves its own setting, and only that one, since other
   // parts of the app change settings while the panel is open. Saves go one after another.
-  type AppField = 'theme' | 'graphDensity' | 'experimentalViews' | 'updateChecks' | 'gitPath' | 'cloneDir' | 'zoom' | 'forgeColors' | 'diffAlgorithm' | 'diffRibbon' | 'diffMoves' | 'diffCode' | 'diffHideFormatting'
+  type AppField = 'theme' | 'graphDensity' | 'experimentalViews' | 'updateChecks' | 'gitPath' | 'cloneDir' | 'zoom' | 'textSize' | 'forgeColors' | 'diffAlgorithm' | 'diffRibbon' | 'diffMoves' | 'diffCode' | 'diffHideFormatting'
   const REPO_FIELDS = ['kinds', 'hide', 'botAuthors', 'cleanupOnPull', 'syncNotes'] as const
   type RepoField = (typeof REPO_FIELDS)[number]
 
@@ -318,6 +323,7 @@
     if (!theme.experimental.includes(theme.savedView)) theme.savedView = ''
     update.checksOn = s.updateChecks
     prefs.zoom = s.zoom
+    prefs.textSize = s.textSize || 100
     prefs.cloneDir = s.cloneDir
     prefs.forgeColors = s.forgeColors
     prefs.diffRibbon = s.diffRibbon
@@ -458,6 +464,22 @@
               <span class="control"><span class="mono">{p.zoom}%</span><input type="range" min="80" max="150" step="5" bind:value={p.zoom} onchange={() => saveApp('zoom', 'Zoom')} aria-valuetext="{p.zoom} percent" aria-label="Zoom" /></span>
               {@render problem('zoom')}
             </label>
+            {/if}
+            {#if shows('textSize')}
+            <div class="setting">
+              <span class="what"
+                ><span class="name" id="text-size-label">Interface text</span><span class="hint" id="text-size-hint">Menus, the sidebar, dialogs, commit messages and the graph. Only the letters, and the rows they sit in, grow; Zoom scales everything.</span></span
+              >
+              <div class="segmented" role="group" aria-labelledby="text-size-label" aria-describedby="text-size-hint">
+                {#each TEXT_SIZES as t (t.value)}
+                  {@const on = String(p.textSize || 100) === t.value}
+                  <button type="button" aria-pressed={on} tabindex={on ? 0 : -1} title={t.title} onclick={() => setApp('textSize', Number(t.value), 'Interface text')} onkeydown={(e) => pick(e, TEXT_SIZES, String(p?.textSize || 100), (v) => setApp('textSize', Number(v), 'Interface text'))}
+                    >{t.label}</button
+                  >
+                {/each}
+              </div>
+              {@render problem('textSize')}
+            </div>
             {/if}
             {#if shows('density')}
             <div class="setting">

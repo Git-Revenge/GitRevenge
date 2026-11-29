@@ -126,3 +126,36 @@ func TestSetRepoPreferencesKeepsWhatItDoesNotCover(t *testing.T) {
 		t.Fatalf("after saving every field: %+v", rs)
 	}
 }
+
+// #1116: the interface text size is one of three steps, kept as 0 when it's the default.
+func TestTextSize(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	if got, _ := a.Preferences(); got.TextSize != 100 {
+		t.Fatalf("text size before any is chosen = %d, want 100", got.TextSize)
+	}
+	for _, size := range []int{112, 125, 100} {
+		if err := a.SetPreference(Preferences{TextSize: size}, "textSize"); err != nil {
+			t.Fatalf("%d: %v", size, err)
+		}
+		if got, _ := a.Preferences(); got.TextSize != size {
+			t.Fatalf("after saving %d: %d", size, got.TextSize)
+		}
+	}
+	m, _ := a.sessions()
+	if v := m.Settings().Get().TextSize; v != 0 {
+		t.Fatalf("the default is stored as %d, want 0 (left out of settings.json)", v)
+	}
+	for _, size := range []int{90, 110, 150, -1} {
+		if err := a.SetPreference(Preferences{TextSize: size}, "textSize"); err == nil {
+			t.Errorf("%d: saved a size that isn't a step", size)
+		}
+	}
+	// A full save from before the setting existed leaves it at the default.
+	if err := a.SetPreferences(Preferences{Zoom: 100}); err != nil {
+		t.Fatalf("a full save without a text size: %v", err)
+	}
+	if got, _ := a.Preferences(); got.TextSize != 100 {
+		t.Fatalf("after a full save without one: %d", got.TextSize)
+	}
+}

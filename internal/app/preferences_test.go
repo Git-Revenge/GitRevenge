@@ -16,7 +16,7 @@ func TestPreferencesRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.Zoom != 100 || !p.UpdateChecks || p.Theme != "" {
+	if p.Zoom != 100 || p.TextSize != 100 || !p.UpdateChecks || p.Theme != "" {
 		t.Fatalf("defaults = %+v", p)
 	}
 	gitPath, err := exec.LookPath("git")
@@ -24,7 +24,7 @@ func TestPreferencesRoundTrip(t *testing.T) {
 		t.Skip("git not installed")
 	}
 	dir := t.TempDir()
-	want := Preferences{Theme: "dark", GraphDensity: "compact", ExperimentalViews: []string{}, UpdateChecks: false, GitPath: gitPath, CloneDir: dir, Zoom: 125}
+	want := Preferences{Theme: "dark", GraphDensity: "compact", ExperimentalViews: []string{}, UpdateChecks: false, GitPath: gitPath, CloneDir: dir, Zoom: 125, TextSize: 112}
 	if err := a.SetPreferences(want); err != nil {
 		t.Fatal(err)
 	}
