@@ -36,19 +36,6 @@ const THEMES: Theme[] = [
   { name: "Ink's dark block in a dark window", tokens: blockDark, floor: 4.5, surfaces: ['--paper'] },
 ]
 
-// Known misses, lifted by #1146: Ink's faint, success and link text on its raised and deep
-// surfaces, and links on the dark block in a light window. Each entry is theme / token / surface. None may be added.
-const ALLOWED = new Set([
-  'Ink Paper / --ink-faint / --paper-warm',
-  'Ink Paper / --ink-faint / --paper-deep',
-  'Ink Paper / --success / --paper-warm',
-  'Ink Paper / --success / --paper-deep',
-  'Ink Paper / --link / --paper-deep',
-  'Ink Parchment / --link / --paper-warm',
-  'Ink Parchment / --link / --paper-deep',
-  "Ink's dark block in a light window / --link / --paper",
-])
-
 /** Every pair in a theme that falls short, as "theme / token / surface: ratio". */
 export function misses(theme: Theme): string[] {
   const out: string[] = []
@@ -68,16 +55,13 @@ describe('the window colours', () => {
     for (const t of THEMES) expect(Object.keys(t.tokens).length).toBeGreaterThan(20)
   })
 
+  // Ink's faint, success and link text fell short on its raised and deep surfaces, and links on
+  // the dark block in a light window, until #1146 lifted them.
   for (const theme of THEMES) {
     it(`${theme.name}: text holds ${theme.floor}:1 on every surface`, () => {
-      expect(misses(theme).filter((m) => !ALLOWED.has(m.replace(/: [\d.]+$/, '')))).toEqual([])
+      expect(misses(theme)).toEqual([])
     })
   }
-
-  it('every allowance is still needed', () => {
-    const now = new Set(THEMES.flatMap(misses).map((m) => m.replace(/: [\d.]+$/, '')))
-    expect([...ALLOWED].filter((a) => !now.has(a))).toEqual([])
-  })
 
   for (const theme of THEMES.slice(0, 2)) {
     it(`${theme.name}: graph lanes hold 3:1 on the ground`, () => {
