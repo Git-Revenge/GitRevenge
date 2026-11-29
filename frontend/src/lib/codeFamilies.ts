@@ -6,9 +6,17 @@ export const MADE_FAMILIES: CodeFamily[] = [
     "id": "ink-contrast",
     "name": "Ink High Contrast",
     "versions": {
+      "light": "Ink High Contrast Light",
       "dark": "Ink High Contrast"
     },
     "swatch": {
+      "light": {
+        "ground": "#ffffff",
+        "keyword": "#730000",
+        "string": "#003e35",
+        "func": "#530c80",
+        "number": "#002993"
+      },
       "dark": {
         "ground": "#120e0c",
         "keyword": "#ffb6e7",

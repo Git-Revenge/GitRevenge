@@ -39,6 +39,7 @@ function themed(id: string) {
 }
 const corporate = themed('corporate')
 const phosphor = themed('phosphor')
+const contrast7 = themed('contrast')
 
 const THEMES: Theme[] = [
   { name: 'Ink Paper', tokens: light, floor: 4.5 },
@@ -54,6 +55,11 @@ const THEMES: Theme[] = [
   { name: 'Phosphor Terminal', tokens: phosphor.dark, floor: 4.5 },
   { name: "Phosphor's dark block in a light window", tokens: phosphor.block, floor: 4.5, surfaces: ['--paper'] },
   { name: "Phosphor's dark block in a dark window", tokens: phosphor.blockDark, floor: 4.5, surfaces: ['--paper'] },
+  // High Contrast holds 7:1, WCAG's AAA level, everywhere (#1150).
+  { name: 'High Contrast Light', tokens: contrast7.light, floor: 7 },
+  { name: 'High Contrast Dark', tokens: contrast7.dark, floor: 7 },
+  { name: "High Contrast's dark block in a light window", tokens: contrast7.block, floor: 7, surfaces: ['--paper'] },
+  { name: "High Contrast's dark block in a dark window", tokens: contrast7.blockDark, floor: 7, surfaces: ['--paper'] },
 ]
 
 /** Every pair in a theme that falls short, as "theme / token / surface: ratio". */
@@ -95,7 +101,7 @@ describe('the window colours', () => {
 describe('the themes besides Ink', () => {
   const inkLight = Object.keys(values(styles, ":root, :root[data-theme='light']"))
   const inkDark = Object.keys(values(styles, ":root[data-theme='dark'], .block-ground"))
-  for (const id of ['corporate', 'phosphor']) {
+  for (const id of ['corporate', 'phosphor', 'contrast']) {
     const all = Object.keys(values(styles, `:root[data-ui-theme='${id}']`))
     const own = (sel: string) => [...all, ...Object.keys(values(styles, sel))]
     it(`${id} sets every colour Ink's light window does`, () => {

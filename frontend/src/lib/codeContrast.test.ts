@@ -45,9 +45,9 @@ const MADE = CODE_FAMILIES.filter((f) => f.id).flatMap((f) =>
 for (const [name, theme] of MADE) THEMES.push([name, theme])
 
 describe('the other families', () => {
-  it('are all there: 19 versions in 11 families, Phosphor included (#1149)', () => {
+  it('are all there: 20 versions in 11 families, with Phosphor (#1149) and Ink High Contrast Light (#1150)', () => {
     expect(CODE_FAMILIES).toHaveLength(11)
-    expect(MADE).toHaveLength(17)
+    expect(MADE).toHaveLength(18)
   })
   // Every token Ink's code ground sets, each version sets, so nothing of Ink's shows through.
   const inks = Object.keys(ground)
@@ -57,13 +57,15 @@ describe('the other families', () => {
       expect(inks.filter((t) => !own.includes(t))).toEqual([])
     })
   }
-  // Ink High Contrast holds 9:1, on its ground and every wash.
-  it('Ink High Contrast holds 9:1', () => {
-    const [, hc] = MADE.find(([n]) => n === 'Ink High Contrast')!
-    const on = [hc['--paper'], ...[['--diff-add', 8], ['--diff-del', 8], ['--diff-add', 14], ['--diff-del', 14]].map(([t, p]) => wash(hc[t as string], hc['--paper'], p as number))]
-    const low = ROLES.flatMap((r) => on.filter((g) => contrast(hc[`--syn-${r}`], g) < 9).map((g) => `${r} on ${g} ${contrast(hc[`--syn-${r}`], g).toFixed(2)}`))
-    expect(low).toEqual([])
-  })
+  // Ink High Contrast holds 9:1, on its ground and every wash, in both versions (#1150).
+  for (const version of ['Ink High Contrast', 'Ink High Contrast Light']) {
+    it(`${version} holds 9:1`, () => {
+      const [, hc] = MADE.find(([n]) => n === version)!
+      const on = [hc['--paper'], ...[['--diff-add', 8], ['--diff-del', 8], ['--diff-add', 14], ['--diff-del', 14]].map(([t, p]) => wash(hc[t as string], hc['--paper'], p as number))]
+      const low = ROLES.flatMap((r) => on.filter((g) => contrast(hc[`--syn-${r}`], g) < 9).map((g) => `${r} on ${g} ${contrast(hc[`--syn-${r}`], g).toFixed(2)}`))
+      expect(low).toEqual([])
+    })
+  }
 })
 
 describe('every syntax role reads on its ground', () => {

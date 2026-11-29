@@ -1,5 +1,83 @@
 /* Made by scripts/code-themes.mjs from scripts/code-themes.json (#1132). Don’t edit it: change the sources and run the script. */
 
+/* Ink High Contrast Light. */
+:root[data-code-theme='ink-contrast'][data-theme='light']:not([data-code-ground='dark']) .code-ground,
+:root[data-code-theme='ink-contrast'][data-theme='dark'][data-code-ground='light'] .code-ground {
+  --paper: #ffffff;
+  --paper-warm: #f2f2f2;
+  --paper-deep: #e8e8e8;
+  --paper-edge: #cccccc;
+  --ink: #000000;
+  --ink-soft: #2e2e2e;
+  --ink-mute: #363636;
+  --ink-faint: #363636;
+  --accent: #730000;
+  --on-accent: #ffffff;
+  --link: #730000;
+  --link-hover: #000000;
+  --accent-a: #003e35;
+  --accent-b: #530c80;
+  --accent-c: #522d00;
+  --hairline: rgba(0, 0, 0, 0.1);
+  --wash-hover: rgba(0, 0, 0, 0.05);
+  --selected: rgba(115, 0, 0, 0.12);
+  --selection: rgba(115, 0, 0, 0.22);
+  --highlight: rgba(0, 41, 147, 0.28);
+  --success: #004009;
+  --warning: #002993;
+  --danger: #730000;
+  --scrim: rgba(0, 0, 0, 0.35);
+  --shadow: 0 10px 36px rgba(0, 0, 0, 0.18);
+  --lift-rgb: 0, 0, 0;
+  --lane-0: #730000;
+  --lane-1: #003e35;
+  --lane-2: #530c80;
+  --lane-3: #522d00;
+  --lane-4: #002993;
+  --lane-5: #730000;
+  --code-bg: #f5f5f5;
+  --code-text: #000000;
+  --code-comment: #363636;
+  --code-keyword: #730000;
+  --code-function: #530c80;
+  --code-string: #003e35;
+  --code-number: #002993;
+  --code-type: #522d00;
+  --code-punctuation: #333333;
+  --syn-keyword: #730000;
+  --syn-string: #003e35;
+  --syn-escape: #003e35;
+  --syn-number: #002993;
+  --syn-constant: #002993;
+  --syn-comment: #363636;
+  --syn-function: #530c80;
+  --syn-type: #522d00;
+  --syn-property: #1a1a1a;
+  --syn-variable: #000000;
+  --syn-operator: #530c80;
+  --syn-punctuation: #333333;
+  --syn-tag: #730000;
+  --syn-attribute: #1a1a1a;
+  --syn-heading: #730000;
+  --syn-invalid: #730000;
+  --diff-add: #004009;
+  --diff-del: #730000;
+  --diff-move-0: #003e35;
+  --diff-move-1: #530c80;
+  --diff-move-2: #522d00;
+  --diff-move-3: #002993;
+  --diff-rename: #002993;
+  --diff-format: #333333;
+  --diff-hunk: #730000;
+  --diff-current: #730000;
+  --diff-ours: #003e35;
+  --diff-theirs: #530c80;
+  --diff-edited: #002993;
+  --diff-suggested: #522d00;
+
+  color-scheme: light;
+}
+
 /* Ink High Contrast. */
 :root[data-code-theme='ink-contrast'][data-theme='dark']:not([data-code-ground='light']) .code-ground,
 :root[data-code-theme='ink-contrast'][data-code-ground='dark'] .code-ground {

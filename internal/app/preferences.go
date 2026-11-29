@@ -85,7 +85,7 @@ const (
 )
 
 // uiThemes are the window's themes besides Ink, which is "" (#1144).
-var uiThemes = []string{"corporate", "phosphor"}
+var uiThemes = []string{"corporate", "phosphor", "contrast"}
 
 // codeThemes are the code colour families besides Ink, which is "ink" (#1131, #1148): the ids in
 // frontend/scripts/code-themes.json (#1132), which TestCodeThemesMatchTheFrontend holds.

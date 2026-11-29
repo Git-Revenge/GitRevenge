@@ -773,6 +773,268 @@
   text-underline-offset: 3px;
 }
 
+/* High Contrast (#1150): black and white, every text at 7:1 or more, in Atkinson Hyperlegible.
+   Outlines and underlines where Ink uses washes: links are always underlined, anything pressed,
+   picked or current is outlined, and the focus ring is 3px wide. No watercolour, grain or
+   splashes, and the motion of reduced motion whatever the system says. Like the others, its dark
+   block comes after Ink's. */
+:root[data-ui-theme='contrast'] {
+  --font-theme: var(--font-atkinson);
+  --font-hand: var(--font-atkinson);
+  --r-sm: 3px;
+  --r-md: 4px;
+  --r-lg: 6px;
+  --dur-quick: 0ms;
+  --dur-base: 0ms;
+  --dur-move: 0ms;
+  --dur-enter: 0ms;
+  --motif-edge: none;
+  --motif-bleed: none;
+  --motif-bleed-on: 0;
+  --motif-grain: 0;
+  --motif-splash: 0;
+  --motif-hand-scale: 0.72;
+  --motif-hand-turn: 0;
+  --motif-link-style: normal;
+  --motif-link-bar: 0;
+  --motif-btn-weight: 700;
+  --motif-btn-tracking: 0;
+  --motif-btn-edge: 2px;
+  --motif-focus-width: 3px;
+  --motif-meta-font: var(--font-atkinson);
+  --motif-meta-case: none;
+  --motif-meta-tracking: 0;
+  /* The brand's code colours, on --code-bg (an error's details): Ink High Contrast's. */
+  --code-text: #fffaf0;
+  --code-comment: #d5cbbe;
+  --code-keyword: #ffb6e7;
+  --code-function: #e7c0eb;
+  --code-string: #93d7ea;
+  --code-number: #f7c568;
+  --code-type: #f2c59a;
+  --code-punctuation: #e0d4bd;
+}
+
+:root[data-ui-theme='contrast'][data-theme='light'] {
+  --paper: #ffffff;
+  --paper-warm: #ffffff;
+  --paper-deep: #f0f0f0;
+  --paper-edge: #595959;
+  --ink: #000000;
+  --ink-soft: #1a1a1a;
+  --ink-mute: #333333;
+  --ink-faint: #404040;
+  --accent: #0b3ea8;
+  --on-accent: #ffffff;
+  --link: #0b3ea8;
+  --link-hover: #062a75;
+  --accent-a: #00594f;
+  --accent-b: #5c1a8a;
+  --accent-c: #663f00;
+  --hairline: rgba(0, 0, 0, 0.45);
+  --wash-hover: rgba(0, 0, 0, 0.06);
+  --selected: rgba(11, 62, 168, 0.1);
+  --selection: rgba(11, 62, 168, 0.25);
+  --highlight: rgba(255, 210, 63, 0.5);
+  --success: #0a5a24;
+  --warning: #663f00;
+  --danger: #9e001c;
+  --code-bg: #000000;
+  --scrim: rgba(0, 0, 0, 0.55);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  --lane-0: #0b3ea8;
+  --lane-1: #00594f;
+  --lane-2: #5c1a8a;
+  --lane-3: #663f00;
+  --lane-4: #9e001c;
+  --lane-5: #000000;
+  --decor-1: #0b3ea8;
+  --decor-2: #00594f;
+  --decor-3: #5c1a8a;
+  --decor-4: #663f00;
+  --chip-0: #0b3ea8;
+  --chip-1: #9e001c;
+  --chip-2: #5c1a8a;
+  --chip-3: #663f00;
+  --chip-5: #663f00;
+  --caution: #ffd23f;
+  --icon-wash-rose: #9e001c;
+  --icon-wash-teal: #00594f;
+  --icon-wash-plum: #5c1a8a;
+  --icon-wash-sepia: #663f00;
+  --icon-wash-ochre: #663f00;
+
+  /* Syntax outside the code ground: Ink High Contrast Light's, as the code colours match it. */
+  --syn-keyword: #730000;
+  --syn-string: #003e35;
+  --syn-escape: #003e35;
+  --syn-number: #002993;
+  --syn-constant: #002993;
+  --syn-comment: #363636;
+  --syn-function: #530c80;
+  --syn-type: #522d00;
+  --syn-property: #1a1a1a;
+  --syn-variable: #000000;
+  --syn-operator: #530c80;
+  --syn-punctuation: #333333;
+  --syn-tag: #730000;
+  --syn-attribute: #1a1a1a;
+  --syn-heading: #730000;
+  --syn-invalid: #730000;
+  --diff-hunk: #0b3ea8;
+  --diff-current: #0b3ea8;
+
+  color-scheme: light;
+}
+
+:root[data-ui-theme='contrast'][data-theme='dark'] {
+  --paper: #000000;
+  --paper-warm: #0a0a0a;
+  --paper-deep: #161616;
+  --paper-edge: #a6a6a6;
+  --ink: #ffffff;
+  --ink-soft: #ededed;
+  --ink-mute: #d0d0d0;
+  --ink-faint: #bdbdbd;
+  --accent: #ffd23f;
+  --on-accent: #000000;
+  --link: #8cc8ff;
+  --link-hover: #c2e1ff;
+  --accent-a: #5ee6d0;
+  --accent-b: #e0a8ff;
+  --accent-c: #ffc58a;
+  --hairline: rgba(255, 255, 255, 0.45);
+  --wash-hover: rgba(255, 255, 255, 0.08);
+  --selected: rgba(255, 210, 63, 0.18);
+  --selection: rgba(255, 210, 63, 0.35);
+  --highlight: rgba(255, 210, 63, 0.4);
+  --success: #7be38f;
+  --warning: #ffd23f;
+  --danger: #ff8c9a;
+  --code-bg: #000000;
+  --scrim: rgba(0, 0, 0, 0.7);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.8);
+  --lane-0: #ffd23f;
+  --lane-1: #8cc8ff;
+  --lane-2: #5ee6d0;
+  --lane-3: #e0a8ff;
+  --lane-4: #ff8c9a;
+  --lane-5: #ffffff;
+  --decor-1: #ffd23f;
+  --decor-2: #8cc8ff;
+  --decor-3: #e0a8ff;
+  --decor-4: #ffc58a;
+  --chip-0: #8cc8ff;
+  --chip-1: #ff8c9a;
+  --chip-2: #e0a8ff;
+  --chip-3: #ffc58a;
+  --chip-5: #ffd23f;
+  --caution: #ffd23f;
+  --icon-wash-rose: #ff8c9a;
+  --icon-wash-teal: #5ee6d0;
+  --icon-wash-plum: #e0a8ff;
+  --icon-wash-sepia: #ffc58a;
+  --icon-wash-ochre: #ffd23f;
+
+  /* Syntax outside the code ground: Ink High Contrast's. */
+  --syn-keyword: #ffb6e7;
+  --syn-string: #93d7ea;
+  --syn-escape: #a9e0d2;
+  --syn-number: #f7c568;
+  --syn-constant: #ffb6e7;
+  --syn-comment: #d5cbbe;
+  --syn-function: #e7c0eb;
+  --syn-type: #f2c59a;
+  --syn-property: #f4ecdd;
+  --syn-variable: #fffaf0;
+  --syn-operator: #e7c0eb;
+  --syn-punctuation: #e0d4bd;
+  --syn-tag: #ffb7e7;
+  --syn-attribute: #f4ecdd;
+  --syn-heading: #ffb6e7;
+  --syn-invalid: #ffb7e7;
+  --diff-hunk: #ffd23f;
+  --diff-current: #ffd23f;
+
+  color-scheme: dark;
+}
+
+/* High Contrast's dark block: black with white text in either window, edged in white so it
+   stands apart from a black window too. */
+:root[data-ui-theme='contrast'] .block-ground {
+  --paper: #000000;
+  --paper-warm: #0a0a0a;
+  --paper-deep: #161616;
+  --paper-edge: #a6a6a6;
+  --ink: #ffffff;
+  --ink-soft: #ededed;
+  --ink-mute: #d0d0d0;
+  --ink-faint: #bdbdbd;
+  --accent: #ffd23f;
+  --on-accent: #000000;
+  --link: #8cc8ff;
+  --link-hover: #c2e1ff;
+  --accent-a: #5ee6d0;
+  --accent-b: #e0a8ff;
+  --accent-c: #ffc58a;
+  --hairline: rgba(255, 255, 255, 0.45);
+  --wash-hover: rgba(255, 255, 255, 0.08);
+  --selected: rgba(255, 210, 63, 0.18);
+  --selection: rgba(255, 210, 63, 0.35);
+  --success: #7be38f;
+  --warning: #ffd23f;
+  --danger: #ff8c9a;
+  --code-text: #fffaf0;
+  --code-comment: #d5cbbe;
+  --code-keyword: #ffb6e7;
+  --code-function: #e7c0eb;
+  --code-string: #93d7ea;
+  --code-number: #f7c568;
+  --code-type: #f2c59a;
+  --code-punctuation: #e0d4bd;
+  --syn-keyword: #ffb6e7;
+  --syn-string: #93d7ea;
+  --syn-escape: #a9e0d2;
+  --syn-number: #f7c568;
+  --syn-constant: #ffb6e7;
+  --syn-comment: #d5cbbe;
+  --syn-function: #e7c0eb;
+  --syn-type: #f2c59a;
+  --syn-property: #f4ecdd;
+  --syn-variable: #fffaf0;
+  --syn-operator: #e7c0eb;
+  --syn-punctuation: #e0d4bd;
+  --syn-tag: #ffb7e7;
+  --syn-attribute: #f4ecdd;
+  --syn-heading: #ffb6e7;
+  --syn-invalid: #ffb7e7;
+  outline: 2px solid #ffffff;
+  outline-offset: -2px;
+  color-scheme: dark;
+}
+
+/* Links are always underlined, never told apart by colour alone. */
+:root[data-ui-theme='contrast'] a,
+:root[data-ui-theme='contrast'] .btn.text {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* Anything pressed, picked or current is outlined as well as washed: chips, segmented choices,
+   rows in a list. The graph draws its own rows. */
+:root[data-ui-theme='contrast'] [aria-pressed='true'],
+:root[data-ui-theme='contrast'] [aria-selected='true'],
+:root[data-ui-theme='contrast'] [aria-checked='true'],
+:root[data-ui-theme='contrast'] [aria-current]:not([aria-current='false']) {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+:root[data-ui-theme='contrast'] :focus-visible {
+  outline-offset: 3px;
+}
+
 /* File contents: diffs, the file view, blame, the conflict tool, patches, Find in files and the
    raw config editor (#1127). Every colour they read is set here, so a code theme is one block of
    these: the ground and its chrome, authors (--lane-*), the syntax (--syn-*), the brand's code
