@@ -1,0 +1,84 @@
+{
+  "about": "Code colour families besides Ink (#1132), as their authors publish them. scripts/code-themes.mjs adjusts each colour's lightness for contrast and writes src/codeThemes.css and src/lib/codeFamilies.ts. Roles: bg ground, fg text, comment, keyword, string, number, func, type, prop (property), op (operator), punct, tag, escape, add and del (the diff's added and removed); constant, attribute and warning are optional.",
+  "families": [
+    {
+      "id": "ink-contrast",
+      "name": "Ink High Contrast",
+      "target": 9,
+      "credit": null,
+      "versions": {
+        "dark": { "name": "Ink High Contrast", "bg": "#120e0c", "fg": "#fffaf0", "comment": "#d5cbbe", "keyword": "#ffb6e7", "string": "#93d7ea", "number": "#f7c568", "constant": "#ffb6e7", "func": "#e7c0eb", "type": "#f2c59a", "prop": "#f4ecdd", "op": "#e7c0eb", "punct": "#e0d4bd", "tag": "#ffb7e7", "escape": "#a9e0d2", "add": "#b0d99b", "del": "#ffb7e7" }
+      }
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "credit": { "work": "GitHub VS Code Theme", "href": "https://github.com/primer/github-vscode-theme", "copyright": "Copyright (c) 2020 Primer", "licence": "MIT" },
+      "versions": {
+        "light": { "name": "GitHub Light", "bg": "#ffffff", "fg": "#1f2328", "comment": "#59636e", "keyword": "#cf222e", "string": "#0a3069", "number": "#0550ae", "func": "#6639ba", "type": "#953800", "prop": "#0550ae", "op": "#cf222e", "punct": "#1f2328", "tag": "#116329", "escape": "#116329", "add": "#1a7f37", "del": "#cf222e", "warning": "#9a6700" },
+        "dark": { "name": "GitHub Dark", "bg": "#0d1117", "fg": "#e6edf3", "comment": "#8b949e", "keyword": "#ff7b72", "string": "#a5d6ff", "number": "#79c0ff", "func": "#d2a8ff", "type": "#ffa657", "prop": "#79c0ff", "op": "#ff7b72", "punct": "#e6edf3", "tag": "#7ee787", "escape": "#7ee787", "add": "#3fb950", "del": "#f85149", "warning": "#d29922" }
+      }
+    },
+    {
+      "id": "gruvbox",
+      "name": "Gruvbox",
+      "credit": { "work": "Gruvbox", "href": "https://github.com/morhetz/gruvbox", "copyright": "Copyright (c) 2018 Pavel Pertsev", "licence": "MIT" },
+      "versions": {
+        "light": { "name": "Gruvbox Light", "bg": "#fbf1c7", "fg": "#3c3836", "comment": "#928374", "keyword": "#9d0006", "string": "#79740e", "number": "#8f3f71", "func": "#427b58", "type": "#b57614", "prop": "#076678", "op": "#af3a03", "punct": "#7c6f64", "tag": "#076678", "escape": "#af3a03", "add": "#79740e", "del": "#9d0006", "warning": "#b57614" },
+        "dark": { "name": "Gruvbox Dark", "bg": "#282828", "fg": "#ebdbb2", "comment": "#928374", "keyword": "#fb4934", "string": "#b8bb26", "number": "#d3869b", "func": "#8ec07c", "type": "#fabd2f", "prop": "#83a598", "op": "#fe8019", "punct": "#a89984", "tag": "#83a598", "escape": "#fe8019", "add": "#b8bb26", "del": "#fb4934", "warning": "#fabd2f" }
+      }
+    },
+    {
+      "id": "solarized",
+      "name": "Solarized",
+      "credit": { "work": "Solarized", "href": "https://github.com/altercation/solarized", "copyright": "Copyright (c) 2011 Ethan Schoonover", "licence": "MIT" },
+      "versions": {
+        "light": { "name": "Solarized Light", "bg": "#fdf6e3", "fg": "#657b83", "comment": "#93a1a1", "keyword": "#859900", "string": "#2aa198", "number": "#d33682", "func": "#268bd2", "type": "#b58900", "prop": "#268bd2", "op": "#859900", "punct": "#657b83", "tag": "#268bd2", "escape": "#dc322f", "add": "#859900", "del": "#dc322f", "warning": "#b58900" },
+        "dark": { "name": "Solarized Dark", "bg": "#002b36", "fg": "#839496", "comment": "#586e75", "keyword": "#859900", "string": "#2aa198", "number": "#d33682", "func": "#268bd2", "type": "#b58900", "prop": "#268bd2", "op": "#859900", "punct": "#839496", "tag": "#268bd2", "escape": "#dc322f", "add": "#859900", "del": "#dc322f", "warning": "#b58900" }
+      }
+    },
+    {
+      "id": "one",
+      "name": "One",
+      "credit": { "work": "One Dark and One Light, Atom's syntax themes", "href": "https://github.com/atom/one-dark-syntax", "copyright": "Copyright (c) 2016 GitHub Inc.", "licence": "MIT" },
+      "versions": {
+        "light": { "name": "One Light", "bg": "#fafafa", "fg": "#383a42", "comment": "#a0a1a7", "keyword": "#a626a4", "string": "#50a14f", "number": "#986801", "func": "#4078f2", "type": "#c18401", "prop": "#e45649", "op": "#0184bc", "punct": "#383a42", "tag": "#e45649", "escape": "#0184bc", "add": "#50a14f", "del": "#e45649", "warning": "#c18401" },
+        "dark": { "name": "One Dark", "bg": "#282c34", "fg": "#abb2bf", "comment": "#7f848e", "keyword": "#c678dd", "string": "#98c379", "number": "#d19a66", "func": "#61afef", "type": "#e5c07b", "prop": "#e06c75", "op": "#56b6c2", "punct": "#abb2bf", "tag": "#e06c75", "escape": "#56b6c2", "add": "#98c379", "del": "#e06c75", "warning": "#e5c07b" }
+      }
+    },
+    {
+      "id": "catppuccin",
+      "name": "Catppuccin",
+      "credit": { "work": "Catppuccin", "href": "https://github.com/catppuccin/catppuccin", "copyright": "Copyright (c) 2021 Catppuccin", "licence": "MIT" },
+      "versions": {
+        "light": { "name": "Catppuccin Latte", "bg": "#eff1f5", "fg": "#4c4f69", "comment": "#7c7f93", "keyword": "#8839ef", "string": "#40a02b", "number": "#fe640b", "func": "#1e66f5", "type": "#df8e1d", "prop": "#7287fd", "op": "#04a5e5", "punct": "#7c7f93", "tag": "#1e66f5", "escape": "#ea76cb", "add": "#40a02b", "del": "#d20f39", "warning": "#df8e1d" },
+        "dark": { "name": "Catppuccin Mocha", "bg": "#1e1e2e", "fg": "#cdd6f4", "comment": "#9399b2", "keyword": "#cba6f7", "string": "#a6e3a1", "number": "#fab387", "func": "#89b4fa", "type": "#f9e2af", "prop": "#b4befe", "op": "#89dceb", "punct": "#9399b2", "tag": "#89b4fa", "escape": "#f5c2e7", "add": "#a6e3a1", "del": "#f38ba8", "warning": "#f9e2af" }
+      }
+    },
+    {
+      "id": "tokyo-night",
+      "name": "Tokyo Night",
+      "credit": { "work": "Tokyo Night", "href": "https://github.com/tokyo-night/tokyo-night-vscode-theme", "copyright": "Copyright (c) 2018-present Enkia", "licence": "MIT" },
+      "versions": {
+        "light": { "name": "Tokyo Night Day", "bg": "#e1e2e7", "fg": "#3760bf", "comment": "#848cb5", "keyword": "#9854f1", "string": "#587539", "number": "#b15c00", "func": "#2e7de9", "type": "#007197", "prop": "#387068", "op": "#006a83", "punct": "#6172b0", "tag": "#f52a65", "escape": "#006a83", "add": "#587539", "del": "#f52a65", "warning": "#8c6c3e" },
+        "dark": { "name": "Tokyo Night", "bg": "#1a1b26", "fg": "#c0caf5", "comment": "#565f89", "keyword": "#bb9af7", "string": "#9ece6a", "number": "#ff9e64", "func": "#7aa2f7", "type": "#2ac3de", "prop": "#73daca", "op": "#89ddff", "punct": "#9abdf5", "tag": "#f7768e", "escape": "#89ddff", "add": "#9ece6a", "del": "#f7768e", "warning": "#e0af68" }
+      }
+    },
+    {
+      "id": "dracula",
+      "name": "Dracula",
+      "credit": { "work": "Dracula", "href": "https://github.com/dracula/dracula-theme", "copyright": "Copyright (c) 2023 Dracula Theme", "licence": "MIT" },
+      "versions": {
+        "dark": { "name": "Dracula", "bg": "#282a36", "fg": "#f8f8f2", "comment": "#6272a4", "keyword": "#ff79c6", "string": "#f1fa8c", "number": "#bd93f9", "func": "#50fa7b", "type": "#8be9fd", "prop": "#f8f8f2", "op": "#ff79c6", "punct": "#f8f8f2", "tag": "#ff79c6", "escape": "#ff79c6", "add": "#50fa7b", "del": "#ff5555", "warning": "#ffb86c" }
+      }
+    },
+    {
+      "id": "nord",
+      "name": "Nord",
+      "credit": { "work": "Nord", "href": "https://github.com/nordtheme/nord", "copyright": "Copyright (c) 2016-present Sven Greb", "licence": "MIT" },
+      "versions": {
+        "dark": { "name": "Nord", "bg": "#2e3440", "fg": "#d8dee9", "comment": "#616e88", "keyword": "#81a1c1", "string": "#a3be8c", "number": "#b48ead", "func": "#88c0d0", "type": "#8fbcbb", "prop": "#d8dee9", "op": "#81a1c1", "punct": "#eceff4", "tag": "#81a1c1", "escape": "#ebcb8b", "add": "#a3be8c", "del": "#bf616a", "warning": "#ebcb8b" }
+      }
+    }
+  ]
+}

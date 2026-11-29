@@ -1,14 +1,26 @@
 import { Compartment, type Extension } from '@codemirror/state'
 import { EditorView, ViewPlugin } from '@codemirror/view'
+import { MADE_FAMILIES } from './codeFamilies'
 
 // Code colours, apart from the window's theme (#1131). A family is one set of tokens on
 // .code-ground in style.css, in a dark version and, where it was made with one, a light version.
 // The ground picks between them: following the window, always dark or always light. Following
 // is style.css alone (data-code-ground is left off), so code changes in the window's own fade.
+// Ink's blocks are in style.css; the other families' (#1132) are made by scripts/code-themes.mjs,
+// in codeThemes.css, with their names, swatches and credits in codeFamilies.ts.
 
 /** A code colour family: its id ('' for Ink), its name, its versions' names (a light one where it
- * was made with one), and swatches of each version for its chip: the ground and four syntax colours. */
-export type CodeFamily = { id: string; name: string; versions: { dark: string; light?: string }; swatch: { dark: Swatch; light?: Swatch } }
+ * was made with one), and swatches of each version for its chip: the ground and four syntax colours.
+ * Adjusted: some of its author's colours were made lighter or darker for contrast. Credit: whose
+ * work it is, under what licence. */
+export type CodeFamily = {
+  id: string
+  name: string
+  versions: { dark: string; light?: string }
+  swatch: { dark: Swatch; light?: Swatch }
+  adjusted?: boolean
+  credit?: { work: string; href: string; licence: string }
+}
 type Swatch = { ground: string; keyword: string; string: string; func: string; number: string }
 
 export const CODE_FAMILIES: CodeFamily[] = [
@@ -21,6 +33,7 @@ export const CODE_FAMILIES: CodeFamily[] = [
       light: { ground: '#faf6ef', keyword: '#bd0057', string: '#1a5b6e', func: '#6b3a6e', number: '#845600' },
     },
   },
+  ...MADE_FAMILIES,
 ]
 
 export type CodeGround = '' | 'dark' | 'light'

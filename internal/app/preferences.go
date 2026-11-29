@@ -80,8 +80,9 @@ const (
 	defaultCodeSize = 13
 )
 
-// codeThemes are the code colour families besides Ink, which is "" (#1131).
-var codeThemes = []string{}
+// codeThemes are the code colour families besides Ink, which is "" (#1131): the ids in
+// frontend/scripts/code-themes.json (#1132), which TestCodeThemesMatchTheFrontend holds.
+var codeThemes = []string{"ink-contrast", "github", "gruvbox", "solarized", "one", "catppuccin", "tokyo-night", "dracula", "nord"}
 
 // systemFont is the font choice for the operating system's own.
 const systemFont = "system"

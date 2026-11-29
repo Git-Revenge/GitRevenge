@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { selectors } from '../../scripts/code-themes.mjs'
+import { CODE_FAMILIES } from './codeTheme'
 
 // Every syntax role in every code theme holds 4.5:1 on its ground (#1129), as the app's text
 // does, and on the diff's washes (#1130): an added or removed line, a changed word in it, and the
 // conflict tool's sides. The themes are the blocks of style.css that set --syn-*: the window's, light and dark,
-// and the code ground's: Ink Parchment in both windows and Ink Paper (#1131).
+// and the code ground's: Ink Parchment in both windows and Ink Paper (#1131), and every version of
+// the other families (#1132).
 
 const styles = (import.meta.glob('../style.css', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)['../style.css']
 
@@ -52,6 +55,37 @@ const THEMES: [string, Record<string, string>][] = [
   ['Ink Parchment, the code ground in a dark window', groundDark],
   ['Ink Paper, the code ground', groundLight],
 ]
+
+// The other families (#1132), each version's block in codeThemes.css, over the code ground's.
+const made = (import.meta.glob('../codeThemes.css', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)['../codeThemes.css']
+const MADE = CODE_FAMILIES.filter((f) => f.id).flatMap((f) =>
+  (['light', 'dark'] as const)
+    .filter((v) => f.versions[v])
+    .map((v) => [f.versions[v]!, { ...ground, ...values(made, (selectors(f.id, v) as string[]).join(', ')) }, f.id, v] as const),
+)
+for (const [name, theme] of MADE) THEMES.push([name, theme])
+
+describe('the other families', () => {
+  it('are all there: 17 versions in 10 families', () => {
+    expect(CODE_FAMILIES).toHaveLength(10)
+    expect(MADE).toHaveLength(15)
+  })
+  // Every token Ink's code ground sets, each version sets, so nothing of Ink's shows through.
+  const inks = Object.keys(ground)
+  for (const [name, , id, v] of MADE) {
+    const own = Object.keys(values(made, (selectors(id, v) as string[]).join(', ')))
+    it(`${name} sets every token Ink's code ground does`, () => {
+      expect(inks.filter((t) => !own.includes(t))).toEqual([])
+    })
+  }
+  // Ink High Contrast holds 9:1, on its ground and every wash.
+  it('Ink High Contrast holds 9:1', () => {
+    const [, hc] = MADE.find(([n]) => n === 'Ink High Contrast')!
+    const on = [hc['--paper'], ...[['--diff-add', 8], ['--diff-del', 8], ['--diff-add', 14], ['--diff-del', 14]].map(([t, p]) => wash(hc[t as string], hc['--paper'], p as number))]
+    const low = ROLES.flatMap((r) => on.filter((g) => contrast(hc[`--syn-${r}`], g) < 9).map((g) => `${r} on ${g} ${contrast(hc[`--syn-${r}`], g).toFixed(2)}`))
+    expect(low).toEqual([])
+  })
+})
 
 describe('every syntax role reads on its ground', () => {
   for (const [name, theme] of THEMES) {
