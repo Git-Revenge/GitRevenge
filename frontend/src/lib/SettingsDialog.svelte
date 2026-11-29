@@ -19,6 +19,7 @@
   import { BUNDLED_NAME, BUNDLED_UI_FONTS, bundledFont, fontNameOK, installed, isNamed, systemName, type FontKind } from './fonts'
   import { theme } from './theme.svelte'
   import { CODE_FAMILIES, familyOf, groundAttribute, type CodeGround } from './codeTheme'
+  import { UI_THEMES, codeFamilyFor, uiThemeOf } from './uiTheme'
   import { EXPERIMENTS } from './graph/views'
   import Icon from './ui/Icon.svelte'
   import Modal from './ui/Modal.svelte'
@@ -220,7 +221,7 @@
 
   // Saved as you go (#1096): each change saves its own setting, and only that one, since other
   // parts of the app change settings while the panel is open. Saves go one after another.
-  type AppField = 'theme' | 'graphDensity' | 'experimentalViews' | 'updateChecks' | 'gitPath' | 'cloneDir' | 'zoom' | 'textSize' | 'codeSize' | 'uiFont' | 'codeFont' | 'codeTheme' | 'codeGround' | 'forgeColors' | 'diffAlgorithm' | 'diffRibbon' | 'diffMoves' | 'diffCode' | 'diffHideFormatting'
+  type AppField = 'theme' | 'uiTheme' | 'graphDensity' | 'experimentalViews' | 'updateChecks' | 'gitPath' | 'cloneDir' | 'zoom' | 'textSize' | 'codeSize' | 'uiFont' | 'codeFont' | 'codeTheme' | 'codeGround' | 'forgeColors' | 'diffAlgorithm' | 'diffRibbon' | 'diffMoves' | 'diffCode' | 'diffHideFormatting'
   const REPO_FIELDS = ['kinds', 'hide', 'botAuthors', 'cleanupOnPull', 'syncNotes'] as const
   type RepoField = (typeof REPO_FIELDS)[number]
 
@@ -390,21 +391,30 @@
     { kind: 'add', parts: [['', '+   '], ['keyword', 'return'], ['', ' g.Reset('], ['string', '"spring run"'], ['', ')']] },
     { kind: '', parts: [['', '  }']] },
   ]
-  const LOOK_DEFAULTS = { textSize: 100, codeSize: CODE_SIZE.default, uiFont: '', codeFont: '', codeTheme: '', codeGround: '' }
+  const LOOK_DEFAULTS = { uiTheme: '', textSize: 100, codeSize: CODE_SIZE.default, uiFont: '', codeFont: '', codeTheme: '', codeGround: '' }
   type LookField = keyof typeof LOOK_DEFAULTS
   const LOOK_FIELDS = Object.keys(LOOK_DEFAULTS) as LookField[]
   const sizeName = (size: number) => TEXT_SIZES.find((t) => t.value === String(size || 100))?.label ?? 'Default'
   /** The font a row's text is in: the bundled one stands in for a named font that's missing. */
   function fontInUse(f: FontField, kind: FontKind): string {
     const v = p?.[f] ?? ''
-    if (v === '') return BUNDLED_NAME[kind]
+    if (v === '') return defaultFont(kind)
     if (v === 'system') return systemNames[kind] || 'the system’s'
     if (bundledFont(kind, v)) return v
-    return fontFound[f] === false ? BUNDLED_NAME[kind] : v
+    return fontFound[f] === false ? defaultFont(kind) : v
   }
   /** The code colours in use (#1131): the family, and whether its dark version is drawn now. */
-  const codeFamily = $derived(familyOf(p?.codeTheme ?? ''))
-  const codeDark = $derived((groundAttribute(p?.codeTheme ?? '', (p?.codeGround ?? '') as CodeGround) || theme.resolved) === 'dark')
+  /** The default font for a row: the theme's for the interface (#1148). */
+  const defaultFont = (kind: FontKind) => (kind === 'ui' ? uiThemeOf(p?.uiTheme ?? '').font : BUNDLED_NAME.code)
+  /** The code colours in use: the family chosen, or the theme's own (#1148). */
+  const codeInUse = $derived(codeFamilyFor(p?.codeTheme ?? '', p?.uiTheme ?? ''))
+  const codeFamily = $derived(familyOf(codeInUse))
+  const codeDark = $derived((groundAttribute(codeInUse, (p?.codeGround ?? '') as CodeGround) || theme.resolved) === 'dark')
+  /** The Code colours chips: Match the theme first, then each family, Ink by name ('ink'). */
+  const codeChoices = $derived([
+    { value: '', name: 'Match the theme', note: familyOf(uiThemeOf(p?.uiTheme ?? '').code).name, family: familyOf(uiThemeOf(p?.uiTheme ?? '').code) },
+    ...CODE_FAMILIES.map((f) => ({ value: f.id || 'ink', name: f.name, note: f.adjusted ? 'adjusted for contrast' : '', family: f })),
+  ])
   const groundHint = $derived.by(() => {
     if (!codeFamily.versions.light) return `${codeFamily.name} has no light version, so it stays dark.`
     if (p?.codeGround === 'dark') return `Always dark keeps code on ${codeFamily.versions.dark}, even in a light window.`
@@ -422,7 +432,8 @@
     for (const f of fields) {
       ;(p as unknown as Record<LookField, unknown>)[f] = copy(values[f])
       if (f === 'uiFont' || f === 'codeFont') fontOther[f] = false
-      if (same(saved[f], values[f])) delete rowError[f]
+      // An empty value is the default, as the panel reads it (lookDefault).
+      if (same(saved[f] || LOOK_DEFAULTS[f], values[f] || LOOK_DEFAULTS[f])) delete rowError[f]
       else before[f] = copy(saved[f])
     }
     const changing = fields.filter((f) => f in before)
@@ -452,6 +463,7 @@
     const s = saved
     if (!s) return
     theme.mode = s.theme as typeof theme.mode
+    prefs.uiTheme = s.uiTheme ?? ''
     theme.density = s.graphDensity === 'compact' ? 'compact' : 'comfortable'
     theme.experimental = s.experimentalViews ?? []
     // A view switched off stops showing: the graph goes back to its rows.
@@ -587,12 +599,32 @@
           {#each paneSections as sec (sec)}
           {#if searching}<h4 class="group">{SECTIONS.find((s) => s.id === sec)?.label}</h4>{/if}
           {#if sec === 'look'}
+            {#if shows('uiTheme')}
+            <div class="setting stack">
+              <span class="what"
+                ><span class="name" id="ui-theme-label">Theme</span><span class="hint" id="ui-theme-hint">The look of the whole window: its colours, font and shapes. Each has a light and a dark version.</span></span
+              >
+              <div class="families themes" role="group" aria-labelledby="ui-theme-label" aria-describedby="ui-theme-hint">
+                {#each UI_THEMES as t (t.id)}
+                  {@const on = (p.uiTheme ?? '') === t.id}
+                  <button type="button" class="family" aria-pressed={on} title={t.line} onclick={() => setApp('uiTheme', t.id, 'Theme')}>
+                    <span class="swatch" aria-hidden="true" style:background={`linear-gradient(90deg, ${t.swatch.light[0]} 0 50%, ${t.swatch.dark[0]} 50% 100%)`}
+                      >{#each [t.swatch.light[1], t.swatch.light[2], t.swatch.dark[1], t.swatch.dark[2]] as c, i (i)}<i style:background={c}></i>{/each}</span
+                    >
+                    <span class="family-name">{t.name}</span>
+                    <span class="family-note">{t.line}</span>
+                  </button>
+                {/each}
+              </div>
+              {@render problem('uiTheme')}
+            </div>
+            {/if}
             {#if shows('theme')}
             <div class="setting">
-              <span class="what"><span class="name" id="theme-label">Theme</span></span>
+              <span class="what"><span class="name" id="theme-label">Light or dark</span></span>
               <div class="segmented" role="group" aria-labelledby="theme-label">
                 {#each THEMES as t (t.value)}
-                  <button type="button" aria-pressed={p.theme === t.value} tabindex={p.theme === t.value ? 0 : -1} title={t.title} onclick={() => setApp('theme', t.value, 'Theme')} onkeydown={(e) => pick(e, THEMES, p?.theme ?? '', (v) => setApp('theme', v, 'Theme'))}
+                  <button type="button" aria-pressed={p.theme === t.value} tabindex={p.theme === t.value ? 0 : -1} title={t.title} onclick={() => setApp('theme', t.value, 'Light or dark')} onkeydown={(e) => pick(e, THEMES, p?.theme ?? '', (v) => setApp('theme', v, 'Light or dark'))}
                     >{t.label}</button
                   >
                 {/each}
@@ -645,15 +677,16 @@
                 ><span class="name" id="code-theme-label">Code colours</span><span class="hint" id="code-theme-hint">The colours of file contents, apart from the window’s theme. Each family has a light and a dark version where it was made with both.</span></span
               >
               <div class="families" role="group" aria-labelledby="code-theme-label" aria-describedby="code-theme-hint">
-                {#each CODE_FAMILIES as f (f.id)}
-                  {@const on = (p.codeTheme ?? '') === f.id}
+                {#each codeChoices as c (c.value)}
+                  {@const f = c.family}
+                  {@const on = (p.codeTheme ?? '') === c.value}
                   {@const sw = f.swatch.dark}
-                  <button type="button" class="family" aria-pressed={on} title={f.versions.light ? `${f.versions.light} and ${f.versions.dark}` : f.versions.dark} onclick={() => setApp('codeTheme', f.id, 'Code colours')}>
+                  <button type="button" class="family" aria-pressed={on} title={f.versions.light ? `${f.versions.light} and ${f.versions.dark}` : f.versions.dark} onclick={() => setApp('codeTheme', c.value, 'Code colours')}>
                     <span class="swatch" aria-hidden="true" style:background={f.swatch.light ? `linear-gradient(90deg, ${f.swatch.light.ground} 0 50%, ${sw.ground} 50% 100%)` : sw.ground}
-                      >{#each [sw.keyword, sw.string, sw.func, sw.number] as c, i (i)}<i style:background={c}></i>{/each}</span
+                      >{#each [sw.keyword, sw.string, sw.func, sw.number] as k, i (i)}<i style:background={k}></i>{/each}</span
                     >
-                    <span class="family-name">{f.name}</span>
-                    {#if f.adjusted}<span class="family-note">adjusted for contrast</span>{/if}
+                    <span class="family-name">{c.name}</span>
+                    {#if c.note}<span class="family-note">{c.note}</span>{/if}
                   </button>
                 {/each}
               </div>
@@ -692,7 +725,7 @@
                   </div>
                 </div>
               </div>
-              <button type="button" class="btn quiet defaults" disabled={lookDefault} onclick={() => setLook(LOOK_DEFAULTS, 'Fonts, sizes and code colours')}>Use defaults</button>
+              <button type="button" class="btn quiet defaults" disabled={lookDefault} onclick={() => setLook(LOOK_DEFAULTS, 'Theme, fonts, sizes and code colours')}>Use defaults</button>
             </div>
             {/if}
             {#if shows('density')}
@@ -1017,7 +1050,7 @@
     <label class="font-pick"
       ><span>Font</span>
       <select aria-label={label} value={picked} onchange={(e) => void pickFont(f, e.currentTarget.value)}>
-        <option value="">{kind === 'ui' ? `The theme’s (${BUNDLED_NAME.ui})` : `${BUNDLED_NAME.code} (default)`}</option>
+        <option value="">{kind === 'ui' ? `The theme’s (${defaultFont('ui')})` : `${BUNDLED_NAME.code} (default)`}</option>
         {#if kind === 'ui'}
           <optgroup label="Comes with Git Revenge">
             {#each BUNDLED_UI_FONTS as b (b.name)}<option value={b.name}>{b.name}</option>{/each}
@@ -1035,7 +1068,7 @@
       {#if !rowError[f] && fontFound[f] === true}
         <span class="font-found"><Icon name="check" size={12} />In use</span>
       {:else if !rowError[f] && fontFound[f] === false}
-        <p class="font-missing" role="alert">{p?.[f]} isn’t on this computer, so {BUNDLED_NAME[kind]} stays in use. Install it, or check the spelling.</p>
+        <p class="font-missing" role="alert">{p?.[f]} isn’t on this computer, so {defaultFont(kind)} stays in use. Install it, or check the spelling.</p>
       {/if}
       {@render problem(f)}
     {/if}

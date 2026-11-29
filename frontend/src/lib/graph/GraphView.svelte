@@ -27,7 +27,8 @@
   import SearchSuggest from './SearchSuggest.svelte'
   import { completion, isKey, stepRow, type Suggestion, type Suggestions } from './suggest'
   import { leading } from '../fonts'
-  import { bisectRow, setInterfaceFont, chipId, chipName, chipValue, type ChipSpan, DAY_H, dayBounds, dayCountLabel, dayLineLabel, dayLineSpoken, drawDayLine, drawFoldLine, drawRow, authorSpan, FOLD_H, FOLLOWER_H, TAIL_H, gapLabel, sameDay, sealOf, startsRun, graphWidth, LABEL_COLUMN, LABEL_FONT, labelColumnNeed, LANE_COUNT, laneCapacity, laneVar, laneWindow, laneX, layoutColumns, mainRemote, METRICS, noteMarkSpan, refColumnWidth, refLabels, setLaneColors, type LabelSpan, type Layout, type RefLabel, type Theme } from './draw'
+  import { uiThemeOf } from '../uiTheme'
+  import { bisectRow, setInterfaceFont, chipId, chipName, chipValue, type ChipSpan, DAY_H, dayBounds, dayCountLabel, dayLineLabel, dayLineSpoken, drawDayLine, drawFoldLine, drawRow, authorSpan, FOLD_H, FOLLOWER_H, TAIL_H, gapLabel, sameDay, sealOf, startsRun, graphWidth, LABEL_COLUMN, LABEL_FONT, labelColumnNeed, LANE_COUNT, laneCapacity, laneVar, laneWindow, laneX, layoutColumns, mainRemote, METRICS, noteMarkSpan, refColumnWidth, refLabels, setLaneColors, setHandFont, type LabelSpan, type Layout, type RefLabel, type Theme } from './draw'
   import { branchMove, headAway, headLabel, isOwnMove, LANDING, moveAnnouncement, tipsOf, type Tips } from './follow'
   import { loadLabelWidth, nextLabelWidth, REFIT_AFTER_MS, saveLabelWidth } from './labelColumn'
   import { RowCache, type Page, type Ref, type Row } from './rowCache'
@@ -1497,6 +1498,8 @@
     const css = getComputedStyle(document.documentElement)
     const token = (name: string) => css.getPropertyValue(name).trim()
     setLaneColors(Array.from({ length: LANE_COUNT }, (_, i) => token(`--lane-${i}`)))
+    // The handwritten note takes the theme's hand: its font, size and tilt (#1145, #1148).
+    setHandFont(token('--font-hand'), Number(token('--motif-hand-scale') || 1), Number(token('--motif-hand-turn') || 1))
     return (themeColors = {
       bg: token('--paper'),
       fg: token('--ink'),
@@ -1733,8 +1736,9 @@
   }
 
   /** The graph's zoom for the interface text size (#1116), or none at the default. */
-  // The graph's words are drawn in the chosen interface font (#1118), drawn again when it changes.
-  const interfaceFont = $derived(leading('ui', prefs.uiFont))
+  // The graph's words are drawn in the chosen interface font (#1118), or the theme's (#1148),
+  // drawn again when either changes.
+  const interfaceFont = $derived(leading('ui', prefs.uiFont || uiThemeOf(prefs.uiTheme).font))
   $effect(() => {
     setInterfaceFont(interfaceFont)
     untrack(() => schedule())

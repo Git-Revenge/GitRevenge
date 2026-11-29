@@ -18,6 +18,9 @@ describe('searching the settings', () => {
     // The code's ground can be dark too (#1131).
     expect(ids('dark')).toEqual(['theme', 'codeTheme'])
     expect(ids('parchment')).toEqual(['codeTheme'])
+    // The window's theme and light or dark are both found as a theme (#1148).
+    expect(ids('corporate')).toEqual(['uiTheme'])
+    expect(ids('theme')).toEqual(expect.arrayContaining(['uiTheme', 'theme', 'codeTheme']))
     expect(ids('remote')).toEqual(expect.arrayContaining(['pushDefault', 'pushName']))
     expect(ids('myers')).toEqual(['algorithm'])
   })

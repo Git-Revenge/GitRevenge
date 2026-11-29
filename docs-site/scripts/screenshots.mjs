@@ -104,9 +104,9 @@ async function reset(page, open = ['tidewater'], { clean = false, branch, remote
     await window.go.app.App.SetGraphView('')
     await window.go.app.App.SetGraphDensity('')
     // The fonts, sizes and code colours go back as they come, unless the scene asks for others
-    // (look): Ink, following the window's theme (#1131).
+    // (look): Ink, following the window's theme (#1131), in the Ink theme (#1148).
     const prefs = await window.go.app.App.Preferences()
-    await window.go.app.App.SetPreferences({ ...prefs, experimentalViews: [], textSize: 100, codeSize: 13, uiFont: '', codeFont: '', codeTheme: '', codeGround: '', ...look })
+    await window.go.app.App.SetPreferences({ ...prefs, experimentalViews: [], textSize: 100, codeSize: 13, uiFont: '', codeFont: '', uiTheme: '', codeTheme: '', codeGround: '', ...look })
   }, look)
   // Git processes the app started can hold the folder for a moment after the tab closes.
   for (let tries = 1; ; tries++) {

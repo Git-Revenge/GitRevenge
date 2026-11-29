@@ -25,14 +25,16 @@ function look(page: Page) {
     code,
     meta: code.locator('.sample-meta'),
     keyword: code.locator('.tok-keyword').first(),
-    themes: page.getByRole('group', { name: 'Theme', exact: true }),
+    themes: page.getByRole('group', { name: 'Light or dark', exact: true }),
   }
 }
 
 test('Ink follows the app by default: Ink Paper in a light window', async ({ page }) => {
   await open(page, 'settings', { responses: { Preferences: prefs() } })
   const l = look(page)
-  await expect(l.families.getByRole('button', { name: 'Ink', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  // The code colours match the theme, Ink (#1148).
+  await expect(l.families.getByRole('button', { name: /^Match the theme/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(l.families.getByRole('button', { name: /^Match the theme/ })).toContainText('Ink')
   await expect(l.grounds.getByRole('button', { name: 'Follow the app' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText('The light version in a light window and the dark one in a dark window.')).toBeVisible()
   await expect(l.meta).toHaveText('Code · Ink Paper, JetBrains Mono, 13 px')
@@ -99,8 +101,8 @@ test('Always light keeps Ink Paper in a dark window', async ({ page }) => {
 test('choosing the family saves it, and the arrow keys move along the grounds', async ({ page }) => {
   await open(page, 'settings', { responses: { Preferences: prefs() } })
   const l = look(page)
-  // Ink is chosen already: choosing it again saves nothing.
-  await l.families.getByRole('button', { name: 'Ink', exact: true }).click()
+  // Match the theme is chosen already: choosing it again saves nothing.
+  await l.families.getByRole('button', { name: /^Match the theme/ }).click()
   await l.grounds.getByRole('button', { name: 'Follow the app' }).focus()
   await page.keyboard.press('ArrowRight')
   await expect(l.grounds.getByRole('button', { name: 'Always dark' })).toBeFocused()
@@ -120,7 +122,7 @@ test('Use defaults puts the code colours back with the fonts and sizes', async (
     ['codeSize', 13],
     ['codeGround', ''],
   ])
-  await expect(page.getByRole('status').filter({ hasText: 'Fonts, sizes and code colours: defaults in use.' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Theme, fonts, sizes and code colours: defaults in use.' })).toBeVisible()
   await expect(l.grounds.getByRole('button', { name: 'Follow the app' })).toHaveAttribute('aria-pressed', 'true')
   expect(await background(l.code)).toBe(PAPER)
   await page.getByRole('button', { name: 'Undo' }).click()
@@ -162,13 +164,13 @@ test.describe('the other families', () => {
   test('are chips, and those whose colours moved say so', async ({ page }) => {
     await open(page, 'settings', { responses: { Preferences: prefs() } })
     const chips = look(page).families.getByRole('button')
-    await expect(chips).toHaveCount(10)
-    await expect(look(page).families.locator('.family-name')).toHaveText(['Ink', 'Ink High Contrast', 'GitHub', 'Gruvbox', 'Solarized', 'One', 'Catppuccin', 'Tokyo Night', 'Dracula', 'Nord'])
+    await expect(chips).toHaveCount(11)
+    await expect(look(page).families.locator('.family-name')).toHaveText(['Match the theme', 'Ink', 'Ink High Contrast', 'GitHub', 'Gruvbox', 'Solarized', 'One', 'Catppuccin', 'Tokyo Night', 'Dracula', 'Nord'])
     await expect(chips.filter({ hasText: 'Solarized' })).toContainText('adjusted for contrast')
     await expect(chips.filter({ hasText: 'Ink High Contrast' })).not.toContainText('adjusted for contrast')
     // Five to a row, each as tall as what it holds, so Ground shows under them (#1141).
     const boxes = await chips.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ top: Math.round(r.top), height: r.height })))
-    expect(new Set(boxes.map((b) => b.top)).size).toBe(2)
+    expect(new Set(boxes.map((b) => b.top)).size).toBe(3)
     expect(Math.max(...boxes.map((b) => b.height))).toBeLessThan(120)
     const ground = await look(page).grounds.boundingBox()
     const last = boxes.at(-1)!

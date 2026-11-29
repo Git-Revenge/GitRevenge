@@ -1,0 +1,80 @@
+import { expect, test, type Page } from '@playwright/test'
+import { calls, open } from './support'
+
+// #1148: the window's theme, apart from light or dark. Ink is the default; Corporate is slate and
+// steel blue in Inter, with GitHub's code colours to match. The window follows at once, and the
+// code colours follow the theme unless a family is chosen by name.
+
+const prefs = (over: Record<string, unknown> = {}) => ({ theme: '', uiTheme: '', graphDensity: '', experimentalViews: [], updateChecks: true, gitPath: '', gitInUse: '/usr/bin/git', cloneDir: '', zoom: 100, textSize: 100, codeSize: 13, uiFont: '', codeFont: '', codeTheme: '', codeGround: '', ...over })
+const saves = async (page: Page) => (await calls(page, 'SetPreference')).map((c) => [c[1], (c[0] as Record<string, unknown>)[c[1] as string]])
+const root = (page: Page) => page.evaluate(() => ({ uiTheme: document.documentElement.dataset.uiTheme ?? '', codeTheme: document.documentElement.dataset.codeTheme ?? '' }))
+const body = (page: Page) => page.evaluate(() => ({ background: getComputedStyle(document.body).backgroundColor, font: getComputedStyle(document.body).fontFamily }))
+const themes = (page: Page) => page.getByRole('group', { name: 'Theme', exact: true })
+const codeMeta = (page: Page) => page.getByTestId('sample-code').locator('.sample-meta')
+
+test('the Theme row offers Ink and Corporate, with Ink chosen', async ({ page }) => {
+  await open(page, 'settings', { responses: { Preferences: prefs() } })
+  await expect(themes(page).locator('.family-name')).toHaveText(['Ink', 'Corporate'])
+  await expect(themes(page).getByRole('button', { name: /^Ink/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('group', { name: 'Light or dark', exact: true })).toBeVisible()
+  expect(await root(page)).toEqual({ uiTheme: '', codeTheme: '' })
+})
+
+test('Corporate takes effect at once, with its font and code colours, and Undo puts Ink back', async ({ page }) => {
+  await open(page, 'settings', { responses: { Preferences: prefs() } })
+  await themes(page).getByRole('button', { name: /^Corporate/ }).click()
+  await expect.poll(() => saves(page)).toEqual([['uiTheme', 'corporate']])
+  await expect(page.getByRole('status').filter({ hasText: 'Theme: saved.' })).toBeVisible()
+  await expect.poll(() => root(page)).toEqual({ uiTheme: 'corporate', codeTheme: 'github' })
+  await expect.poll(() => body(page)).toEqual({ background: 'rgb(246, 247, 249)', font: expect.stringMatching(/^"?Inter Variable/) })
+  await expect(codeMeta(page)).toHaveText('Code · GitHub Light, JetBrains Mono, 13 px')
+  await expect(page.getByRole('combobox', { name: 'Interface font' }).locator('option').first()).toHaveText('The theme’s (Inter)')
+  await expect(page.getByRole('group', { name: 'Code colours', exact: true }).getByRole('button', { name: /^Match the theme/ })).toContainText('GitHub')
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(() => root(page)).toEqual({ uiTheme: '', codeTheme: '' })
+  await expect.poll(() => body(page)).toEqual({ background: 'rgb(250, 246, 239)', font: expect.stringMatching(/^"?Fraunces Variable/) })
+  await expect(codeMeta(page)).toHaveText('Code · Ink Paper, JetBrains Mono, 13 px')
+})
+
+test('Corporate follows light or dark as it changes', async ({ page }) => {
+  await open(page, 'settings', { responses: { Preferences: prefs({ uiTheme: 'corporate' }) } })
+  await expect.poll(() => body(page)).toMatchObject({ background: 'rgb(246, 247, 249)' })
+  await page.getByRole('group', { name: 'Light or dark', exact: true }).getByRole('button', { name: 'Dark' }).click()
+  await expect.poll(() => body(page)).toMatchObject({ background: 'rgb(22, 27, 34)' })
+  await expect(codeMeta(page)).toHaveText('Code · GitHub Dark, JetBrains Mono, 13 px')
+  expect(await root(page)).toEqual({ uiTheme: 'corporate', codeTheme: 'github' })
+})
+
+test('a family chosen by name stays when the theme changes, Ink included', async ({ page }) => {
+  await open(page, 'settings', { responses: { Preferences: prefs({ codeTheme: 'gruvbox' }) } })
+  await themes(page).getByRole('button', { name: /^Corporate/ }).click()
+  await expect.poll(() => root(page)).toEqual({ uiTheme: 'corporate', codeTheme: 'gruvbox' })
+  await page.getByRole('group', { name: 'Code colours', exact: true }).getByRole('button', { name: 'Ink', exact: true }).click()
+  await expect.poll(() => saves(page)).toEqual([
+    ['uiTheme', 'corporate'],
+    ['codeTheme', 'ink'],
+  ])
+  await expect.poll(() => root(page)).toEqual({ uiTheme: 'corporate', codeTheme: '' })
+  await expect(codeMeta(page)).toHaveText('Code · Ink Paper, JetBrains Mono, 13 px')
+})
+
+test('Use defaults puts the theme back to Ink', async ({ page }) => {
+  await open(page, 'settings', { responses: { Preferences: prefs({ uiTheme: 'corporate' }) } })
+  await page.getByRole('button', { name: 'Use defaults' }).click()
+  await expect.poll(() => saves(page)).toEqual([['uiTheme', '']])
+  await expect(page.getByRole('status').filter({ hasText: 'Theme, fonts, sizes and code colours: defaults in use.' })).toBeVisible()
+  await expect.poll(() => root(page)).toEqual({ uiTheme: '', codeTheme: '' })
+})
+
+// A note that carries information is never hidden: Corporate sets it as a plain label, upright,
+// in Inter (agreed on #1152).
+test('in Corporate, a handwritten note is a plain label', async ({ page }) => {
+  await open(page, 'settings', { responses: { Preferences: prefs({ uiTheme: 'corporate' }) } })
+  await page.getByRole('searchbox', { name: 'Search settings' }).fill('zzzz nothing')
+  const note = page.locator('.none .hand')
+  await expect(note).toBeVisible()
+  const style = await note.evaluate((el) => ({ font: getComputedStyle(el).fontFamily, transform: getComputedStyle(el).transform, size: parseFloat(getComputedStyle(el).fontSize) }))
+  expect(style.font).toMatch(/^"?Inter Variable/)
+  expect(['none', 'matrix(1, 0, 0, 1, 0, 0)']).toContain(style.transform)
+  expect(style.size).toBeGreaterThanOrEqual(12)
+})

@@ -19,6 +19,8 @@ import (
 type Preferences struct {
 	// Theme is "light", "dark" or "" for the operating system's.
 	Theme string `json:"theme"`
+	// UITheme is the look of the whole window (#1144): a theme in uiThemes, or "" for Ink.
+	UITheme string `json:"uiTheme"`
 	// GraphDensity is "compact" or "" for the timeline.
 	GraphDensity string `json:"graphDensity"`
 	// ExperimentalViews are the experimental graph views switched on.
@@ -43,7 +45,8 @@ type Preferences struct {
 	UIFont   string `json:"uiFont"`
 	CodeFont string `json:"codeFont"`
 	// CodeTheme is the colours of file contents, apart from the window's theme (#1131): a family
-	// in codeThemes, or "" for Ink. CodeGround is "dark" or "light", or "" to follow the window.
+	// in codeThemes, "ink" for Ink, or "" to match the window's theme (#1148). CodeGround is
+	// "dark" or "light", or "" to follow the window.
 	CodeTheme  string `json:"codeTheme"`
 	CodeGround string `json:"codeGround"`
 	// ForgeColors draws forge marks in their brands' colours rather than ink.
@@ -81,7 +84,10 @@ const (
 	defaultCodeSize = 13
 )
 
-// codeThemes are the code colour families besides Ink, which is "" (#1131): the ids in
+// uiThemes are the window's themes besides Ink, which is "" (#1144).
+var uiThemes = []string{"corporate"}
+
+// codeThemes are the code colour families besides Ink, which is "ink" (#1131, #1148): the ids in
 // frontend/scripts/code-themes.json (#1132), which TestCodeThemesMatchTheFrontend holds.
 var codeThemes = []string{"ink-contrast", "github", "gruvbox", "solarized", "one", "catppuccin", "tokyo-night", "dracula", "nord"}
 
@@ -140,6 +146,7 @@ func (a *App) Preferences() (Preferences, error) {
 	}
 	return Preferences{
 		Theme:              s.Theme,
+		UITheme:            s.UITheme,
 		GraphDensity:       s.GraphDensity,
 		ExperimentalViews:  enabledViews(s),
 		UpdateChecks:       !s.UpdateChecksOff,
@@ -164,7 +171,7 @@ func (a *App) Preferences() (Preferences, error) {
 }
 
 // prefFields are the Preferences fields the settings panel saves, by their JSON names.
-var prefFields = []string{"theme", "graphDensity", "experimentalViews", "updateChecks", "gitPath", "cloneDir", "zoom", "textSize", "codeSize", "uiFont", "codeFont", "codeTheme", "codeGround", "forgeColors", "diffAlgorithm", "diffRibbon", "diffMoves", "diffCode", "diffHideFormatting"}
+var prefFields = []string{"theme", "uiTheme", "graphDensity", "experimentalViews", "updateChecks", "gitPath", "cloneDir", "zoom", "textSize", "codeSize", "uiFont", "codeFont", "codeTheme", "codeGround", "forgeColors", "diffAlgorithm", "diffRibbon", "diffMoves", "diffCode", "diffHideFormatting"}
 
 // SetPreferences checks and saves all of the settings panel's settings.
 func (a *App) SetPreferences(p Preferences) error {
@@ -190,6 +197,9 @@ func (a *App) savePreferences(p Preferences, fields []string) error {
 		default:
 			return userError("Unknown theme " + p.Theme + ".")
 		}
+	}
+	if has("uiTheme") && p.UITheme != "" && !slices.Contains(uiThemes, p.UITheme) {
+		return userError("Unknown theme " + p.UITheme + ".")
 	}
 	if has("graphDensity") {
 		switch p.GraphDensity {
@@ -231,7 +241,7 @@ func (a *App) savePreferences(p Preferences, fields []string) error {
 			return userError("A font's name can have letters, numbers, spaces and . _ ' & + ( ) -, up to 64 characters.")
 		}
 	}
-	if has("codeTheme") && p.CodeTheme != "" && !slices.Contains(codeThemes, p.CodeTheme) {
+	if has("codeTheme") && p.CodeTheme != "" && p.CodeTheme != "ink" && !slices.Contains(codeThemes, p.CodeTheme) {
 		return userError("Unknown code colours " + p.CodeTheme + ".")
 	}
 	if has("codeGround") {
@@ -271,6 +281,9 @@ func (a *App) savePreferences(p Preferences, fields []string) error {
 	return m.Settings().Update(func(s *settings.Settings) {
 		if has("theme") {
 			s.Theme = p.Theme
+		}
+		if has("uiTheme") {
+			s.UITheme = p.UITheme
 		}
 		if has("graphDensity") {
 			s.GraphDensity = p.GraphDensity

@@ -27,7 +27,8 @@ export interface Setting {
 }
 
 export const SETTINGS: Setting[] = [
-  { id: 'theme', section: 'look', name: 'Theme', hint: 'System, Light or Dark.', words: 'dark light mode colour color appearance night' },
+  { id: 'uiTheme', section: 'look', name: 'Theme', hint: 'The look of the whole window: Ink or Corporate.', words: 'theme look style skin appearance colour color palette ink corporate professional plain font' },
+  { id: 'theme', section: 'look', name: 'Light or dark', hint: 'System, Light or Dark.', words: 'theme dark light mode colour color appearance night' },
   { id: 'zoom', section: 'look', name: 'Zoom', hint: 'Scales the whole app.', words: 'size bigger smaller text font scale' },
   { id: 'textSize', section: 'look', name: 'Interface text', hint: 'Menus, the sidebar, dialogs, commit messages and the graph.', words: 'size bigger larger largest text font typeface family serif sans system letters read accessibility sample preview reset defaults' },
   { id: 'codeSize', section: 'look', name: 'Code text', hint: 'File contents: diffs, blame, the conflict tool, patches and the Git config editor.', words: 'size bigger smaller larger text font typeface family monospace mono code diff source system letters read accessibility sample preview reset defaults' },

@@ -64,6 +64,8 @@ type Settings struct {
 	Groups []Group `json:"groups"`
 	// Theme is "light" or "dark", or empty to follow the operating system.
 	Theme string `json:"theme,omitempty"`
+	// UITheme is the look of the whole window, by its id, or empty for Ink (#1144).
+	UITheme string `json:"uiTheme,omitempty"`
 	// GraphDensity is "compact" for single-line graph rows, or empty for the default
 	// two-line timeline.
 	GraphDensity string `json:"graphDensity,omitempty"`
@@ -92,8 +94,9 @@ type Settings struct {
 	// An interface font that comes with the app is kept by its name too (#1147).
 	UIFont   string `json:"uiFont,omitempty"`
 	CodeFont string `json:"codeFont,omitempty"`
-	// CodeTheme is the colours of file contents, a family by its id, or empty for Ink; CodeGround
-	// is "dark" or "light", or empty to follow the window's theme (#1131).
+	// CodeTheme is the colours of file contents, a family by its id, "ink", or empty to match
+	// the window's theme (#1148); CodeGround is "dark" or "light", or empty to follow the
+	// window's theme (#1131).
 	CodeTheme  string `json:"codeTheme,omitempty"`
 	CodeGround string `json:"codeGround,omitempty"`
 	// ForgeColors draws forge marks in their brands' colours rather than ink.

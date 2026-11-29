@@ -2,6 +2,7 @@ import { Preferences } from '../../wailsjs/go/app/App.js'
 import { CODE_SIZE, codeSizeChanged } from './codeSize'
 import { leading } from './fonts'
 import { applyCodeColours, type CodeGround } from './codeTheme'
+import { applyUITheme, codeFamilyFor } from './uiTheme'
 
 /** Settings that act outside the settings panel: the interface zoom, the clone folder,
  * whether forge marks wear their brands' colours, and how diffs are drawn. */
@@ -13,10 +14,14 @@ class Prefs {
   codeSize = $state(CODE_SIZE.default)
   /** The code size last applied, so open editors are told only when it changes. */
   private appliedCode = CODE_SIZE.default
-  /** The interface and code fonts (#1118): '' for the bundled one, 'system', or a font's name. */
+  /** The window's theme (#1148): '' for Ink, or a theme in UI_THEMES. */
+  uiTheme = $state('')
+  /** The interface and code fonts (#1118): '' for the default one (the theme's, for the
+   * interface), 'system', or a font's name. */
   uiFont = $state('')
   codeFont = $state('')
-  /** The code colours (#1131): a family ('' for Ink), and its ground: '' to follow the window. */
+  /** The code colours (#1131): a family ('ink' for Ink, '' for the theme's own, #1148), and its
+   * ground: '' to follow the window. */
   codeTheme = $state('')
   codeGround = $state<CodeGround>('')
   cloneDir = $state('')
@@ -40,6 +45,7 @@ class Prefs {
       this.zoom = p.zoom
       this.textSize = p.textSize || 100
       this.codeSize = p.codeSize || CODE_SIZE.default
+      this.uiTheme = p.uiTheme ?? ''
       this.uiFont = p.uiFont ?? ''
       this.codeFont = p.codeFont ?? ''
       this.codeTheme = p.codeTheme ?? ''
@@ -62,9 +68,11 @@ class Prefs {
    * interface text size, which every font size in the app's own words is multiplied by (#1116);
    * --code-scale is the code text size over its default, for file contents (#1117). A chosen font
    * leads the bundled one in --font-ui or --font-code, which a missing one falls back to (#1118).
-   * The code colours are set on the root, for style.css to draw (#1131). */
+   * The window's theme and the code colours are set on the root, for style.css to draw (#1131,
+   * #1148). */
   apply() {
     const root = document.documentElement.style
+    applyUITheme(this.uiTheme)
     root.zoom = this.zoom === 100 ? '' : `${this.zoom}%`
     if (this.zoom === 100) root.removeProperty('--zoom')
     else root.setProperty('--zoom', String(this.zoom / 100))
@@ -73,14 +81,14 @@ class Prefs {
     if (this.codeSize === CODE_SIZE.default) root.removeProperty('--code-scale')
     else root.setProperty('--code-scale', String(this.codeSize / CODE_SIZE.default))
     for (const [token, kind, choice, bundled] of [
-      ['--font-ui', 'ui', this.uiFont, 'var(--font-serif)'],
+      ['--font-ui', 'ui', this.uiFont, 'var(--font-theme)'],
       ['--font-code', 'code', this.codeFont, 'var(--font-mono)'],
     ] as const) {
       const lead = leading(kind, choice)
       if (lead) root.setProperty(token, `${lead}, ${bundled}`)
       else root.removeProperty(token)
     }
-    applyCodeColours(this.codeTheme, this.codeGround)
+    applyCodeColours(codeFamilyFor(this.codeTheme, this.uiTheme), this.codeGround)
     if (this.codeSize !== this.appliedCode) {
       this.appliedCode = this.codeSize
       codeSizeChanged()

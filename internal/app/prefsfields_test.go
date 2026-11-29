@@ -263,12 +263,13 @@ func TestCodeColours(t *testing.T) {
 			t.Errorf("%q: saved a ground that isn't one", ground)
 		}
 	}
-	for _, family := range codeThemes {
+	// "ink" is Ink by name; "" matches the window's theme (#1148).
+	for _, family := range append([]string{"ink", ""}, codeThemes...) {
 		if err := a.SetPreference(Preferences{CodeTheme: family}, "codeTheme"); err != nil {
 			t.Fatalf("%q: %v", family, err)
 		}
 	}
-	for _, family := range []string{"ink", "vscode", `x"; }`} {
+	for _, family := range []string{"Ink", "corporate", "vscode", `x"; }`} {
 		if err := a.SetPreference(Preferences{CodeTheme: family}, "codeTheme"); err == nil {
 			t.Errorf("%q: saved code colours that aren't a family", family)
 		}
@@ -282,6 +283,31 @@ func TestCodeColours(t *testing.T) {
 	}
 	if got, _ := a.Preferences(); got.CodeGround != "dark" {
 		t.Fatalf("saving the code colours changed the ground to %q", got.CodeGround)
+	}
+}
+
+// #1148: the window's theme is Ink ("") or one of uiThemes, kept apart from light or dark.
+func TestUITheme(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	if got, _ := a.Preferences(); got.UITheme != "" {
+		t.Fatalf("theme before any is chosen = %q", got.UITheme)
+	}
+	if err := a.SetPreference(Preferences{Theme: "dark"}, "theme"); err != nil {
+		t.Fatal(err)
+	}
+	for _, theme := range append(slices.Clone(uiThemes), "") {
+		if err := a.SetPreference(Preferences{UITheme: theme}, "uiTheme"); err != nil {
+			t.Fatalf("%q: %v", theme, err)
+		}
+		if got, _ := a.Preferences(); got.UITheme != theme || got.Theme != "dark" {
+			t.Fatalf("after saving %q: theme %q, light or dark %q", theme, got.UITheme, got.Theme)
+		}
+	}
+	for _, theme := range []string{"ink", "Corporate", "dark", `x"; }`} {
+		if err := a.SetPreference(Preferences{UITheme: theme}, "uiTheme"); err == nil {
+			t.Errorf("%q: saved a theme that isn't one", theme)
+		}
 	}
 }
 

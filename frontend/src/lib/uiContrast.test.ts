@@ -28,12 +28,27 @@ const dark = { ...light, ...values(styles, ":root[data-theme='dark'], .block-gro
 const block = { ...dark, ...values(styles, '.block-ground') }
 const blockDark = { ...block, ...values(styles, ":root[data-theme='dark'] .block-ground") }
 
+/** A theme besides Ink (#1148): its blocks over Ink's, as style.css layers them. */
+function themed(id: string) {
+  const all = values(styles, `:root[data-ui-theme='${id}']`)
+  const l = { ...light, ...all, ...values(styles, `:root[data-ui-theme='${id}'][data-theme='light']`) }
+  const d = { ...dark, ...all, ...values(styles, `:root[data-ui-theme='${id}'][data-theme='dark']`) }
+  const b = { ...l, ...values(styles, `:root[data-ui-theme='${id}'] .block-ground`) }
+  const bd = { ...b, ...values(styles, `:root[data-ui-theme='${id}'][data-theme='dark'] .block-ground`) }
+  return { light: l, dark: d, block: b, blockDark: bd }
+}
+const corporate = themed('corporate')
+
 const THEMES: Theme[] = [
   { name: 'Ink Paper', tokens: light, floor: 4.5 },
   { name: 'Ink Parchment', tokens: dark, floor: 4.5 },
   // Toasts and an error's details set their text on the block's own ground.
   { name: "Ink's dark block in a light window", tokens: block, floor: 4.5, surfaces: ['--paper'] },
   { name: "Ink's dark block in a dark window", tokens: blockDark, floor: 4.5, surfaces: ['--paper'] },
+  { name: 'Corporate Light', tokens: corporate.light, floor: 4.5 },
+  { name: 'Corporate Dark', tokens: corporate.dark, floor: 4.5 },
+  { name: "Corporate's dark block in a light window", tokens: corporate.block, floor: 4.5, surfaces: ['--paper'] },
+  { name: "Corporate's dark block in a dark window", tokens: corporate.blockDark, floor: 4.5, surfaces: ['--paper'] },
 ]
 
 /** Every pair in a theme that falls short, as "theme / token / surface: ratio". */
@@ -63,10 +78,32 @@ describe('the window colours', () => {
     })
   }
 
-  for (const theme of THEMES.slice(0, 2)) {
+  for (const theme of THEMES.filter((t) => !t.surfaces)) {
     it(`${theme.name}: graph lanes hold 3:1 on the ground`, () => {
       const low = LANES.filter((l) => contrast(colour(theme.tokens, l), colour(theme.tokens, '--paper')) < 3)
       expect(low).toEqual([])
+    })
+  }
+})
+
+// Every colour Ink's windows set, each theme's version sets, so none of Ink's shows through (#1148).
+describe('the themes besides Ink', () => {
+  const inkLight = Object.keys(values(styles, ":root, :root[data-theme='light']"))
+  const inkDark = Object.keys(values(styles, ":root[data-theme='dark'], .block-ground"))
+  for (const id of ['corporate']) {
+    const all = Object.keys(values(styles, `:root[data-ui-theme='${id}']`))
+    const own = (sel: string) => [...all, ...Object.keys(values(styles, sel))]
+    it(`${id} sets every colour Ink's light window does`, () => {
+      const l = own(`:root[data-ui-theme='${id}'][data-theme='light']`)
+      expect(inkLight.filter((t) => !l.includes(t))).toEqual([])
+    })
+    it(`${id} sets every colour Ink's dark window does`, () => {
+      const d = own(`:root[data-ui-theme='${id}'][data-theme='dark']`)
+      expect(inkDark.filter((t) => !d.includes(t))).toEqual([])
+    })
+    it(`${id}'s dark block sets every text colour Ink's dark window does`, () => {
+      const b = Object.keys(values(styles, `:root[data-ui-theme='${id}'] .block-ground`))
+      expect(TEXT.filter((t) => !b.includes(t))).toEqual([])
     })
   }
 })
@@ -79,7 +116,7 @@ describe('the motif switches', () => {
   // InkFilters.svelte is where the filters are drawn.
   for (const [file, source] of Object.entries(components).filter(([f]) => !f.endsWith('/InkFilters.svelte'))) {
     it(`${file} uses no raw ink or watercolour filter`, () => {
-      const found = [...source.matchAll(/var\(--ink-(?:rose|teal|plum|sepia|ochre)[\w-]*\)|url\(#(?:wc-edge|wc-bleed|ink-bleed)\)/g)].map((m) => m[0])
+      const found = [...source.matchAll(/var\(--ink-(?:rose|teal|plum|sepia|ochre)[\w-]*\)|var\(--ink-\{|url\(#(?:wc-edge|wc-bleed|ink-bleed)\)/g)].map((m) => m[0])
       expect(found).toEqual([])
     })
   }

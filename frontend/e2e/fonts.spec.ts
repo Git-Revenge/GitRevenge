@@ -42,7 +42,7 @@ test.describe('the font choices', () => {
     await open(page, 'settings', { responses: { Preferences: prefs() } })
     await page.getByRole('combobox', { name: 'Interface font' }).selectOption('system')
     await expect.poll(() => saves(page)).toEqual([['uiFont', 'system']])
-    await expect.poll(() => token(page, '--font-ui')).toMatch(/system-ui.*, var\(--font-serif\)$/)
+    await expect.poll(() => token(page, '--font-ui')).toMatch(/system-ui.*, var\(--font-theme\)$/)
     expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).not.toMatch(/^"?Fraunces/)
     await expect(page.getByRole('status').filter({ hasText: 'Interface font: saved.' })).toBeVisible()
     await page.getByRole('button', { name: 'Undo' }).click()
@@ -59,7 +59,7 @@ test.describe('the font choices', () => {
     await expect.poll(() => saves(page)).toEqual([['uiFont', 'Inter']])
     await expect(ui).toHaveValue('Inter')
     await expect(page.getByRole('textbox', { name: 'Interface font name' })).toHaveCount(0)
-    await expect.poll(() => token(page, '--font-ui')).toBe('"Inter Variable", system-ui, sans-serif, var(--font-serif)')
+    await expect.poll(() => token(page, '--font-ui')).toBe('"Inter Variable", system-ui, sans-serif, var(--font-theme)')
     // The font loads from the app itself.
     expect(await page.evaluate(async () => (await document.fonts.load('16px "Inter Variable"')).length)).toBeGreaterThan(0)
     expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/^"?Inter Variable/)
@@ -103,7 +103,7 @@ test.describe('the font choices', () => {
     await expect(box).toHaveAttribute('aria-invalid', 'true')
     await expect(inUse(page)).toHaveCount(0)
     // The name leads, and the bundled font is what shows.
-    await expect.poll(() => token(page, '--font-ui')).toBe(`"${MISSING}", var(--font-serif)`)
+    await expect.poll(() => token(page, '--font-ui')).toBe(`"${MISSING}", var(--font-theme)`)
   })
 
   test('a saved font opens as Another font…, with its name and whether it’s there', async ({ page }) => {
