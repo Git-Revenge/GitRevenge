@@ -12,7 +12,7 @@
   import { EditorState } from '@codemirror/state'
   import { EditorView, lineNumbers } from '@codemirror/view'
   import { followCodeSize } from '../codeSize'
-  import { classHighlighter } from '@lezer/highlight'
+  import { codeHighlighter } from '../codeHighlight'
   import { ConflictContext, ConflictFile, ConflictOrigin, ConflictStop, ConflictSuggestions, DeclineRerere, ForgetResolution, OpenMergeTool, RepoState, ResolveConflict, TakeConflictSide, TurnOnRerere } from '../../../wailsjs/go/app/App.js'
   import type { app, git } from '../../../wailsjs/go/models'
   import { BrowserOpenURL } from '../../../wailsjs/runtime/runtime.js'
@@ -163,7 +163,7 @@
         extensions: [
           lineNumbers(),
           followCodeSize,
-          syntaxHighlighting(classHighlighter),
+          syntaxHighlighting(codeHighlighter),
           ...(lang ? [lang] : []),
           placesField,
           currentField,

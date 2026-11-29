@@ -7,7 +7,7 @@
   import { EditorState, StateEffect, StateField } from '@codemirror/state'
   import { Decoration, EditorView, keymap, lineNumbers, type DecorationSet } from '@codemirror/view'
   import { followCodeSize } from '../codeSize'
-  import { classHighlighter } from '@lezer/highlight'
+  import { codeHighlighter } from '../codeHighlight'
   import { onDestroy } from 'svelte'
   import { SetGitConfigText } from '../../../wailsjs/go/app/App.js'
   import { gitConfig } from './config.svelte'
@@ -77,7 +77,7 @@
             followCodeSize,
             history(),
             keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
-            syntaxHighlighting(classHighlighter),
+            syntaxHighlighting(codeHighlighter),
             gitConfigSyntax(),
             badLine,
             EditorView.contentAttributes.of({ 'aria-label': 'Config file text', spellcheck: 'false' }),
