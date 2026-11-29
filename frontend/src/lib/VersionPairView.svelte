@@ -278,15 +278,15 @@
   }
 
   .add .text {
-    background: var(--success-wash);
+    background: var(--diff-add-wash);
   }
 
   .del .text {
-    background: var(--danger-wash);
+    background: var(--diff-del-wash);
   }
 
   .hunk .text {
-    color: var(--syn-keyword);
+    color: var(--diff-hunk);
   }
 
   .row.gone .text,

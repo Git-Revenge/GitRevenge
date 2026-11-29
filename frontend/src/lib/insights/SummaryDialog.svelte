@@ -51,7 +51,7 @@
     <label class="form-check"><input type="checkbox" bind:checked={groupByReference} /> Group by reference</label>
   </div>
 
-  <pre class="md code-ground" aria-label="Summary text">{text}</pre>
+  <pre class="md ink-ground" aria-label="Summary text">{text}</pre>
 
   {#if insights.pending}
     <p class="pending" role="status">

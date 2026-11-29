@@ -442,11 +442,11 @@
   }
 
   .gap .from {
-    stop-color: color-mix(in srgb, var(--danger) 34%, transparent);
+    stop-color: color-mix(in srgb, var(--diff-del) 34%, transparent);
   }
 
   .gap .to {
-    stop-color: color-mix(in srgb, var(--success) 34%, transparent);
+    stop-color: color-mix(in srgb, var(--diff-add) 34%, transparent);
   }
 
   .band .edge {
@@ -455,40 +455,40 @@
   }
 
   .band.change .edge {
-    stroke: color-mix(in srgb, var(--code-punctuation) 55%, transparent);
+    stroke: color-mix(in srgb, var(--diff-format) 55%, transparent);
   }
 
   .band.add .fill {
-    fill: color-mix(in srgb, var(--success) 30%, transparent);
+    fill: color-mix(in srgb, var(--diff-add) 30%, transparent);
   }
 
   .band.add .edge {
-    stroke: color-mix(in srgb, var(--success) 85%, transparent);
+    stroke: color-mix(in srgb, var(--diff-add) 85%, transparent);
   }
 
   .band.del .fill {
-    fill: color-mix(in srgb, var(--danger) 30%, transparent);
+    fill: color-mix(in srgb, var(--diff-del) 30%, transparent);
   }
 
   .band.del .edge {
-    stroke: color-mix(in srgb, var(--danger) 85%, transparent);
+    stroke: color-mix(in srgb, var(--diff-del) 85%, transparent);
   }
 
   /* A rename is ochre; formatting is barely there, outlined in dashes. */
   .band.rename .fill {
-    fill: color-mix(in srgb, var(--syn-number) 28%, transparent);
+    fill: color-mix(in srgb, var(--diff-rename) 28%, transparent);
   }
 
   .band.rename .edge {
-    stroke: color-mix(in srgb, var(--syn-number) 85%, transparent);
+    stroke: color-mix(in srgb, var(--diff-rename) 85%, transparent);
   }
 
   .band.format .fill {
-    fill: color-mix(in srgb, var(--code-punctuation) 8%, transparent);
+    fill: color-mix(in srgb, var(--diff-format) 8%, transparent);
   }
 
   .band.format .edge {
-    stroke: color-mix(in srgb, var(--code-punctuation) 65%, transparent);
+    stroke: color-mix(in srgb, var(--diff-format) 65%, transparent);
     stroke-dasharray: 3 3;
   }
 
@@ -496,30 +496,30 @@
      starting from ochre. */
   .split :global(.t0),
   .split :global(.r0) {
-    --tone: var(--syn-string);
+    --tone: var(--diff-move-0);
   }
 
   .split :global(.t1),
   .split :global(.r1) {
-    --tone: var(--lane-2);
+    --tone: var(--diff-move-1);
   }
 
   .split :global(.t2),
   .split :global(.r2) {
-    --tone: var(--lane-3);
+    --tone: var(--diff-move-2);
   }
 
   .split :global(.t3),
   .split :global(.r3) {
-    --tone: var(--syn-number);
+    --tone: var(--diff-move-3);
   }
 
   .band.move .fill {
-    fill: color-mix(in srgb, var(--tone, var(--syn-string)) 26%, transparent);
+    fill: color-mix(in srgb, var(--tone, var(--diff-move-0)) 26%, transparent);
   }
 
   .band.move .edge {
-    stroke: var(--tone, var(--syn-string));
+    stroke: var(--tone, var(--diff-move-0));
   }
 
   .band.current .edge {
@@ -560,45 +560,45 @@
   }
 
   .split :global(.cm-del) {
-    background: var(--danger-wash);
+    background: var(--diff-del-wash);
   }
 
   .split :global(.cm-add) {
-    background: var(--success-wash);
+    background: var(--diff-add-wash);
   }
 
   .split :global(.cm-moved) {
-    background: color-mix(in srgb, var(--tone, var(--syn-string)) 12%, transparent);
+    background: color-mix(in srgb, var(--tone, var(--diff-move-0)) 12%, transparent);
   }
 
   /* A token that moved within its change, such as a reordered argument. */
   .split :global(.cm-word-move) {
-    background: color-mix(in srgb, var(--syn-string) 30%, transparent);
+    background: color-mix(in srgb, var(--diff-move-0) 30%, transparent);
     border-radius: 2px;
   }
 
   .split :global(.cm-format) {
-    box-shadow: inset 3px 0 0 color-mix(in srgb, var(--code-punctuation) 50%, transparent);
+    box-shadow: inset 3px 0 0 color-mix(in srgb, var(--diff-format) 50%, transparent);
   }
 
   .split :global(.cm-rename) {
-    background: color-mix(in srgb, var(--syn-number) 9%, transparent);
+    background: color-mix(in srgb, var(--diff-rename) 9%, transparent);
   }
 
   .split :global(.cm-word-format) {
-    text-decoration: underline dotted var(--code-punctuation);
+    text-decoration: underline dotted var(--diff-format);
     text-underline-offset: 4px;
   }
 
   .split :global(.cm-word-rename) {
-    background: color-mix(in srgb, var(--tone, var(--syn-number)) 34%, transparent);
+    background: color-mix(in srgb, var(--tone, var(--diff-rename)) 34%, transparent);
     border-radius: 2px;
     cursor: pointer;
   }
 
   .split :global(.cm-word-rename.cm-hot) {
-    background: color-mix(in srgb, var(--tone, var(--syn-number)) 62%, transparent);
-    outline: 1px solid var(--tone, var(--syn-number));
+    background: color-mix(in srgb, var(--tone, var(--diff-rename)) 62%, transparent);
+    outline: 1px solid var(--tone, var(--diff-rename));
   }
 
   .split :global(.cm-block-note) {
@@ -611,21 +611,21 @@
   }
 
   .split :global(.cm-block-note-rename) {
-    color: var(--syn-number);
+    color: var(--diff-rename);
   }
 
   .split :global(.cm-word-del) {
-    background: color-mix(in srgb, var(--danger) 35%, transparent);
+    background: color-mix(in srgb, var(--diff-del) 35%, transparent);
     border-radius: 2px;
   }
 
   .split :global(.cm-word-add) {
-    background: color-mix(in srgb, var(--success) 35%, transparent);
+    background: color-mix(in srgb, var(--diff-add) 35%, transparent);
     border-radius: 2px;
   }
 
   .split :global(.cm-current) {
-    box-shadow: inset 3px 0 0 var(--syn-keyword);
+    box-shadow: inset 3px 0 0 var(--diff-current);
   }
 
   .split :global(.cm-note-link) {
@@ -650,7 +650,7 @@
 
   .split :global(.cm-move-note) {
     padding-left: 12px;
-    color: var(--tone, var(--syn-string));
+    color: var(--tone, var(--diff-move-0));
     font-family: var(--font-ui);
     font-style: italic;
     font-size: calc(12px * var(--ui-scale));

@@ -37,7 +37,7 @@
   {#each toasts.list as t (t.id)}
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
-      class="toast code-ground"
+      class="toast ink-ground"
       in:inkIn
       out:inkOut
       onmouseenter={() => hold(t)}

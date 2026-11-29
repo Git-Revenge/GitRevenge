@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import {defineConfig, type Plugin} from 'vite'
 import {svelte} from '@sveltejs/vite-plugin-svelte'
 import {VERSION as svelteVersion} from 'svelte/compiler'
@@ -36,6 +37,11 @@ export default defineConfig({
         },
       },
     },
+  },
+  test: {
+    // Vitest hands CSS files over empty unless they're listed here, even with ?raw, and the
+    // guard tests (textFloor, viewportUnits, diffColours) read style.css as text.
+    css: {include: [/[/\\]src[/\\]style\.css(\?|$)/]},
   },
   server: {
     ws: {

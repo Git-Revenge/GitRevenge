@@ -1302,11 +1302,11 @@
   }
 
   .sample-lines .add {
-    background: var(--success-wash);
+    background: var(--diff-add-wash);
   }
 
   .sample-lines .del {
-    background: var(--danger-wash);
+    background: var(--diff-del-wash);
   }
 
   /* A row's font: its own line under the row, the choice and any name box beside each other. */

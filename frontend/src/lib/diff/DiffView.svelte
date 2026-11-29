@@ -608,23 +608,23 @@
   }
 
   .swatch.add {
-    background: color-mix(in srgb, var(--success) 45%, transparent);
+    background: color-mix(in srgb, var(--diff-add) 45%, transparent);
   }
 
   .swatch.del {
-    background: color-mix(in srgb, var(--danger) 35%, transparent);
+    background: color-mix(in srgb, var(--diff-del) 35%, transparent);
   }
 
   .swatch.move {
-    background: color-mix(in srgb, var(--syn-string) 35%, transparent);
+    background: color-mix(in srgb, var(--diff-move-0) 35%, transparent);
   }
 
   .swatch.change {
-    background: linear-gradient(90deg, color-mix(in srgb, var(--danger) 40%, transparent), color-mix(in srgb, var(--success) 45%, transparent));
+    background: linear-gradient(90deg, color-mix(in srgb, var(--diff-del) 40%, transparent), color-mix(in srgb, var(--diff-add) 45%, transparent));
   }
 
   .swatch.rename {
-    background: color-mix(in srgb, var(--syn-number) 45%, transparent);
+    background: color-mix(in srgb, var(--diff-rename) 45%, transparent);
   }
 
   .swatch.format {
