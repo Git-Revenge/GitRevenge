@@ -815,23 +815,40 @@
   }
 
   /* How old (#1080): rose for what changed here and lately, sepia for a while back, nothing
-     for older. The key says which is which in words. */
+     for older. The key says which is which in words. The washes are light enough for code to
+     hold 4.5:1 on them, and a bar at the line's start tells the steps apart by its width as
+     well as its colour (#1137). */
   tr.age-now td.code,
   tr.age-now td.num,
   .swatch.age-now {
-    background: color-mix(in srgb, var(--accent) 38%, transparent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+
+  tr.age-now td.num,
+  .swatch.age-now {
+    box-shadow: inset 4px 0 0 var(--accent);
   }
 
   tr.age-recent td.code,
   tr.age-recent td.num,
   .swatch.age-recent {
-    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+  }
+
+  tr.age-recent td.num,
+  .swatch.age-recent {
+    box-shadow: inset 2px 0 0 var(--accent);
   }
 
   tr.age-while td.code,
   tr.age-while td.num,
   .swatch.age-while {
-    background: color-mix(in srgb, var(--accent-c) 22%, transparent);
+    background: color-mix(in srgb, var(--accent-c) 8%, transparent);
+  }
+
+  tr.age-while td.num,
+  .swatch.age-while {
+    box-shadow: inset 2px 0 0 color-mix(in srgb, var(--accent-c) 70%, transparent);
   }
 
   .swatch {
@@ -870,7 +887,7 @@
   }
 
   table.changes tr.add td {
-    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
   }
 
   table.changes tr.add .sign {

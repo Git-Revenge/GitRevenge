@@ -31,6 +31,7 @@ async function openDiff(page: Page, layout: 'unified' | 'split') {
 }
 
 const style = (l: Locator) => l.first().evaluate((el) => ({ decoration: getComputedStyle(el).textDecorationLine, colour: getComputedStyle(el).textDecorationColor, background: getComputedStyle(el).backgroundColor }))
+const outlineOf = (l: Locator) => l.evaluate((el) => ({ style: getComputedStyle(el).outlineStyle, width: getComputedStyle(el).outlineWidth }))
 const rowBackground = (l: Locator) => l.first().evaluate((el) => getComputedStyle(el).backgroundColor)
 /** The alpha of an rgba() or color(srgb …/ a) colour, as color-mix leaves it. */
 const alpha = (c: string) => Number(/\/\s*([\d.]+)\)|rgba\([^)]*,\s*([\d.]+)\)/.exec(c)?.slice(1).find(Boolean) ?? 1)
@@ -46,10 +47,13 @@ test('the unified diff washes lines lightly and underlines changed words', async
   expect(r.decoration).toBe('underline')
   expect(alpha(a.background)).toBeCloseTo(0.14, 2)
   expect(alpha(await rowBackground(page.locator('tr.add').first()))).toBeCloseTo(0.08, 2)
-  // A token that moved within its change keeps its move tone, with no added or removed underline.
-  const moved = await style(page.locator('tr.add .chg.move').first())
+  // A token that moved within its change keeps its move tone, with no added or removed underline:
+  // a light wash, found by its solid outline (#1137).
+  const movedToken = page.locator('tr.add .chg.move').first()
+  const moved = await style(movedToken)
   expect(moved.decoration).toBe('none')
-  expect(alpha(moved.background)).toBeCloseTo(0.3, 2)
+  expect(alpha(moved.background)).toBeCloseTo(0.14, 2)
+  expect(await outlineOf(movedToken)).toEqual({ style: 'solid', width: '1px' })
 })
 
 test('the split diff underlines changed words too', async ({ page }) => {
@@ -58,4 +62,7 @@ test('the split diff underlines changed words too', async ({ page }) => {
   await expect(added).toBeVisible()
   expect((await style(added)).decoration).toBe('underline')
   expect((await style(page.locator('.cm-word-del', { hasText: '25' }))).decoration).toBe('underline')
+  const moved = page.locator('.cm-word-move').first()
+  expect(alpha((await style(moved)).background)).toBeCloseTo(0.14, 2)
+  expect(await outlineOf(moved)).toEqual({ style: 'solid', width: '1px' })
 })

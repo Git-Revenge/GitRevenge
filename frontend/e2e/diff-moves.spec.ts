@@ -143,8 +143,12 @@ test.describe('renames', () => {
     await expect(lo).toHaveCount(3, { timeout: 15_000 })
     await expect(lo.first()).toHaveClass(/\br3\b/)
     await expect(hi.first()).toHaveClass(/\br0\b/)
+    // A light wash and a dashed outline, solid and thicker when lit up (#1137).
+    const outline = (l: typeof lo) => l.first().evaluate((el) => `${getComputedStyle(el).outlineStyle} ${getComputedStyle(el).outlineWidth}`)
+    expect(await outline(lo)).toBe('dashed 1px')
     await lo.first().click()
     await expect(page.locator('.chg.rename.hot')).toHaveCount(6)
+    expect(await outline(lo)).toBe('solid 2px')
     await expect(page.locator('.chg.rename.hot[data-rename="2"]')).toHaveCount(0)
     await lo.first().click()
     await expect(page.locator('.chg.rename.hot')).toHaveCount(0)

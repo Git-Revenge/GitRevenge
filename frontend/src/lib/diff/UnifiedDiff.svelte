@@ -427,7 +427,9 @@
 
   /* A token that moved within its change, such as a reordered argument. */
   tr .chg.move {
-    background: color-mix(in srgb, var(--diff-move-0) 30%, transparent);
+    background: color-mix(in srgb, var(--diff-move-0) 14%, transparent);
+    outline: 1px solid var(--diff-move-0);
+    outline-offset: -1px;
     text-decoration: none;
   }
 
@@ -469,13 +471,15 @@
   /* Each rename has its colour; a click lights up all its places. */
   tr .chg.rename {
     text-decoration: none;
-    background: color-mix(in srgb, var(--tone, var(--diff-rename)) 34%, transparent);
+    background: color-mix(in srgb, var(--tone, var(--diff-rename)) 14%, transparent);
+    outline: 1px dashed var(--tone, var(--diff-rename));
+    outline-offset: -1px;
     cursor: pointer;
   }
 
   tr .chg.rename.hot {
-    background: color-mix(in srgb, var(--tone, var(--diff-rename)) 62%, transparent);
-    outline: 1px solid var(--tone, var(--diff-rename));
+    background: color-mix(in srgb, var(--tone, var(--diff-rename)) 14%, transparent);
+    outline: 2px solid var(--tone, var(--diff-rename));
   }
 
   .tag {

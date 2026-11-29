@@ -574,8 +574,10 @@
 
   /* A token that moved within its change, such as a reordered argument. */
   .split :global(.cm-word-move) {
-    background: color-mix(in srgb, var(--diff-move-0) 30%, transparent);
+    background: color-mix(in srgb, var(--diff-move-0) 14%, transparent);
     border-radius: 2px;
+    outline: 1px solid var(--diff-move-0);
+    outline-offset: -1px;
   }
 
   .split :global(.cm-format) {
@@ -592,14 +594,16 @@
   }
 
   .split :global(.cm-word-rename) {
-    background: color-mix(in srgb, var(--tone, var(--diff-rename)) 34%, transparent);
+    background: color-mix(in srgb, var(--tone, var(--diff-rename)) 14%, transparent);
     border-radius: 2px;
+    outline: 1px dashed var(--tone, var(--diff-rename));
+    outline-offset: -1px;
     cursor: pointer;
   }
 
   .split :global(.cm-word-rename.cm-hot) {
-    background: color-mix(in srgb, var(--tone, var(--diff-rename)) 62%, transparent);
-    outline: 1px solid var(--tone, var(--diff-rename));
+    background: color-mix(in srgb, var(--tone, var(--diff-rename)) 14%, transparent);
+    outline: 2px solid var(--tone, var(--diff-rename));
   }
 
   .split :global(.cm-block-note) {
