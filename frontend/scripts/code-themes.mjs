@@ -14,8 +14,9 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import process from 'node:process'
 
-/** The washes text sits on, as a diff token and the percentage it's mixed at: the line washes
- * and changed-word marks (style.css), and the conflict tool's sides (ConflictView.svelte). */
+/** The washes text sits on, as a tint and the percentage it's mixed at: the line washes and
+ * changed-word marks (style.css), the conflict tool's sides (ConflictView.svelte), and the moved
+ * and renamed words and blame's How old (UnifiedDiff, SplitDiff, BlameView; #1137). */
 export const WASHES = [
   ['add', 8],
   ['del', 8],
@@ -26,6 +27,13 @@ export const WASHES = [
   ['edited', 10],
   ['ours', 14],
   ['theirs', 14],
+  ['move0', 14],
+  ['move1', 14],
+  ['move2', 14],
+  ['move3', 14],
+  ['rename', 14],
+  ['accent', 14],
+  ['accentC', 8],
 ]
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
@@ -76,7 +84,7 @@ function complete(v) {
 /** The grounds a version's text sits on, for its colours now. */
 function grounds(c, dark) {
   const inset = insetOf(c.bg, c.fg, dark)
-  const tint = { add: c.add, del: c.del, ours: c.string, theirs: c.func, edited: c.number }
+  const tint = { add: c.add, del: c.del, ours: c.string, theirs: c.func, edited: c.number, move0: c.string, move1: c.func, move2: c.type, move3: c.number, rename: c.warning, accent: c.keyword, accentC: c.type }
   return [c.bg, inset, ...WASHES.map(([t, p]) => mix(tint[t], c.bg, p / 100))]
 }
 /** The inset ground, for the conflict tool's editor and config history: deeper on a dark ground,

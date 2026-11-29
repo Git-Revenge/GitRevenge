@@ -207,6 +207,6 @@ test.describe('the other families', () => {
     await open(page, 'settings', { responses: { Preferences: prefs({ codeTheme: 'nord' }) } })
     const keyword = look(page).keyword
     // Nord's keyword, made lighter to hold 4.5:1 on its washes.
-    expect(await colour(keyword)).toBe('rgb(151, 184, 216)')
+    expect(await colour(keyword)).toBe('rgb(155, 187, 220)')
   })
 })

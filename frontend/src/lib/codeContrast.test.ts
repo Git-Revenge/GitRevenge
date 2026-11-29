@@ -136,6 +136,28 @@ describe('every syntax role reads on the diff washes', () => {
     }
   }
 
+  // Every other wash code sits on, in the diffs and blame (#1137): moved and renamed lines and
+  // words, formatting, blame's How old and what a step changed. Read from the sources, so a new
+  // wash is checked as it's added. A tone (--tone) is any of the move tones, or what it falls back to.
+  const views = import.meta.glob(['./diff/UnifiedDiff.svelte', './diff/SplitDiff.svelte', './diff/BlameView.svelte'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+  const TONES = ['--diff-move-0', '--diff-move-1', '--diff-move-2', '--diff-move-3']
+  const viewWashes = Object.entries(views).flatMap(([file, source]) =>
+    [...source.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap((m) =>
+      [...m[2].matchAll(/background:\s*color-mix\(in srgb, var\((--[\w-]+)(?:, var\((--[\w-]+)\))?\) (\d+)%, transparent\)/g)].flatMap((d) =>
+        (d[1] === '--tone' ? [...TONES, d[2]] : [d[1]]).map((colour) => ({ where: `${file.slice(7)} ${m[1].trim().replace(/\s+/g, ' ')}`, colour, percent: Number(d[3]) })),
+      ),
+    ),
+  )
+  it('finds the diffs’ and blame’s washes', () => {
+    expect(viewWashes.length).toBeGreaterThan(15)
+  })
+  for (const [name, theme] of THEMES.slice(2)) {
+    it(`${name}: the diffs’ and blame’s washes`, () => {
+      const low = viewWashes.flatMap((w) => lowOn(theme, wash(resolve(theme, w.colour), theme['--paper'], w.percent)).map((r) => `${w.where} (${w.colour} ${w.percent}%): ${r}`))
+      expect(low).toEqual([])
+    })
+  }
+
   // The conflict tool's sides wash its code lines and words, on the code ground. Its legend's
   // swatches hold no text.
   const conflict = (import.meta.glob('./diff/ConflictView.svelte', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)['./diff/ConflictView.svelte']

@@ -66,10 +66,10 @@ export const MADE_FAMILIES: CodeFamily[] = [
       },
       "dark": {
         "ground": "#282828",
-        "keyword": "#ff8067",
+        "keyword": "#ff866c",
         "string": "#b8bb26",
         "func": "#8ec07c",
-        "number": "#dc8fa4"
+        "number": "#e092a7"
       }
     },
     "adjusted": true,
@@ -89,10 +89,10 @@ export const MADE_FAMILIES: CodeFamily[] = [
     "swatch": {
       "light": {
         "ground": "#fdf6e3",
-        "keyword": "#566700",
+        "keyword": "#566600",
         "string": "#006c66",
-        "func": "#0063a7",
-        "number": "#b8126c"
+        "func": "#0063a6",
+        "number": "#b8136c"
       },
       "dark": {
         "ground": "#002b36",
@@ -120,16 +120,16 @@ export const MADE_FAMILIES: CodeFamily[] = [
       "light": {
         "ground": "#fafafa",
         "keyword": "#a626a4",
-        "string": "#1e7321",
-        "func": "#275bd3",
-        "number": "#8a5a00"
+        "string": "#1f7421",
+        "func": "#275cd4",
+        "number": "#8a5b00"
       },
       "dark": {
         "ground": "#282c34",
-        "keyword": "#db8cf3",
+        "keyword": "#de8ff5",
         "string": "#98c379",
-        "func": "#62b0f0",
-        "number": "#d69f6b"
+        "func": "#65b3f3",
+        "number": "#d9a16d"
       }
     },
     "adjusted": true,
@@ -180,9 +180,9 @@ export const MADE_FAMILIES: CodeFamily[] = [
       "light": {
         "ground": "#e1e2e7",
         "keyword": "#7324c5",
-        "string": "#415c20",
-        "func": "#004eb7",
-        "number": "#8e3b00"
+        "string": "#405c1f",
+        "func": "#004fb6",
+        "number": "#8d3c00"
       },
       "dark": {
         "ground": "#1a1b26",
@@ -230,10 +230,10 @@ export const MADE_FAMILIES: CodeFamily[] = [
     "swatch": {
       "dark": {
         "ground": "#2e3440",
-        "keyword": "#97b8d8",
-        "string": "#a3be8c",
+        "keyword": "#9bbbdc",
+        "string": "#a5c18e",
         "func": "#88c0d0",
-        "number": "#cfa8c8"
+        "number": "#d3accc"
       }
     },
     "adjusted": true,

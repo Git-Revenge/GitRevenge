@@ -173,6 +173,11 @@ test.describe('three ways to read a version', () => {
     await ways(page).getByRole('button', { name: 'How old' }).click()
     await expect(page.getByLabel('How old: the key')).toContainText('in this version')
     await expect(page.locator('.body tbody tr')).toHaveClass([/age-recent/, /age-recent/, /age-now/])
+    // Light washes, told apart by the width of a bar at the line's start (#1137).
+    const bar = (row: number) => page.locator('.body tbody tr').nth(row).locator('td.num').evaluate((el) => getComputedStyle(el).boxShadow)
+    expect(await bar(2)).toMatch(/ inset$|^inset /)
+    expect(await bar(2)).toContain(' 4px 0px 0px')
+    expect(await bar(0)).toContain(' 2px 0px 0px')
   })
 
   test('the way is kept for the repository', async ({ page }) => {
