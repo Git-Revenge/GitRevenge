@@ -159,3 +159,45 @@ func TestTextSize(t *testing.T) {
 		t.Fatalf("after a full save without one: %d", got.TextSize)
 	}
 }
+
+// #1117: the code text size is 12 to 20 pixels, kept as 0 when it's the default, 13.
+func TestCodeSize(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	if got, _ := a.Preferences(); got.CodeSize != 13 {
+		t.Fatalf("code size before any is chosen = %d, want 13", got.CodeSize)
+	}
+	for _, size := range []int{12, 20, 16, 13} {
+		if err := a.SetPreference(Preferences{CodeSize: size}, "codeSize"); err != nil {
+			t.Fatalf("%d: %v", size, err)
+		}
+		if got, _ := a.Preferences(); got.CodeSize != size {
+			t.Fatalf("after saving %d: %d", size, got.CodeSize)
+		}
+	}
+	m, _ := a.sessions()
+	if v := m.Settings().Get().CodeSize; v != 0 {
+		t.Fatalf("the default is stored as %d, want 0 (left out of settings.json)", v)
+	}
+	for _, size := range []int{11, 21, -1} {
+		if err := a.SetPreference(Preferences{CodeSize: size}, "codeSize"); err == nil {
+			t.Errorf("%d: saved a size outside 12 to 20", size)
+		}
+	}
+	// A full save from before the setting existed leaves it at the default.
+	if err := a.SetPreference(Preferences{CodeSize: 18}, "codeSize"); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.SetPreference(Preferences{Theme: "dark"}, "theme"); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := a.Preferences(); got.CodeSize != 18 {
+		t.Fatalf("saving another field changed the code size to %d", got.CodeSize)
+	}
+	if err := a.SetPreferences(Preferences{Zoom: 100}); err != nil {
+		t.Fatalf("a full save without a code size: %v", err)
+	}
+	if got, _ := a.Preferences(); got.CodeSize != 13 {
+		t.Fatalf("after a full save without one: %d", got.CodeSize)
+	}
+}

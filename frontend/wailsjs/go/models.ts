@@ -2221,6 +2221,7 @@ export namespace app {
 	    cloneDir: string;
 	    zoom: number;
 	    textSize: number;
+	    codeSize: number;
 	    forgeColors: boolean;
 	    diffAlgorithm: string;
 	    diffRibbon: boolean;
@@ -2244,6 +2245,7 @@ export namespace app {
 	        this.cloneDir = source["cloneDir"];
 	        this.zoom = source["zoom"];
 	        this.textSize = source["textSize"];
+	        this.codeSize = source["codeSize"];
 	        this.forgeColors = source["forgeColors"];
 	        this.diffAlgorithm = source["diffAlgorithm"];
 	        this.diffRibbon = source["diffRibbon"];

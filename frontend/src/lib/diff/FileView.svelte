@@ -4,6 +4,7 @@
   // file here with its matches marked: the current one stronger, and in view.
   import { EditorState, RangeSetBuilder, StateEffect, StateField } from '@codemirror/state'
   import { Decoration, EditorView, lineNumbers, type DecorationSet } from '@codemirror/view'
+  import { followCodeSize } from '../codeSize'
   import { syntaxHighlighting } from '@codemirror/language'
   import { classHighlighter } from '@lezer/highlight'
   import { languageFor } from './highlight'
@@ -70,6 +71,7 @@
             EditorView.editable.of(false),
             EditorState.readOnly.of(true),
             lineNumbers(),
+            followCodeSize,
             syntaxHighlighting(classHighlighter),
             EditorView.theme({}, { dark: true }),
             marksField,

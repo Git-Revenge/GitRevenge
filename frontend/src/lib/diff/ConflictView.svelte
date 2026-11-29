@@ -11,6 +11,7 @@
   import { syntaxHighlighting, type LanguageSupport } from '@codemirror/language'
   import { EditorState } from '@codemirror/state'
   import { EditorView, lineNumbers } from '@codemirror/view'
+  import { followCodeSize } from '../codeSize'
   import { classHighlighter } from '@lezer/highlight'
   import { ConflictContext, ConflictFile, ConflictOrigin, ConflictStop, ConflictSuggestions, DeclineRerere, ForgetResolution, OpenMergeTool, RepoState, ResolveConflict, TakeConflictSide, TurnOnRerere } from '../../../wailsjs/go/app/App.js'
   import type { app, git } from '../../../wailsjs/go/models'
@@ -161,6 +162,7 @@
         doc: start.doc,
         extensions: [
           lineNumbers(),
+          followCodeSize,
           syntaxHighlighting(classHighlighter),
           ...(lang ? [lang] : []),
           placesField,

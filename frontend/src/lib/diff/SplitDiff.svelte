@@ -6,6 +6,7 @@
   import { Change, MergeView } from '@codemirror/merge'
   import { EditorState, type Extension } from '@codemirror/state'
   import { Decoration, EditorView, lineNumbers, MatchDecorator, ViewPlugin, type DecorationSet, type ViewUpdate } from '@codemirror/view'
+  import { followCodeSize } from '../codeSize'
   import { findPattern, type FindOptions } from '../find/find'
   import { syntaxHighlighting } from '@codemirror/language'
   import { classHighlighter } from '@lezer/highlight'
@@ -105,6 +106,7 @@
       EditorView.editable.of(false),
       EditorState.readOnly.of(true),
       lineNumbers(),
+      followCodeSize,
       syntaxHighlighting(classHighlighter),
       EditorView.theme({}, { dark: true }),
       ...(wrapped ? [EditorView.lineWrapping] : []),

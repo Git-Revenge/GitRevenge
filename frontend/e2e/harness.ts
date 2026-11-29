@@ -604,6 +604,10 @@ const mounts = {
     }
     const target = scenario.diffTarget ?? { mode: 'commit', commit: 'c0ffee'.padEnd(40, '0'), file: 'internal/tides/forecast.go' }
     mount(DiffView, { target: host, props: { path: '/r', target, onClose: record('close'), onOpen: record('open') } })
+    if (scenario.withSettings) {
+      const { default: SettingsDialog } = await import('../src/lib/SettingsDialog.svelte')
+      mount(SettingsDialog, { target: document.body, props: { onClose: record('close') } })
+    }
   },
   // A file's history, as the diff view's History opens it.
   async fileHistory() {

@@ -84,6 +84,9 @@ type Settings struct {
 	// TextSize is the interface text size, as a percentage (100, 112 or 125); 0 means 100.
 	// Unlike Zoom it grows only the letters and the rows they sit in (#1116).
 	TextSize int `json:"textSize,omitempty"`
+	// CodeSize is the code text size in pixels (12 to 20); 0 means 13. It sizes file contents:
+	// diffs, blame, the conflict tool, patches and the raw config editor (#1117).
+	CodeSize int `json:"codeSize,omitempty"`
 	// ForgeColors draws forge marks in their brands' colours rather than ink.
 	ForgeColors bool `json:"forgeColors,omitempty"`
 	// DiffAlgorithm is the line diff the diff views use (see semdiff.Algorithms), or empty to
