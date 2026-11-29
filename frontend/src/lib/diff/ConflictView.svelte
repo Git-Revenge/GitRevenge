@@ -754,11 +754,11 @@
   }
 
   .pane.ours .ln.own {
-    background: color-mix(in srgb, var(--code-string) 22%, transparent);
+    background: color-mix(in srgb, var(--diff-ours) 22%, transparent);
   }
 
   .pane.theirs .ln.own {
-    background: color-mix(in srgb, var(--code-function) 26%, transparent);
+    background: color-mix(in srgb, var(--diff-theirs) 26%, transparent);
   }
 
   .pane.base .ln.own {
@@ -768,12 +768,12 @@
   /* What each side changed against the original, P4Merge-style. */
   .pane.ours .changed {
     border-radius: 2px;
-    background: color-mix(in srgb, var(--code-string) 40%, transparent);
+    background: color-mix(in srgb, var(--diff-ours) 40%, transparent);
   }
 
   .pane.theirs .changed {
     border-radius: 2px;
-    background: color-mix(in srgb, var(--code-function) 44%, transparent);
+    background: color-mix(in srgb, var(--diff-theirs) 44%, transparent);
   }
 
   .ln.none .t {
@@ -909,7 +909,7 @@
 
   .editor :global(.place.current .place-head) {
     background: rgba(255, 255, 255, 0.13);
-    box-shadow: inset 3px 0 0 var(--code-keyword);
+    box-shadow: inset 3px 0 0 var(--diff-current);
   }
 
   .editor :global(.place-label) {
@@ -918,7 +918,7 @@
   }
 
   .editor :global(.place.undecided .place-label) {
-    color: var(--code-number);
+    color: var(--diff-edited);
   }
 
   .editor :global(.place-gap) {
@@ -962,11 +962,11 @@
   }
 
   .editor :global(.place-line.ours) {
-    background: color-mix(in srgb, var(--code-string) 18%, transparent);
+    background: color-mix(in srgb, var(--diff-ours) 18%, transparent);
   }
 
   .editor :global(.place-line.theirs) {
-    background: color-mix(in srgb, var(--code-function) 22%, transparent);
+    background: color-mix(in srgb, var(--diff-theirs) 22%, transparent);
   }
 
   .editor :global(.place-line.both) {
@@ -974,18 +974,18 @@
   }
 
   .editor :global(.place-line.edited) {
-    background: color-mix(in srgb, var(--code-number) 16%, transparent);
+    background: color-mix(in srgb, var(--diff-edited) 16%, transparent);
   }
 
   /* A suggestion not yet kept: a dashed edge down its heading and lines. */
   .editor :global(.place.suggested .place-head),
   .editor :global(.place-line.suggested) {
     box-shadow: inset 2px 0 0 transparent;
-    border-left: 2px dashed var(--code-type);
+    border-left: 2px dashed var(--diff-suggested);
   }
 
   .editor :global(.place.suggested.current .place-head) {
-    box-shadow: inset 3px 0 0 var(--code-keyword);
+    box-shadow: inset 3px 0 0 var(--diff-current);
   }
 
   .editor :global(.place-line.combined) {
@@ -1010,12 +1010,12 @@
   /* Where each part of a suggestion came from. */
   .editor :global(.origin.ours) {
     border-radius: 2px;
-    background: color-mix(in srgb, var(--code-string) 30%, transparent);
+    background: color-mix(in srgb, var(--diff-ours) 30%, transparent);
   }
 
   .editor :global(.origin.theirs) {
     border-radius: 2px;
-    background: color-mix(in srgb, var(--code-function) 34%, transparent);
+    background: color-mix(in srgb, var(--diff-theirs) 34%, transparent);
   }
 
   .editor :global(.origin.both) {
@@ -1045,19 +1045,19 @@
   }
 
   .key.ours i {
-    background: color-mix(in srgb, var(--code-string) 55%, transparent);
+    background: color-mix(in srgb, var(--diff-ours) 55%, transparent);
   }
 
   .key.theirs i {
-    background: color-mix(in srgb, var(--code-function) 60%, transparent);
+    background: color-mix(in srgb, var(--diff-theirs) 60%, transparent);
   }
 
   .key.edited i {
-    background: color-mix(in srgb, var(--code-number) 45%, transparent);
+    background: color-mix(in srgb, var(--diff-edited) 45%, transparent);
   }
 
   .key.suggested i {
-    border-left: 2px dashed var(--code-type);
+    border-left: 2px dashed var(--diff-suggested);
     border-radius: 0;
   }
 

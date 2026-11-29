@@ -57,16 +57,16 @@
   }
 
   .l-hunk {
-    color: var(--syn-keyword);
+    color: var(--diff-hunk);
     background: var(--paper-warm);
   }
 
   .l-add {
-    background: var(--success-wash);
+    background: var(--diff-add-wash);
   }
 
   .l-del {
-    background: var(--danger-wash);
+    background: var(--diff-del-wash);
   }
 
   .more {

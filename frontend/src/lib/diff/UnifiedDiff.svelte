@@ -362,54 +362,54 @@
   }
 
   tr.add {
-    background: var(--success-wash);
+    background: var(--diff-add-wash);
   }
 
   tr.del {
-    background: var(--danger-wash);
+    background: var(--diff-del-wash);
   }
 
   tr.add .sign {
-    color: var(--success);
+    color: var(--diff-add);
   }
 
   tr.del .sign {
-    color: var(--danger);
+    color: var(--diff-del);
   }
 
   /* A moved line reads in its move's colour, whichever side it's on; its sign still says
      which. Several moves cycle teal, plum, sepia and ochre, never the add or delete colours. */
   .t0,
   .r0 {
-    --tone: var(--syn-string);
+    --tone: var(--diff-move-0);
   }
 
   .t1,
   .r1 {
-    --tone: var(--lane-2);
+    --tone: var(--diff-move-1);
   }
 
   .t2,
   .r2 {
-    --tone: var(--lane-3);
+    --tone: var(--diff-move-2);
   }
 
   .t3,
   .r3 {
-    --tone: var(--syn-number);
+    --tone: var(--diff-move-3);
   }
 
   tr.moved {
-    background: color-mix(in srgb, var(--tone, var(--syn-string)) 12%, transparent);
+    background: color-mix(in srgb, var(--tone, var(--diff-move-0)) 12%, transparent);
   }
 
   tr.moved .sign {
-    color: var(--tone, var(--syn-string));
+    color: var(--tone, var(--diff-move-0));
   }
 
   /* A token that moved within its change, such as a reordered argument. */
   tr .chg.move {
-    background: color-mix(in srgb, var(--syn-string) 30%, transparent);
+    background: color-mix(in srgb, var(--diff-move-0) 30%, transparent);
   }
 
   .chg {
@@ -417,11 +417,11 @@
   }
 
   tr.del .chg {
-    background: color-mix(in srgb, var(--danger) 35%, transparent);
+    background: color-mix(in srgb, var(--diff-del) 35%, transparent);
   }
 
   tr.add .chg {
-    background: color-mix(in srgb, var(--success) 35%, transparent);
+    background: color-mix(in srgb, var(--diff-add) 35%, transparent);
   }
 
   /* A history search's text, marked as Find marks it in a file: over whatever else it is. */
@@ -432,42 +432,42 @@
   }
 
   tr.current .num:first-child {
-    box-shadow: inset 3px 0 0 var(--syn-keyword);
+    box-shadow: inset 3px 0 0 var(--diff-current);
   }
 
   /* Formatting is grey, with its text underlined in dots; a rename is ochre. */
   tr.format {
-    background: color-mix(in srgb, var(--code-punctuation) 7%, transparent);
+    background: color-mix(in srgb, var(--diff-format) 7%, transparent);
   }
 
   tr.format .sign {
-    color: var(--code-punctuation);
+    color: var(--diff-format);
   }
 
   tr.rename {
-    background: color-mix(in srgb, var(--syn-number) 9%, transparent);
+    background: color-mix(in srgb, var(--diff-rename) 9%, transparent);
   }
 
   tr.rename .sign {
-    color: var(--syn-number);
+    color: var(--diff-rename);
   }
 
   /* As specific as the added and removed rows' own marks, which they replace. */
   tr .chg.format {
     background: none;
-    text-decoration: underline dotted var(--code-punctuation);
+    text-decoration: underline dotted var(--diff-format);
     text-underline-offset: 4px;
   }
 
   /* Each rename has its colour; a click lights up all its places. */
   tr .chg.rename {
-    background: color-mix(in srgb, var(--tone, var(--syn-number)) 34%, transparent);
+    background: color-mix(in srgb, var(--tone, var(--diff-rename)) 34%, transparent);
     cursor: pointer;
   }
 
   tr .chg.rename.hot {
-    background: color-mix(in srgb, var(--tone, var(--syn-number)) 62%, transparent);
-    outline: 1px solid var(--tone, var(--syn-number));
+    background: color-mix(in srgb, var(--tone, var(--diff-rename)) 62%, transparent);
+    outline: 1px solid var(--tone, var(--diff-rename));
   }
 
   .tag {
@@ -490,7 +490,7 @@
   }
 
   .block-note.rename {
-    color: var(--syn-number);
+    color: var(--diff-rename);
   }
 
   .note-link {
@@ -515,7 +515,7 @@
 
   .move-note {
     padding-left: 12px;
-    color: var(--tone, var(--syn-string));
+    color: var(--tone, var(--diff-move-0));
     font-family: var(--font-ui);
     font-style: italic;
     font-size: calc(12px * var(--ui-scale));

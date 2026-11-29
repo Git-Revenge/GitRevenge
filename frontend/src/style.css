@@ -136,7 +136,7 @@
 }
 
 :root[data-theme='dark'],
-.code-ground {
+.ink-ground {
   --paper: #1a1614;
   --paper-warm: #241c19;
   --paper-deep: #2a211c;
@@ -183,14 +183,101 @@
   color-scheme: dark;
 }
 
-/* Code is parchment-dark in both themes, the brand's signature move: .code-ground takes
-   the dark tokens above (so syntax, diff washes, gutters and selection follow) on the
-   code background. */
+/* The brand's dark block, in both themes: toasts, an error's details and the insights summary.
+   They aren't file contents, so they keep Ink whatever colours the code is in (#1127). */
+.ink-ground {
+  --paper: #2a2220;
+  --paper-warm: #322825;
+  --paper-deep: #3a2e2a;
+  --paper-edge: #45362f;
+  background: var(--paper);
+  color: var(--ink);
+  color-scheme: dark;
+}
+
+:root[data-theme='dark'] .ink-ground {
+  --paper: #1a1210;
+  --paper-warm: #231a17;
+  --paper-deep: #2b201c;
+  --paper-edge: #3a2d26;
+}
+
+/* File contents: diffs, the file view, blame, the conflict tool, patches, Find in files and the
+   raw config editor (#1127). Every colour they read is set here, so a code theme is one block of
+   these: the ground and its chrome, authors (--lane-*), the syntax (--syn-*), the brand's code
+   tokens (--code-*) and the diff's own colours (--diff-*). This is Ink Parchment, the parchment block in both themes,
+   as code has always been drawn; in a dark window its ground is a step deeper (below). The diff
+   views read --diff-* for added, removed, moves, renames, formatting, hunks, the current place and
+   a conflict's sides, never a status or lane colour; diffColours.test.ts holds that. */
 .code-ground {
   --paper: #2a2220;
   --paper-warm: #322825;
   --paper-deep: #3a2e2a;
   --paper-edge: #45362f;
+  --ink: #f4ecdd;
+  --ink-soft: #ddd1bb;
+  --ink-mute: #a89e8f;
+  --ink-faint: #948b7d;
+  --accent: #e24a8a;
+  --on-accent: #1a1614;
+  --link: #e24a8a;
+  --link-hover: #ef7fac;
+  --accent-a: #5ba3b8;
+  --accent-b: #b183b5;
+  --accent-c: #b8875f;
+  --hairline: rgba(244, 236, 221, 0.12);
+  --wash-hover: rgba(244, 236, 221, 0.05);
+  --selected: rgba(226, 74, 138, 0.16);
+  --selection: rgba(226, 74, 138, 0.28);
+  --highlight: rgba(196, 138, 30, 0.32);
+  --success: #7fae6a;
+  --warning: #d9a13f;
+  --danger: #e8659a;
+  --scrim: rgba(0, 0, 0, 0.5);
+  --shadow: 0 10px 36px rgba(0, 0, 0, 0.5);
+
+  /* Authors, as blame's gutter marks them: the graph's lane colours, readable on this ground. */
+  --lane-0: #e24a8a;
+  --lane-1: #5ba3b8;
+  --lane-2: #b183b5;
+  --lane-3: #b8875f;
+  --lane-4: #d9a13f;
+  --lane-5: #ef7fac;
+
+  --code-bg: #1a1210;
+  --code-text: #f0e6d2;
+  --code-comment: #a49a8e;
+  --code-keyword: #e8659a;
+  --code-function: #b183b5;
+  --code-string: #5ba3b8;
+  --code-number: #c48a1e;
+  --code-type: #b8875f;
+  --code-punctuation: #c8b89a;
+
+  --syn-keyword: #e8659a;
+  --syn-string: #5ba3b8;
+  --syn-number: #d9a13f;
+  --syn-comment: #a49a8e;
+  --syn-type: #b8875f;
+  --syn-function: #b183b5;
+  --syn-tag: #ef7fac;
+  --syn-invalid: #e8659a;
+
+  --diff-add: #7fae6a;
+  --diff-del: #e8659a;
+  --diff-move-0: #5ba3b8;
+  --diff-move-1: #b183b5;
+  --diff-move-2: #b8875f;
+  --diff-move-3: #d9a13f;
+  --diff-rename: #d9a13f;
+  --diff-format: #c8b89a;
+  --diff-hunk: #e8659a;
+  --diff-current: #e8659a;
+  --diff-ours: #5ba3b8;
+  --diff-theirs: #b183b5;
+  --diff-edited: #c48a1e;
+  --diff-suggested: #b8875f;
+
   background: var(--paper);
   color: var(--ink);
   color-scheme: dark;
@@ -203,13 +290,34 @@
   --paper-edge: #3a2d26;
 }
 
-/* Washes derived from the status tokens, for diff lines and banners. Redeclared on
-   .code-ground so they mix its own colours. */
+/* The diff's colours outside the code ground, such as the colour key above a diff: the window's. */
+:root {
+  --diff-add: var(--success);
+  --diff-del: var(--danger);
+  --diff-move-0: var(--syn-string);
+  --diff-move-1: var(--lane-2);
+  --diff-move-2: var(--lane-3);
+  --diff-move-3: var(--syn-number);
+  --diff-rename: var(--syn-number);
+  --diff-format: var(--code-punctuation);
+  --diff-hunk: var(--syn-keyword);
+  --diff-current: var(--syn-keyword);
+  --diff-ours: var(--code-string);
+  --diff-theirs: var(--code-function);
+  --diff-edited: var(--code-number);
+  --diff-suggested: var(--code-type);
+}
+
+/* Washes derived from the status and diff tokens, for diff lines and banners. Redeclared on each
+   ground so they mix its own colours. */
 :root,
-.code-ground {
+.code-ground,
+.ink-ground {
   --success-wash: color-mix(in srgb, var(--success) 16%, transparent);
   --danger-wash: color-mix(in srgb, var(--danger) 16%, transparent);
   --warning-wash: color-mix(in srgb, var(--warning) 18%, transparent);
+  --diff-add-wash: color-mix(in srgb, var(--diff-add) 16%, transparent);
+  --diff-del-wash: color-mix(in srgb, var(--diff-del) 16%, transparent);
 }
 
 * {
