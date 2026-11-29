@@ -69,7 +69,7 @@ A file with no unsaved edits reloads on its own when it changes, and every open 
 ![The Aliases view of the global config](../img/gitconfig-aliases-light.webp#gh-light-mode-only)
 ![The Aliases view of the global config](../img/gitconfig-aliases-dark.webp#gh-dark-mode-only)
 
-The **Aliases** view lists the file's aliases, then the ones it inherits. **New alias** and **Edit** open a form with a name and what the alias runs: a git command (`log --oneline --graph`) or a shell command, shown on a dark ground.
+The **Aliases** view lists the file's aliases, then the ones it inherits. **New alias** and **Edit** open a form with a name and what the alias runs: a git command (`log --oneline --graph`) or a shell command, shown in the [code colours](settings.md#code-colours).
 
 Warnings point out aliases that won't do what you expect:
 

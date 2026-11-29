@@ -45,6 +45,8 @@ A setting that also changes in place says where, beside its name: the commit gra
 | **Interface font** | Under Interface text: Fraunces (the default), the system's own, or another font you name. |
 | **Code text** | 12 to 20 pixels, 13 by default: file contents, in diffs, blame, the conflict tool, patches and the Git config editor. |
 | **Code font** | Under Code text: JetBrains Mono (the default), the system's own, or another font you name. |
+| **Code colours** | The colours of file contents, apart from the window's theme: Ink (the default), Ink High Contrast, GitHub, Gruvbox, Solarized, One, Catppuccin, Tokyo Night, Dracula or Nord. See [Code colours](#code-colours). |
+| **Ground** | Under Code colours: **Follow the app** (the default), **Always dark** or **Always light**. |
 | **Commit graph** | Timeline (a line for each day, and authors beside their commits) or Compact (one commit per line). Also in the graph's view menu. |
 | **Forge marks in their brands' colours** | The GitHub, GitLab and other forge marks in the [Remotes panel](remotes.md#the-remotes-panel) take their brands' colours. Off draws them in ink. Off by default. |
 
@@ -72,7 +74,39 @@ A named font is checked when it's saved. If it's there, the row says **In use**.
 
 **The sample.** Under the rows, a commit's subject, message, author and hash sit beside a few lines of a diff, in the fonts and sizes in use. Each says which font and size it is, and follows every change as you make it. Where a named font is missing, the sample names the default that stands in for it.
 
-**Use defaults** puts all four back as they come: Default, 13 px, Fraunces and JetBrains Mono. It's off when they already are. The line at the foot of the panel says **Fonts and sizes: defaults in use**, and its **Undo** brings back all four at once.
+**Use defaults** puts them all back as they come: Default, 13 px, Fraunces and JetBrains Mono, and Ink following the app for the [code colours](#code-colours). It's off when they already are. The line at the foot of the panel says **Fonts, sizes and code colours: defaults in use**, and its **Undo** brings them all back at once.
+
+### Code colours
+
+File contents have colours of their own, apart from the window's theme: the lines of a diff, blame, the conflict tool, patches, Find in files and the Git config editor. **Code colours** picks a family, and **Ground** picks which of its versions you see.
+
+![Settings at Look, with the Code colours families, the Ground row, and the sample diff in Ink Paper](../img/settings-code-colours-light.webp#gh-light-mode-only)
+![Settings at Look, with the Code colours families, the Ground row, and the sample diff in Ink Parchment](../img/settings-code-colours-dark.webp#gh-dark-mode-only)
+
+**Ink follows the app.** Ink, the default, has two versions: **Ink Paper**, dark ink on paper, and **Ink Parchment**, light ink on dark parchment. With **Follow the app**, a light window shows code in Ink Paper and a dark window in Ink Parchment, and the code changes with the window when you switch theme. **Always dark** keeps code on parchment in a light window too, which is how Git Revenge drew it before 1.2. **Always light** keeps it on paper in a dark window.
+
+**The families.** Each chip shows a family's light and dark grounds side by side, with four of its colours. Each family has a light and a dark version, apart from three:
+
+| Family | Versions |
+|---|---|
+| **Ink** | Ink Paper and Ink Parchment |
+| **Ink High Contrast** | Dark only, with every colour at 9:1 or more |
+| **GitHub** | GitHub Light and GitHub Dark |
+| **Gruvbox** | Gruvbox Light and Gruvbox Dark |
+| **Solarized** | Solarized Light and Solarized Dark |
+| **One** | One Light and One Dark |
+| **Catppuccin** | Catppuccin Latte and Catppuccin Mocha |
+| **Tokyo Night** | Tokyo Night Day and Tokyo Night |
+| **Dracula** | Dark only |
+| **Nord** | Dark only |
+
+A family with only a dark version stays dark: the Ground row says so, and its choices are off until you pick a family with both.
+
+**Adjusted for contrast.** Every colour holds a contrast of at least 4.5:1, the level WCAG asks of text, on the ground and on the washes a diff lays under changed lines and words. Where a family's own colours fall short, they're made lighter or darker, keeping their hue, until they hold it. Those families' chips say **adjusted for contrast**. Solarized moves the most, as its own pairs sit near 4:1. The colours as their authors publish them, and who made each family, are in the [third-party notices](https://github.com/Git-Revenge/GitRevenge/blob/main/THIRD-PARTY-NOTICES.md).
+
+**What follows the code colours.** Everything on the code ground: the code itself, and the line numbers, the added and removed washes, moves, renames, the conflict tool's sides and blame's authors and ages. The interface around it, such as the diff's toolbar, its colour key and the file list, keeps the window's theme. So do toasts and an error's details, which stay on Ink's dark block in either theme.
+
+**The sample** under the rows is a few lines of a diff in the code colours in use, and names the version it shows, such as **Ink Paper**.
 
 ## Diffs
 

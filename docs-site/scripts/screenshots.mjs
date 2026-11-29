@@ -103,9 +103,10 @@ async function reset(page, open = ['tidewater'], { clean = false, branch, remote
     // of the rows, with the experimental views off as they are by default.
     await window.go.app.App.SetGraphView('')
     await window.go.app.App.SetGraphDensity('')
-    // The fonts and sizes go back as they come, unless the scene asks for others (look).
+    // The fonts, sizes and code colours go back as they come, unless the scene asks for others
+    // (look): Ink, following the window's theme (#1131).
     const prefs = await window.go.app.App.Preferences()
-    await window.go.app.App.SetPreferences({ ...prefs, experimentalViews: [], textSize: 100, codeSize: 13, uiFont: '', codeFont: '', ...look })
+    await window.go.app.App.SetPreferences({ ...prefs, experimentalViews: [], textSize: 100, codeSize: 13, uiFont: '', codeFont: '', codeTheme: '', codeGround: '', ...look })
   }, look)
   // Git processes the app started can hold the folder for a moment after the tab closes.
   for (let tries = 1; ; tries++) {
@@ -292,7 +293,8 @@ const file = (name) => `::-p-xpath(//button[@data-file-row][contains(normalize-s
 
 /** Shows the files of the selected commit. In a narrow panel they're behind a tab. */
 async function showFiles(p) {
-  const tab = await p.$(`::-p-xpath(//button[@role='tab'][normalize-space(.)='Files'])`)
+  // The details panel draws its tabs a moment after the commit is selected: wait for them.
+  const tab = await p.waitForSelector(`::-p-xpath(//button[@role='tab'][normalize-space(.)='Files'])`, { timeout: 5000 }).catch(() => null)
   if (tab) await click(p, `::-p-xpath(//button[@role='tab'][normalize-space(.)='Files'])`, { pause: 400 })
 }
 
@@ -544,7 +546,8 @@ scenes.diffSplit = (page) =>
 scenes.diffHideFormatting = (page) =>
   stills(page, 'diff-hide-formatting', async (p) => {
     await commitDiff(p, 'write the limits out in full', 'data/checks.json')
-    await click(p, byText('Hide formatting', 'button'))
+    // Hide formatting is a switch, not a button.
+    await click(p, 'label.switch.hide')
     await sleep(800)
   })
 
@@ -737,6 +740,27 @@ scenes.settingsFonts = (page) =>
       let box = row?.parentElement
       while (box && !(box.scrollHeight > box.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement
       if (row && box) box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - 12
+    })
+    await sleep(800)
+  })
+
+/** Look's Code colours: the families, the Ground row and the sample, in Ink following the window,
+ * so Ink Paper in the light picture and Ink Parchment in the dark one (#1133). */
+scenes.codeColours = (page) =>
+  stills(page, 'settings-code-colours', async (p) => {
+    await reset(p, ['tidewater'], { clean: true })
+    await p.keyboard.down('Control')
+    await p.keyboard.press(',')
+    await p.keyboard.up('Control')
+    await p.waitForSelector('nav[aria-label="Settings sections"]', { timeout: 30000 })
+    await toSection(p, 'Look')
+    // The Code colours row at the top, so the families, Ground and the whole sample show.
+    await p.evaluate(() => {
+      const row = document.getElementById('code-theme-label')?.closest('.setting')
+      let box = row?.parentElement
+      while (box && !(box.scrollHeight > box.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement
+      if (row && box) box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - 12
+      document.activeElement?.blur()
     })
     await sleep(800)
   })
