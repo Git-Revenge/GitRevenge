@@ -58,7 +58,7 @@ A version reads three ways, from the switch on the track, and the choice is kept
 
 - **Who wrote it**: the blame at that version.
 - **What changed**: that version against the one before, with what it took out struck through where it was, marked − and +.
-- **How old**: each line washed by how many versions back it last changed, from this one to more than ten back, with a key.
+- **How old**: each line washed by how many versions back it last changed, from this one to more than ten back, with a key. A bar at the line's start tells the steps apart as well: widest for this version.
 
 **Rewind these lines** gives a block of lines its own history. Select the lines, or use the button that shows at the start of a blame block, and a panel beside the code lists only the versions that changed them, newest first, each with what it did to them. It follows them as they move down the file, as `git log -L` does. **Show the whole file at …** moves the file's track to that version.
 

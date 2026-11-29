@@ -32,7 +32,7 @@ When your git config names a diff tool, **Open in** *the tool*, such as **Open i
 
 ## Lines and words
 
-Every diff starts from lines, matched up as git does: by the `diff.algorithm` in your git config (Myers when it says nothing), unless you pick Myers, Minimal, Patience or Histogram in [Settings › Diffs](settings.md#diffs). Inside a changed line, the words that changed are marked, so a renamed variable doesn't read as a rewritten line.
+Every diff starts from lines, matched up as git does: by the `diff.algorithm` in your git config (Myers when it says nothing), unless you pick Myers, Minimal, Patience or Histogram in [Settings › Diffs](settings.md#diffs). Inside a changed line, the words that changed are marked, so a renamed variable doesn't read as a rewritten line. A changed word has a light wash and an underline in its line's colour, so it's found by its shape as well as its colour, and the code on it stays as readable as the rest.
 
 ## Reading the code
 
@@ -46,8 +46,8 @@ A chip after the file's name says **Read as Go** (or whichever it is). Changes a
   - optional punctuation: a trailing comma, a semicolon, or parentheses that change nothing.
 
   Code indented into another block, such as Python lines into an `if`, isn't formatting: it shows as [moved into](#moved-code) the new structure.
-- **Renames.** A name changed the same way in more than one place, where the old name is gone from the file, is a rename. It has "renamed from out" beside it, and the row above the diff says "rename: out → readings, 4 places". Each rename has its own colour, starting with ochre. Click one to light up every place it changed, on both sides; click it again to stop.
-- **Reordered code.** When arguments swap places, `send(station, reading)` to `send(reading, station)`, the one that moved across the other is marked as moved, in teal, not as removed and added.
+- **Renames.** A name changed the same way in more than one place, where the old name is gone from the file, is a rename. It has "renamed from out" beside it, and the row above the diff says "rename: out → readings, 4 places". Each rename has its own colour, starting with ochre, and a dashed outline. Click one to light up every place it changed, on both sides, with a solid outline; click it again to stop.
+- **Reordered code.** When arguments swap places, `send(station, reading)` to `send(reading, station)`, the one that moved across the other is marked as moved, outlined in teal, not as removed and added.
 
 ![Read as Python: fetch renamed to latest_reading, and lines moved into a try statement](../img/diff-code-light.webp#gh-light-mode-only)
 ![Read as Python: fetch renamed to latest_reading, and lines moved into a try statement](../img/diff-code-dark.webp#gh-dark-mode-only)
