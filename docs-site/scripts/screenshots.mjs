@@ -84,8 +84,8 @@ async function demoScript() {
 
 /** Closes every tab, rebuilds the demo repositories, and opens the ones named. With clean,
  * tidewater's uncommitted changes are dropped first; with branch, that branch is checked out. */
-async function reset(page, open = ['tidewater'], { clean = false, branch, remotes = false, then } = {}) {
-  await page.evaluate(async () => {
+async function reset(page, open = ['tidewater'], { clean = false, branch, remotes = false, then, look = {} } = {}) {
+  await page.evaluate(async (look) => {
     // Tabs that aren't repositories stay open across a reload.
     const pause = (ms) => new Promise((r) => setTimeout(r, ms))
     for (const name of ['Insights', 'Git Config', 'Ignore rules', 'People']) {
@@ -103,9 +103,10 @@ async function reset(page, open = ['tidewater'], { clean = false, branch, remote
     // of the rows, with the experimental views off as they are by default.
     await window.go.app.App.SetGraphView('')
     await window.go.app.App.SetGraphDensity('')
+    // The fonts and sizes go back as they come, unless the scene asks for others (look).
     const prefs = await window.go.app.App.Preferences()
-    if (prefs.experimentalViews?.length) await window.go.app.App.SetPreferences({ ...prefs, experimentalViews: [] })
-  })
+    await window.go.app.App.SetPreferences({ ...prefs, experimentalViews: [], textSize: 100, codeSize: 13, uiFont: '', codeFont: '', ...look })
+  }, look)
   // Git processes the app started can hold the folder for a moment after the tab closes.
   for (let tries = 1; ; tries++) {
     try {
@@ -717,6 +718,34 @@ scenes.settings = (page) =>
     // Opens at Look, where it was left; the search box has the focus, so blur it.
     await toSection(p, 'Look')
     await p.evaluate(() => document.activeElement?.blur())
+    await sleep(800)
+  })
+
+/** Look's fonts and sizes, with the sample under them; code text a size up from the default, so
+ * Use defaults is on (#1120). */
+scenes.settingsFonts = (page) =>
+  stills(page, 'settings-fonts', async (p) => {
+    await reset(p, ['tidewater'], { clean: true, look: { codeSize: 15 } })
+    await p.keyboard.down('Control')
+    await p.keyboard.press(',')
+    await p.keyboard.up('Control')
+    await p.waitForSelector('nav[aria-label="Settings sections"]', { timeout: 30000 })
+    await toSection(p, 'Look')
+    // The Zoom row at the top, so the rows that differ from it show above the sample.
+    await p.evaluate(() => {
+      const row = document.querySelector('input[aria-label="Zoom"]')?.closest('.setting')
+      let box = row?.parentElement
+      while (box && !(box.scrollHeight > box.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement
+      if (row && box) box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - 12
+    })
+    await sleep(800)
+  })
+
+/** The app with the interface text at Largest, and the code text left as it comes (#1120). */
+scenes.textLargest = (page) =>
+  stills(page, 'text-largest', async (p) => {
+    await reset(p, ['tidewater'], { look: { textSize: 125 } })
+    await click(p, file('src/alerts.js'))
     await sleep(800)
   })
 
