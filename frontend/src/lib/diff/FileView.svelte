@@ -6,7 +6,7 @@
   import { Decoration, EditorView, lineNumbers, type DecorationSet } from '@codemirror/view'
   import { followCodeSize } from '../codeSize'
   import { syntaxHighlighting } from '@codemirror/language'
-  import { classHighlighter } from '@lezer/highlight'
+  import { codeHighlighter } from '../codeHighlight'
   import { languageFor } from './highlight'
   import { wrap } from './wrap.svelte'
 
@@ -72,7 +72,7 @@
             EditorState.readOnly.of(true),
             lineNumbers(),
             followCodeSize,
-            syntaxHighlighting(classHighlighter),
+            syntaxHighlighting(codeHighlighter),
             EditorView.theme({}, { dark: true }),
             marksField,
             ...(wrapped ? [EditorView.lineWrapping] : []),

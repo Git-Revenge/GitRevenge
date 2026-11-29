@@ -1,6 +1,7 @@
 import { LanguageDescription, type LanguageSupport } from '@codemirror/language'
 import { languages } from '@codemirror/language-data'
-import { classHighlighter, highlightCode } from '@lezer/highlight'
+import { highlightCode } from '@lezer/highlight'
+import { codeHighlighter } from '../codeHighlight'
 
 /** One styled piece of a line. cls is a `tok-*` class, or '' for plain text. */
 export interface Token {
@@ -107,7 +108,7 @@ export function highlightLines(text: string, lang: LanguageSupport | null): Toke
   highlightCode(
     text,
     tree,
-    classHighlighter,
+    codeHighlighter,
     (t, cls) => lines[lines.length - 1].push({ text: t.replace(/\r$/, ''), cls }),
     () => lines.push([]),
   )

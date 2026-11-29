@@ -9,7 +9,7 @@
   import { followCodeSize } from '../codeSize'
   import { findPattern, type FindOptions } from '../find/find'
   import { syntaxHighlighting } from '@codemirror/language'
-  import { classHighlighter } from '@lezer/highlight'
+  import { codeHighlighter } from '../codeHighlight'
   import { bandPath, edgePath, mapLine, moveTone, type Result, type Stop } from './blocks'
   import { languageFor } from './highlight'
   import { setCurrent, setHot, sideMarks, sideModel, type SideActions } from './sideMarks'
@@ -107,7 +107,7 @@
       EditorState.readOnly.of(true),
       lineNumbers(),
       followCodeSize,
-      syntaxHighlighting(classHighlighter),
+      syntaxHighlighting(codeHighlighter),
       EditorView.theme({}, { dark: true }),
       ...(wrapped ? [EditorView.lineWrapping] : []),
       ...(lang ? [lang] : []),
