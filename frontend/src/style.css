@@ -1,5 +1,7 @@
 /* Ink and Agency tokens: Ink Paper (light) and Ink Parchment (dark). Values come from the
-   design system's tokens.json; every text token passes 4.5:1 on paper in its theme. */
+   design system's tokens.json; every text token passes 4.5:1 on paper, raised panels and deep
+   wells in its theme (uiContrast.test.ts). Four are a step from the design system to get there
+   (#1146): --ink-faint, --success and --link in Ink Paper, and --link in Ink Parchment. */
 @import '@fontsource-variable/fraunces/full.css';
 @import '@fontsource-variable/fraunces/full-italic.css';
 @import '@fontsource-variable/caveat/index.css';
@@ -140,10 +142,10 @@
   --ink: #1a1614;
   --ink-soft: #3a322c;
   --ink-mute: #6b625a;
-  --ink-faint: #776e65;
+  --ink-faint: #6d645b;
   --accent: #cb0162;
   --on-accent: #faf6ef;
-  --link: #cb0162;
+  --link: #c90060;
   --link-hover: #8f0044;
   --accent-a: #1a5b6e;
   --accent-b: #6b3a6e;
@@ -153,7 +155,7 @@
   --selected: rgba(203, 1, 98, 0.12);
   --selection: rgba(203, 1, 98, 0.22);
   --highlight: rgba(196, 138, 30, 0.28);
-  --success: #4d7c43;
+  --success: #437139;
   --warning: #8a5c00;
   --danger: #8f0044;
   --code-bg: #2a2220;
@@ -203,7 +205,7 @@
   --ink-faint: #948b7d;
   --accent: #e24a8a;
   --on-accent: #1a1614;
-  --link: #e24a8a;
+  --link: #ea5191;
   --link-hover: #ef7fac;
   --accent-a: #5ba3b8;
   --accent-b: #b183b5;
