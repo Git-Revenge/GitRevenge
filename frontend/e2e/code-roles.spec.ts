@@ -4,7 +4,8 @@ import { open } from './support'
 // #1129: our own highlighter gives a call, a definition, a property and a plain variable their
 // own colours, in every view of a file's contents, where lezer's classHighlighter gave the first
 // three the text colour. Ink Parchment on the code ground: function plum, property soft ink,
-// variable the text colour, punctuation muted, escapes inkwell's cyan.
+// variable the text colour, punctuation muted, escapes inkwell's cyan. Always dark, so it's Ink
+// Parchment in the light window too (#1131); code-colours.spec.ts covers Ink Paper.
 
 const oldLines = ['export function alerts(rows: Reading[]) {', '  const limit = 25', '  return rows.filter((r) => r.wind >= limit)', '}']
 const newLines = ['export function alerts(rows: Reading[]) {', '  const limit = 30', '  return rows.filter((r) => r.wind >= limit).map((r) => `${r.text}\\n`)', '}']
@@ -12,7 +13,7 @@ const text = (lines: string[]) => lines.map((l) => l + '\n').join('')
 const side = (l: string[]) => ({ exists: true, text: text(l), size: text(l).length })
 const contents = { path: 'src/alerts.ts', kind: 'text', old: side(oldLines), new: side(newLines) }
 const diff = { blocks: [{ oldStart: 1, oldEnd: 3, newStart: 1, newEnd: 3 }], moves: [], renames: [], algorithm: 'histogram', engine: 'lines', language: '', fallback: '', unparsed: false, added: 2, removed: 2 }
-const prefs = { theme: '', graphDensity: '', experimentalViews: [], updateChecks: true, gitPath: '', gitInUse: 'git', cloneDir: '', zoom: 100, diffAlgorithm: '', diffRibbon: true, diffMoves: true, diffCode: false, diffHideFormatting: false, languages: [] }
+const prefs = { theme: '', graphDensity: '', experimentalViews: [], updateChecks: true, gitPath: '', gitInUse: 'git', cloneDir: '', zoom: 100, diffAlgorithm: '', diffRibbon: true, diffMoves: true, diffCode: false, diffHideFormatting: false, languages: [], codeTheme: '', codeGround: 'dark' }
 
 const INK = { function: 'rgb(191, 145, 195)', property: 'rgb(221, 209, 187)', variable: 'rgb(244, 236, 221)', punctuation: 'rgb(200, 184, 154)', escape: 'rgb(142, 199, 185)', keyword: 'rgb(248, 115, 168)' }
 
@@ -57,6 +58,8 @@ test('the conflict tool names the function it defines', async ({ page }) => {
   const state = { operation: 'merge', step: 0, total: 0, actions: ['continue', 'abort'], conflicts: ['internal/tides/forecast.go'], ours: 'main', theirs: 'feature', commit: 'c'.repeat(40), subject: 'Step', origHead: 'd'.repeat(40), written: [] }
   await open(page, 'conflictView', {
     diffFile: 'internal/tides/forecast.go',
+    // The conflict scene doesn't read the settings: its ground is held dark as they would hold it.
+    codeGround: 'dark',
     responses: { ConflictFile: file, RepoState: state, ConflictContext: { mergeTool: '', clean: [] }, ConflictOrigin: { commit: '', author: '', subject: '' }, ConflictSuggestions: { language: 'Go', fallback: '', suggestions: [], driver: '', driverCommand: '' } },
   })
   const editor = page.locator('.editor')

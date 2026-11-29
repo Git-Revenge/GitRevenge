@@ -91,6 +91,10 @@ type Settings struct {
 	// for the operating system's, or a font's name, kept even when this computer lacks it (#1118).
 	UIFont   string `json:"uiFont,omitempty"`
 	CodeFont string `json:"codeFont,omitempty"`
+	// CodeTheme is the colours of file contents, a family by its id, or empty for Ink; CodeGround
+	// is "dark" or "light", or empty to follow the window's theme (#1131).
+	CodeTheme  string `json:"codeTheme,omitempty"`
+	CodeGround string `json:"codeGround,omitempty"`
 	// ForgeColors draws forge marks in their brands' colours rather than ink.
 	ForgeColors bool `json:"forgeColors,omitempty"`
 	// DiffAlgorithm is the line diff the diff views use (see semdiff.Algorithms), or empty to

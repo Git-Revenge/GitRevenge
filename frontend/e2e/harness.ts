@@ -234,6 +234,8 @@ const record =
 
 const host = document.getElementById('host')!
 document.documentElement.dataset.theme = scenario.theme ?? 'light'
+// The code's ground, when a test holds it dark or light rather than following the window (#1131).
+if (scenario.codeGround) document.documentElement.dataset.codeGround = scenario.codeGround
 document.body.style.cssText = 'margin:0;height:100vh;background:var(--paper)'
 host.style.cssText = 'display:flex;height:100vh'
 
@@ -528,6 +530,9 @@ const mounts = {
   },
   async settings() {
     const { default: SettingsDialog } = await import('../src/lib/SettingsDialog.svelte')
+    // The settings in force when the panel opens, as the app reads them when it starts: the code
+    // colours draw from them (#1131).
+    if (responses.Preferences) await (await import('../src/lib/prefs.svelte')).prefs.load()
     // A scenario that answers for a repository's preferences has that repository open, so the
     // dialog shows its section.
     if (responses.RepoPreferences) {

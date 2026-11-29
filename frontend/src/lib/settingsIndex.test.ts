@@ -15,7 +15,9 @@ describe('searching the settings', () => {
   })
 
   it('finds a setting by the words it is known by', () => {
-    expect(ids('dark')).toEqual(['theme'])
+    // The code's ground can be dark too (#1131).
+    expect(ids('dark')).toEqual(['theme', 'codeTheme'])
+    expect(ids('parchment')).toEqual(['codeTheme'])
     expect(ids('remote')).toEqual(expect.arrayContaining(['pushDefault', 'pushName']))
     expect(ids('myers')).toEqual(['algorithm'])
   })

@@ -41,6 +41,10 @@ type Preferences struct {
 	// "system" for the operating system's, or a font's name.
 	UIFont   string `json:"uiFont"`
 	CodeFont string `json:"codeFont"`
+	// CodeTheme is the colours of file contents, apart from the window's theme (#1131): a family
+	// in codeThemes, or "" for Ink. CodeGround is "dark" or "light", or "" to follow the window.
+	CodeTheme  string `json:"codeTheme"`
+	CodeGround string `json:"codeGround"`
 	// ForgeColors draws forge marks in their brands' colours rather than ink.
 	ForgeColors bool `json:"forgeColors"`
 	// DiffAlgorithm is the line diff for the diff views, or "" to follow each repository's
@@ -75,6 +79,9 @@ const (
 	maxCodeSize     = 20
 	defaultCodeSize = 13
 )
+
+// codeThemes are the code colour families besides Ink, which is "" (#1131).
+var codeThemes = []string{}
 
 // systemFont is the font choice for the operating system's own.
 const systemFont = "system"
@@ -142,6 +149,8 @@ func (a *App) Preferences() (Preferences, error) {
 		CodeSize:           codeSize,
 		UIFont:             s.UIFont,
 		CodeFont:           s.CodeFont,
+		CodeTheme:          s.CodeTheme,
+		CodeGround:         s.CodeGround,
 		ForgeColors:        s.ForgeColors,
 		DiffAlgorithm:      s.DiffAlgorithm,
 		DiffRibbon:         !s.DiffRibbonOff,
@@ -153,7 +162,7 @@ func (a *App) Preferences() (Preferences, error) {
 }
 
 // prefFields are the Preferences fields the settings panel saves, by their JSON names.
-var prefFields = []string{"theme", "graphDensity", "experimentalViews", "updateChecks", "gitPath", "cloneDir", "zoom", "textSize", "codeSize", "uiFont", "codeFont", "forgeColors", "diffAlgorithm", "diffRibbon", "diffMoves", "diffCode", "diffHideFormatting"}
+var prefFields = []string{"theme", "graphDensity", "experimentalViews", "updateChecks", "gitPath", "cloneDir", "zoom", "textSize", "codeSize", "uiFont", "codeFont", "codeTheme", "codeGround", "forgeColors", "diffAlgorithm", "diffRibbon", "diffMoves", "diffCode", "diffHideFormatting"}
 
 // SetPreferences checks and saves all of the settings panel's settings.
 func (a *App) SetPreferences(p Preferences) error {
@@ -218,6 +227,16 @@ func (a *App) savePreferences(p Preferences, fields []string) error {
 	for _, f := range []struct{ field, font string }{{"uiFont", p.UIFont}, {"codeFont", p.CodeFont}} {
 		if has(f.field) && f.font != "" && f.font != systemFont && !fontNameOK(f.font) {
 			return userError("A font's name can have letters, numbers, spaces and . _ ' & + ( ) -, up to 64 characters.")
+		}
+	}
+	if has("codeTheme") && p.CodeTheme != "" && !slices.Contains(codeThemes, p.CodeTheme) {
+		return userError("Unknown code colours " + p.CodeTheme + ".")
+	}
+	if has("codeGround") {
+		switch p.CodeGround {
+		case "", "dark", "light":
+		default:
+			return userError("Unknown code ground " + p.CodeGround + ".")
 		}
 	}
 	p.GitPath = strings.TrimSpace(p.GitPath)
@@ -295,6 +314,12 @@ func (a *App) savePreferences(p Preferences, fields []string) error {
 		}
 		if has("codeFont") {
 			s.CodeFont = p.CodeFont
+		}
+		if has("codeTheme") {
+			s.CodeTheme = p.CodeTheme
+		}
+		if has("codeGround") {
+			s.CodeGround = p.CodeGround
 		}
 		if has("forgeColors") {
 			s.ForgeColors = p.ForgeColors

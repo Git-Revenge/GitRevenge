@@ -5,6 +5,7 @@
   import { EditorState, RangeSetBuilder, StateEffect, StateField } from '@codemirror/state'
   import { Decoration, EditorView, lineNumbers, type DecorationSet } from '@codemirror/view'
   import { followCodeSize } from '../codeSize'
+  import { followCodeGround } from '../codeTheme'
   import { syntaxHighlighting } from '@codemirror/language'
   import { codeHighlighter } from '../codeHighlight'
   import { languageFor } from './highlight'
@@ -73,7 +74,7 @@
             lineNumbers(),
             followCodeSize,
             syntaxHighlighting(codeHighlighter),
-            EditorView.theme({}, { dark: true }),
+            followCodeGround(),
             marksField,
             ...(wrapped ? [EditorView.lineWrapping] : []),
             ...(lang ? [lang] : []),

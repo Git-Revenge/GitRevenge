@@ -1,6 +1,7 @@
 import { Preferences } from '../../wailsjs/go/app/App.js'
 import { CODE_SIZE, codeSizeChanged } from './codeSize'
 import { leading } from './fonts'
+import { applyCodeColours, type CodeGround } from './codeTheme'
 
 /** Settings that act outside the settings panel: the interface zoom, the clone folder,
  * whether forge marks wear their brands' colours, and how diffs are drawn. */
@@ -15,6 +16,9 @@ class Prefs {
   /** The interface and code fonts (#1118): '' for the bundled one, 'system', or a font's name. */
   uiFont = $state('')
   codeFont = $state('')
+  /** The code colours (#1131): a family ('' for Ink), and its ground: '' to follow the window. */
+  codeTheme = $state('')
+  codeGround = $state<CodeGround>('')
   cloneDir = $state('')
   forgeColors = $state(false)
   /** The split view joins its sides with the ribbon rather than padding them. */
@@ -38,6 +42,8 @@ class Prefs {
       this.codeSize = p.codeSize || CODE_SIZE.default
       this.uiFont = p.uiFont ?? ''
       this.codeFont = p.codeFont ?? ''
+      this.codeTheme = p.codeTheme ?? ''
+      this.codeGround = (p.codeGround ?? '') as CodeGround
       this.cloneDir = p.cloneDir
       this.forgeColors = p.forgeColors
       this.diffRibbon = p.diffRibbon
@@ -55,7 +61,8 @@ class Prefs {
    * --zoom lets --vh and --vw undo the zoom on viewport units (#1106). --ui-scale is the
    * interface text size, which every font size in the app's own words is multiplied by (#1116);
    * --code-scale is the code text size over its default, for file contents (#1117). A chosen font
-   * leads the bundled one in --font-ui or --font-code, which a missing one falls back to (#1118). */
+   * leads the bundled one in --font-ui or --font-code, which a missing one falls back to (#1118).
+   * The code colours are set on the root, for style.css to draw (#1131). */
   apply() {
     const root = document.documentElement.style
     root.zoom = this.zoom === 100 ? '' : `${this.zoom}%`
@@ -73,6 +80,7 @@ class Prefs {
       if (lead) root.setProperty(token, `${lead}, ${bundled}`)
       else root.removeProperty(token)
     }
+    applyCodeColours(this.codeTheme, this.codeGround)
     if (this.codeSize !== this.appliedCode) {
       this.appliedCode = this.codeSize
       codeSizeChanged()

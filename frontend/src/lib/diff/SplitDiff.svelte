@@ -7,6 +7,7 @@
   import { EditorState, type Extension } from '@codemirror/state'
   import { Decoration, EditorView, lineNumbers, MatchDecorator, ViewPlugin, type DecorationSet, type ViewUpdate } from '@codemirror/view'
   import { followCodeSize } from '../codeSize'
+  import { followCodeGround } from '../codeTheme'
   import { findPattern, type FindOptions } from '../find/find'
   import { syntaxHighlighting } from '@codemirror/language'
   import { codeHighlighter } from '../codeHighlight'
@@ -108,7 +109,7 @@
       lineNumbers(),
       followCodeSize,
       syntaxHighlighting(codeHighlighter),
-      EditorView.theme({}, { dark: true }),
+      followCodeGround(),
       ...(wrapped ? [EditorView.lineWrapping] : []),
       ...(lang ? [lang] : []),
       ...(search ? [foundMarks(search)] : []),

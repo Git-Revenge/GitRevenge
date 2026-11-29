@@ -18,6 +18,7 @@
   import { CODE_SIZE } from './codeSize'
   import { BUNDLED_NAME, fontNameOK, installed, isNamed, systemName, type FontKind } from './fonts'
   import { theme } from './theme.svelte'
+  import { CODE_FAMILIES, familyOf, groundAttribute, type CodeGround } from './codeTheme'
   import { EXPERIMENTS } from './graph/views'
   import Icon from './ui/Icon.svelte'
   import Modal from './ui/Modal.svelte'
@@ -43,6 +44,12 @@
     { value: '100', label: 'Default', title: 'The text as it comes' },
     { value: '112', label: 'Larger', title: 'Text and the graph’s rows at 112%' },
     { value: '125', label: 'Largest', title: 'Text and the graph’s rows at 125%' },
+  ]
+  /** The code's ground (#1131): the window's theme, or one version whatever it is. */
+  const GROUNDS = [
+    { value: '', label: 'Follow the app', title: 'The light version in a light window, the dark one in a dark window' },
+    { value: 'dark', label: 'Always dark', title: 'The dark version, even in a light window' },
+    { value: 'light', label: 'Always light', title: 'The light version, even in a dark window' },
   ]
   const DENSITIES = [
     { value: '', label: 'Timeline', title: 'Two lines per commit, with authors' },
@@ -213,7 +220,7 @@
 
   // Saved as you go (#1096): each change saves its own setting, and only that one, since other
   // parts of the app change settings while the panel is open. Saves go one after another.
-  type AppField = 'theme' | 'graphDensity' | 'experimentalViews' | 'updateChecks' | 'gitPath' | 'cloneDir' | 'zoom' | 'textSize' | 'codeSize' | 'uiFont' | 'codeFont' | 'forgeColors' | 'diffAlgorithm' | 'diffRibbon' | 'diffMoves' | 'diffCode' | 'diffHideFormatting'
+  type AppField = 'theme' | 'graphDensity' | 'experimentalViews' | 'updateChecks' | 'gitPath' | 'cloneDir' | 'zoom' | 'textSize' | 'codeSize' | 'uiFont' | 'codeFont' | 'codeTheme' | 'codeGround' | 'forgeColors' | 'diffAlgorithm' | 'diffRibbon' | 'diffMoves' | 'diffCode' | 'diffHideFormatting'
   const REPO_FIELDS = ['kinds', 'hide', 'botAuthors', 'cleanupOnPull', 'syncNotes'] as const
   type RepoField = (typeof REPO_FIELDS)[number]
 
@@ -382,7 +389,7 @@
     { kind: 'add', parts: [['', '+   '], ['keyword', 'return'], ['', ' g.Reset('], ['string', '"spring run"'], ['', ')']] },
     { kind: '', parts: [['', '  }']] },
   ]
-  const LOOK_DEFAULTS = { textSize: 100, codeSize: CODE_SIZE.default, uiFont: '', codeFont: '' }
+  const LOOK_DEFAULTS = { textSize: 100, codeSize: CODE_SIZE.default, uiFont: '', codeFont: '', codeTheme: '', codeGround: '' }
   type LookField = keyof typeof LOOK_DEFAULTS
   const LOOK_FIELDS = Object.keys(LOOK_DEFAULTS) as LookField[]
   const sizeName = (size: number) => TEXT_SIZES.find((t) => t.value === String(size || 100))?.label ?? 'Default'
@@ -393,7 +400,16 @@
     if (v === 'system') return systemNames[kind] || 'the system’s'
     return fontFound[f] === false ? BUNDLED_NAME[kind] : v
   }
-  /** Whether the four are as they come, as the panel shows them. */
+  /** The code colours in use (#1131): the family, and whether its dark version is drawn now. */
+  const codeFamily = $derived(familyOf(p?.codeTheme ?? ''))
+  const codeDark = $derived((groundAttribute(p?.codeTheme ?? '', (p?.codeGround ?? '') as CodeGround) || theme.resolved) === 'dark')
+  const groundHint = $derived.by(() => {
+    if (!codeFamily.versions.light) return `${codeFamily.name} has no light version, so it stays dark.`
+    if (p?.codeGround === 'dark') return `Always dark keeps code on ${codeFamily.versions.dark}, even in a light window.`
+    if (p?.codeGround === 'light') return `Always light keeps code on ${codeFamily.versions.light}, even in a dark window.`
+    return 'The light version in a light window and the dark one in a dark window.'
+  })
+  /** Whether the fonts, sizes and code colours are as they come, as the panel shows them. */
   const lookDefault = $derived(!!p && LOOK_FIELDS.every((f) => same(p![f] || LOOK_DEFAULTS[f], LOOK_DEFAULTS[f])) && !fontOther.uiFont && !fontOther.codeFont)
 
   /** Sets several Look settings at once, saving each that changes, with one Undo for them all. */
@@ -444,6 +460,8 @@
     prefs.codeSize = s.codeSize || CODE_SIZE.default
     prefs.uiFont = s.uiFont ?? ''
     prefs.codeFont = s.codeFont ?? ''
+    prefs.codeTheme = s.codeTheme ?? ''
+    prefs.codeGround = (s.codeGround ?? '') as CodeGround
     prefs.cloneDir = s.cloneDir
     prefs.forgeColors = s.forgeColors
     prefs.diffRibbon = s.diffRibbon
@@ -619,17 +637,49 @@
               {@render fontChoice('codeFont', 'code', 'Code font')}
             </div>
             {/if}
-            {#if shows('textSize') || shows('codeSize')}
+            {#if shows('codeTheme')}
+            <div class="setting stack">
+              <span class="what"
+                ><span class="name" id="code-theme-label">Code colours</span><span class="hint" id="code-theme-hint">The colours of file contents, apart from the window’s theme. Each family has a light and a dark version where it was made with both.</span></span
+              >
+              <div class="families" role="group" aria-labelledby="code-theme-label" aria-describedby="code-theme-hint">
+                {#each CODE_FAMILIES as f (f.id)}
+                  {@const on = (p.codeTheme ?? '') === f.id}
+                  {@const sw = f.swatch.dark}
+                  <button type="button" class="family" aria-pressed={on} title={f.versions.light ? `${f.versions.light} and ${f.versions.dark}` : f.versions.dark} onclick={() => setApp('codeTheme', f.id, 'Code colours')}>
+                    <span class="swatch" aria-hidden="true" style:background={f.swatch.light ? `linear-gradient(90deg, ${f.swatch.light.ground} 0 50%, ${sw.ground} 50% 100%)` : sw.ground}
+                      >{#each [sw.keyword, sw.string, sw.func, sw.number] as c, i (i)}<i style:background={c}></i>{/each}</span
+                    >
+                    <span class="family-name">{f.name}</span>
+                  </button>
+                {/each}
+              </div>
+              {@render problem('codeTheme')}
+            </div>
+            <div class="setting">
+              <span class="what"><span class="name" id="code-ground-label">Ground</span><span class="hint" id="code-ground-hint">{groundHint}</span></span>
+              <div class="segmented" role="group" aria-labelledby="code-ground-label" aria-describedby="code-ground-hint">
+                {#each GROUNDS as g (g.value)}
+                  {@const current = p.codeGround ?? ''}
+                  <button type="button" aria-pressed={current === g.value} tabindex={current === g.value ? 0 : -1} title={g.title} disabled={!codeFamily.versions.light} onclick={() => setApp('codeGround', g.value, 'Ground')} onkeydown={(e) => pick(e, GROUNDS, p?.codeGround ?? '', (v) => setApp('codeGround', v, 'Ground'))}
+                    >{g.label}</button
+                  >
+                {/each}
+              </div>
+              {@render problem('codeGround')}
+            </div>
+            {/if}
+            {#if shows('textSize') || shows('codeSize') || shows('codeTheme')}
             <div class="sample-row">
-              <div class="sample" role="group" aria-label="Sample of the fonts and sizes">
+              <div class="sample" role="group" aria-label="Sample of the fonts, sizes and code colours">
                 <div class="sample-ui" data-testid="sample-ui">
                   <span class="sample-meta">Interface · {fontInUse('uiFont', 'ui')}, {sizeName(p.textSize)}</span>
                   <span class="sample-subject">Calibrate the tide gauge before the spring run</span>
                   <span class="sample-body">Readings drifted 4cm on the north pier. This resets the offset and logs why.</span>
                   <span class="sample-who"><span class="sample-avatar" aria-hidden="true">SL</span>Sarah Lind · <span class="sample-hash">3f9c2e1</span></span>
                 </div>
-                <div class="sample-code" data-testid="sample-code">
-                  <span class="sample-meta">Code · {fontInUse('codeFont', 'code')}, {p.codeSize || CODE_SIZE.default} px</span>
+                <div class="sample-code code-ground" data-testid="sample-code">
+                  <span class="sample-meta">Code · {codeDark ? codeFamily.versions.dark : (codeFamily.versions.light ?? codeFamily.versions.dark)}, {fontInUse('codeFont', 'code')}, {p.codeSize || CODE_SIZE.default} px</span>
                   <div class="sample-lines">
                     {#each SAMPLE_DIFF as line, i (i)}
                       <span class={line.kind}
@@ -639,7 +689,7 @@
                   </div>
                 </div>
               </div>
-              <button type="button" class="btn quiet defaults" disabled={lookDefault} onclick={() => setLook(LOOK_DEFAULTS, 'Fonts and sizes')}>Use defaults</button>
+              <button type="button" class="btn quiet defaults" disabled={lookDefault} onclick={() => setLook(LOOK_DEFAULTS, 'Fonts, sizes and code colours')}>Use defaults</button>
             </div>
             {/if}
             {#if shows('density')}
@@ -1236,9 +1286,9 @@
     font-family: var(--font-ui);
   }
 
+  /* On the code ground (#1131), so it shows the code colours as a diff draws them. */
   .sample-code {
     border: 1px solid var(--paper-edge);
-    background: var(--paper);
   }
 
   .sample-meta {
@@ -1298,7 +1348,7 @@
   }
 
   .sample-lines .hunk {
-    color: var(--ink-mute);
+    color: var(--diff-hunk);
   }
 
   .sample-lines .add {
@@ -1307,6 +1357,60 @@
 
   .sample-lines .del {
     background: var(--diff-del-wash);
+  }
+
+  /* The code colour families (#1131): a chip each, with a swatch of its light and dark grounds
+     side by side and four of its syntax colours. */
+  .families {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: 8px;
+  }
+
+  .family {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--paper-edge);
+    border-radius: var(--r-md);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: calc(14px * var(--ui-scale));
+    cursor: pointer;
+    transition:
+      border-color var(--dur-quick),
+      background var(--dur-quick);
+  }
+
+  .family:hover {
+    background: var(--wash-hover);
+  }
+
+  .family[aria-pressed='true'] {
+    border-color: var(--link);
+    box-shadow: inset 0 0 0 1px var(--link);
+    background: var(--selected);
+  }
+
+  .family:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--selection);
+  }
+
+  .swatch {
+    display: flex;
+    gap: 5px;
+    padding: 6px 8px;
+    border: 1px solid var(--paper-edge);
+    border-radius: var(--r-sm);
+  }
+
+  .swatch i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
   }
 
   /* A row's font: its own line under the row, the choice and any name box beside each other. */

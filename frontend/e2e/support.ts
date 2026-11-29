@@ -46,6 +46,8 @@ export interface Scenario {
   /** Which preview the preview dialog shows; a merge unless said. */
   previewKind?: 'merge' | 'rebase'
   theme?: 'light' | 'dark'
+  /** The code's ground held dark or light, as Always dark or Always light set it; unset, it follows the theme. */
+  codeGround?: 'dark' | 'light'
   /** The graph is under a smart filter that takes commits out. */
   sparse?: boolean
   /** The graph is under a smart filter that highlights: the rows to tick on its ruler. */

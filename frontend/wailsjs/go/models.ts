@@ -2224,6 +2224,8 @@ export namespace app {
 	    codeSize: number;
 	    uiFont: string;
 	    codeFont: string;
+	    codeTheme: string;
+	    codeGround: string;
 	    forgeColors: boolean;
 	    diffAlgorithm: string;
 	    diffRibbon: boolean;
@@ -2250,6 +2252,8 @@ export namespace app {
 	        this.codeSize = source["codeSize"];
 	        this.uiFont = source["uiFont"];
 	        this.codeFont = source["codeFont"];
+	        this.codeTheme = source["codeTheme"];
+	        this.codeGround = source["codeGround"];
 	        this.forgeColors = source["forgeColors"];
 	        this.diffAlgorithm = source["diffAlgorithm"];
 	        this.diffRibbon = source["diffRibbon"];
