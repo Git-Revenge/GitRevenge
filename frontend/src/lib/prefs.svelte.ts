@@ -1,5 +1,6 @@
 import { Preferences } from '../../wailsjs/go/app/App.js'
 import { CODE_SIZE, codeSizeChanged } from './codeSize'
+import { leading } from './fonts'
 
 /** Settings that act outside the settings panel: the interface zoom, the clone folder,
  * whether forge marks wear their brands' colours, and how diffs are drawn. */
@@ -11,6 +12,9 @@ class Prefs {
   codeSize = $state(CODE_SIZE.default)
   /** The code size last applied, so open editors are told only when it changes. */
   private appliedCode = CODE_SIZE.default
+  /** The interface and code fonts (#1118): '' for the bundled one, 'system', or a font's name. */
+  uiFont = $state('')
+  codeFont = $state('')
   cloneDir = $state('')
   forgeColors = $state(false)
   /** The split view joins its sides with the ribbon rather than padding them. */
@@ -32,6 +36,8 @@ class Prefs {
       this.zoom = p.zoom
       this.textSize = p.textSize || 100
       this.codeSize = p.codeSize || CODE_SIZE.default
+      this.uiFont = p.uiFont ?? ''
+      this.codeFont = p.codeFont ?? ''
       this.cloneDir = p.cloneDir
       this.forgeColors = p.forgeColors
       this.diffRibbon = p.diffRibbon
@@ -48,7 +54,8 @@ class Prefs {
   /** Scales the whole interface. The UI is sized in pixels, so a root font size wouldn't.
    * --zoom lets --vh and --vw undo the zoom on viewport units (#1106). --ui-scale is the
    * interface text size, which every font size in the app's own words is multiplied by (#1116);
-   * --code-scale is the code text size over its default, for file contents (#1117). */
+   * --code-scale is the code text size over its default, for file contents (#1117). A chosen font
+   * leads the bundled one in --font-ui or --font-code, which a missing one falls back to (#1118). */
   apply() {
     const root = document.documentElement.style
     root.zoom = this.zoom === 100 ? '' : `${this.zoom}%`
@@ -58,6 +65,14 @@ class Prefs {
     else root.setProperty('--ui-scale', String(this.textSize / 100))
     if (this.codeSize === CODE_SIZE.default) root.removeProperty('--code-scale')
     else root.setProperty('--code-scale', String(this.codeSize / CODE_SIZE.default))
+    for (const [token, kind, choice, bundled] of [
+      ['--font-ui', 'ui', this.uiFont, 'var(--font-serif)'],
+      ['--font-code', 'code', this.codeFont, 'var(--font-mono)'],
+    ] as const) {
+      const lead = leading(kind, choice)
+      if (lead) root.setProperty(token, `${lead}, ${bundled}`)
+      else root.removeProperty(token)
+    }
     if (this.codeSize !== this.appliedCode) {
       this.appliedCode = this.codeSize
       codeSizeChanged()

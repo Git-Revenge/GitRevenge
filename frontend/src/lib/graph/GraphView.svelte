@@ -26,7 +26,8 @@
   import RefChip from './RefChip.svelte'
   import SearchSuggest from './SearchSuggest.svelte'
   import { completion, isKey, stepRow, type Suggestion, type Suggestions } from './suggest'
-  import { bisectRow, chipId, chipName, chipValue, type ChipSpan, DAY_H, dayBounds, dayCountLabel, dayLineLabel, dayLineSpoken, drawDayLine, drawFoldLine, drawRow, authorSpan, FOLD_H, FOLLOWER_H, TAIL_H, gapLabel, sameDay, sealOf, startsRun, graphWidth, LABEL_COLUMN, LABEL_FONT, labelColumnNeed, LANE_COUNT, laneCapacity, laneVar, laneWindow, laneX, layoutColumns, mainRemote, METRICS, noteMarkSpan, refColumnWidth, refLabels, setLaneColors, type LabelSpan, type Layout, type RefLabel, type Theme } from './draw'
+  import { leading } from '../fonts'
+  import { bisectRow, setInterfaceFont, chipId, chipName, chipValue, type ChipSpan, DAY_H, dayBounds, dayCountLabel, dayLineLabel, dayLineSpoken, drawDayLine, drawFoldLine, drawRow, authorSpan, FOLD_H, FOLLOWER_H, TAIL_H, gapLabel, sameDay, sealOf, startsRun, graphWidth, LABEL_COLUMN, LABEL_FONT, labelColumnNeed, LANE_COUNT, laneCapacity, laneVar, laneWindow, laneX, layoutColumns, mainRemote, METRICS, noteMarkSpan, refColumnWidth, refLabels, setLaneColors, type LabelSpan, type Layout, type RefLabel, type Theme } from './draw'
   import { branchMove, headAway, headLabel, isOwnMove, LANDING, moveAnnouncement, tipsOf, type Tips } from './follow'
   import { loadLabelWidth, nextLabelWidth, REFIT_AFTER_MS, saveLabelWidth } from './labelColumn'
   import { RowCache, type Page, type Ref, type Row } from './rowCache'
@@ -1732,6 +1733,12 @@
   }
 
   /** The graph's zoom for the interface text size (#1116), or none at the default. */
+  // The graph's words are drawn in the chosen interface font (#1118), drawn again when it changes.
+  const interfaceFont = $derived(leading('ui', prefs.uiFont))
+  $effect(() => {
+    setInterfaceFont(interfaceFont)
+    untrack(() => schedule())
+  })
   const graphZoom = $derived(prefs.textScale === 1 ? undefined : prefs.textScale)
   // A new size lays the rows out again, and they're drawn at the new scale.
   $effect(() => {

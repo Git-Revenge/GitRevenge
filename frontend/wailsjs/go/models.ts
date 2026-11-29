@@ -2222,6 +2222,8 @@ export namespace app {
 	    zoom: number;
 	    textSize: number;
 	    codeSize: number;
+	    uiFont: string;
+	    codeFont: string;
 	    forgeColors: boolean;
 	    diffAlgorithm: string;
 	    diffRibbon: boolean;
@@ -2246,6 +2248,8 @@ export namespace app {
 	        this.zoom = source["zoom"];
 	        this.textSize = source["textSize"];
 	        this.codeSize = source["codeSize"];
+	        this.uiFont = source["uiFont"];
+	        this.codeFont = source["codeFont"];
 	        this.forgeColors = source["forgeColors"];
 	        this.diffAlgorithm = source["diffAlgorithm"];
 	        this.diffRibbon = source["diffRibbon"];
