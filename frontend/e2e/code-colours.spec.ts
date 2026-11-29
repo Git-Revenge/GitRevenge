@@ -164,8 +164,8 @@ test.describe('the other families', () => {
   test('are chips, and those whose colours moved say so', async ({ page }) => {
     await open(page, 'settings', { responses: { Preferences: prefs() } })
     const chips = look(page).families.getByRole('button')
-    await expect(chips).toHaveCount(11)
-    await expect(look(page).families.locator('.family-name')).toHaveText(['Match the theme', 'Ink', 'Ink High Contrast', 'GitHub', 'Gruvbox', 'Solarized', 'One', 'Catppuccin', 'Tokyo Night', 'Dracula', 'Nord'])
+    await expect(chips).toHaveCount(12)
+    await expect(look(page).families.locator('.family-name')).toHaveText(['Match the theme', 'Ink', 'Ink High Contrast', 'Phosphor', 'GitHub', 'Gruvbox', 'Solarized', 'One', 'Catppuccin', 'Tokyo Night', 'Dracula', 'Nord'])
     await expect(chips.filter({ hasText: 'Solarized' })).toContainText('adjusted for contrast')
     await expect(chips.filter({ hasText: 'Ink High Contrast' })).not.toContainText('adjusted for contrast')
     // Five to a row, each as tall as what it holds, so Ground shows under them (#1141).

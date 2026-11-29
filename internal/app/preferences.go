@@ -85,11 +85,11 @@ const (
 )
 
 // uiThemes are the window's themes besides Ink, which is "" (#1144).
-var uiThemes = []string{"corporate"}
+var uiThemes = []string{"corporate", "phosphor"}
 
 // codeThemes are the code colour families besides Ink, which is "ink" (#1131, #1148): the ids in
 // frontend/scripts/code-themes.json (#1132), which TestCodeThemesMatchTheFrontend holds.
-var codeThemes = []string{"ink-contrast", "github", "gruvbox", "solarized", "one", "catppuccin", "tokyo-night", "dracula", "nord"}
+var codeThemes = []string{"ink-contrast", "phosphor", "github", "gruvbox", "solarized", "one", "catppuccin", "tokyo-night", "dracula", "nord"}
 
 // systemFont is the font choice for the operating system's own.
 const systemFont = "system"

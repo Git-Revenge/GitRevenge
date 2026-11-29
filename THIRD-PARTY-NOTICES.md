@@ -21,7 +21,7 @@ published, are in [`frontend/scripts/code-themes.json`](frontend/scripts/code-th
 | Dracula | [Dracula](https://github.com/dracula/dracula-theme) | Copyright (c) 2023 Dracula Theme | MIT |
 | Nord | [Nord](https://github.com/nordtheme/nord) | Copyright (c) 2016-present Sven Greb | MIT |
 
-Ink and Ink High Contrast are Git Revenge's own.
+Ink, Ink High Contrast and Phosphor are Git Revenge's own.
 
 Each of the works above is under the MIT licence:
 
@@ -50,7 +50,7 @@ its [Fontsource](https://fontsource.org) package (`@fontsource-variable/*` in
 | --- | --- | --- | --- |
 | Fraunces | The interface (Ink's font) | [Fraunces](https://github.com/undercasetype/Fraunces) | Copyright 2020 The Fraunces Project Authors |
 | Caveat | Ink's handwritten notes | [Caveat](https://github.com/googlefonts/caveat) | Copyright 2014 The Caveat Project Authors |
-| JetBrains Mono | Code, hashes and labels; the interface when picked | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | Copyright 2020 The JetBrains Mono Project Authors |
+| JetBrains Mono | Code, hashes and labels; Phosphor's font; the interface when picked | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | Copyright 2020 The JetBrains Mono Project Authors |
 | Inter | Corporate's font; the interface, when picked | [Inter](https://github.com/rsms/inter) | Copyright 2016 The Inter Project Authors |
 | Atkinson Hyperlegible Next | The interface, when picked | [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) | Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors |
 

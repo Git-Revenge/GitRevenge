@@ -11,6 +11,15 @@
       }
     },
     {
+      "id": "phosphor",
+      "name": "Phosphor",
+      "credit": null,
+      "versions": {
+        "light": { "name": "Phosphor Light", "bg": "#fafcf7", "fg": "#16241a", "comment": "#55695a", "keyword": "#1e6e38", "string": "#7a5200", "number": "#8a3f1a", "constant": "#8a3f1a", "func": "#24636e", "type": "#5c3f8a", "prop": "#2b3f30", "op": "#1e6e38", "punct": "#4a604f", "tag": "#1e6e38", "escape": "#24636e", "add": "#1e6e38", "del": "#a1302f" },
+        "dark": { "name": "Phosphor Dark", "bg": "#060907", "fg": "#c9f2d0", "comment": "#7f9c85", "keyword": "#5ee08a", "string": "#e6b450", "number": "#f0a35e", "constant": "#f0a35e", "func": "#6fcbd6", "type": "#c792ea", "prop": "#aed2b4", "op": "#5ee08a", "punct": "#86a98c", "tag": "#5ee08a", "escape": "#6fcbd6", "add": "#5ee08a", "del": "#f0787a" }
+      }
+    },
+    {
       "id": "github",
       "name": "GitHub",
       "credit": { "work": "GitHub VS Code Theme", "href": "https://github.com/primer/github-vscode-theme", "copyright": "Copyright (c) 2020 Primer", "licence": "MIT" },

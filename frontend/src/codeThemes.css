@@ -78,6 +78,162 @@
   color-scheme: dark;
 }
 
+/* Phosphor Light. */
+:root[data-code-theme='phosphor'][data-theme='light']:not([data-code-ground='dark']) .code-ground,
+:root[data-code-theme='phosphor'][data-theme='dark'][data-code-ground='light'] .code-ground {
+  --paper: #fafcf7;
+  --paper-warm: #eff1ec;
+  --paper-deep: #e5e9e3;
+  --paper-edge: #ccd1cb;
+  --ink: #16241a;
+  --ink-soft: #3f4b42;
+  --ink-mute: #55695a;
+  --ink-faint: #55695a;
+  --accent: #1e6e38;
+  --on-accent: #fafcf7;
+  --link: #1e6e38;
+  --link-hover: #16241a;
+  --accent-a: #7a5200;
+  --accent-b: #24636e;
+  --accent-c: #5c3f8a;
+  --hairline: rgba(22, 36, 26, 0.1);
+  --wash-hover: rgba(22, 36, 26, 0.05);
+  --selected: rgba(30, 110, 56, 0.12);
+  --selection: rgba(30, 110, 56, 0.22);
+  --highlight: rgba(138, 63, 26, 0.28);
+  --success: #1e6e38;
+  --warning: #8a3f1a;
+  --danger: #a1302f;
+  --scrim: rgba(22, 36, 26, 0.35);
+  --shadow: 0 10px 36px rgba(22, 36, 26, 0.18);
+  --lift-rgb: 22, 36, 26;
+  --lane-0: #1e6e38;
+  --lane-1: #7a5200;
+  --lane-2: #24636e;
+  --lane-3: #5c3f8a;
+  --lane-4: #8a3f1a;
+  --lane-5: #1e6e38;
+  --code-bg: #f1f3ee;
+  --code-text: #16241a;
+  --code-comment: #55695a;
+  --code-keyword: #1e6e38;
+  --code-function: #24636e;
+  --code-string: #7a5200;
+  --code-number: #8a3f1a;
+  --code-type: #5c3f8a;
+  --code-punctuation: #4a604f;
+  --syn-keyword: #1e6e38;
+  --syn-string: #7a5200;
+  --syn-escape: #24636e;
+  --syn-number: #8a3f1a;
+  --syn-constant: #8a3f1a;
+  --syn-comment: #55695a;
+  --syn-function: #24636e;
+  --syn-type: #5c3f8a;
+  --syn-property: #2b3f30;
+  --syn-variable: #16241a;
+  --syn-operator: #1e6e38;
+  --syn-punctuation: #4a604f;
+  --syn-tag: #1e6e38;
+  --syn-attribute: #2b3f30;
+  --syn-heading: #1e6e38;
+  --syn-invalid: #a1302f;
+  --diff-add: #1e6e38;
+  --diff-del: #a1302f;
+  --diff-move-0: #7a5200;
+  --diff-move-1: #24636e;
+  --diff-move-2: #5c3f8a;
+  --diff-move-3: #8a3f1a;
+  --diff-rename: #8a3f1a;
+  --diff-format: #4a604f;
+  --diff-hunk: #1e6e38;
+  --diff-current: #1e6e38;
+  --diff-ours: #7a5200;
+  --diff-theirs: #24636e;
+  --diff-edited: #8a3f1a;
+  --diff-suggested: #5c3f8a;
+
+  color-scheme: light;
+}
+
+/* Phosphor Dark. */
+:root[data-code-theme='phosphor'][data-theme='dark']:not([data-code-ground='light']) .code-ground,
+:root[data-code-theme='phosphor'][data-code-ground='dark'] .code-ground {
+  --paper: #060907;
+  --paper-warm: #101511;
+  --paper-deep: #181e19;
+  --paper-edge: #2d382f;
+  --ink: #c9f2d0;
+  --ink-soft: #a6c8ac;
+  --ink-mute: #7f9c85;
+  --ink-faint: #7f9c85;
+  --accent: #5ee08a;
+  --on-accent: #060907;
+  --link: #5ee08a;
+  --link-hover: #c9f2d0;
+  --accent-a: #e6b450;
+  --accent-b: #6fcbd6;
+  --accent-c: #c792ea;
+  --hairline: rgba(201, 242, 208, 0.12);
+  --wash-hover: rgba(201, 242, 208, 0.05);
+  --selected: rgba(94, 224, 138, 0.16);
+  --selection: rgba(94, 224, 138, 0.28);
+  --highlight: rgba(240, 163, 94, 0.32);
+  --success: #5ee08a;
+  --warning: #f0a35e;
+  --danger: #f0787a;
+  --scrim: rgba(0, 0, 0, 0.5);
+  --shadow: 0 10px 36px rgba(0, 0, 0, 0.5);
+  --lift-rgb: 255, 255, 255;
+  --lane-0: #5ee08a;
+  --lane-1: #e6b450;
+  --lane-2: #6fcbd6;
+  --lane-3: #c792ea;
+  --lane-4: #f0a35e;
+  --lane-5: #5ee08a;
+  --code-bg: #040605;
+  --code-text: #c9f2d0;
+  --code-comment: #7f9c85;
+  --code-keyword: #5ee08a;
+  --code-function: #6fcbd6;
+  --code-string: #e6b450;
+  --code-number: #f0a35e;
+  --code-type: #c792ea;
+  --code-punctuation: #86a98c;
+  --syn-keyword: #5ee08a;
+  --syn-string: #e6b450;
+  --syn-escape: #6fcbd6;
+  --syn-number: #f0a35e;
+  --syn-constant: #f0a35e;
+  --syn-comment: #7f9c85;
+  --syn-function: #6fcbd6;
+  --syn-type: #c792ea;
+  --syn-property: #aed2b4;
+  --syn-variable: #c9f2d0;
+  --syn-operator: #5ee08a;
+  --syn-punctuation: #86a98c;
+  --syn-tag: #5ee08a;
+  --syn-attribute: #aed2b4;
+  --syn-heading: #5ee08a;
+  --syn-invalid: #f0787a;
+  --diff-add: #5ee08a;
+  --diff-del: #f0787a;
+  --diff-move-0: #e6b450;
+  --diff-move-1: #6fcbd6;
+  --diff-move-2: #c792ea;
+  --diff-move-3: #f0a35e;
+  --diff-rename: #f0a35e;
+  --diff-format: #86a98c;
+  --diff-hunk: #5ee08a;
+  --diff-current: #5ee08a;
+  --diff-ours: #e6b450;
+  --diff-theirs: #6fcbd6;
+  --diff-edited: #f0a35e;
+  --diff-suggested: #c792ea;
+
+  color-scheme: dark;
+}
+
 /* GitHub Light, adjusted for contrast. */
 :root[data-code-theme='github'][data-theme='light']:not([data-code-ground='dark']) .code-ground,
 :root[data-code-theme='github'][data-theme='dark'][data-code-ground='light'] .code-ground {
