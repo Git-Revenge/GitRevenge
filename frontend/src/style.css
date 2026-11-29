@@ -6,6 +6,11 @@
 @import '@fontsource-variable/fraunces/full-italic.css';
 @import '@fontsource-variable/caveat/index.css';
 @import '@fontsource-variable/jetbrains-mono/index.css';
+/* More interface fonts, offered under any theme (#1147). */
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/inter/wght-italic.css';
+@import '@fontsource-variable/atkinson-hyperlegible-next/index.css';
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght-italic.css';
 /* The code colour families besides Ink (#1132), made by scripts/code-themes.mjs. */
 @import './codeThemes.css';
 
@@ -13,6 +18,8 @@
   --font-serif: 'Fraunces Variable', 'Crimson Pro', Georgia, serif;
   --font-hand: 'Caveat Variable', 'Segoe Script', cursive;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+  --font-inter: 'Inter Variable', system-ui, sans-serif;
+  --font-atkinson: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
 
   /* Interface text and code text, apart from zoom (#1114). The app's own words are set in
      --font-ui at sizes times --ui-scale; file contents (diffs, the file view, blame, the conflict
