@@ -14,6 +14,8 @@ const codeMeta = (page: Page) => page.getByTestId('sample-code').locator('.sampl
 
 test('the Theme row offers all four, with Ink chosen', async ({ page }) => {
   await open(page, 'settings', { responses: { Preferences: prefs() } })
+  // Ink's titles keep their case (#1159).
+  expect(await page.getByRole('heading', { name: 'Look', exact: true }).evaluate((el) => getComputedStyle(el).textTransform)).toBe('none')
   await expect(themes(page).locator('.family-name')).toHaveText(['Ink', 'Corporate', 'Phosphor', 'High Contrast'])
   await expect(themes(page).getByRole('button', { name: /^Ink/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('group', { name: 'Light or dark', exact: true })).toBeVisible()
@@ -80,6 +82,9 @@ test('Phosphor sets everything in mono, with its code colours and its notes as c
   const note = page.locator('header .hand').first()
   expect(await note.evaluate((el) => getComputedStyle(el, '::before').content)).toBe('"// "')
   expect(await page.getByRole('button', { name: 'Use defaults' }).evaluate((el) => getComputedStyle(el).textTransform)).toBe('uppercase')
+  // Its titles are banners: the panel's and the section's, upper case and tracked (#1159).
+  for (const title of [page.getByRole('heading', { name: 'Settings', exact: true }), page.getByRole('heading', { name: 'Look', exact: true })])
+    expect(await title.evaluate((el) => [getComputedStyle(el).textTransform, getComputedStyle(el).letterSpacing])).toEqual(['uppercase', expect.stringMatching(/px$/)])
   await page.getByRole('group', { name: 'Light or dark', exact: true }).getByRole('button', { name: 'Dark' }).click()
   await expect.poll(() => body(page)).toMatchObject({ background: 'rgb(12, 16, 13)' })
   await expect(codeMeta(page)).toHaveText('Code · Phosphor Dark, JetBrains Mono, 13 px')

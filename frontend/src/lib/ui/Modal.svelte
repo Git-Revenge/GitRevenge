@@ -12,6 +12,7 @@
   let {
     title,
     eyebrow,
+    appTitle = false,
     mark,
     subtitle,
     width = 460,
@@ -24,6 +25,9 @@
     title: string
     /** A handwritten note above the title. */
     eyebrow?: string
+    /** The title is the app's own words, with no name in it, so a theme may set it as a banner
+     * (.app-title, #1159). */
+    appTitle?: boolean
     /** Something drawn beside the title, such as the app's mark. The title is set larger then. */
     mark?: Snippet
     /** A line under the title. */
@@ -110,12 +114,12 @@
         <div class="lead">
           {@render mark?.()}
           <div class="titles">
-            <h2 id="{id}-title" class:large={!!mark}>{title}</h2>
+            <h2 id="{id}-title" class:large={!!mark} class:app-title={appTitle}>{title}</h2>
             {@render subtitle?.()}
           </div>
         </div>
       {:else}
-        <h2 id="{id}-title">{title}</h2>
+        <h2 id="{id}-title" class:app-title={appTitle}>{title}</h2>
       {/if}
     </header>
     {@render children()}

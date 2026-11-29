@@ -231,7 +231,7 @@
       </div>
 
       <section class="strip-section" aria-labelledby="per-day">
-        <h2 id="per-day">Shipped per day <span class="meta">UTC</span></h2>
+        <h2 id="per-day" class="app-title">Shipped per day <span class="meta">UTC</span></h2>
         <div class="strip" role="img" aria-label="Items shipped per day: {days.map((d) => `${utcDay(d.day)} ${d.count}`).join(', ')}">
           {#each days as d (d.day)}
             <span class="bar" class:none={d.count === 0} style:height={d.count ? `${(d.count / peak) * 100}%` : undefined} title="{utcDay(d.day)}: {d.count}"></span>
@@ -244,7 +244,7 @@
 
       <div class="columns">
         <section class="list cascade" aria-labelledby="attn">
-          <h2 id="attn">Needs attention <button class="btn text all" onclick={() => insights.setView('attention')}>all {t.attention} →</button></h2>
+          <h2 id="attn" class="app-title">Needs attention <button class="btn text all" onclick={() => insights.setView('attention')}>all {t.attention} →</button></h2>
           {#each flagged.slice(0, 5) as b (b.repo + b.value.name)}
             <div class="row">
               <div class="who">
@@ -262,7 +262,7 @@
         </section>
 
         <section class="list cascade" aria-labelledby="latest">
-          <h2 id="latest">Latest ships <button class="btn text all" onclick={() => insights.setView('shipped')}>all {t.shipped} →</button></h2>
+          <h2 id="latest" class="app-title">Latest ships <button class="btn text all" onclick={() => insights.setView('shipped')}>all {t.shipped} →</button></h2>
           {#each ships.slice(0, 5) as s (s.repo + s.value.sha)}
             <div class="row">
               <div class="who">

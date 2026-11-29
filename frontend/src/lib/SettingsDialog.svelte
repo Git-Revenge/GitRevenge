@@ -562,7 +562,7 @@
   }
 </script>
 
-<Modal title="Settings" eyebrow="make it yours" width={1040} onClose={close}>
+<Modal title="Settings" appTitle eyebrow="make it yours" width={1040} onClose={close}>
   {#if !p}
     {#if error}<p class="muted">{error}</p>{:else}<Loading />{/if}
   {:else}
@@ -587,7 +587,7 @@
               <h3>Settings matching “{query.trim()}”</h3>
               <p class="kept">{found.length === 1 ? '1 setting' : `${found.length} settings`}</p>
             {:else}
-              <h3>{SECTIONS.find((s) => s.id === section)?.label}</h3>
+              <h3 class="app-title">{SECTIONS.find((s) => s.id === section)?.label}</h3>
               <p class="kept">{keptLine}</p>
             {/if}
           </header>

@@ -608,7 +608,7 @@
   <div class="panel" class:collapsed={ui.collapsed} style:width="{ui.width}px" hidden={ui.collapsed}>
     <header>
       <div class="heading">
-        <h2>{tab.label}</h2>
+        <h2 class="app-title">{tab.label}</h2>
         {#if ui.panel === 'filters'}<span class="hand from">from trailers</span>{/if}
         {#if ui.panel === 'branches' || ui.panel === 'tags' || (ui.panel === 'remotes' && !onMenu)}
           <button
