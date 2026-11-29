@@ -765,6 +765,17 @@ scenes.codeColours = (page) =>
     await sleep(800)
   })
 
+/** The window in each theme (#1151): theme-<id>, a commit picked in tidewater, light and dark. */
+scenes.themes = async (page) => {
+  for (const [id, theme] of [['ink', ''], ['corporate', 'corporate'], ['phosphor', 'phosphor'], ['contrast', 'contrast']])
+    await stills(page, `theme-${id}`, async (p) => {
+      await reset(p, ['tidewater'], { clean: true, look: { uiTheme: theme } })
+      await selectCommit(p, 'Predict tide height')
+      await p.evaluate(() => document.activeElement?.blur())
+      await sleep(800)
+    })
+}
+
 /** The app with the interface text at Largest, and the code text left as it comes (#1120). */
 scenes.textLargest = (page) =>
   stills(page, 'text-largest', async (p) => {
