@@ -45,9 +45,9 @@ const MADE = CODE_FAMILIES.filter((f) => f.id).flatMap((f) =>
 for (const [name, theme] of MADE) THEMES.push([name, theme])
 
 describe('the other families', () => {
-  it('are all there: 17 versions in 10 families', () => {
-    expect(CODE_FAMILIES).toHaveLength(10)
-    expect(MADE).toHaveLength(15)
+  it('are all there: 19 versions in 11 families, Phosphor included (#1149)', () => {
+    expect(CODE_FAMILIES).toHaveLength(11)
+    expect(MADE).toHaveLength(17)
   })
   // Every token Ink's code ground sets, each version sets, so nothing of Ink's shows through.
   const inks = Object.keys(ground)

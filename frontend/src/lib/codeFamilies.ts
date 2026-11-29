@@ -20,6 +20,31 @@ export const MADE_FAMILIES: CodeFamily[] = [
     "adjusted": false
   },
   {
+    "id": "phosphor",
+    "name": "Phosphor",
+    "versions": {
+      "light": "Phosphor Light",
+      "dark": "Phosphor Dark"
+    },
+    "swatch": {
+      "light": {
+        "ground": "#fafcf7",
+        "keyword": "#1e6e38",
+        "string": "#7a5200",
+        "func": "#24636e",
+        "number": "#8a3f1a"
+      },
+      "dark": {
+        "ground": "#060907",
+        "keyword": "#5ee08a",
+        "string": "#e6b450",
+        "func": "#6fcbd6",
+        "number": "#f0a35e"
+      }
+    },
+    "adjusted": false
+  },
+  {
     "id": "github",
     "name": "GitHub",
     "versions": {

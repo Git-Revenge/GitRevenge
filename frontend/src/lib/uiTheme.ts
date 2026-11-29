@@ -59,6 +59,14 @@ export const UI_THEMES: UITheme[] = [
     code: 'github',
     swatch: { light: ['#f6f7f9', '#2c5a85', '#4f7d6e'], dark: ['#161b22', '#7ea6cf', '#7fb3a8'] },
   },
+  {
+    id: 'phosphor',
+    name: 'Phosphor',
+    line: 'A terminal’s green, all in JetBrains Mono.',
+    font: 'JetBrains Mono',
+    code: 'phosphor',
+    swatch: { light: ['#f3f6ef', '#1e6e38', '#8a5c00'], dark: ['#0c100d', '#5ee08a', '#e6b450'] },
+  },
 ]
 
 export const uiThemeOf = (id: string): UITheme => UI_THEMES.find((t) => t.id === id) ?? UI_THEMES[0]

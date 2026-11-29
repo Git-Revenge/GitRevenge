@@ -528,6 +528,251 @@
   --paper-edge: #2a323e;
 }
 
+/* Phosphor (#1149): a terminal's green on near-black, and a green-bar printout in light, all in
+   JetBrains Mono with square corners. Its notes are code comments, its buttons upper case, its
+   links dotted, and its focus ring dashed. Like Corporate's, its dark block comes after Ink's. */
+:root[data-ui-theme='phosphor'] {
+  --font-theme: var(--font-mono);
+  --font-hand: var(--font-mono);
+  --r-sm: 0;
+  --r-md: 0;
+  --r-lg: 0;
+  --motif-edge: none;
+  --motif-bleed: none;
+  --motif-bleed-on: 0;
+  --motif-grain: 0;
+  --motif-splash: 0;
+  --motif-hand-scale: 0.68;
+  --motif-hand-turn: 0;
+  --motif-hand-prefix: '// ';
+  --motif-link-style: normal;
+  --motif-link-bar: 0;
+  --motif-btn-tracking: 0.06em;
+  --motif-focus-style: dashed;
+  /* The brand's code colours, on --code-bg (an error's details): Phosphor Dark's. */
+  --code-text: #c9f2d0;
+  --code-comment: #7f9c85;
+  --code-keyword: #5ee08a;
+  --code-function: #6fcbd6;
+  --code-string: #e6b450;
+  --code-number: #f0a35e;
+  --code-type: #c792ea;
+  --code-punctuation: #86a98c;
+}
+
+:root[data-ui-theme='phosphor'][data-theme='light'] {
+  --paper: #f3f6ef;
+  --paper-warm: #e7efe0;
+  --paper-deep: #dde7d4;
+  --paper-edge: #c2d0b7;
+  --ink: #16241a;
+  --ink-soft: #2b3f30;
+  --ink-mute: #4a604f;
+  --ink-faint: #506656;
+  --accent: #1e6e38;
+  --on-accent: #f3f6ef;
+  --link: #1e6e38;
+  --link-hover: #134d26;
+  --accent-a: #7a5200;
+  --accent-b: #24636e;
+  --accent-c: #6a3f7a;
+  --hairline: rgba(22, 36, 26, 0.12);
+  --wash-hover: rgba(22, 36, 26, 0.05);
+  --selected: rgba(30, 110, 56, 0.1);
+  --selection: rgba(30, 110, 56, 0.22);
+  --highlight: rgba(230, 180, 80, 0.32);
+  --success: #1e6e38;
+  --warning: #7a5200;
+  --danger: #a1302f;
+  --code-bg: #16241a;
+  --scrim: rgba(22, 36, 26, 0.35);
+  --shadow: 0 6px 20px rgba(22, 36, 26, 0.14);
+  --lane-0: #1e6e38;
+  --lane-1: #8a5c00;
+  --lane-2: #24636e;
+  --lane-3: #7a4a8a;
+  --lane-4: #5a7a2a;
+  --lane-5: #a1442f;
+  --decor-1: #1e6e38;
+  --decor-2: #24636e;
+  --decor-3: #7a4a8a;
+  --decor-4: #8a5c00;
+  --chip-0: #1e6e38;
+  --chip-1: #a1302f;
+  --chip-2: #24636e;
+  --chip-3: #7a5200;
+  --chip-5: #8a5c00;
+  --caution: #e6b450;
+  --icon-wash-rose: #a1302f;
+  --icon-wash-teal: #24636e;
+  --icon-wash-plum: #7a4a8a;
+  --icon-wash-sepia: #7a5200;
+  --icon-wash-ochre: #8a5c00;
+
+  /* Syntax outside the code ground: Phosphor Light's, as the code colours match it. */
+  --syn-keyword: #1e6e38;
+  --syn-string: #7a5200;
+  --syn-escape: #24636e;
+  --syn-number: #8a3f1a;
+  --syn-constant: #8a3f1a;
+  --syn-comment: #55695a;
+  --syn-function: #24636e;
+  --syn-type: #5c3f8a;
+  --syn-property: #2b3f30;
+  --syn-variable: #16241a;
+  --syn-operator: #1e6e38;
+  --syn-punctuation: #4a604f;
+  --syn-tag: #1e6e38;
+  --syn-attribute: #2b3f30;
+  --syn-heading: #1e6e38;
+  --syn-invalid: #a1302f;
+  --diff-hunk: #1e6e38;
+  --diff-current: #1e6e38;
+
+  color-scheme: light;
+}
+
+:root[data-ui-theme='phosphor'][data-theme='dark'] {
+  --paper: #0c100d;
+  --paper-warm: #121813;
+  --paper-deep: #182019;
+  --paper-edge: #26332a;
+  --ink: #d3f0d8;
+  --ink-soft: #aed2b4;
+  --ink-mute: #86a98c;
+  --ink-faint: #7b9d81;
+  --accent: #5ee08a;
+  --on-accent: #0c100d;
+  --link: #5ee08a;
+  --link-hover: #9ff0b8;
+  --accent-a: #e6b450;
+  --accent-b: #6fcbd6;
+  --accent-c: #c792ea;
+  --hairline: rgba(211, 240, 216, 0.12);
+  --wash-hover: rgba(211, 240, 216, 0.05);
+  --selected: rgba(94, 224, 138, 0.12);
+  --selection: rgba(94, 224, 138, 0.25);
+  --highlight: rgba(230, 180, 80, 0.28);
+  --success: #5ee08a;
+  --warning: #e6b450;
+  --danger: #f0787a;
+  --code-bg: #060907;
+  --scrim: rgba(0, 0, 0, 0.55);
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+  --lane-0: #5ee08a;
+  --lane-1: #e6b450;
+  --lane-2: #6fcbd6;
+  --lane-3: #c792ea;
+  --lane-4: #a8d86a;
+  --lane-5: #f0787a;
+  --decor-1: #5ee08a;
+  --decor-2: #6fcbd6;
+  --decor-3: #c792ea;
+  --decor-4: #e6b450;
+  --chip-0: #5ee08a;
+  --chip-1: #f0787a;
+  --chip-2: #6fcbd6;
+  --chip-3: #e6b450;
+  --chip-5: #e6b450;
+  --caution: #e6b450;
+  --icon-wash-rose: #f0787a;
+  --icon-wash-teal: #6fcbd6;
+  --icon-wash-plum: #c792ea;
+  --icon-wash-sepia: #e6b450;
+  --icon-wash-ochre: #e6b450;
+
+  /* Syntax outside the code ground: Phosphor Dark's. */
+  --syn-keyword: #5ee08a;
+  --syn-string: #e6b450;
+  --syn-escape: #6fcbd6;
+  --syn-number: #f0a35e;
+  --syn-constant: #f0a35e;
+  --syn-comment: #7f9c85;
+  --syn-function: #6fcbd6;
+  --syn-type: #c792ea;
+  --syn-property: #aed2b4;
+  --syn-variable: #c9f2d0;
+  --syn-operator: #5ee08a;
+  --syn-punctuation: #86a98c;
+  --syn-tag: #5ee08a;
+  --syn-attribute: #aed2b4;
+  --syn-heading: #5ee08a;
+  --syn-invalid: #f0787a;
+  --diff-hunk: #5ee08a;
+  --diff-current: #5ee08a;
+
+  color-scheme: dark;
+}
+
+/* Phosphor's dark block: the terminal itself, deep green in a light window, black in a dark one. */
+:root[data-ui-theme='phosphor'] .block-ground {
+  --paper: #16241a;
+  --paper-warm: #1d2e22;
+  --paper-deep: #233628;
+  --paper-edge: #33493a;
+  --ink: #d3f0d8;
+  --ink-soft: #aed2b4;
+  --ink-mute: #86a98c;
+  --ink-faint: #7b9d81;
+  --accent: #5ee08a;
+  --on-accent: #0c100d;
+  --link: #5ee08a;
+  --link-hover: #9ff0b8;
+  --accent-a: #e6b450;
+  --accent-b: #6fcbd6;
+  --accent-c: #c792ea;
+  --hairline: rgba(211, 240, 216, 0.12);
+  --wash-hover: rgba(211, 240, 216, 0.05);
+  --selected: rgba(94, 224, 138, 0.12);
+  --selection: rgba(94, 224, 138, 0.25);
+  --success: #5ee08a;
+  --warning: #e6b450;
+  --danger: #f0787a;
+  --code-text: #c9f2d0;
+  --code-comment: #7f9c85;
+  --code-keyword: #5ee08a;
+  --code-function: #6fcbd6;
+  --code-string: #e6b450;
+  --code-number: #f0a35e;
+  --code-type: #c792ea;
+  --code-punctuation: #86a98c;
+  --syn-keyword: #5ee08a;
+  --syn-string: #e6b450;
+  --syn-escape: #6fcbd6;
+  --syn-number: #f0a35e;
+  --syn-constant: #f0a35e;
+  --syn-comment: #7f9c85;
+  --syn-function: #6fcbd6;
+  --syn-type: #c792ea;
+  --syn-property: #aed2b4;
+  --syn-variable: #c9f2d0;
+  --syn-operator: #5ee08a;
+  --syn-punctuation: #86a98c;
+  --syn-tag: #5ee08a;
+  --syn-attribute: #aed2b4;
+  --syn-heading: #5ee08a;
+  --syn-invalid: #f0787a;
+  color-scheme: dark;
+}
+
+:root[data-ui-theme='phosphor'][data-theme='dark'] .block-ground {
+  --paper: #000000;
+  --paper-warm: #0a0f0b;
+  --paper-deep: #121a14;
+  --paper-edge: #26332a;
+}
+
+/* Phosphor's buttons are upper case and tracked; its links are dotted, never painted. */
+:root[data-ui-theme='phosphor'] .btn {
+  text-transform: uppercase;
+}
+
+:root[data-ui-theme='phosphor'] a,
+:root[data-ui-theme='phosphor'] .btn.text {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
 /* File contents: diffs, the file view, blame, the conflict tool, patches, Find in files and the
    raw config editor (#1127). Every colour they read is set here, so a code theme is one block of
    these: the ground and its chrome, authors (--lane-*), the syntax (--syn-*), the brand's code

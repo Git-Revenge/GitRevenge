@@ -12,9 +12,9 @@ const body = (page: Page) => page.evaluate(() => ({ background: getComputedStyle
 const themes = (page: Page) => page.getByRole('group', { name: 'Theme', exact: true })
 const codeMeta = (page: Page) => page.getByTestId('sample-code').locator('.sample-meta')
 
-test('the Theme row offers Ink and Corporate, with Ink chosen', async ({ page }) => {
+test('the Theme row offers Ink, Corporate and Phosphor, with Ink chosen', async ({ page }) => {
   await open(page, 'settings', { responses: { Preferences: prefs() } })
-  await expect(themes(page).locator('.family-name')).toHaveText(['Ink', 'Corporate'])
+  await expect(themes(page).locator('.family-name')).toHaveText(['Ink', 'Corporate', 'Phosphor'])
   await expect(themes(page).getByRole('button', { name: /^Ink/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('group', { name: 'Light or dark', exact: true })).toBeVisible()
   expect(await root(page)).toEqual({ uiTheme: '', codeTheme: '' })
@@ -64,6 +64,25 @@ test('Use defaults puts the theme back to Ink', async ({ page }) => {
   await expect.poll(() => saves(page)).toEqual([['uiTheme', '']])
   await expect(page.getByRole('status').filter({ hasText: 'Theme, fonts, sizes and code colours: defaults in use.' })).toBeVisible()
   await expect.poll(() => root(page)).toEqual({ uiTheme: '', codeTheme: '' })
+})
+
+// #1149: Phosphor is all JetBrains Mono, with its own code colours, notes as comments, buttons
+// in upper case and dotted links.
+test('Phosphor sets everything in mono, with its code colours and its notes as comments', async ({ page }) => {
+  await open(page, 'settings', { responses: { Preferences: prefs() } })
+  await themes(page).getByRole('button', { name: /^Phosphor/ }).click()
+  await expect.poll(() => saves(page)).toEqual([['uiTheme', 'phosphor']])
+  await expect.poll(() => root(page)).toEqual({ uiTheme: 'phosphor', codeTheme: 'phosphor' })
+  await expect.poll(() => body(page)).toEqual({ background: 'rgb(243, 246, 239)', font: expect.stringMatching(/^"?JetBrains Mono Variable/) })
+  await expect(codeMeta(page)).toHaveText('Code · Phosphor Light, JetBrains Mono, 13 px')
+  await expect(page.getByRole('combobox', { name: 'Interface font' }).locator('option').first()).toHaveText('The theme’s (JetBrains Mono)')
+  // The note before Settings' title reads as a comment, and buttons are upper case.
+  const note = page.locator('header .hand').first()
+  expect(await note.evaluate((el) => getComputedStyle(el, '::before').content)).toBe('"// "')
+  expect(await page.getByRole('button', { name: 'Use defaults' }).evaluate((el) => getComputedStyle(el).textTransform)).toBe('uppercase')
+  await page.getByRole('group', { name: 'Light or dark', exact: true }).getByRole('button', { name: 'Dark' }).click()
+  await expect.poll(() => body(page)).toMatchObject({ background: 'rgb(12, 16, 13)' })
+  await expect(codeMeta(page)).toHaveText('Code · Phosphor Dark, JetBrains Mono, 13 px')
 })
 
 // A note that carries information is never hidden: Corporate sets it as a plain label, upright,
