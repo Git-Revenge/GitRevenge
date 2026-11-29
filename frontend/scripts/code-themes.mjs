@@ -12,6 +12,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import process from 'node:process'
 
 /** The washes text sits on, as a diff token and the percentage it's mixed at: the line washes
  * and changed-word marks (style.css), and the conflict tool's sides (ConflictView.svelte). */
