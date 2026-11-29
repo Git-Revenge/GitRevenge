@@ -407,21 +407,28 @@
     color: var(--tone, var(--diff-move-0));
   }
 
-  /* A token that moved within its change, such as a reordered argument. */
-  tr .chg.move {
-    background: color-mix(in srgb, var(--diff-move-0) 30%, transparent);
-  }
-
   .chg {
     border-radius: 2px;
   }
 
   tr.del .chg {
-    background: color-mix(in srgb, var(--diff-del) 35%, transparent);
+    background: var(--diff-del-mark);
+    text-decoration: underline 2px var(--diff-del);
+    text-underline-offset: 3px;
+    text-decoration-skip-ink: none;
   }
 
   tr.add .chg {
-    background: color-mix(in srgb, var(--diff-add) 35%, transparent);
+    background: var(--diff-add-mark);
+    text-decoration: underline 2px var(--diff-add);
+    text-underline-offset: 3px;
+    text-decoration-skip-ink: none;
+  }
+
+  /* A token that moved within its change, such as a reordered argument. */
+  tr .chg.move {
+    background: color-mix(in srgb, var(--diff-move-0) 30%, transparent);
+    text-decoration: none;
   }
 
   /* A history search's text, marked as Find marks it in a file: over whatever else it is. */
@@ -461,6 +468,7 @@
 
   /* Each rename has its colour; a click lights up all its places. */
   tr .chg.rename {
+    text-decoration: none;
     background: color-mix(in srgb, var(--tone, var(--diff-rename)) 34%, transparent);
     cursor: pointer;
   }

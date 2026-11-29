@@ -754,11 +754,11 @@
   }
 
   .pane.ours .ln.own {
-    background: color-mix(in srgb, var(--diff-ours) 22%, transparent);
+    background: color-mix(in srgb, var(--diff-ours) 10%, transparent);
   }
 
   .pane.theirs .ln.own {
-    background: color-mix(in srgb, var(--diff-theirs) 26%, transparent);
+    background: color-mix(in srgb, var(--diff-theirs) 10%, transparent);
   }
 
   .pane.base .ln.own {
@@ -768,12 +768,18 @@
   /* What each side changed against the original, P4Merge-style. */
   .pane.ours .changed {
     border-radius: 2px;
-    background: color-mix(in srgb, var(--diff-ours) 40%, transparent);
+    background: color-mix(in srgb, var(--diff-ours) 14%, transparent);
+    text-decoration: underline 2px var(--diff-ours);
+    text-underline-offset: 3px;
+    text-decoration-skip-ink: none;
   }
 
   .pane.theirs .changed {
     border-radius: 2px;
-    background: color-mix(in srgb, var(--diff-theirs) 44%, transparent);
+    background: color-mix(in srgb, var(--diff-theirs) 14%, transparent);
+    text-decoration: underline 2px var(--diff-theirs);
+    text-underline-offset: 3px;
+    text-decoration-skip-ink: none;
   }
 
   .ln.none .t {
@@ -962,11 +968,11 @@
   }
 
   .editor :global(.place-line.ours) {
-    background: color-mix(in srgb, var(--diff-ours) 18%, transparent);
+    background: color-mix(in srgb, var(--diff-ours) 10%, transparent);
   }
 
   .editor :global(.place-line.theirs) {
-    background: color-mix(in srgb, var(--diff-theirs) 22%, transparent);
+    background: color-mix(in srgb, var(--diff-theirs) 10%, transparent);
   }
 
   .editor :global(.place-line.both) {
@@ -974,7 +980,7 @@
   }
 
   .editor :global(.place-line.edited) {
-    background: color-mix(in srgb, var(--diff-edited) 16%, transparent);
+    background: color-mix(in srgb, var(--diff-edited) 10%, transparent);
   }
 
   /* A suggestion not yet kept: a dashed edge down its heading and lines. */
@@ -1010,12 +1016,18 @@
   /* Where each part of a suggestion came from. */
   .editor :global(.origin.ours) {
     border-radius: 2px;
-    background: color-mix(in srgb, var(--diff-ours) 30%, transparent);
+    background: color-mix(in srgb, var(--diff-ours) 14%, transparent);
+    text-decoration: underline 2px var(--diff-ours);
+    text-underline-offset: 3px;
+    text-decoration-skip-ink: none;
   }
 
   .editor :global(.origin.theirs) {
     border-radius: 2px;
-    background: color-mix(in srgb, var(--diff-theirs) 34%, transparent);
+    background: color-mix(in srgb, var(--diff-theirs) 14%, transparent);
+    text-decoration: underline 2px var(--diff-theirs);
+    text-underline-offset: 3px;
+    text-decoration-skip-ink: none;
   }
 
   .editor :global(.origin.both) {
