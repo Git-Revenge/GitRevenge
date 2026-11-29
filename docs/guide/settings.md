@@ -9,7 +9,7 @@ Its sections run down the left, the ones you're likely to want first, and one sh
 
 | Section | What's in it | Kept |
 |---|---|---|
-| [Look](#look) | Theme, zoom, the commit graph, forge colours | On this computer |
+| [Look](#look) | Theme, zoom, text sizes and fonts, the commit graph, forge colours | On this computer |
 | [Diffs](#diffs) | Reading code, formatting, moved code, the ribbon, the line diff | On this computer |
 | [This repository](#this-repository) | Hidden branches, branch kinds, cleaning up, notes, bot authors, Trailer care | In the repository's git config |
 | [Links](#links) | Smart links and forges | In the repository's git config or your global one, link by link |
@@ -41,8 +41,38 @@ A setting that also changes in place says where, beside its name: the commit gra
 |---|---|
 | **Theme** | System, Light or Dark. Switching cross-fades the window. |
 | **Zoom** | Scales the whole app, from 80% to 150%. |
+| **Interface text** | Default, Larger (112%) or Largest (125%): the letters of menus, the sidebar, dialogs, commit messages and the graph, and the rows they sit in. See [Fonts and sizes](#fonts-and-sizes). |
+| **Interface font** | Under Interface text: Fraunces (the default), the system's own, or another font you name. |
+| **Code text** | 12 to 20 pixels, 13 by default: file contents, in diffs, blame, the conflict tool, patches and the Git config editor. |
+| **Code font** | Under Code text: JetBrains Mono (the default), the system's own, or another font you name. |
 | **Commit graph** | Timeline (a line for each day, and authors beside their commits) or Compact (one commit per line). Also in the graph's view menu. |
 | **Forge marks in their brands' colours** | The GitHub, GitLab and other forge marks in the [Remotes panel](remotes.md#the-remotes-panel) take their brands' colours. Off draws them in ink. Off by default. |
+
+### Fonts and sizes
+
+The interface and the code each have a size and a font of their own, so you can make commit messages easier to read without the diff growing, or the other way round.
+
+![Settings at Look, with Interface text, Code text and their fonts, and the sample under them](../img/settings-fonts-light.webp#gh-light-mode-only)
+![Settings at Look, with Interface text, Code text and their fonts, and the sample under them](../img/settings-fonts-dark.webp#gh-dark-mode-only)
+
+**What follows which.** Code is file contents: the lines of a diff, blame, the conflict tool, patches and the Git config editor. Everything else is the interface, the graph included: its rows, lanes and avatars grow with the interface text, and it draws its words in the interface font. Hashes, keys, chips and the small capital labels stay in JetBrains Mono whichever fonts you choose, as they're there to line up, but they grow with the interface text.
+
+**Zoom or text size.** Zoom scales the whole app, spacing and icons included, the same as zooming a web page, from 80% to 150%. The text sizes make only the letters bigger, and the rows they sit in, so more stays on the screen. Largest stops at 125%; for more, use Zoom as well.
+
+![The app with Interface text at Largest: the sidebar, graph and commit messages larger, the diff at its usual size](../img/text-largest-light.webp#gh-light-mode-only)
+![The app with Interface text at Largest: the sidebar, graph and commit messages larger, the diff at its usual size](../img/text-largest-dark.webp#gh-dark-mode-only)
+
+**The fonts.** Each font has three choices:
+
+- **Fraunces** or **JetBrains Mono**, the fonts that come with Git Revenge. Nothing needs installing.
+- **The system's**: Segoe UI and Cascadia Mono on Windows, SF Pro and SF Mono on macOS, the desktop's own on Linux. The choice names the font when it can.
+- **Another font…**, for any font installed on this computer, named in the **Font name** box. It saves when you press <kbd>Enter</kbd> or leave the box.
+
+A named font is checked when it's saved. If it's there, the row says **In use**. If it isn't, the row says so, and the default stays in use: install the font, or check the spelling. The name is kept either way, so a settings file carried to a computer that has the font uses it there.
+
+**The sample.** Under the rows, a commit's subject, message, author and hash sit beside a few lines of a diff, in the fonts and sizes in use. Each says which font and size it is, and follows every change as you make it. Where a named font is missing, the sample names the default that stands in for it.
+
+**Use defaults** puts all four back as they come: Default, 13 px, Fraunces and JetBrains Mono. It's off when they already are. The line at the foot of the panel says **Fonts and sizes: defaults in use**, and its **Undo** brings back all four at once.
 
 ## Diffs
 
