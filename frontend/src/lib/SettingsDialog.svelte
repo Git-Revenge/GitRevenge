@@ -1361,10 +1361,12 @@
   }
 
   /* The code colour families (#1131): a chip each, with a swatch of its light and dark grounds
-     side by side and four of its syntax colours. */
+     side by side and four of its syntax colours. Five to a row: with auto-fill, the stacked row
+     worked out the grid's height as if every chip sat in one column, and its rows stretched to
+     fill it (#1141). */
   .families {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 8px;
   }
 

@@ -166,6 +166,13 @@ test.describe('the other families', () => {
     await expect(look(page).families.locator('.family-name')).toHaveText(['Ink', 'Ink High Contrast', 'GitHub', 'Gruvbox', 'Solarized', 'One', 'Catppuccin', 'Tokyo Night', 'Dracula', 'Nord'])
     await expect(chips.filter({ hasText: 'Solarized' })).toContainText('adjusted for contrast')
     await expect(chips.filter({ hasText: 'Ink High Contrast' })).not.toContainText('adjusted for contrast')
+    // Five to a row, each as tall as what it holds, so Ground shows under them (#1141).
+    const boxes = await chips.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ top: Math.round(r.top), height: r.height })))
+    expect(new Set(boxes.map((b) => b.top)).size).toBe(2)
+    expect(Math.max(...boxes.map((b) => b.height))).toBeLessThan(120)
+    const ground = await look(page).grounds.boundingBox()
+    const last = boxes.at(-1)!
+    expect(ground!.y).toBeLessThan(last.top + last.height + 200)
   })
 
   test('a dark-only family stays dark, in a light window too', async ({ page }) => {
