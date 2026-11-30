@@ -295,10 +295,9 @@ func ereQuote(s string) string {
 // each message's trailers are parsed, so a line elsewhere in a message doesn't count.
 func (r *Repo) CommitsWithTrailer(ctx context.Context, q TrailerQuery) ([]string, error) {
 	pattern := "^" + ereQuote(q.Key) + "[[:space:]]*:?[[:space:]]*.*" + ereQuote(q.Value)
-	args := append([]string{"log", "-i", "-E", "--grep=" + pattern, "--format=%H%x1f%B%x1e", "--no-show-signature"},
-		r.logRevs(ctx, LogOptions{})...)
+	c := r.logCmd(ctx, LogOptions{}, "log", "-i", "-E", "--grep="+pattern, "--format=%H%x1f%B%x1e", "--no-show-signature")
 	ids := []string{}
-	err := r.Stream(ctx, func(rd io.Reader) error {
+	err := r.streamCmd(ctx, c, func(rd io.Reader) error {
 		br := bufio.NewReaderSize(rd, 64*1024)
 		for {
 			rec, err := br.ReadBytes(0x1e)
@@ -316,7 +315,7 @@ func (r *Repo) CommitsWithTrailer(ctx context.Context, q TrailerQuery) ([]string
 				return err
 			}
 		}
-	}, args...)
+	})
 	if isEmptyRepoLogError(err) {
 		return ids, nil
 	}

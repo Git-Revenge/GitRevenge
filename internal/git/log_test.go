@@ -234,6 +234,53 @@ func TestLogIncludesTagsOutsideBranches(t *testing.T) {
 	}
 }
 
+// #1076: besides HEAD, a log starts only from the branches and tags HEAD can't reach, by
+// object id, and a hidden branch stays out as --exclude leaves it out. A branch or tag HEAD
+// reaches adds nothing to the history, and git's ordered walk explores down to every
+// starting point before it prints anything.
+func TestLogStartsFromTheTipsHEADCantReach(t *testing.T) {
+	t.Parallel()
+	fx := gittest.New(t)
+	fx.Linear(2)
+	fx.Tag("v1", "")
+	fx.Git("branch", "behind", "HEAD~1")
+	fx.Branch("feature")
+	fx.Checkout("feature")
+	feature := fx.CommitFile("f.txt", "f", "feature")
+	fx.Checkout("main")
+	fx.Branch("wip/try")
+	fx.Checkout("wip/try")
+	wip := fx.CommitFile("w.txt", "w", "wip")
+	fx.Checkout("main")
+	fx.Branch("gone")
+	fx.Checkout("gone")
+	fx.CommitFile("l.txt", "l", "only reachable from a tag")
+	fx.Tag("lone", "annotated")
+	fx.Checkout("main")
+	fx.Git("branch", "-D", "gone")
+	lone := fx.Git("rev-parse", "lone")
+
+	repo := OpenRepo(newTestRunner(t), fx.Dir)
+	ctx := context.Background()
+	got, err := repo.unreached(ctx, LogOptions{})
+	if err != nil || !slices.Equal(got, []string{feature, wip, lone}) {
+		t.Fatalf("unreached = %v, %v; want feature, wip/try and the lone tag", got, err)
+	}
+	if got, _ := repo.unreached(ctx, LogOptions{Exclude: []string{"wip/*"}}); !slices.Equal(got, []string{feature, lone}) {
+		t.Fatalf("with wip/* hidden = %v; want feature and the lone tag", got)
+	}
+	// The tips go on stdin, after HEAD; what's listed is the whole history all the same.
+	if c := repo.logCmd(ctx, LogOptions{}, "rev-list"); !slices.Contains(c.Args, "--stdin") || c.Stdin == nil {
+		t.Fatalf("args %v, stdin %v; want the tips on stdin", c.Args, c.Stdin)
+	}
+	if n, err := repo.CountCommits(ctx, LogOptions{}); err != nil || n != 5 {
+		t.Fatalf("count = %d, %v; want 5", n, err)
+	}
+	if n := len(readLog(t, fx, LogOptions{Exclude: []string{"wip/*"}})); n != 4 {
+		t.Fatalf("log with wip/* hidden has %d commits, want 4", n)
+	}
+}
+
 // Excluded branches leave the default starting points, local and remote-tracking, while
 // HEAD stays even when it matches.
 func TestLogExcludesHiddenBranches(t *testing.T) {

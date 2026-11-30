@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Fixed
 
+- A timeline focused on a folder or file shows its first rows sooner. Until now the old timeline stayed up while 30,000 rows of the new one were read, which takes seconds under a folder. On the Linux kernel, `Documentation/` took 3.7 s and now takes 0.8 s. A new filter now shows as soon as it fills a screen too. With many branches, the focus also waited while git walked down to every branch, even those already in the checked-out branch's history, which add nothing to it. With 300 such branches, `Documentation/` took 27 s and now takes 1.7 s. (#1076, #1193)
 - A diff opens at its first change. Since 1.2.0 the split view shows the whole file, and it opened at line 1 however far down the change was, so finding it took a press of **Next change**. Now the first change is the one being read ("1 of 3"), so <kbd>F7</kbd> goes on to the next, and a diff that reloads after a save keeps the change you're on. Blame opened at a commit, from a commit's files, its diff or a file's history, opens on what that commit changed, washed and in view, and **What changed** brings each version's change into view, as the other two ways of reading a version do. (#1172, #1192)
 
 ## [1.2.1] - 2026-11-30

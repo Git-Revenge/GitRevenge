@@ -376,20 +376,35 @@ func (p *progressLog) add(_ string, e GraphProgress) {
 // waitFor waits until an event matching ok arrives and returns it.
 func (p *progressLog) waitFor(t *testing.T, what string, ok func(GraphProgress) bool) GraphProgress {
 	t.Helper()
+	e, _ := p.waitAfter(t, 0, what, ok)
+	return e
+}
+
+// mark is how many events have arrived so far, for waitAfter.
+func (p *progressLog) mark() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return len(p.events)
+}
+
+// waitAfter is waitFor among the events from the one numbered from on, and also says that
+// event's number.
+func (p *progressLog) waitAfter(t *testing.T, from int, what string, ok func(GraphProgress) bool) (GraphProgress, int) {
+	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
 	for time.Now().Before(deadline) {
 		p.mu.Lock()
-		for _, e := range p.events {
-			if ok(e) {
+		for i := from; i < len(p.events); i++ {
+			if e := p.events[i]; ok(e) {
 				p.mu.Unlock()
-				return e
+				return e, i
 			}
 		}
 		p.mu.Unlock()
 		time.Sleep(10 * time.Millisecond)
 	}
 	t.Fatalf("no progress event: %s", what)
-	return GraphProgress{}
+	return GraphProgress{}, 0
 }
 
 func TestGraphPausesAheadOfDemand(t *testing.T) {
@@ -448,6 +463,45 @@ func TestGraphReloadWhilePausedSwapsAtTheLimit(t *testing.T) {
 	g, err = r.FullGraph(context.Background())
 	if err != nil || g.Len() != 21 {
 		t.Fatalf("full graph = %v rows, %v; want 21", g.Len(), err)
+	}
+}
+
+// #1076: a load under a new focus or filter takes the old graph's place once it fills a first
+// screen, and reads on. It doesn't wait for the read-ahead pause: under a path, rows come
+// slowly, and the old graph stayed up for seconds. A history search's filter is the same view
+// growing, so it still swaps in at the pause, as a refresh does.
+func TestANewFocusOrFilterShowsOnceItFillsAScreen(t *testing.T) {
+	m, _ := newManager(t)
+	m.readAhead = 10
+	m.firstScreen = 3
+	var log progressLog
+	m.OnGraph(log.add)
+	fx := gittest.New(t)
+	shas := fx.Linear(30)
+	r, err := m.Open(context.Background(), fx.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	log.waitFor(t, "first pause", func(p GraphProgress) bool { return p.Paused && p.Rows == 10 })
+
+	from := log.mark()
+	r.SetFocus(Focus{Path: "file.txt"})
+	_, at := log.waitAfter(t, from, "the focus shown at a first screen", func(p GraphProgress) bool { return p.Reset && !p.Paused && p.Rows == 3 })
+	log.waitAfter(t, at, "then read on to the pause", func(p GraphProgress) bool { return p.Paused && !p.Reset && p.Rows == 10 })
+
+	keep := map[string]struct{}{}
+	for _, id := range shas[:20] {
+		keep[id] = struct{}{}
+	}
+	from = log.mark()
+	r.SetFilter(&Filter{Keep: keep, Sig: "twenty"})
+	log.waitAfter(t, from, "the filter shown at a first screen", func(p GraphProgress) bool { return p.Reset && !p.Paused && p.Rows == 3 })
+
+	from = log.mark()
+	r.SetFilter(&Filter{Keep: keep, Sig: "searching", Until: shas[0]})
+	e, _ := log.waitAfter(t, from, "the search's filter swapped in", func(p GraphProgress) bool { return p.Reset })
+	if !e.Paused || e.Rows != 10 {
+		t.Fatalf("a history search's filter swapped in at %d rows (paused %v); want at the pause, 10", e.Rows, e.Paused)
 	}
 }
 

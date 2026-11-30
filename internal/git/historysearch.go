@@ -53,8 +53,7 @@ func (r *Repo) HistoryCommits(ctx context.Context, opts LogOptions, since int64,
 	if since > 0 {
 		args = append(args, "--since=@"+strconv.FormatInt(since, 10))
 	}
-	args = append(args, r.logRevs(ctx, opts)...)
-	err := r.Stream(ctx, func(out io.Reader) error {
+	err := r.streamCmd(ctx, r.logCmd(ctx, opts, args...), func(out io.Reader) error {
 		sc := bufio.NewScanner(out)
 		for sc.Scan() {
 			at, id, ok := strings.Cut(sc.Text(), " ")
@@ -67,7 +66,7 @@ func (r *Repo) HistoryCommits(ctx context.Context, opts LogOptions, since int64,
 			}
 		}
 		return sc.Err()
-	}, args...)
+	})
 	if isEmptyRepoLogError(err) {
 		return nil
 	}
@@ -80,14 +79,14 @@ func (r *Repo) HistoryCount(ctx context.Context, opts LogOptions, since int64) (
 	if since > 0 {
 		args = append(args, "--since=@"+strconv.FormatInt(since, 10))
 	}
-	out, err := r.ReadString(ctx, append(args, r.logRevs(ctx, opts)...)...)
+	out, err := r.readCmd(ctx, r.logCmd(ctx, opts, args...))
 	if isEmptyRepoLogError(err) {
 		return 0, nil
 	}
 	if err != nil {
 		return 0, err
 	}
-	return strconv.Atoi(out)
+	return strconv.Atoi(strings.TrimSpace(string(out)))
 }
 
 // HistoryChunk returns which of ids o finds, in the order given. A commit's files that were
