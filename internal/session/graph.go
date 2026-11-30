@@ -19,6 +19,10 @@ import (
 // with the size of the repository.
 const DefaultReadAhead = 30000
 
+// firstScreen is how many rows a load under a new focus or filter reads before it takes the
+// old graph's place. It's more than the tallest window shows, and the rest streams in after.
+const firstScreen = 100
+
 // GraphProgress reports loading progress for a repository's commit graph.
 type GraphProgress struct {
 	Rows int
@@ -48,6 +52,8 @@ type graphLoader struct {
 	repo       *git.Repo
 	onProgress func(GraphProgress)
 	ahead      int
+	// firstScreen is firstScreen; tests set it lower.
+	firstScreen int
 	// rules returns the repository's current branch rules (hide patterns, kinds); nil means
 	// the defaults.
 	rules func() branchkind.Rules
@@ -93,6 +99,11 @@ type graphLoader struct {
 	// commit here that touched it, when that commit renamed it (#1062); "" otherwise.
 	renamedFrom string
 	current     *graph.Graph
+	// outdated says current no longer shows what's asked for, because the focus or a filter
+	// changed. A load takes its place once it fills a first screen, not at the read-ahead
+	// pause. Under a path, rows come slowly, and 30,000 of them took seconds while the old
+	// graph stayed up (#1076).
+	outdated bool
 	// narrowed says current was loaded under a filter: it holds only what the filter keeps.
 	// filter is what the next load will be under, which isn't always what's shown.
 	narrowed bool
@@ -122,12 +133,13 @@ func newGraphLoader(repo *git.Repo, ahead int, onProgress func(GraphProgress)) *
 	ready := make(chan struct{})
 	close(ready)
 	return &graphLoader{
-		repo:       repo,
-		onProgress: onProgress,
-		ahead:      ahead,
-		wake:       make(chan struct{}, 1),
-		changed:    make(chan struct{}),
-		sigReady:   ready,
+		repo:        repo,
+		onProgress:  onProgress,
+		ahead:       ahead,
+		firstScreen: firstScreen,
+		wake:        make(chan struct{}, 1),
+		changed:     make(chan struct{}),
+		sigReady:    ready,
 	}
 }
 
@@ -205,6 +217,7 @@ func (l *graphLoader) SetFocus(focus Focus) {
 	l.mu.Lock()
 	changed := l.focus != focus
 	l.focus = focus
+	l.outdated = l.outdated || changed
 	l.mu.Unlock()
 	if changed {
 		l.reload()
@@ -252,6 +265,10 @@ func (l *graphLoader) SetFilter(filter *Filter) {
 	}
 	changed := was != now || (l.filter == nil) != (filter == nil)
 	l.filter = filter
+	// A history search's filter, which ends at its Until, is the same view growing as the
+	// search finds more (#995). It swaps in as a refresh does, so each step doesn't reset
+	// the graph twice.
+	l.outdated = l.outdated || (changed && (filter == nil || filter.Until == ""))
 	started := l.started
 	l.mu.Unlock()
 	if changed && started {
@@ -653,9 +670,10 @@ func (l *graphLoader) report(p GraphProgress) {
 }
 
 // reload starts loading the graph, cancelling any load in flight. The first load streams
-// into the visible graph so the first screen appears quickly; later loads build a fresh
-// graph off-screen and swap it in once it reaches the read-ahead limit or ends, so a
-// refresh never blanks the view.
+// into the visible graph so the first screen appears quickly. Later loads build a fresh
+// graph off-screen. A refresh swaps it in once it reaches the read-ahead limit or ends, so it
+// never blanks the view. A load under a new focus or filter swaps in once it fills a first
+// screen (see outdated).
 func (l *graphLoader) reload() {
 	if l.onReload != nil {
 		l.onReload()
@@ -681,6 +699,7 @@ func (l *graphLoader) reload() {
 	if l.current == nil {
 		l.current = g
 		l.narrowed = l.filter != nil
+		l.outdated = false
 	}
 	l.loading = true
 	l.started = true
@@ -881,6 +900,10 @@ func (l *graphLoader) reload() {
 			l.narrowed = filter != nil
 			l.refs = r.idx
 			l.estimate = int(counted.Load())
+			// A newer load is for what's asked for now; it cancelled this one under l.mu.
+			if ctx.Err() == nil {
+				l.outdated = false
+			}
 			l.notifyLocked()
 		}
 
@@ -955,6 +978,7 @@ func (l *graphLoader) reload() {
 					l.report(GraphProgress{Rows: n, Estimate: est})
 				}
 			}
+			l.showEarly(ctx, g, n, awaitRefs, swapLocked)
 			if err := l.pauseIfAhead(ctx, g, n, awaitRefs, swapLocked); err != nil || !reachedUntil {
 				return err
 			}
@@ -999,10 +1023,37 @@ func (l *graphLoader) reload() {
 		l.paused = false
 		l.estimate = g.Len()
 		l.cancel = nil
+		if ctx.Err() == nil {
+			l.outdated = false
+		}
 		l.notifyLocked()
 		l.mu.Unlock()
 		l.report(GraphProgress{Rows: g.Len(), Done: true, Estimate: g.Len(), Err: err})
 	}()
+}
+
+// showEarly shows g, the graph a load is reading, once it fills a first screen if the graph on
+// screen is outdated, and lets the load read on. See outdated.
+func (l *graphLoader) showEarly(ctx context.Context, g *graph.Graph, n int, awaitRefs func() refResult, swapLocked func(refResult)) {
+	if n < l.firstScreen {
+		return
+	}
+	l.mu.Lock()
+	ready := l.current != g && l.outdated
+	l.mu.Unlock()
+	if !ready {
+		return
+	}
+	r := awaitRefs() // before taking the lock: the refs goroutine needs it
+	l.mu.Lock()
+	if ctx.Err() != nil || l.current == g {
+		l.mu.Unlock()
+		return
+	}
+	swapLocked(r)
+	est := l.estimate
+	l.mu.Unlock()
+	l.report(GraphProgress{Rows: n, Estimate: est, Reset: true})
 }
 
 // pauseIfAhead blocks the reader while g has n rows and is far enough ahead of what the

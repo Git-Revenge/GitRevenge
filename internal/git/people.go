@@ -47,8 +47,7 @@ func (r *Repo) HistoryIdentities(ctx context.Context) ([]HistoryIdentity, int, e
 		"-c", "log.showSignature=false", "-c", "i18n.logOutputEncoding=UTF-8",
 		"log", "--format=%x1e%an%x1f%ae%x1f" + coAuthorTrailers,
 	}
-	args = append(args, r.logRevs(ctx, LogOptions{})...)
-	err := r.Stream(ctx, func(rd io.Reader) error {
+	err := r.streamCmd(ctx, r.logCmd(ctx, LogOptions{}, args...), func(rd io.Reader) error {
 		return eachRecord(rd, func(rec string) {
 			f := strings.SplitN(strings.Trim(rec, "\n"), "\x1f", 3)
 			if len(f) != 3 {
@@ -76,7 +75,7 @@ func (r *Repo) HistoryIdentities(ctx context.Context) ([]HistoryIdentity, int, e
 				}
 			}
 		})
-	}, args...)
+	})
 	if err != nil && !isEmptyRepoLogError(err) {
 		return nil, 0, err
 	}

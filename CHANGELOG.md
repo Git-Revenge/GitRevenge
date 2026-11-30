@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- A timeline focused on a folder or file shows its first rows sooner. Until now the old timeline stayed up while 30,000 rows of the new one were read, which takes seconds under a folder. On the Linux kernel, `Documentation/` took 3.7 s and now takes 0.8 s. A new filter now shows as soon as it fills a screen too. With many branches, the focus also waited while git walked down to every branch, even those already in the checked-out branch's history, which add nothing to it. With 300 such branches, `Documentation/` took 27 s and now takes 1.7 s. (#1076)
+
 ## [1.2.1] - 2026-11-30
 
 ### Fixed

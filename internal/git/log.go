@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/git-revenge/gitrevenge/internal/branchkind"
 )
 
 // LogCommit is one commit as read from `git log`.
@@ -77,9 +79,8 @@ func (r *Repo) Log(ctx context.Context, opts LogOptions, fn func(LogCommit) erro
 		// Without it, %P names a commit's real parents, which a path-limited history leaves out.
 		args = append(args, "--parents")
 	}
-	args = append(args, r.logRevs(ctx, opts)...)
 
-	err := r.Stream(ctx, func(rd io.Reader) error {
+	err := r.streamCmd(ctx, r.logCmd(ctx, opts, args...), func(rd io.Reader) error {
 		br, ok := rd.(*bufio.Reader)
 		if !ok {
 			br = bufio.NewReaderSize(rd, 64*1024)
@@ -113,44 +114,38 @@ func (r *Repo) Log(ctx context.Context, opts LogOptions, fn func(LogCommit) erro
 				return err
 			}
 		}
-	}, args...)
+	})
 	if isEmptyRepoLogError(err) {
 		return nil
 	}
 	return err
 }
 
-// maxTagTips caps how many tags are passed to git log as separate starting points; past
-// it, --tags is used instead (a command line has a length limit).
-const maxTagTips = 500
-
-// logRevs returns the starting points and the trailing "--" for a log over opts.
-func (r *Repo) logRevs(ctx context.Context, opts LogOptions) []string {
-	var args []string
+// logCmd is git with lead's arguments, starting where a log over opts starts, then "--" and
+// its paths.
+//
+// With no revisions asked for, it starts from HEAD and from the branches, remote branches and
+// tags HEAD can't reach. There can be thousands of those, so they're fed on stdin. The tips
+// HEAD reaches add nothing to what's listed, but each one costs. Before git's ordered walk
+// prints anything, it explores down to the oldest starting point, and under a path it checks
+// every commit on the way against the path. On the Linux kernel with 300 branches at old tags,
+// the first 100 commits under Documentation/ took 28 s from every tip and 0.9 s from these
+// (#1076). Tags alone did the same at 953 tags: a second instead of 90 ms.
+func (r *Repo) logCmd(ctx context.Context, opts LogOptions, lead ...string) Cmd {
+	args := slices.Clone(lead)
+	var tips []string
 	if len(opts.Revs) == 0 {
-		// Each --exclude applies to the next --branches or --remotes only.
-		for _, p := range opts.Exclude {
-			args = append(args, "--exclude="+p)
-		}
-		args = append(args, "--branches")
-		if len(opts.Exclude) > 0 {
-			for _, rm := range opts.Remotes {
-				// A remote's HEAD names one of its branches, which is listed anyway; leaving it
-				// out keeps a hidden default branch hidden.
-				args = append(args, "--exclude="+rm+"/HEAD")
-				for _, p := range opts.Exclude {
-					args = append(args, "--exclude="+rm+"/"+p)
-				}
-			}
-		}
-		args = append(args, "--remotes")
 		// HEAD is only valid once it points at a commit (not in an empty repo or on an
 		// orphan branch).
-		if _, err := r.Read(ctx, "rev-parse", "--verify", "-q", "HEAD"); err == nil {
-			args = append(args, "HEAD")
-			args = append(args, r.tagTips(ctx)...)
+		if _, err := r.Read(ctx, "rev-parse", "--verify", "-q", "HEAD"); err != nil {
+			args = append(append(args, refGlobs(opts)...), "--tags")
+		} else if tips, err = r.unreached(ctx, opts); err != nil {
+			args = append(append(args, refGlobs(opts)...), "HEAD", "--tags")
 		} else {
-			args = append(args, "--tags")
+			args = append(args, "HEAD")
+			if len(tips) > 0 {
+				args = append(args, "--stdin")
+			}
 		}
 	} else {
 		args = append(args, opts.Revs...)
@@ -161,23 +156,76 @@ func (r *Repo) logRevs(ctx context.Context, opts LogOptions) []string {
 	for _, p := range opts.Paths {
 		args = append(args, ":(literal)"+p)
 	}
-	return args
+	c := Cmd{Args: args}
+	if len(tips) > 0 {
+		c.Stdin = strings.NewReader(strings.Join(tips, "\n") + "\n")
+	}
+	return c
 }
 
-// tagTips returns the tags to start a log from besides branches and HEAD: only those HEAD
-// can't reach. The others are in the history anyway, and every extra starting point makes
-// the date-order walk go down from it before printing anything. On the Linux kernel, with 953
-// tags, passing --tags made the first 100 commits take a second instead of 90ms.
-func (r *Repo) tagTips(ctx context.Context) []string {
-	out, err := r.ReadString(ctx, "for-each-ref", "--no-merged=HEAD", "--format=%(refname)", "refs/tags")
+// refGlobs starts a log from every branch and remote branch except those opts hides. Each
+// --exclude applies to the next --branches or --remotes only.
+func refGlobs(opts LogOptions) []string {
+	var args []string
+	for _, p := range opts.Exclude {
+		args = append(args, "--exclude="+p)
+	}
+	args = append(args, "--branches")
+	if len(opts.Exclude) > 0 {
+		for _, rm := range opts.Remotes {
+			// A remote's HEAD names one of its branches, which is listed anyway; leaving it
+			// out keeps a hidden default branch hidden.
+			args = append(args, "--exclude="+rm+"/HEAD")
+			for _, p := range opts.Exclude {
+				args = append(args, "--exclude="+rm+"/"+p)
+			}
+		}
+	}
+	return append(args, "--remotes")
+}
+
+// unreached returns where a log starts besides HEAD: the branches, remote branches and tags
+// HEAD can't reach, as object ids. The branches opts hides are left out, as refGlobs leaves
+// them out.
+func (r *Repo) unreached(ctx context.Context, opts LogOptions) ([]string, error) {
+	out, err := r.ReadString(ctx, "for-each-ref", "--no-merged=HEAD", "--format=%(objectname) %(refname)", "refs/heads", "refs/remotes", "refs/tags")
 	if err != nil {
-		return []string{"--tags"}
+		return nil, err
 	}
-	tips := strings.Fields(out)
-	if len(tips) > maxTagTips {
-		return []string{"--tags"}
+	seen := map[string]bool{}
+	var tips []string
+	for _, line := range strings.Split(out, "\n") {
+		id, ref, ok := strings.Cut(line, " ")
+		if !ok || seen[id] || hidden(ref, opts) {
+			continue
+		}
+		seen[id] = true
+		tips = append(tips, id)
 	}
-	return tips
+	return tips, nil
+}
+
+// hidden reports whether opts leaves ref out of a log's starting points: a branch or remote
+// branch that refGlobs's --exclude patterns drop. branchkind.Match is git's wildmatch as
+// --exclude uses it.
+func hidden(ref string, opts LogOptions) bool {
+	if len(opts.Exclude) == 0 {
+		return false
+	}
+	matches := func(prefix, name string) bool {
+		return slices.ContainsFunc(opts.Exclude, func(p string) bool { return branchkind.Match(prefix+p, name) })
+	}
+	if name, ok := strings.CutPrefix(ref, "refs/heads/"); ok {
+		return matches("", name)
+	}
+	if name, ok := strings.CutPrefix(ref, "refs/remotes/"); ok {
+		for _, rm := range opts.Remotes {
+			if name == rm+"/HEAD" || matches(rm+"/", name) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // CountCommits counts the commits Log would list for opts, ignoring MaxCount. It is cheap
@@ -186,14 +234,14 @@ func (r *Repo) CountCommits(ctx context.Context, opts LogOptions) (int, error) {
 	if err := CheckRevs(append(slices.Clone(opts.Revs), opts.Extra...)...); err != nil {
 		return 0, err
 	}
-	out, err := r.ReadString(ctx, append([]string{"rev-list", "--count"}, r.logRevs(ctx, opts)...)...)
+	out, err := r.readCmd(ctx, r.logCmd(ctx, opts, "rev-list", "--count"))
 	if isEmptyRepoLogError(err) {
 		return 0, nil
 	}
 	if err != nil {
 		return 0, err
 	}
-	return strconv.Atoi(strings.TrimSpace(out))
+	return strconv.Atoi(strings.TrimSpace(string(out)))
 }
 
 func parseLogRecord(rec []byte) (LogCommit, error) {
@@ -273,14 +321,14 @@ func (r *Repo) RenamedFrom(ctx context.Context, opts LogOptions) (old string, er
 		return "", err
 	}
 	// Oldest last, as the timeline lays it out.
-	out, err := r.ReadString(ctx, append([]string{"rev-list", "--date-order"}, r.logRevs(ctx, opts)...)...)
+	b, err := r.readCmd(ctx, r.logCmd(ctx, opts, "rev-list", "--date-order"))
 	if isEmptyRepoLogError(err) {
 		return "", nil
 	}
 	if err != nil {
 		return "", err
 	}
-	out = strings.TrimSpace(out)
+	out := strings.TrimSpace(string(b))
 	oldest := out[strings.LastIndexByte(out, '\n')+1:]
 	if oldest == "" {
 		return "", nil

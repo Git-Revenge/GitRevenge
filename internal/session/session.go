@@ -227,6 +227,8 @@ type Manager struct {
 	trailerDir string
 	// readAhead overrides DefaultReadAhead; tests use it.
 	readAhead int
+	// firstScreen overrides the graph loader's firstScreen; tests use it.
+	firstScreen int
 	// wait is watchWait, except in tests.
 	wait time.Duration
 
@@ -492,6 +494,9 @@ func (m *Manager) add(root, gitDir, commonDir string) *Repo {
 			r.trailers.kick()
 		}
 	})
+	if m.firstScreen > 0 {
+		r.graph.firstScreen = m.firstScreen
+	}
 	// Whatever made the graph load again, a commit or a fetch among them, may have brought
 	// commits whose trailers haven't been read.
 	r.graph.onReload = r.trailers.refsMoved
