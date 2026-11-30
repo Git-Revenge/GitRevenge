@@ -155,7 +155,7 @@
         const resize = new ResizeObserver(() => schedule())
         if (svg) resize.observe(svg)
         cleanups.push(() => resize.disconnect())
-        showCurrent(false)
+        showCurrent()
         schedule()
       } else if (!withRibbon && host) {
         const sa = starts(a)
@@ -171,7 +171,7 @@
           highlightChanges: false,
           diffConfig: { override: () => changes },
         })
-        showCurrent(false)
+        showCurrent()
       }
     })
     return () => {
@@ -185,17 +185,17 @@
     }
   })
 
-  // Outline the change being read, and scroll to it when asked.
-  let lastJump = 0
+  // Outline the change being read, and scroll to it when asked. A request can come before the
+  // views are built, as opening at the first change makes it (#1172). It waits for them.
+  let scrolledFor = 0
   $effect(() => {
     void current
     void stops
-    const scroll = jump !== lastJump
-    lastJump = jump
-    showCurrent(scroll)
+    void jump
+    showCurrent()
   })
 
-  function showCurrent(scroll: boolean) {
+  function showCurrent() {
     const stop = stops[current]
     const l = left ?? merge?.a
     const r = right ?? merge?.b
@@ -203,12 +203,20 @@
     const moved = stop?.kind === 'move'
     l.dispatch({ effects: setCurrent.of(stop ? { from: stop.oldStart, to: stop.oldEnd, moved } : null) })
     r.dispatch({ effects: setCurrent.of(stop ? { from: stop.newStart, to: stop.newEnd, moved } : null) })
-    if (stop && scroll) {
+    if (stop && jump !== scrolledFor) {
+      scrolledFor = jump
       if (left && right) {
-        // The new side leads; the old one follows the line map.
-        driver = right
-        right.scrollDOM.scrollTop = docY(right, stop.newStart) + pad(right) - right.scrollDOM.clientHeight / 3
-        follow(right, left)
+        // The new side leads, and the old one follows it as it scrolls (linkScrolling). This
+        // waits for the new side to measure itself: until then, a view just built guesses
+        // its line heights.
+        const view = right
+        view.requestMeasure({
+          read: () => docY(view, stop.newStart) + pad(view) - view.scrollDOM.clientHeight / 3,
+          write: (top) => {
+            driver = view
+            view.scrollDOM.scrollTop = top
+          },
+        })
       } else {
         const line = r.state.doc.line(Math.min(stop.newStart + 1, r.state.doc.lines))
         r.dispatch({ effects: EditorView.scrollIntoView(line.from, { y: 'start', yMargin: 80 }) })

@@ -608,6 +608,8 @@ const mounts = {
       window.addEventListener('keydown', (e) => commands.dispatch(e))
     }
     const target = scenario.diffTarget ?? { mode: 'commit', commit: 'c0ffee'.padEnd(40, '0'), file: 'internal/tides/forecast.go' }
+    const { session } = await import('../src/lib/session.svelte')
+    win.__changed = (path) => (session.revision[path] = (session.revision[path] ?? 0) + 1)
     mount(DiffView, { target: host, props: { path: '/r', target, onClose: record('close'), onOpen: record('open') } })
     if (scenario.withSettings) {
       const { default: SettingsDialog } = await import('../src/lib/SettingsDialog.svelte')

@@ -85,6 +85,10 @@
   /** Set once the person moves along the track, so a step brings its change into view, and
    * opening the view still goes to the line asked for. */
   let stepped = $state(false)
+  /** Whether the version shown has its change washed and brought into view. That's after a
+   * step, and when the view is blamed at a commit, for what that commit changed (#1172). A
+   * line asked for comes first. */
+  let arrived = $derived(stepped || (!!rev && !line))
   let want = -1
   let reading = false
 
@@ -271,6 +275,8 @@
     if (newest) return newestDiff ? changeRows(newestDiff.before, newestDiff.after, newestDiff.blocks) : null
     return older?.kind === 'text' ? changeRows(older.oldLines, older.lines, older.blocks) : null
   })
+  /** The first row What changed adds or takes out: brought into view as Who wrote it's is. */
+  let firstChange = $derived(changes ? changes.findIndex((r) => r.kind !== 'same') : -1)
 
   /** How old each line is: versions back from the one shown, as How old washes it. */
   let indexOf = $derived(stepIndex(steps))
@@ -575,7 +581,7 @@
         <tbody>
           {#each changes as row, k (k)}
             {@const toks = row.at < 0 ? undefined : newest ? tokens[row.at] : older?.tokens[row.at]}
-            <tr class={row.kind}>
+            <tr class={row.kind} {@attach arrived && k === firstChange ? toChange(newest ? home : (older?.at ?? -1)) : undefined}>
               <td class="sign" aria-hidden="true">{row.kind === 'add' ? '+' : row.kind === 'del' ? '−' : ''}</td>
               <td class="num">{row.num || ''}</td>
               <td class="code"
@@ -645,8 +651,8 @@
               class:start
               class:at={i + 1 === line}
               class={way === 'age' ? 'age-' + ageOf(l) : ''}
-              class:changed={stepped && way !== 'age' && newestChanged.has(i)}
-              {@attach i + 1 === line ? scrollHere : stepped && i === newestFirst ? toChange(at) : undefined}
+              class:changed={arrived && way !== 'age' && newestChanged.has(i)}
+              {@attach i + 1 === line ? scrollHere : arrived && i === newestFirst ? toChange(at) : undefined}
             >
               {@render gutter(l, start, start ? blockAt(lines, i) : null)}
               <td class="num">{i + 1}</td>

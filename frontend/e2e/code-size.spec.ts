@@ -97,7 +97,8 @@ test.describe('a diff already open', () => {
     const line = side.locator('.cm-line').nth(10)
     await expect(line).toHaveText('// tide table 2')
     const before = await box(line)
-    const band = page.locator('svg.gap g.band').first()
+    // Its fill, without the outline it has as the change being read: the diff opens at it.
+    const band = page.locator('svg.gap g.band path.fill').first()
     await expect(band).toBeAttached()
     // The change's band runs from its first line down to its last new one (lines 3 to 5).
     const spans = async () => {
