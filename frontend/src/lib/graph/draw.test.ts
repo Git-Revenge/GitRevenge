@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { authorSpan, clip, dayBounds, DATE_COLUMN, noteMarkSpan, middleCut, fitLabelColumn, LABEL_COLUMN, labelColumnNeed, moreLabels, elbow, graphWidth, initials, LANE_COUNT, laneActive, laneColor, laneVar, laneWindow, laneX, layoutColumns, mainRemote, METRICS, refColumnWidth, refLabels, laterSaid, SEAL_OFFSET, relativeTime, remoteOf, repeatsAuthor, setLaneColors, sortRefs, selectionBar, hereNotePlace, HERE_NOTE, sameDay, dayLabel, timeLabel, metaLine, bisectRow, startsRun, RUN_PAUSE, dayLineLabel, dayLineSpoken, gapLabel, dayCountLabel, strongAbove, strongBelow, selectionWash, thinned } from './draw'
+import { authorSpan, clip, dayBounds, DATE_COLUMN, noteMarkSpan, middleCut, fitLabelColumn, LABEL_COLUMN, labelColumnNeed, moreLabels, elbow, graphWidth, initials, LANE_COUNT, laneActive, laneColor, laneVar, laneWindow, laneX, layoutColumns, mainRemote, METRICS, refColumnWidth, refLabels, laterSaid, SEAL_OFFSET, relativeTime, remoteOf, repeatsAuthor, setLaneColors, sortRefs, selectionBar, hereNotePlace, HERE_NOTE, sameDay, dayLabel, timeLabel, metaLine, bisectRow, startsRun, RUN_PAUSE, dayLineLabel, dayLineSpoken, gapLabel, dayCountLabel, strongAbove, strongBelow, selectionWash, thinned, stripedRow, drawRow } from './draw'
 import type { Ref, Row } from './rowCache'
 
 describe('graph geometry', () => {
@@ -725,5 +725,55 @@ describe('a label whose branch is later', () => {
     expect(laterSaid(one, 'src/alerts/sms.js')).toBe("main's tip is 1 commit later, which didn't touch src/alerts/sms.js")
     const [here] = refLabels([ref('main', 'local')])
     expect(laterSaid(here, 'src/alerts/')).toBe('')
+  })
+})
+
+// #1160: Phosphor's light version bands every other graph row, like green-bar printer paper.
+describe('the green-bar stripe', () => {
+  it('falls on every other commit, so the bands keep their place as the graph scrolls', () => {
+    expect([0, 1, 2, 3, 4].map(stripedRow)).toEqual([false, true, false, true, false])
+  })
+
+  /** A canvas that notes each rectangle filled, with its colour. */
+  function recorder() {
+    const fills: { x: number; y: number; w: number; h: number; colour: string }[] = []
+    const state: Record<string, unknown> = { globalAlpha: 1 }
+    const ctx = new Proxy(state, {
+      get(target, key: string) {
+        if (key === 'fillRect') return (x: number, y: number, w: number, h: number) => fills.push({ x, y, w, h, colour: String(target.fillStyle) })
+        if (key === 'measureText') return (text: string) => ({ width: text.length * 7, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 })
+        if (key === 'createLinearGradient') return () => ({ addColorStop() {} })
+        if (key in target) return target[key]
+        return () => {}
+      },
+      set(target, key: string, value) {
+        target[key] = value
+        return true
+      },
+    }) as unknown as CanvasRenderingContext2D
+    return { ctx, fills }
+  }
+  const row = (index: number) => ({ index, col: 0, color: 0, up: [], down: [], width: 1, id: 'a'.repeat(40), parents: 1, author: 'Ada', authorTime: 1793500000, subject: 'A commit' }) as unknown as Row
+  const theme = { bg: '#f3f6ef', fg: '#16241a', soft: '#2b3f30', muted: '#4a604f', faint: '#506656', deep: '#dde7d4', selected: 'rgba(30, 110, 56, 0.1)', hover: 'rgba(22, 36, 26, 0.05)', tag: '#8a5c00', good: '#1e6e38', bad: '#a1302f', warn: '#7a5200', link: '#1e6e38', teal: '#24636e', note: '#7a5200', plum: '#24636e', edge: '#c2d0b7' }
+  const lay = layoutColumns(900, 100, 'compact')
+  const stripes = (fills: { colour: string }[]) => fills.filter((f) => f.colour === '#e7efe0')
+
+  it('bands an odd row across its width, under everything else it wears', () => {
+    const { ctx, fills } = recorder()
+    drawRow(ctx, row(1), [], 40, lay, { ...theme, stripe: '#e7efe0' }, 1, 0, 0, 1793500000)
+    expect(stripes(fills)).toEqual([{ x: 0, y: 40, w: lay.width, h: METRICS.compact.rowH, colour: '#e7efe0' }])
+    // First, so the selection's wash lies over it.
+    expect(fills[0].colour).toBe('#e7efe0')
+  })
+
+  it('leaves even rows plain, and every row in a theme with no stripe', () => {
+    for (const [index, stripe] of [
+      [2, '#e7efe0'],
+      [1, undefined],
+    ] as const) {
+      const { ctx, fills } = recorder()
+      drawRow(ctx, row(index), [], 40, lay, { ...theme, stripe }, 0, 0, 0, 1793500000)
+      expect(stripes(fills)).toEqual([])
+    }
   })
 })

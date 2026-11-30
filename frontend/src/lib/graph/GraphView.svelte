@@ -1502,6 +1502,7 @@
     setHandFont(token('--font-hand'), Number(token('--motif-hand-scale') || 1), Number(token('--motif-hand-turn') || 1))
     return (themeColors = {
       bg: token('--paper'),
+      stripe: ['', 'none'].includes(token('--graph-stripe')) ? undefined : token('--graph-stripe'),
       fg: token('--ink'),
       soft: token('--ink-soft'),
       muted: token('--ink-mute'),
