@@ -238,6 +238,11 @@ func (a *App) CloseRepo(path string) error {
 	// And what was read of it, which on a long history is hundreds of MB.
 	a.trailerReadings.forget(path)
 	a.people.forget(path)
+	// Its patch previews, with the copies they keep in the temp folder, and the file contents
+	// kept for undoing its last restore and its last applied diff (#1178).
+	a.patches.dropRepo(path)
+	a.restored.forget(path)
+	a.applied.forget(path)
 	return m.Close(path)
 }
 

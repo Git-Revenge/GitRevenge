@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- The copy a patch or diff preview keeps in the temp folder is now removed when its repository's tab closes or the app quits with the preview still open. It was only removed when the preview itself was closed. (#1178, #1184)
+
 ## [1.2.0] - 2026-11-29
 
 ### Added
