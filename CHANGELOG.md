@@ -14,6 +14,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - A file whose brackets nest thousands deep no longer keeps a processor busy when its commit is shown. Reading such a file as code took time that grew with the square of the depth, and couldn't be stopped: a 600 KB file went on for minutes. It's now shown as lines, with a note saying why, and no read of a file as code is ever waited on past its time limit. A minified file, one long line of many tokens, also took seconds to compare once it was read (7.5 s for a 116 KB one); it now takes a fraction of a second. (#1175, #1181)
 - A repository that holds another repository added without a `.gitmodules` entry, which is what `git add` of such a folder leaves, no longer raises an error every time it's shown. The Repository panel lists the nested repository under Submodules, marked **not in .gitmodules**, beside any submodules proper, and **Update** updates those. (#1176, #1182)
 
+### Security
+
+- **Restore this version** and **Restore these lines** in the blame view no longer write through a symbolic link, or to a path that leads out of the repository. A file that is a link, or that sits under a folder that is one, is refused with a message saying why, as discarding changes already was. (GHSA-cjfc-2j4g-cfrm)
+
 ## [1.2.0] - 2026-11-29
 
 ### Added

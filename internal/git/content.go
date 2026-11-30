@@ -189,6 +189,10 @@ func isBinary(b []byte) bool {
 // ErrSymlink means a path is a symbolic link, where a file's content was to be written.
 var ErrSymlink = errors.New("is a symbolic link")
 
+// ErrOutside means a path leads out of the repository: by its spelling, or through a folder
+// that is a symbolic link.
+var ErrOutside = errors.New("is outside the repository")
+
 // inside resolves a work-tree relative path, refusing anything outside the repository: by its
 // spelling ("../x"), or because a folder on the way to it is a symbolic link that leads out.
 // The last part of the path isn't followed, so a caller about to read or write through it
@@ -200,11 +204,17 @@ func (r *Repo) inside(rel string) (string, error) {
 	}
 	p := filepath.Join(root, filepath.FromSlash(rel))
 	if !within(root, p) {
-		return "", fmt.Errorf("%q is outside the repository", rel)
+		return "", fmt.Errorf("%q %w", rel, ErrOutside)
 	}
 	// The folder the path is in, with every link followed, must still be in the repository.
-	// A folder that doesn't exist leads nowhere, so there's nothing to follow yet.
-	parent, err := filepath.EvalSymlinks(filepath.Dir(p))
+	// Where that folder isn't there yet, the nearest one above it that is: a caller that
+	// makes the folders on the way to a file makes them under that one, wherever it leads.
+	dir := filepath.Dir(p)
+	parent, err := filepath.EvalSymlinks(dir)
+	for errors.Is(err, os.ErrNotExist) && dir != root && within(root, dir) {
+		dir = filepath.Dir(dir)
+		parent, err = filepath.EvalSymlinks(dir)
+	}
 	if errors.Is(err, os.ErrNotExist) {
 		return p, nil
 	}
@@ -216,7 +226,7 @@ func (r *Repo) inside(rel string) (string, error) {
 		return "", err
 	}
 	if !within(realRoot, parent) {
-		return "", fmt.Errorf("%q is outside the repository: a folder in its path is a link that leads out of it", rel)
+		return "", fmt.Errorf("%q %w: a folder in its path is a link that leads out of it", rel, ErrOutside)
 	}
 	return p, nil
 }

@@ -3,10 +3,45 @@ package app
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/git-revenge/gitrevenge/internal/gittest"
 )
+
+// GHSA-cjfc-2j4g-cfrm: a file that is a symbolic link in the work tree isn't restored
+// through. The file it points at stays as it was, and the message says why.
+func TestRestoringAFileThatIsALinkIsRefused(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	fx := gittest.New(t)
+	first := fx.CommitFile("a.txt", "one\n", "first")
+	fx.CommitFile("a.txt", "two\n", "second")
+	tab, _ := a.OpenRepo(fx.Dir)
+	outside := filepath.Join(t.TempDir(), "outside.txt")
+	if err := os.WriteFile(outside, []byte("theirs\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(fx.Dir, "a.txt")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(fx.Dir, "a.txt")); err != nil {
+		t.Skipf("can't make a symbolic link here: %v", err)
+	}
+
+	if _, err := a.RestorePlan(tab.Path, "a.txt", first, ""); err == nil || !strings.Contains(err.Error(), "symbolic link") {
+		t.Errorf("plan: %v, want it refused as a symbolic link", err)
+	}
+	if done, err := a.RestoreVersion(tab.Path, "a.txt", first, ""); err == nil || !strings.Contains(err.Error(), "Nothing was changed") {
+		t.Errorf("restore: %+v, %v, want it refused", done, err)
+	}
+	if _, err := a.RestoreVersion(tab.Path, "../"+filepath.Base(fx.Dir)+"-escaped.txt", first, "a.txt"); err == nil || !strings.Contains(err.Error(), "outside the repository") {
+		t.Errorf("restore to a path out of the repository: %v, want it refused", err)
+	}
+	if b, _ := os.ReadFile(outside); string(b) != "theirs\n" {
+		t.Errorf("the file outside the repository now holds %q", b)
+	}
+}
 
 // #1082: restoring a version into the work tree, asking first, and Undo bringing back what
 // was there, uncommitted changes and all. History and the index are left alone.

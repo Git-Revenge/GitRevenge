@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -34,9 +35,15 @@ func (r *Repo) VersionText(ctx context.Context, commit, source, path string) ([]
 	return r.readCmd(ctx, Cmd{Args: []string{"cat-file", "--filters", "--path=" + path, strings.TrimSpace(blob)}, Env: noLazyFetch})
 }
 
-// WorkFile reads path in the work tree. exists is false when there's no such file.
+// WorkFile reads path in the work tree. exists is false when there's no such file. A path
+// that leads out of the repository is refused with ErrOutside, and a symbolic link with
+// ErrSymlink (see workPath).
 func (r *Repo) WorkFile(path string) (data []byte, exists bool, err error) {
-	data, err = os.ReadFile(r.workPath(path))
+	p, err := r.workPath(path)
+	if err != nil {
+		return nil, false, err
+	}
+	data, err = os.ReadFile(p)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, false, nil
 	}
@@ -45,7 +52,7 @@ func (r *Repo) WorkFile(path string) (data []byte, exists bool, err error) {
 
 // WriteWorkFile writes data to path in the work tree, keeping the file's mode when it's
 // there; exists false removes it. It takes the repository's write turn, as git commands that
-// change files do.
+// change files do. It refuses what WorkFile refuses, and writes nothing.
 func (r *Repo) WriteWorkFile(ctx context.Context, path string, data []byte, exists bool) error {
 	select {
 	case r.writes <- struct{}{}:
@@ -53,7 +60,10 @@ func (r *Repo) WriteWorkFile(ctx context.Context, path string, data []byte, exis
 		return ctx.Err()
 	}
 	defer func() { <-r.writes }()
-	p := r.workPath(path)
+	p, err := r.workPath(path)
+	if err != nil {
+		return err
+	}
 	if !exists {
 		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
@@ -70,9 +80,21 @@ func (r *Repo) WriteWorkFile(ctx context.Context, path string, data []byte, exis
 	return os.WriteFile(p, data, mode)
 }
 
-// workPath is path's place in the work tree. Paths come from git, relative and with slashes.
-func (r *Repo) workPath(path string) string {
-	return filepath.Join(r.dir, filepath.FromSlash(path))
+// workPath is path's place in the work tree, to read or write a file's contents at. Paths
+// come from git, relative and with slashes, but a file in the work tree can be a symbolic
+// link, or sit in a folder that is one, and reading or writing it would then act on a file
+// somewhere else (GHSA-cjfc-2j4g-cfrm). So the path has to stay inside the repository with
+// every folder on the way followed, and the file itself mustn't be a link: the checks
+// SetWorkTreeContent makes.
+func (r *Repo) workPath(path string) (string, error) {
+	p, err := r.inside(path)
+	if err != nil {
+		return "", err
+	}
+	if isLink(p) {
+		return "", fmt.Errorf("%s %w", path, ErrSymlink)
+	}
+	return p, nil
 }
 
 // LinesRestored is the work tree's text with lines from..to (counting from 1) of was, the

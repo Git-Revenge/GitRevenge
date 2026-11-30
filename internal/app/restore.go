@@ -46,7 +46,7 @@ func (a *App) RestorePlan(path, file, commit, source string) (RestorePlan, error
 	}
 	now, _, err := r.Git.WorkFile(file)
 	if err != nil {
-		return RestorePlan{}, err
+		return RestorePlan{}, workFileError(err, file)
 	}
 	plan := RestorePlan{}
 	if res, err := semdiff.Diff(ctx, string(now), string(want), semdiff.Options{}); err == nil {
@@ -106,7 +106,7 @@ func (a *App) restore(repo, file string, change func(now []byte) ([]byte, error)
 	ctx := context.Background()
 	before, existed, err := r.Git.WorkFile(file)
 	if err != nil {
-		return Restored{}, err
+		return Restored{}, workFileError(err, file)
 	}
 	after, err := change(before)
 	if err != nil {
@@ -114,7 +114,7 @@ func (a *App) restore(repo, file string, change func(now []byte) ([]byte, error)
 	}
 	a.undo.touch(r.Path)
 	if err := r.Git.WriteWorkFile(ctx, file, after, true); err != nil {
-		return Restored{}, err
+		return Restored{}, workFileError(err, file)
 	}
 	mark, err := r.Git.Fingerprint(ctx, []string{file})
 	if err != nil {
@@ -145,7 +145,7 @@ func (a *App) UndoRestore(path, id string) error {
 	}
 	a.undo.touch(r.Path)
 	if err := r.Git.WriteWorkFile(ctx, d.file, d.before, d.existed); err != nil {
-		return err
+		return workFileError(err, d.file)
 	}
 	a.restored.drop(r.Path, id)
 	return nil
@@ -156,6 +156,19 @@ func restoreError(err error) error {
 	var gerr *git.Error
 	if errors.As(err, &gerr) {
 		return userError("That version of the file couldn't be read from this clone.")
+	}
+	return err
+}
+
+// workFileError says why the file in the work tree wasn't read or written: a symbolic link,
+// or a path that leads out of the repository, where restoring would change a file somewhere
+// else (GHSA-cjfc-2j4g-cfrm).
+func workFileError(err error, file string) error {
+	switch {
+	case errors.Is(err, git.ErrSymlink):
+		return userError(file + " is a symbolic link here, so restoring it would write to the file it points at, which may be outside the repository. Nothing was changed.")
+	case errors.Is(err, git.ErrOutside):
+		return userError(file + " leads outside the repository here, through a folder that is a link or by its path, so nothing was changed.")
 	}
 	return err
 }
