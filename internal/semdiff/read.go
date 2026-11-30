@@ -29,6 +29,15 @@ const (
 	parseMemory = 256 << 20
 	// maxErrorShare is the share of a version's bytes that may sit inside parse errors.
 	maxErrorShare = 0.25
+	// maxNesting is how deep a version's brackets may nest. Nothing written by hand comes near
+	// it. Past a few thousand, the parser's time grows with the square of the depth, in a part
+	// of its work where it checks neither its clock nor whether it's still wanted (#1175).
+	maxNesting = 1000
+	// parseGrace is how long past its time a parse is waited for before it's given up on.
+	parseGrace = 500 * time.Millisecond
+	// maxAbandoned is how many parses given up on may still be running before no more are
+	// started: each keeps a processor core busy until it ends.
+	maxAbandoned = 2
 )
 
 // Fallbacks say why a file in a language read as code got the line diff.
@@ -38,6 +47,8 @@ const (
 	FallbackMemory = "memory" // a parse ran out of memory
 	FallbackErrors = "errors" // over maxErrorShare of a version didn't parse
 	FallbackTokens = "tokens" // a version has over maxTokens tokens
+	// FallbackNesting is a version whose brackets nest deeper than maxNesting.
+	FallbackNesting = "nesting"
 )
 
 // class is what a token is, for marking it and finding renames.
@@ -107,6 +118,9 @@ func readVersion(ctx context.Context, l *language, src string, timeout time.Dura
 	// starts once it's ready (#1070). Go's takes 11 ms on a fast machine, far longer under the
 	// race detector on a busy one, and both versions wait for it.
 	l.load()
+	if nestsTooDeep(src) {
+		return reading{stop: FallbackNesting}
+	}
 	var deadline time.Time
 	if timeout > 0 {
 		deadline = time.Now().Add(timeout)
@@ -121,7 +135,7 @@ func readVersion(ctx context.Context, l *language, src string, timeout time.Dura
 		case <-done:
 		}
 	}()
-	r := &reader{src: src, deadline: deadline, flag: &flag, tree: tree}
+	r := &reader{ctx: ctx, src: src, deadline: deadline, flag: &flag, tree: tree}
 	r.read(l, 0, len(src), 0, false)
 	if r.stop == "" && len(r.toks) > maxTokens {
 		r.stop = FallbackTokens
@@ -135,6 +149,7 @@ func readVersion(ctx context.Context, l *language, src string, timeout time.Dura
 // reader walks syntax trees into tokens. One file can hold several trees: a Vue file's
 // script is JavaScript.
 type reader struct {
+	ctx      context.Context
 	src      string
 	deadline time.Time
 	flag     *uint32
@@ -144,6 +159,81 @@ type reader struct {
 	missing  bool
 	tree     bool // record the named nodes
 	nodes    []nodeRec
+}
+
+// nestsTooDeep reports whether src's brackets nest more than maxNesting deep. It counts every
+// bracket, those in strings and comments too, which can only make a file look deeper than it
+// is: such a file gets the line diff, as one that really nests so deep does.
+func nestsTooDeep(src string) bool {
+	depth := 0
+	for i := 0; i < len(src); i++ {
+		switch src[i] {
+		case '(', '[', '{':
+			if depth++; depth > maxNesting {
+				return true
+			}
+		case ')', ']', '}':
+			if depth > 0 {
+				depth--
+			}
+		}
+	}
+	return false
+}
+
+// abandoned counts the parses that ran past their time and were left to end by themselves.
+var abandoned atomic.Int32
+
+// runParser parses src. Tests put a parser that doesn't come back in its place.
+var runParser = func(p *ts.Parser, src []byte) (*ts.Tree, error) { return p.Parse(src) }
+
+// parse runs the parser on src and waits for it: until it ends, until it's parseGrace past
+// the reader's deadline, or until parseGrace after nobody wants the result any more. The
+// parser is given the deadline and told when it isn't wanted, and nearly always stops by
+// itself; but in some of its work it looks at neither (#1175), and a caller must never wait on
+// that. A parse given up on runs to its end in the background, where its tree is thrown away.
+// While maxAbandoned of those are still running no parse is started, so they can't pile up:
+// finished is false, as it is for a parse given up on.
+func (r *reader) parse(p *ts.Parser, src []byte) (tree *ts.Tree, finished bool, err error) {
+	if abandoned.Load() >= maxAbandoned {
+		return nil, false, nil
+	}
+	type parsed struct {
+		tree *ts.Tree
+		err  error
+	}
+	done := make(chan parsed, 1)
+	go func() {
+		t, e := runParser(p, src)
+		done <- parsed{t, e}
+	}()
+	var late <-chan time.Time
+	if !r.deadline.IsZero() {
+		timer := time.NewTimer(time.Until(r.deadline) + parseGrace)
+		defer timer.Stop()
+		late = timer.C
+	}
+	select {
+	case got := <-done:
+		return got.tree, true, got.err
+	case <-late:
+	case <-r.ctx.Done():
+		timer := time.NewTimer(parseGrace)
+		defer timer.Stop()
+		select {
+		case got := <-done:
+			return got.tree, true, got.err
+		case <-timer.C:
+		}
+	}
+	abandoned.Add(1)
+	go func() {
+		if got := <-done; got.tree != nil {
+			got.tree.Release()
+		}
+		abandoned.Add(-1)
+	}()
+	return nil, false, nil
 }
 
 // read parses src[from:to] in language l and walks it. path is the syntax around it.
@@ -163,7 +253,11 @@ func (r *reader) read(l *language, from, to int, path uint64, injected bool) {
 		}
 		p.SetTimeoutMicros(uint64(left.Microseconds()) + 1)
 	}
-	tree, err := p.Parse([]byte(r.src[from:to]))
+	tree, finished, err := r.parse(p, []byte(r.src[from:to]))
+	if !finished {
+		r.stop = FallbackTime
+		return
+	}
 	if err != nil || tree == nil {
 		r.stop = FallbackErrors
 		return
