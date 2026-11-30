@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 env:
-  WAILS_VERSION: v2.17.0
+  WAILS_VERSION: v2.17.1
 
 jobs:
   # What a change can affect. Pull requests skip jobs for the side they don't touch; pushes to
