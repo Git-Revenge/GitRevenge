@@ -324,13 +324,16 @@
     font-weight: 400;
   }
 
-  /* The window options wrap as a row, never inside a label. */
+  /* The window options fit the rail on one line in every theme, Phosphor's wide mono included
+     (#1161), with less side padding than a segmented control elsewhere. At the largest text
+     size they can still wrap, as a row and never inside a label. */
   .group .segmented {
     flex-wrap: wrap;
     align-self: flex-start;
   }
 
   .group .segmented button {
+    padding: 0 8px;
     white-space: nowrap;
   }
 
