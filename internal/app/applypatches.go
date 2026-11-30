@@ -11,6 +11,7 @@ import (
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
+	"github.com/git-revenge/gitrevenge/internal/fsutil"
 	"github.com/git-revenge/gitrevenge/internal/git"
 	"github.com/git-revenge/gitrevenge/internal/session"
 )
@@ -79,6 +80,31 @@ func (s *patchSets) drop(token string) {
 	}
 	p.mu.Unlock()
 	_ = os.RemoveAll(p.dir)
+}
+
+// dropRepo forgets every file of patches open for the repository at repo, when its tab closes,
+// and dropAll every one there is, when the app quits (#1178). Each has a folder of its own in
+// the temp folder, with a copy of the patches in it, which nothing else would remove.
+func (s *patchSets) dropRepo(repo string) {
+	s.dropWhere(func(p *patchSet) bool { return fsutil.SamePath(p.repo, repo) })
+}
+
+func (s *patchSets) dropAll() {
+	s.dropWhere(func(*patchSet) bool { return true })
+}
+
+func (s *patchSets) dropWhere(match func(*patchSet) bool) {
+	s.mu.Lock()
+	var tokens []string
+	for token, p := range s.sets {
+		if match(p) {
+			tokens = append(tokens, token)
+		}
+	}
+	s.mu.Unlock()
+	for _, token := range tokens {
+		s.drop(token)
+	}
 }
 
 // PatchFile is a file of patches as the preview shows it.

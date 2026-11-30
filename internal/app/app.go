@@ -169,6 +169,8 @@ func (a *App) Shutdown(context.Context) {
 	}
 	a.configs.close()
 	a.conflicts.stopAll()
+	// Whatever patch previews are still open: their copies in the temp folder go with them.
+	a.patches.dropAll()
 	if a.net.server != nil {
 		_ = a.net.server.Close()
 	}

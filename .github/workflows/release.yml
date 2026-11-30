@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 env:
-  WAILS_VERSION: v2.17.0
+  WAILS_VERSION: v2.17.1
   NFPM_VERSION: v2.48.0
   # The Chocolatey package that builds the Windows installer. Bumped by hand: Dependabot doesn't
   # follow Chocolatey. A package version there can't be replaced once it's published.
