@@ -310,3 +310,9 @@ func (r *Repo) SetupLFS(pattern string) {
 func (r *Repo) tick() {
 	r.clock = r.clock.Add(time.Minute)
 }
+
+// Rewind turns the clock back by d, so the next commit is dated before the ones made before
+// it: a commit dated before its parent, as a wrong clock leaves one.
+func (r *Repo) Rewind(d time.Duration) {
+	r.clock = r.clock.Add(-d)
+}

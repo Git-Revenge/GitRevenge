@@ -1,7 +1,8 @@
 // Package graph lays out commit history as rows and lanes for the commit graph view.
 //
-// Commits must be added children before parents, as `git log --date-order` produces them.
-// Layout is incremental: each Add places one more row.
+// Commits must be added children before parents, as `git log --date-order` produces them, and
+// Add refuses one that comes after a parent. Layout is incremental: each Add places one more
+// row.
 //
 // Only each row's node column and color are stored, plus a snapshot of the lane state every
 // checkpointEvery rows, or further apart where the graph is wide (see checkpointGap). Rows
@@ -11,6 +12,7 @@ package graph
 
 import (
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"slices"
 	"sort"
@@ -324,6 +326,11 @@ func (p *pinning) reserved() int {
 	return p.n
 }
 
+// ErrOutOfOrder is Add's error for a commit that comes after one of its parents. Git's date
+// order never lists one so, but a history git lists by date alone and git.Log puts in order
+// itself can, past what Log holds back (#1190).
+var ErrOutOfOrder = errors.New("a commit came after one of its parents")
+
 // Add appends the next commit (children before parents) and lays out its row.
 func (g *Graph) Add(c git.LogCommit) error {
 	id, err := parseOID(c.ID)
@@ -339,6 +346,13 @@ func (g *Graph) Add(c git.LogCommit) error {
 
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	// The parent's row is laid out, with no line down from here to it. Laying this one out
+	// would open a lane that never ends.
+	for _, p := range ps {
+		if _, placed := g.index[p]; placed {
+			return ErrOutOfOrder
+		}
+	}
 	if g.hashLen == 0 {
 		g.hashLen = len(c.ID) / 2
 	}

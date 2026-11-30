@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/git-revenge/gitrevenge/internal/gittest"
 )
@@ -359,6 +360,69 @@ func TestLogUnderAPath(t *testing.T) {
 	// Read literally: a glob character is just a character.
 	if n, _ := repo.CountCommits(ctx, LogOptions{Paths: []string{"a/*"}}); n != 0 {
 		t.Errorf("a glob was expanded: %d", n)
+	}
+}
+
+// #1190: under a path, when git's date order is slow to start from tips HEAD can't reach, Log
+// lists the history by date alone and puts it in order itself. side's commit is dated before
+// its parent, so by date alone it comes last, after the parent.
+func TestLogPutsAHistoryListedByDateAloneInOrder(t *testing.T) {
+	t.Parallel()
+	fx := gittest.New(t)
+	fx.CommitFile("other.txt", "o\n", "o: outside a/")
+	b := fx.CommitFile("a/f.txt", "1\n", "b")
+	x := fx.CommitFile("a/f.txt", "2\n", "x")
+	p := fx.CommitFile("a/f.txt", "3\n", "p")
+	d := fx.CommitFile("a/f.txt", "4\n", "d")
+	fx.Git("checkout", "-q", "-b", "side", p)
+	fx.Rewind(time.Hour)
+	c := fx.CommitFile("a/g.txt", "c\n", "c: dated before its parent")
+	fx.Checkout("main")
+
+	ctx := context.Background()
+	ids := func(repo *Repo, opts LogOptions) []string {
+		t.Helper()
+		var out []string
+		if err := repo.Log(ctx, opts, func(lc LogCommit) error {
+			out = append(out, lc.ID)
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	under := LogOptions{Paths: []string{"a/"}}
+	inOrder := []string{d, c, p, x, b}
+
+	repo := OpenRepo(newTestRunner(t), fx.Dir)
+	// Git lists this history at once, in date order; and if not, holding 1,000 back would put
+	// it in order all the same.
+	if got := ids(repo, under); !slices.Equal(got, inOrder) {
+		t.Fatalf("in date order = %v, want %v", got, inOrder)
+	}
+	// By date alone, holding one commit back, side's commit comes too late to go first.
+	repo.SetReorder(-1, 1)
+	if got := ids(repo, under); !slices.Equal(got, []string{d, p, x, b, c}) {
+		t.Fatalf("by date alone, holding 1 back = %v; want side's commit last", got)
+	}
+	// Holding enough back puts it first.
+	repo.SetReorder(-1, 10)
+	if got := ids(repo, under); !slices.Equal(got, inOrder) {
+		t.Fatalf("by date alone, holding 10 back = %v, want %v", got, inOrder)
+	}
+	// DateOrder keeps git's order.
+	repo.SetReorder(-1, 1)
+	if got := ids(repo, LogOptions{Paths: []string{"a/"}, DateOrder: true}); !slices.Equal(got, inOrder) {
+		t.Fatalf("with DateOrder = %v, want %v", got, inOrder)
+	}
+	// A starting point in Extra, as a stash is, counts as one HEAD can't reach: with side
+	// hidden, side's commit there is listed by date alone too.
+	if got := ids(repo, LogOptions{Paths: []string{"a/"}, Exclude: []string{"side"}, Extra: []string{c}}); !slices.Equal(got, []string{d, p, x, b, c}) {
+		t.Fatalf("from Extra, by date alone, holding 1 back = %v; want side's commit last", got)
+	}
+	// And so does a log without a path.
+	if got := ids(repo, LogOptions{}); len(got) != 6 || got[1] != c {
+		t.Fatalf("without a path = %v; want side's commit second of 6", got)
 	}
 }
 

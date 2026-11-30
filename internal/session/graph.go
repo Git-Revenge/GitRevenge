@@ -104,6 +104,10 @@ type graphLoader struct {
 	// pause. Under a path, rows come slowly, and 30,000 of them took seconds while the old
 	// graph stayed up (#1076).
 	outdated bool
+	// dateOrder keeps loads under the path focus to git's date order (git.LogOptions). By date
+	// alone, which git.Log may ask for under a path, a commit came after one of its parents
+	// further back than Log puts right, and the graph refused it (#1190). A new focus clears it.
+	dateOrder bool
 	// narrowed says current was loaded under a filter: it holds only what the filter keeps.
 	// filter is what the next load will be under, which isn't always what's shown.
 	narrowed bool
@@ -218,6 +222,7 @@ func (l *graphLoader) SetFocus(focus Focus) {
 	changed := l.focus != focus
 	l.focus = focus
 	l.outdated = l.outdated || changed
+	l.dateOrder = l.dateOrder && !changed
 	l.mu.Unlock()
 	if changed {
 		l.reload()
@@ -679,6 +684,12 @@ func (l *graphLoader) reload() {
 		l.onReload()
 	}
 	l.mu.Lock()
+	l.loadLocked()
+}
+
+// loadLocked is reload, without telling onReload: it's called with l.mu held, and lets go of
+// it.
+func (l *graphLoader) loadLocked() {
 	if l.stopped {
 		// A reload asked for as the tab closes: by a change the watcher saw a moment before,
 		// or by the refresh that follows coming on screen.
@@ -709,6 +720,7 @@ func (l *graphLoader) reload() {
 	show := l.showHidden
 	focus := l.focus
 	filter := l.filter
+	dateOrder := l.dateOrder
 	l.looked = 0
 	l.times = nil
 	l.outOf = 0
@@ -858,6 +870,7 @@ func (l *graphLoader) reload() {
 				}
 			}()
 			opts.Paths = []string{focus.Path}
+			opts.DateOrder = dateOrder
 			if !strings.HasSuffix(focus.Path, "/") {
 				l.wg.Add(1)
 				go l.findRename(after, opts)
@@ -984,6 +997,20 @@ func (l *graphLoader) reload() {
 			}
 			return errUntil
 		})
+		if errors.Is(err, graph.ErrOutOfOrder) && !dateOrder {
+			// Listed by date alone, a commit came after one of its parents, further back than
+			// Log holds commits to put them right (#1190). Load the focus again in git's date
+			// order, which can't go wrong so, unless a newer load has taken over. What's on
+			// screen stays until the new load takes its place, as a refresh's does.
+			l.mu.Lock()
+			if ctx.Err() != nil {
+				l.mu.Unlock()
+				return
+			}
+			l.dateOrder = true
+			l.loadLocked()
+			return
+		}
 		// Ended at the filter's Until: what's shown is whole for the history it reached.
 		partial := errors.Is(err, errUntil)
 		if partial {
