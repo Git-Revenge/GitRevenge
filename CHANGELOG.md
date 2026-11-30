@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 ### Fixed
 
 - The copy a patch or diff preview keeps in the temp folder is now removed when its repository's tab closes or the app quits with the preview still open. It was only removed when the preview itself was closed. (#1178, #1184)
+- A history search carried on after a commit, a fetch or a rebase no longer misses commits. **Carry on** picked up after the last commit it had searched, as the history is listed now, so a commit that arrived while the search was stopped was never looked at, and if that last commit had gone, the search ended at once and said it was done. When the branches have moved it now searches from the top again, keeping what it had found. (#1177, #1183)
 - A repository that holds another repository added without a `.gitmodules` entry, which is what `git add` of such a folder leaves, no longer raises an error every time it's shown. The Repository panel lists the nested repository under Submodules, marked **not in .gitmodules**, beside any submodules proper, and **Update** updates those. (#1176, #1182)
 
 ## [1.2.0] - 2026-11-29
