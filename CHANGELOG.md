@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- A history search carried on after a commit, a fetch or a rebase no longer misses commits. **Carry on** picked up after the last commit it had searched, as the history is listed now, so a commit that arrived while the search was stopped was never looked at, and if that last commit had gone, the search ended at once and said it was done. When the branches have moved it now searches from the top again, keeping what it had found. (#1177, #1183)
+
 ## [1.2.0] - 2026-11-29
 
 ### Added
