@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- A repository that holds another repository added without a `.gitmodules` entry, which is what `git add` of such a folder leaves, no longer raises an error every time it's shown. The Repository panel lists the nested repository under Submodules, marked **not in .gitmodules**, beside any submodules proper, and **Update** updates those. (#1176, #1182)
+
 ## [1.2.0] - 2026-11-29
 
 ### Added

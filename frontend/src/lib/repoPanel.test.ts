@@ -61,6 +61,7 @@ describe('submoduleStatus', () => {
     expect(submoduleStatus('uninitialized')).toBe('not initialized')
     expect(submoduleStatus('modified')).toBe('different commit')
     expect(submoduleStatus('conflict')).toBe('conflict')
+    expect(submoduleStatus('nested')).toBe('not in .gitmodules')
   })
 
   it('says nothing when all is well', () => {
