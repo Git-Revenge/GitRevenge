@@ -83,7 +83,10 @@ type historyRun struct {
 	backTo   int64
 	// after is the last commit of the stretch searched from the newest: Carry on starts
 	// after it.
-	after   string
+	after string
+	// refs is where the branches and tags stood when the search last started (git.RefsState).
+	// after only names a place in the history as it was then (#1177).
+	refs    string
 	running bool
 	stopped bool
 	problem string
@@ -165,16 +168,35 @@ func (h *historyRun) stop(stopped bool) {
 	}
 }
 
+// errHistoryMoved means the commit a search was to carry on after isn't in the history as it's
+// listed now.
+var errHistoryMoved = errors.New("the history moved since the search stopped")
+
+// restartLocked puts the search back at the top of the history, keeping what it found. The
+// caller holds h.mu.
+func (h *historyRun) restartLocked() {
+	h.after, h.searched, h.backTo, h.total = "", 0, 0, 0
+}
+
 // startHistory runs the search from where it is, in the background, telling the window as
 // it goes. A search already running is left to run.
 func (a *App) startHistory(r *session.Repo, h *historyRun) {
 	ctx, cancel := context.WithCancel(r.Git.Context())
+	refs, refsErr := r.Git.RefsState(ctx)
 	h.mu.Lock()
 	if h.running {
 		h.mu.Unlock()
 		cancel()
 		return
 	}
+	// Carrying on skips the commits up to where the search stopped, as they're listed now. A
+	// commit made or fetched since is listed before that place, and would never be searched;
+	// a branch deleted or rewritten since may have taken the place itself away. So when the
+	// branches and tags have moved, the search starts from the top, keeping what it found.
+	if h.after != "" && (refsErr != nil || refs != h.refs) {
+		h.restartLocked()
+	}
+	h.refs = refs
 	h.cancel = cancel
 	h.running, h.stopped, h.problem = true, false, ""
 	h.since = time.Now()
@@ -184,6 +206,13 @@ func (a *App) startHistory(r *session.Repo, h *historyRun) {
 	go func() {
 		defer cancel()
 		err := a.searchHistory(ctx, r, h, opts, after)
+		if errors.Is(err, errHistoryMoved) {
+			// The branches moved between the check above and the listing: from the top.
+			h.mu.Lock()
+			h.restartLocked()
+			h.mu.Unlock()
+			err = a.searchHistory(ctx, r, h, opts, "")
+		}
 		h.mu.Lock()
 		h.spent += time.Since(h.since)
 		h.running = false
@@ -312,6 +341,10 @@ func (a *App) searchHistory(ctx context.Context, r *session.Repo, h *historyRun,
 		})
 		if err == nil && len(cur) > 0 && !send() {
 			err = ctx.Err()
+		}
+		if err == nil && skipping {
+			// The commit to carry on after never came: it isn't in the history any more.
+			err = errHistoryMoved
 		}
 		listed <- err
 	}()
