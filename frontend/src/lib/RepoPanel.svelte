@@ -96,7 +96,8 @@
   let matches = $derived(shownTrees.length + shownSubs.length + (showLfs ? 1 : 0) + (showIgnore ? 1 : 0) + (showPeople ? 1 : 0) + (showClone ? 1 : 0) + (showStorage ? 1 : 0))
 
   $effect(() => {
-    onStatus?.({ attention: subs.filter((s) => s.state !== 'ok').length, matches })
+    // A nested repository .gitmodules doesn't name is listed, but isn't something to see to.
+    onStatus?.({ attention: subs.filter((s) => s.state !== 'ok' && s.state !== 'nested').length, matches })
   })
 
   async function updateSubmodules() {
@@ -181,7 +182,7 @@
         <li>
           <button class="row" onclick={() => session.open(join(path, s.path))} title="Open {s.path} as a tab ({s.commit.slice(0, 7)})">
             <span class="name">{s.path}</span>
-            {#if submoduleStatus(s.state)}<span class="status {s.state === 'conflict' ? 'danger' : 'warning'}">{submoduleStatus(s.state)}</span>{/if}
+            {#if submoduleStatus(s.state)}<span class="status {s.state === 'conflict' ? 'danger' : s.state === 'nested' ? 'muted' : 'warning'}">{submoduleStatus(s.state)}</span>{/if}
           </button>
         </li>
       {/each}

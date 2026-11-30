@@ -48,6 +48,8 @@ const STATE_WORDS: Record<string, string> = {
   uninitialized: 'not initialized',
   modified: 'different commit',
   conflict: 'conflict',
+  // A folder that's a repository of its own, added without an entry in .gitmodules (#1176).
+  nested: 'not in .gitmodules',
 }
 
 /** A submodule's state in words; '' when there's nothing to say. */
