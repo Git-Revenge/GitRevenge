@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { authorSpan, clip, dayBounds, DATE_COLUMN, noteMarkSpan, middleCut, fitLabelColumn, LABEL_COLUMN, labelColumnNeed, moreLabels, elbow, graphWidth, initials, LANE_COUNT, laneActive, laneColor, laneVar, laneWindow, laneX, layoutColumns, mainRemote, METRICS, refColumnWidth, refLabels, laterSaid, SEAL_OFFSET, relativeTime, remoteOf, repeatsAuthor, setLaneColors, sortRefs, selectionBar, hereNotePlace, HERE_NOTE, sameDay, dayLabel, timeLabel, metaLine, bisectRow, startsRun, RUN_PAUSE, dayLineLabel, dayLineSpoken, gapLabel, dayCountLabel, strongAbove, strongBelow, selectionWash, thinned, stripedRow, drawRow } from './draw'
+import { authorSpan, clip, dayBounds, DATE_COLUMN, noteMarkSpan, middleCut, fitLabelColumn, LABEL_COLUMN, labelColumnNeed, moreLabels, elbow, graphWidth, initials, LANE_COUNT, laneActive, laneColor, laneVar, laneWindow, laneX, layoutColumns, mainRemote, METRICS, refColumnWidth, refLabels, laterSaid, SEAL_OFFSET, relativeTime, remoteOf, repeatsAuthor, setLaneColors, sortRefs, selectionBar, hereNotePlace, HERE_NOTE, sameDay, dayLabel, timeLabel, metaLine, bisectRow, startsRun, RUN_PAUSE, dayLineLabel, dayLineSpoken, gapLabel, dayCountLabel, strongAbove, strongBelow, selectionWash, thinned, stripedRow, drawRow, pickedOutline } from './draw'
 import type { Ref, Row } from './rowCache'
 
 describe('graph geometry', () => {
@@ -774,6 +774,51 @@ describe('the green-bar stripe', () => {
       const { ctx, fills } = recorder()
       drawRow(ctx, row(index), [], 40, lay, { ...theme, stripe }, 0, 0, 0, 1793500000)
       expect(stripes(fills)).toEqual([])
+// #1162: High Contrast outlines the picked row on the canvas, as it outlines whatever is picked
+// elsewhere; the other themes draw rows as before.
+describe('the picked row outline', () => {
+  it('sits just inside the row, so it never overlaps the next', () => {
+    expect(pickedOutline(100, 40, 800, 2)).toEqual({ x: 1, y: 101, w: 798, h: 38 })
+  })
+
+  /** A canvas that does nothing but note each outline drawn. */
+  function recorder() {
+    const strokes: { x: number; y: number; w: number; h: number; colour: string; width: number }[] = []
+    const state: Record<string, unknown> = { globalAlpha: 1 }
+    const ctx = new Proxy(state, {
+      get(target, key: string) {
+        if (key === 'strokeRect') return (x: number, y: number, w: number, h: number) => strokes.push({ x, y, w, h, colour: String(target.strokeStyle), width: Number(target.lineWidth) })
+        if (key === 'measureText') return (text: string) => ({ width: text.length * 7, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 })
+        if (key === 'createLinearGradient') return () => ({ addColorStop() {} })
+        if (key in target) return target[key]
+        return () => {}
+      },
+      set(target, key: string, value) {
+        target[key] = value
+        return true
+      },
+    }) as unknown as CanvasRenderingContext2D
+    return { ctx, strokes }
+  }
+  const row = { index: 0, col: 0, color: 0, up: [], down: [], width: 1, id: 'a'.repeat(40), parents: 1, author: 'Ada', authorTime: 1793500000, subject: 'A commit' } as unknown as Row
+  const theme = { bg: '#ffffff', fg: '#000000', soft: '#1a1a1a', muted: '#333333', faint: '#404040', deep: '#f0f0f0', selected: 'rgba(11, 62, 168, 0.1)', hover: 'rgba(0, 0, 0, 0.06)', tag: '#9e001c', good: '#0a5a24', bad: '#9e001c', warn: '#663f00', link: '#0b3ea8', teal: '#00594f', note: '#663f00', plum: '#5c1a8a', edge: '#595959' }
+  const lay = layoutColumns(900, 100, 'compact')
+
+  it('is drawn round the picked row in the ink colour when the theme asks', () => {
+    const { ctx, strokes } = recorder()
+    drawRow(ctx, row, [], 40, lay, { ...theme, pickedOutline: 2 }, 1, 0, 0, 1793500000)
+    expect(strokes).toEqual([{ ...pickedOutline(40, METRICS.compact.rowH, lay.width, 2), colour: '#000000', width: 2 }])
+  })
+
+  it('is not drawn for a row that is not picked, or in a theme that does not ask', () => {
+    for (const [picked, outline] of [
+      [0, 2],
+      [1, 0],
+      [1, undefined],
+    ] as const) {
+      const { ctx, strokes } = recorder()
+      drawRow(ctx, row, [], 40, lay, { ...theme, pickedOutline: outline }, picked, 0, 0, 1793500000)
+      expect(strokes).toEqual([])
     }
   })
 })

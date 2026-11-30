@@ -118,7 +118,8 @@
      - btn-*: a button label's weight and tracking, and an edge drawn round a filled one.
      - focus-*: the focus ring's width and style; its colour is always --link.
      - meta-*: the .meta labels' font, case and tracking.
-     - head-case: the case of an .app-title, a title the app writes itself (#1159). */
+     - head-case: the case of an .app-title, a title the app writes itself (#1159).
+     - picked-outline: an outline round the picked row on the graph's canvas, its width (#1162). */
   --motif-edge: url(#wc-edge);
   --motif-bleed: url(#ink-bleed);
   --motif-bleed-on: 1;
@@ -140,6 +141,7 @@
   --motif-meta-case: uppercase;
   --motif-meta-tracking: 0.08em;
   --motif-head-case: none;
+  --motif-picked-outline: 0px;
 
   /* The brand's code colours, on parchment. The code ground sets its own (below). */
   --code-text: #f0e6d2;
@@ -813,6 +815,7 @@
   --motif-btn-tracking: 0;
   --motif-btn-edge: 2px;
   --motif-focus-width: 3px;
+  --motif-picked-outline: 2px;
   --motif-meta-font: var(--font-atkinson);
   --motif-meta-case: none;
   --motif-meta-tracking: 0;
