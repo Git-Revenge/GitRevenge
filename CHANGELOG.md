@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- A diff opens at its first change. Since 1.2.0 the split view shows the whole file, and it opened at line 1 however far down the change was, so finding it took a press of **Next change**. Now the first change is the one being read ("1 of 3"), so <kbd>F7</kbd> goes on to the next, and a diff that reloads after a save keeps the change you're on. Blame opened at a commit, from a commit's files, its diff or a file's history, opens on what that commit changed, washed and in view, and **What changed** brings each version's change into view, as the other two ways of reading a version do. (#1172)
+
 ## [1.2.1] - 2026-11-30
 
 ### Fixed

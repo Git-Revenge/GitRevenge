@@ -50,7 +50,8 @@ test.describe('the unified view', () => {
     await expect(summary).toContainText('7 lines added')
     await expect(summary).toContainText('6 lines removed')
     await expect(summary).toContainText('1 move')
-    await expect(summary).toContainText('3 changes')
+    // It opens at the first of them (#1172).
+    await expect(summary.locator('.where')).toHaveText('1 of 3')
     await expect(page.locator('tr.del .chg').first()).toHaveText('at')
     await expect(page.locator('tr.add .chg').first()).toHaveText('when')
   })
@@ -65,7 +66,7 @@ test.describe('the unified view', () => {
   test('F7 and Shift+F7 step through the changes', async ({ page }) => {
     await openDiff(page, 'unified')
     const where = page.getByRole('group', { name: 'What changed' }).locator('.where')
-    await page.keyboard.press('F7')
+    // Opened at the first change, as F7 would go to it (#1172).
     await expect(where).toHaveText('1 of 3')
     await expect(page.locator('tr.current', { hasText: 'func forecast(at' })).toHaveCount(1)
     await page.keyboard.press('F7')
@@ -103,12 +104,13 @@ test.describe('the split view', () => {
     await expect(page.locator('[data-side="new"] .cm-moved')).toHaveCount(3)
   })
 
-  test('outlines the change being read', async ({ page }) => {
+  test('outlines the change being read, the first one from the start', async ({ page }) => {
     await openDiff(page, 'split')
-    await page.getByRole('button', { name: 'Next change' }).click()
     await expect(page.locator('svg.gap g.band.current')).toHaveCount(1)
     await expect(page.locator('svg.gap g.band.current')).toHaveClass(/change/)
     await expect(page.locator('[data-side="new"] .cm-current').first()).toContainText('func forecast(when')
+    await page.getByRole('button', { name: 'Next change' }).click()
+    await expect(page.locator('svg.gap g.band.current')).not.toHaveClass(/change/)
   })
 
   test('scrolls the two sides together', async ({ page }) => {

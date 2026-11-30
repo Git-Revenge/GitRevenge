@@ -22,7 +22,7 @@ In **Split**, a **ribbon** runs between the sides. The sides aren't padded to li
 
 To pad the sides instead, turn the ribbon off in [Settings › Diffs](settings.md#diffs).
 
-A row above the diff counts the lines added and removed and the moves; read as code, it also counts the changes, renames and formatting. <kbd>F7</kbd> and <kbd>Shift</kbd>+<kbd>F7</kbd> step through the changes, as the arrows beside the count do, and the change you're on is marked at its left edge.
+A row above the diff counts the lines added and removed and the moves; read as code, it also counts the changes, renames and formatting. A diff opens at its first change, and the count says which change you're on ("1 of 3"). <kbd>F7</kbd> and <kbd>Shift</kbd>+<kbd>F7</kbd> step through the changes, as the arrows beside the count do, and the change you're on is marked at its left edge.
 
 Code is syntax highlighted. Images (PNG, JPEG, GIF, WebP, AVIF, BMP, ICO and SVG) are shown as pictures and compared side by side, fitted to the view or at actual size. <kbd>Alt</kbd>+<kbd>Z</kbd> turns word wrap on and off. Press <kbd>Escape</kbd> to go back to the graph.
 

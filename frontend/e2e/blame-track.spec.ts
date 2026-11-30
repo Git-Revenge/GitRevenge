@@ -356,3 +356,43 @@ test('a commit’s file menu blames it at that commit', async ({ page }) => {
   await page.getByRole('menu').getByRole('menuitem', { name: 'Blame at this commit' }).click()
   await expect.poll(() => calls(page, 'Blame')).toEqual([['/r', 'src/alerts/sms.js', row0]])
 })
+
+// #1172: what a version changed is brought into view, from the start when blamed at a commit.
+test.describe('opening on the change', () => {
+  // 150 lines by the first commit, then the second's, so the second's is well below the first
+  // screen.
+  const early = Array.from({ length: 150 }, (_, i) => `line ${i + 1}`)
+  const long = [...early.map((l) => blame(A, l)), blame(B, 'two')]
+  const changesOf = (before: string[], after: string[], blocks: object[]) => {
+    const s = step(after.map((l) => l + '\n').join(''), blocks)
+    const old = before.map((l) => l + '\n').join('')
+    return { ...s, contents: { ...s.contents, old: { exists: true, text: old, size: old.length } } }
+  }
+
+  test('blamed at a commit, it opens on what that commit changed, washed', async ({ page }) => {
+    const s = scenario({ home: 1 })
+    await open(page, 'blame', { ...s, blameRev: B, responses: { ...s.responses, Blame: long } })
+    await expect(track(page)).toContainText('Version 2 of 3')
+    const changed = page.locator('.body tr.changed')
+    await expect(changed.locator('td.code')).toHaveText('two')
+    await expect(changed).toBeInViewport()
+  })
+
+  test('blamed without a commit, it opens at the top, nothing washed', async ({ page }) => {
+    const s = scenario({})
+    await open(page, 'blame', { ...s, responses: { ...s.responses, Blame: [...long, blame(C, 'three')] } })
+    await expect(code(page)).toHaveCount(152)
+    await expect(code(page).first()).toBeInViewport()
+    await expect(page.locator('.body tr.changed')).toHaveCount(0)
+  })
+
+  test('What changed brings the change into view too', async ({ page }) => {
+    const s = scenario({ home: 1 }, { [B]: changesOf(early, [...early, 'two'], [{ oldStart: 150, oldEnd: 150, newStart: 150, newEnd: 151 }]) })
+    await open(page, 'blame', { ...s, blameRev: B, responses: { ...s.responses, Blame: long } })
+    await expect(code(page)).toHaveCount(151)
+    await track(page).getByRole('group', { name: 'How to read this version' }).getByRole('button', { name: 'What changed' }).click()
+    const added = page.locator('table.changes tr.add')
+    await expect(added.locator('td.code')).toHaveText('two')
+    await expect(added).toBeInViewport()
+  })
+})

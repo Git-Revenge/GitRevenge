@@ -66,7 +66,7 @@ A version reads three ways, from the switch on the track, and the choice is kept
 
 The track follows no renames: it stops at the version where the file got its name, which says what it was called before, with **Carry on under the old name**. A version restored from there is written under the file's name today. Blame, like the track, is for text: a version where the file was binary says so.
 
-Besides the blame view, **Blame at this commit** in a commit's files, and **Blame at …** in a file's history, open it at that commit: the track still runs to the newest version, with the handle on that commit's. In a [partial clone](big-repositories.md#when-a-file-isnt-here-yet), the versions the track needs that were never downloaded come in one download, after asking.
+Besides the blame view, **Blame at this commit** in a commit's files, and **Blame at …** in a file's history, open it at that commit: the track still runs to the newest version, with the handle on that commit's. It opens on what that commit changed, washed and in view, as a step brings a version's change. **Blame** at the top of a commit's diff opens it at that commit too. In a [partial clone](big-repositories.md#when-a-file-isnt-here-yet), the versions the track needs that were never downloaded come in one download, after asking.
 
 
 ## The reflog
