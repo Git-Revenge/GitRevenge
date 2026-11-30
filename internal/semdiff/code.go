@@ -56,8 +56,8 @@ type version struct {
 func newVersion(t text, toks []tok, moved map[int]bool) *version {
 	v := &version{t: t, toks: toks, first: make([]int, len(toks)), last: make([]int, len(toks)), moved: moved}
 	for i, k := range toks {
-		v.first[i], _ = lineCol(t, k.from)
-		v.last[i], _ = lineCol(t, max(k.from, k.to-1))
+		v.first[i] = lineOf(t, k.from)
+		v.last[i] = lineOf(t, max(k.from, k.to-1))
 		// Whitespace in markup counts only by its presence, so it belongs to the line it
 		// starts on, and a line break inside it doesn't hold two lines together.
 		if k.class == clsSpace {
@@ -852,7 +852,7 @@ func (m *marker) spans(t text, from, to int, marks []mark) []Span {
 	for _, mk := range marks {
 		// Split at line ends; a mark never covers a line's ending.
 		for p := mk.from; p < mk.to; {
-			line, _ := lineCol(t, p)
+			line := lineOf(t, p)
 			lineStart := t.start[line]
 			body := t.body(line)
 			end := min(mk.to, lineStart+len(body))
@@ -871,9 +871,11 @@ func (m *marker) spans(t text, from, to int, marks []mark) []Span {
 			p = max(t.start[line+1], end+1)
 		}
 	}
+	cur := newUTF16Cursor()
 	for _, r := range runs {
 		body := t.body(r.line)
-		out = append(out, Span{Line: r.line, From: utf16Len(body[:r.from]), To: utf16Len(body[:r.to]), Kind: r.kind, Rename: r.rename})
+		from := cur.to(r.line, body, r.from)
+		out = append(out, Span{Line: r.line, From: from, To: cur.to(r.line, body, r.to), Kind: r.kind, Rename: r.rename})
 	}
 	return out
 }

@@ -800,6 +800,14 @@ func isSpace(c byte) bool {
 
 // lineCol is where byte off of t is: its line and its UTF-16 column.
 func lineCol(t text, off int) (line, col int) {
+	line = lineOf(t, off)
+	return line, utf16Len(t.s[t.start[line]:off])
+}
+
+// lineOf is the line off is on: lineCol without the column, which costs a pass over the line
+// up to off. On a minified file's one long line, working out every token's column that way
+// took seconds (#1175).
+func lineOf(t text, off int) int {
 	lo, hi := 0, t.n()-1
 	for lo < hi {
 		mid := (lo + hi + 1) / 2
@@ -809,5 +817,24 @@ func lineCol(t text, off int) (line, col int) {
 			hi = mid - 1
 		}
 	}
-	return lo, utf16Len(t.s[t.start[lo]:off])
+	return lo
+}
+
+// utf16Cursor turns byte offsets within a line into UTF-16 units. Offsets asked about in
+// increasing order on one line cost only the text between them, where measuring each from
+// the line's start would make a long line's many spans cost the square of its length.
+type utf16Cursor struct {
+	line, at, units int
+}
+
+func newUTF16Cursor() utf16Cursor { return utf16Cursor{line: -1} }
+
+// to is the length in UTF-16 units of body[:off], body being line line's text.
+func (c *utf16Cursor) to(line int, body string, off int) int {
+	if line != c.line || off < c.at {
+		c.line, c.at, c.units = line, 0, 0
+	}
+	c.units += utf16Len(body[c.at:off])
+	c.at = off
+	return c.units
 }
