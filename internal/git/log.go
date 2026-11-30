@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/git-revenge/gitrevenge/internal/branchkind"
 )
@@ -50,6 +51,27 @@ type LogOptions struct {
 	// -- <path> does, each with its parents rewritten to its nearest such ancestors so the
 	// lanes still hold together (#1059). They're read literally: no glob is expanded.
 	Paths []string
+	// DateOrder keeps Log to git's date order under Paths, where a slow start would have it list
+	// the history by date alone and put it in order itself (see Log).
+	DateOrder bool
+}
+
+// reorderAfter is how long Log waits under a path for git's date order to list a first commit,
+// when the log starts from tips HEAD can't reach, before it lists the history by date alone
+// instead (#1190). On the Linux kernel, the first commits under Documentation/ come within a
+// quarter of a second from HEAD and tips near it, and after 3.4 s from a tip on v5.10.
+const reorderAfter = 500 * time.Millisecond
+
+// reorderWindow is how many commits Log holds back to put a history listed by date alone in
+// order (see window).
+const reorderWindow = 1000
+
+// SetReorder changes how long Log waits for git's date order under a path before it lists the
+// history by date alone, and how many commits it then holds back to put it in order. A
+// negative after lists by date alone at once, and zero keeps either default. Tests use it,
+// before anything reads the log.
+func (r *Repo) SetReorder(after time.Duration, window int) {
+	r.reorderAfter, r.reorderWindow = after, window
 }
 
 // logFormat separates fields with US (0x1f). Records are NUL-terminated via -z, and none of
@@ -67,11 +89,20 @@ const logFormat = "%H%x1f%P%x1f%aN%x1f%aE%x1f%an%x1f%ae%x1f%at%x1f%s"
 // The walk is incremental, and the first commits arrive quickly, when the
 // repository has a commit-graph file (`git commit-graph write`, or fetch.writeCommitGraph).
 // Without one, git must walk the whole history before printing anything.
+//
+// Under a path, one more thing can hold the first commits up. Before the ordered walk lists
+// anything, it explores the history down to its oldest starting point, checking each commit
+// on the way against the path. A tip HEAD can't reach that's far behind HEAD sets that depth:
+// on the Linux kernel, one on v5.10 held the first commits under Documentation/ up for 3.4 s
+// (#1190). So when the log starts from tips HEAD can't reach and git has listed nothing after
+// reorderAfter, Log stops it, asks for the history by date alone, which comes at once, and
+// puts it in order itself (see window). Nothing has reached fn by then. opts.DateOrder keeps
+// git's order.
 func (r *Repo) Log(ctx context.Context, opts LogOptions, fn func(LogCommit) error) error {
 	if err := CheckRevs(append(slices.Clone(opts.Revs), opts.Extra...)...); err != nil {
 		return err
 	}
-	args := []string{"log", "--date-order", "-z", "--format=" + logFormat, "--no-show-signature"}
+	args := []string{"log", "-z", "--format=" + logFormat, "--no-show-signature"}
 	if opts.MaxCount > 0 {
 		args = append(args, "--max-count="+strconv.Itoa(opts.MaxCount))
 	}
@@ -79,8 +110,40 @@ func (r *Repo) Log(ctx context.Context, opts LogOptions, fn func(LogCommit) erro
 		// Without it, %P names a commit's real parents, which a path-limited history leaves out.
 		args = append(args, "--parents")
 	}
+	cmd, tips := r.logCmdTips(ctx, opts, args...)
+	ordered := cmd
+	ordered.Args = slices.Insert(slices.Clone(cmd.Args), 1, "--date-order")
+	if len(opts.Paths) == 0 || opts.DateOrder || len(tips) == 0 {
+		return r.readLog(ctx, ordered, fn)
+	}
+	after, size := reorderAfter, reorderWindow
+	if r.reorderAfter != 0 {
+		after = r.reorderAfter
+	}
+	if r.reorderWindow > 0 {
+		size = r.reorderWindow
+	}
+	if after > 0 {
+		slow, err := unlessSlow(ctx, after, func(ctx context.Context, pass func(LogCommit) error) error {
+			return r.readLog(ctx, ordered, pass)
+		}, fn)
+		if !slow {
+			return err
+		}
+	}
+	// The ordered walk read the tips from stdin: they go again.
+	cmd.Stdin = strings.NewReader(strings.Join(tips, "\n") + "\n")
+	w := newWindow(size, fn)
+	if err := r.readLog(ctx, cmd, w.add); err != nil {
+		return err
+	}
+	return w.flush()
+}
 
-	err := r.streamCmd(ctx, r.logCmd(ctx, opts, args...), func(rd io.Reader) error {
+// readLog runs cmd, a git log in logFormat, and calls fn for each commit as git lists it.
+// Returning an error from fn stops git and is returned.
+func (r *Repo) readLog(ctx context.Context, cmd Cmd, fn func(LogCommit) error) error {
+	err := r.streamCmd(ctx, cmd, func(rd io.Reader) error {
 		br, ok := rd.(*bufio.Reader)
 		if !ok {
 			br = bufio.NewReaderSize(rd, 64*1024)
@@ -129,9 +192,16 @@ func (r *Repo) Log(ctx context.Context, opts LogOptions, fn func(LogCommit) erro
 // HEAD reaches add nothing to what's listed, but each one costs. Before git's ordered walk
 // prints anything, it explores down to the oldest starting point, and under a path it checks
 // every commit on the way against the path. On the Linux kernel with 300 branches at old tags,
-// the first 100 commits under Documentation/ took 28 s from every tip and 0.9 s from these
+// the first 100 commits under Documentation/ took 3.3 s from every tip and 0.4 s from these
 // (#1076). Tags alone did the same at 953 tags: a second instead of 90 ms.
 func (r *Repo) logCmd(ctx context.Context, opts LogOptions, lead ...string) Cmd {
+	c, _ := r.logCmdTips(ctx, opts, lead...)
+	return c
+}
+
+// logCmdTips is logCmd, and says which tips HEAD can't reach it feeds git on stdin: none when
+// the log starts anywhere else.
+func (r *Repo) logCmdTips(ctx context.Context, opts LogOptions, lead ...string) (Cmd, []string) {
 	args := slices.Clone(lead)
 	var tips []string
 	if len(opts.Revs) == 0 {
@@ -160,7 +230,7 @@ func (r *Repo) logCmd(ctx context.Context, opts LogOptions, lead ...string) Cmd 
 	if len(tips) > 0 {
 		c.Stdin = strings.NewReader(strings.Join(tips, "\n") + "\n")
 	}
-	return c
+	return c, tips
 }
 
 // refGlobs starts a log from every branch and remote branch except those opts hides. Each

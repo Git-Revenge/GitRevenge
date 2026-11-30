@@ -229,6 +229,10 @@ type Manager struct {
 	readAhead int
 	// firstScreen overrides the graph loader's firstScreen; tests use it.
 	firstScreen int
+	// reorderAfter and reorderWindow override when git.Log puts a path's history in order
+	// itself, and how (git.Repo.SetReorder); tests use them.
+	reorderAfter  time.Duration
+	reorderWindow int
 	// wait is watchWait, except in tests.
 	wait time.Duration
 
@@ -472,6 +476,9 @@ func (m *Manager) add(root, gitDir, commonDir string) *Repo {
 		CommonDir: commonDir,
 		Git:       git.OpenRepo(m.runner, root),
 		Objects:   git.NewObjectReader(m.runner, root),
+	}
+	if m.reorderAfter != 0 || m.reorderWindow > 0 {
+		r.Git.SetReorder(m.reorderAfter, m.reorderWindow)
 	}
 	onGraph := m.onGraph
 	ahead := m.readAhead

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math/rand/v2"
 	"os/exec"
@@ -81,6 +82,23 @@ func TestBranchAndMerge(t *testing.T) {
 	}
 	if len(rows[3].Up) != 1 || rows[3].Width != 1 {
 		t.Fatalf("base row should have a single lane: %+v", rows[3])
+	}
+}
+
+// #1190: a commit that comes after one of its parents is refused, and the graph stays as it
+// was. The parent's row has no line down to it, so laying it out would open a lane that never
+// ends.
+func TestAddRefusesACommitAfterItsParent(t *testing.T) {
+	g := build(t, [][]int{{1}, {2}, {}})
+	late := git.LogCommit{ID: fakeID(3), Parents: []string{fakeID(1)}, Subject: "late", AuthorName: "a"}
+	if err := g.Add(late); !errors.Is(err, ErrOutOfOrder) {
+		t.Fatalf("Add = %v, want ErrOutOfOrder", err)
+	}
+	if g.Len() != 3 {
+		t.Fatalf("the graph has %d rows after the refusal, want 3", g.Len())
+	}
+	if _, ok := g.RowOf(fakeID(3)); ok {
+		t.Fatal("the refused commit has a row")
 	}
 }
 
@@ -458,9 +476,9 @@ func TestPinnedWindowsMatchFullLayout(t *testing.T) {
 }
 
 func TestTipKindsFollowLanes(t *testing.T) {
-	// 0: docs tip (orphan line 0 → 2 → 4); 1: main tip → 3 → 5 (root); 2, 4 docs history.
-	// 1 also merges a side line 6 (no kind) whose parent is 3.
-	commits := [][]int{{2}, {3, 6}, {4}, {5}, {}, {}, {3}}
+	// 0: docs tip (orphan line 0 → 2 → 5); 1: main tip → 4 → 6 (root); 2, 5 docs history.
+	// 1 also merges a side line 3 (no kind) whose parent is 4.
+	commits := [][]int{{2}, {4, 3}, {5}, {4}, {6}, {}, {}}
 	g := New()
 	g.SetTipKinds(map[string]string{fakeID(0): "docs", fakeID(1): "trunk"})
 	for i, ps := range commits {
@@ -473,7 +491,7 @@ func TestTipKindsFollowLanes(t *testing.T) {
 		}
 	}
 	rows := g.Rows(0, len(commits))
-	want := map[int]string{0: "docs", 2: "docs", 4: "docs", 1: "trunk", 3: "trunk", 5: "trunk", 6: ""}
+	want := map[int]string{0: "docs", 2: "docs", 5: "docs", 1: "trunk", 4: "trunk", 6: "trunk", 3: ""}
 	for i, k := range want {
 		if rows[i].Kind != k {
 			t.Errorf("row %d kind = %q, want %q", i, rows[i].Kind, k)

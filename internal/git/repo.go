@@ -20,6 +20,10 @@ type Repo struct {
 	// open ends when the Repo is closed, which stops the reads still running (see Close).
 	open   context.Context
 	closed context.CancelFunc
+	// reorderAfter and reorderWindow stand in for the constants of those names when set (see
+	// SetReorder).
+	reorderAfter  time.Duration
+	reorderWindow int
 }
 
 // OpenRepo returns a Repo rooted at dir. It does not validate that dir is a repository.

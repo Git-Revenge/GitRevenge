@@ -505,6 +505,46 @@ func TestANewFocusOrFilterShowsOnceItFillsAScreen(t *testing.T) {
 	}
 }
 
+// #1190: under a path, when git's date order is slow to start from tips HEAD can't reach,
+// git.Log lists the history by date alone and puts it in order, holding commits back. Here it
+// does so at once, holding one. A commit that comes after its parent further back than that
+// is refused by the graph, and the focus loads again in git's date order: whole, in order, and
+// with no error.
+func TestAFocusListedOutOfOrderLoadsAgainInDateOrder(t *testing.T) {
+	m, _ := newManager(t)
+	m.reorderAfter, m.reorderWindow = -1, 1
+	var log progressLog
+	m.OnGraph(log.add)
+	fx := gittest.New(t)
+	fx.CommitFile("other.txt", "o\n", "o: outside a/")
+	fx.CommitFile("a/f.txt", "1\n", "b")
+	fx.CommitFile("a/f.txt", "2\n", "x")
+	p := fx.CommitFile("a/f.txt", "3\n", "p")
+	fx.CommitFile("a/f.txt", "4\n", "d")
+	fx.Git("checkout", "-q", "-b", "side", p)
+	fx.Rewind(time.Hour)
+	c := fx.CommitFile("a/g.txt", "c\n", "c: dated before its parent")
+	fx.Checkout("main")
+
+	r, err := m.Open(context.Background(), fx.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitGraph(t, r, 6)
+	from := log.mark()
+	r.SetFocus(Focus{Path: "a/"})
+	e, _ := log.waitAfter(t, from, "the focus loaded", func(p GraphProgress) bool { return p.Done })
+	if e.Err != nil || e.Rows != 5 {
+		t.Fatalf("the focus ended with %d rows and %v; want all 5 and no error", e.Rows, e.Err)
+	}
+	g, _ := r.Graph()
+	rc, okc := g.RowOf(c)
+	rp, okp := g.RowOf(p)
+	if !okc || !okp || rc > rp {
+		t.Fatalf("side's commit at row %d (%v), its parent at %d (%v); want it first", rc, okc, rp, okp)
+	}
+}
+
 func TestOpenSaysWhenItCantWatch(t *testing.T) {
 	m, _ := newManager(t)
 	failure := errors.New("no watching today")
