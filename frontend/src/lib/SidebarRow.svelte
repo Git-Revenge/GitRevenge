@@ -612,10 +612,9 @@ ${capitalize(tidyStatus(tidyMark)!.spoken)}: Tidy can delete it` : '')}
     font-style: italic;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .caret,
-    .more {
-      transition: none;
-    }
+  /* Less motion: the system asks for it, or the theme is High Contrast (data-less-motion, #1163). */
+  :global(:root[data-less-motion]) .caret,
+  :global(:root[data-less-motion]) .more {
+    transition: none;
   }
 </style>

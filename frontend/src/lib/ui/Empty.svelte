@@ -48,9 +48,8 @@
     gap: 2px 8px;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .empty {
-      animation: none;
-    }
+  /* Less motion: the system asks for it, or the theme is High Contrast (data-less-motion, #1163). */
+  :global(:root[data-less-motion]) .empty {
+    animation: none;
   }
 </style>

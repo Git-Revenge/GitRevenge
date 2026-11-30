@@ -3515,10 +3515,9 @@
     outline: none;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .label-edge {
-      transition: none;
-    }
+  /* Less motion: the system asks for it, or the theme is High Contrast (data-less-motion, #1163). */
+  :global(:root[data-less-motion]) .label-edge {
+    transition: none;
   }
 
   .more {

@@ -88,9 +88,8 @@
     background: var(--accent);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    progress::-webkit-progress-value {
-      transition: none;
-    }
+  /* Less motion: the system asks for it, or the theme is High Contrast (data-less-motion, #1163). */
+  :global(:root[data-less-motion]) progress::-webkit-progress-value {
+    transition: none;
   }
 </style>

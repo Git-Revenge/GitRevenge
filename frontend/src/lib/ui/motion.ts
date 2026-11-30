@@ -62,6 +62,24 @@ export function reducedMotion(): boolean {
   return !!lessMotion.query?.matches || (typeof document !== 'undefined' && document.documentElement?.dataset.uiTheme === 'contrast')
 }
 
+/** Keeps data-less-motion on the document root while motion is reduced: the system asks for it,
+ * or the theme is High Contrast (#1163). The stylesheets key every reduced-motion rule on it,
+ * in place of the media query, so one switch covers both. */
+export function watchLessMotion() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return
+  const root = document.documentElement
+  const sync = () => {
+    if (reducedMotion()) root.dataset.lessMotion = ''
+    else delete root.dataset.lessMotion
+  }
+  sync()
+  window.matchMedia?.('(prefers-reduced-motion: reduce)')?.addEventListener?.('change', sync)
+  if (typeof MutationObserver !== 'undefined') new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-ui-theme'] })
+}
+
+// Set as soon as anything that moves loads, before the first paint.
+watchLessMotion()
+
 /** A duration that collapses to 0 under reduced motion. */
 function dur(ms: number): number {
   return reducedMotion() ? 0 : ms

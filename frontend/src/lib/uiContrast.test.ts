@@ -123,6 +123,17 @@ describe('the themes besides Ink', () => {
 // can turn them off or recolour them in one place.
 const components = import.meta.glob('./**/*.svelte', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
+// Reduced motion is one switch, data-less-motion on the root, which motion.ts sets for the system's
+// setting and for High Contrast (#1163). A media query of its own would miss High Contrast.
+const sheets = { ...components, '../style.css': styles }
+describe('less motion', () => {
+  for (const [file, source] of Object.entries(sheets)) {
+    it(`${file} keys reduced motion on data-less-motion, not the media query`, () => {
+      expect(source.includes('prefers-reduced-motion')).toBe(false)
+    })
+  }
+})
+
 describe('the motif switches', () => {
   // InkFilters.svelte is where the filters are drawn.
   for (const [file, source] of Object.entries(components).filter(([f]) => !f.endsWith('/InkFilters.svelte'))) {

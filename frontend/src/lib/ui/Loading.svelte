@@ -56,10 +56,9 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .loading,
-    .bead {
-      animation: none;
-    }
+  /* Less motion: the system asks for it, or the theme is High Contrast (data-less-motion, #1163). */
+  :global(:root[data-less-motion]) .loading,
+  :global(:root[data-less-motion]) .bead {
+    animation: none;
   }
 </style>

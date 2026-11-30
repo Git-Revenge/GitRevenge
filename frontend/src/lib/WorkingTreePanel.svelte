@@ -1433,10 +1433,9 @@
     color: var(--ink-faint);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    li,
-    .row-act {
-      transition: none;
-    }
+  /* Less motion: the system asks for it, or the theme is High Contrast (data-less-motion, #1163). */
+  :global(:root[data-less-motion]) li,
+  :global(:root[data-less-motion]) .row-act {
+    transition: none;
   }
 </style>

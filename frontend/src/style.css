@@ -1689,26 +1689,25 @@ html.busy * {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .btn,
-  .btn::before,
-  .btn::after,
-  .btn .arrow {
-    transition: none;
-  }
+/* Less motion: the system asks for it, or the theme is High Contrast (data-less-motion, #1163). */
+:root[data-less-motion] .btn,
+:root[data-less-motion] .btn::before,
+:root[data-less-motion] .btn::after,
+:root[data-less-motion] .btn .arrow {
+  transition: none;
+}
 
-  .btn:hover:not(:disabled),
-  .btn:active:not(:disabled),
-  .btn:hover:not(:disabled)::before,
-  .btn:active:not(:disabled)::before,
-  .btn:hover:not(:disabled) .arrow {
-    transform: none;
-  }
+:root[data-less-motion] .btn:hover:not(:disabled),
+:root[data-less-motion] .btn:active:not(:disabled),
+:root[data-less-motion] .btn:hover:not(:disabled)::before,
+:root[data-less-motion] .btn:active:not(:disabled)::before,
+:root[data-less-motion] .btn:hover:not(:disabled) .arrow {
+  transform: none;
+}
 
-  .btn .busy i {
-    animation: none;
-    opacity: 0.7;
-  }
+:root[data-less-motion] .btn .busy i {
+  animation: none;
+  opacity: 0.7;
 }
 
 /* The header strip over a file view: back, mono path, badges, actions. */
@@ -1800,10 +1799,9 @@ html.busy * {
   height: 14px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .segmented button {
-    transition: none;
-  }
+/* Less motion: the system asks for it, or the theme is High Contrast (data-less-motion, #1163). */
+:root[data-less-motion] .segmented button {
+  transition: none;
 }
 
 /* An on/off switch: a real checkbox inside, the track drawn after it. It is the app's only switch:
@@ -1914,11 +1912,10 @@ html.busy * {
   color: var(--accent-b);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .switch .track,
-  .switch .track::after {
-    transition: none;
-  }
+/* Less motion: the system asks for it, or the theme is High Contrast (data-less-motion, #1163). */
+:root[data-less-motion] .switch .track,
+:root[data-less-motion] .switch .track::after {
+  transition: none;
 }
 
 /* Dialog and panel forms. */
@@ -2083,17 +2080,16 @@ html.busy * {
 
 /* Reduced motion: every token goes to zero, so nothing moves, blurs or lingers. Loops
    (spinners, busy dots) switch themselves off where they're defined. */
-@media (prefers-reduced-motion: reduce) {
-  .cascade > * {
-    animation: none;
-  }
+/* Less motion: the system asks for it, or the theme is High Contrast (data-less-motion, #1163). */
+:root[data-less-motion] .cascade > * {
+  animation: none;
+}
 
-  :root {
-    --dur-quick: 0ms;
-    --dur-base: 0ms;
-    --dur-move: 0ms;
-    --dur-enter: 0ms;
-  }
+:root[data-less-motion] :root {
+  --dur-quick: 0ms;
+  --dur-base: 0ms;
+  --dur-move: 0ms;
+  --dur-enter: 0ms;
 }
 
 /* Syntax colours, one class for each of codeHighlight.ts's roles (#1129). */

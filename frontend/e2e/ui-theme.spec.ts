@@ -119,3 +119,30 @@ test('in Corporate, a handwritten note is a plain label', async ({ page }) => {
   expect(['none', 'matrix(1, 0, 0, 1, 0, 0)']).toContain(style.transform)
   expect(style.size).toBeGreaterThanOrEqual(12)
 })
+
+// #1163: one switch for less motion, data-less-motion on the root: on for the system's reduced
+// motion and for High Contrast, and every component's reduced-motion rules key on it.
+test.describe('less motion', () => {
+  const lightOrDark = (page: Page) => page.getByRole('group', { name: 'Light or dark', exact: true }).getByRole('button', { name: 'Light' })
+  const moving = (page: Page) => lightOrDark(page).evaluate((el) => getComputedStyle(el).transitionProperty)
+  const less = (page: Page) => page.evaluate(() => 'lessMotion' in document.documentElement.dataset)
+
+  test('High Contrast stills every component, whatever the system says', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await open(page, 'settings', { responses: { Preferences: prefs() } })
+    expect(await less(page)).toBe(false)
+    expect(await moving(page)).not.toBe('none')
+    await themes(page).getByRole('button', { name: /^High Contrast/ }).click()
+    await expect.poll(() => less(page)).toBe(true)
+    expect(await moving(page)).toBe('none')
+    await themes(page).getByRole('button', { name: /^Ink/ }).click()
+    await expect.poll(() => less(page)).toBe(false)
+  })
+
+  test('the system’s reduced motion stills them in any theme', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await open(page, 'settings', { responses: { Preferences: prefs({ uiTheme: 'corporate' }) } })
+    await expect.poll(() => less(page)).toBe(true)
+    expect(await moving(page)).toBe('none')
+  })
+})

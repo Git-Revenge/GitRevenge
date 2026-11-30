@@ -1577,13 +1577,12 @@
     font-style: italic;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .card {
-      animation: none;
-    }
+  /* Less motion: the system asks for it, or the theme is High Contrast (data-less-motion, #1163). */
+  :global(:root[data-less-motion]) .card {
+    animation: none;
+  }
 
-    .shape {
-      transition: none;
-    }
+  :global(:root[data-less-motion]) .shape {
+    transition: none;
   }
 </style>

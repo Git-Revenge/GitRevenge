@@ -432,10 +432,9 @@
     bottom: -1px;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .grip {
-      transition: none;
-    }
+  /* Less motion: the system asks for it, or the theme is High Contrast (data-less-motion, #1163). */
+  :global(:root[data-less-motion]) .grip {
+    transition: none;
   }
 
   .page {
@@ -797,14 +796,13 @@
     padding: 0 6px;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .row,
-    .link {
-      transition: none;
-    }
+  /* Less motion: the system asks for it, or the theme is High Contrast (data-less-motion, #1163). */
+  :global(:root[data-less-motion]) .row,
+  :global(:root[data-less-motion]) .link {
+    transition: none;
+  }
 
-    .row:hover:not(:disabled) {
-      transform: none;
-    }
+  :global(:root[data-less-motion]) .row:hover:not(:disabled) {
+    transform: none;
   }
 </style>
