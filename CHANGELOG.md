@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 ### Fixed
 
 - The copy a patch or diff preview keeps in the temp folder is now removed when its repository's tab closes or the app quits with the preview still open. It was only removed when the preview itself was closed. (#1178, #1184)
+- A history search carried on after a commit, a fetch or a rebase no longer misses commits. **Carry on** picked up after the last commit it had searched, as the history is listed now, so a commit that arrived while the search was stopped was never looked at, and if that last commit had gone, the search ended at once and said it was done. When the branches have moved it now searches from the top again, keeping what it had found. (#1177, #1183)
 - On Windows, stopping a git command now stops git. Git for Windows starts git through a small launcher, and only the launcher was being stopped: git carried on behind it. So closing a tab or quitting no longer waits two seconds for a history that was still being read, **Cancel** on a clone, fetch, pull or push now ends it, and a search that a newer one replaced no longer runs on in the background. (#1174, #1180)
 
 ## [1.2.0] - 2026-11-29
