@@ -774,6 +774,10 @@ describe('the green-bar stripe', () => {
       const { ctx, fills } = recorder()
       drawRow(ctx, row(index), [], 40, lay, { ...theme, stripe }, 0, 0, 0, 1793500000)
       expect(stripes(fills)).toEqual([])
+    }
+  })
+})
+
 // #1162: High Contrast outlines the picked row on the canvas, as it outlines whatever is picked
 // elsewhere; the other themes draw rows as before.
 describe('the picked row outline', () => {
