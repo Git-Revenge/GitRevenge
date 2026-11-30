@@ -6,18 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-11-30
+
 ### Fixed
 
-- The copy a patch or diff preview keeps in the temp folder is now removed when its repository's tab closes or the app quits with the preview still open. It was only removed when the preview itself was closed. (#1178, #1184)
-- A history search carried on after a commit, a fetch or a rebase no longer misses commits. **Carry on** picked up after the last commit it had searched, as the history is listed now, so a commit that arrived while the search was stopped was never looked at, and if that last commit had gone, the search ended at once and said it was done. When the branches have moved it now searches from the top again, keeping what it had found. (#1177, #1183)
 - On Windows, stopping a git command now stops git. Git for Windows starts git through a small launcher, and only the launcher was being stopped: git carried on behind it. So closing a tab or quitting no longer waits two seconds for a history that was still being read, **Cancel** on a clone, fetch, pull or push now ends it, and a search that a newer one replaced no longer runs on in the background. (#1174, #1180)
 - A file whose brackets nest thousands deep no longer keeps a processor busy when its commit is shown. Reading such a file as code took time that grew with the square of the depth, and couldn't be stopped: a 600 KB file went on for minutes. It's now shown as lines, with a note saying why, and no read of a file as code is ever waited on past its time limit. A minified file, one long line of many tokens, also took seconds to compare once it was read (7.5 s for a 116 KB one); it now takes a fraction of a second. (#1175, #1181)
 - A repository that holds another repository added without a `.gitmodules` entry, which is what `git add` of such a folder leaves, no longer raises an error every time it's shown. The Repository panel lists the nested repository under Submodules, marked **not in .gitmodules**, beside any submodules proper, and **Update** updates those. (#1176, #1182)
+- A history search carried on after a commit, a fetch or a rebase no longer misses commits. **Carry on** picked up after the last commit it had searched, as the history is listed now, so a commit that arrived while the search was stopped was never looked at, and if that last commit had gone, the search ended at once and said it was done. When the branches have moved it now searches from the top again, keeping what it had found. (#1177, #1183)
+- The copy a patch or diff preview keeps in the temp folder is now removed when its repository's tab closes or the app quits with the preview still open. It was only removed when the preview itself was closed. (#1178, #1184)
 
 ### Security
 
-- **Restore this version** and **Restore these lines** in the blame view no longer write through a symbolic link, or to a path that leads out of the repository. A file that is a link, or that sits under a folder that is one, is refused with a message saying why, as discarding changes already was. (GHSA-cjfc-2j4g-cfrm)
 - The question asked before opening a repository whose own settings would run programs now covers what it missed. It reads the repositories nested inside the one being opened, its submodules' git folders, its linked working trees' settings and the folders its remotes point at on this computer, since git runs commands in those too (pushing to a folder runs its hooks), and says where each finding is. And it now works from the settings known to be harmless, asking about any other git or Git LFS setting, where it used to list the ones known to run programs: hooks named in the config, Git LFS extensions and transfer programs, a command that finds a signing key, an archive's compressor, a rebase's instruction format and a proxy for connections were among those it let through. A repository you cloned or have opened before isn't asked about again. (GHSA-rmr5-26gc-4x2r)
+- **Restore this version** and **Restore these lines** in the blame view no longer write through a symbolic link, or to a path that leads out of the repository. A file that is a link, or that sits under a folder that is one, is refused with a message saying why, as discarding changes already was. (GHSA-cjfc-2j4g-cfrm)
+- Built with Wails 2.17.1, which fixes GHSA-r5j2-ghh9-2jqw: on Linux, a frame inside the window could reach the bridge between the app's page and its backend. The app's only frame, the rendered HTML preview, runs no scripts, so it wasn't exposed, but the release no longer carries the flaw. golang.org/x/net is 0.63.0, with the fixes for CVE-2026-78661 and CVE-2026-97045 in its HTML parser, which the app uses only on its own page. (#1179, #1185)
 
 ## [1.2.0] - 2026-11-29
 
@@ -534,7 +537,8 @@ The foundation: open a repository and read its history fast.
 - Search commits by message, author or SHA.
 - Works with the `git` you have installed, and checks its version.
 
-[Unreleased]: https://github.com/Git-Revenge/GitRevenge/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/Git-Revenge/GitRevenge/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/Git-Revenge/GitRevenge/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Git-Revenge/GitRevenge/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Git-Revenge/GitRevenge/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/Git-Revenge/GitRevenge/compare/v1.0.0...v1.0.1
