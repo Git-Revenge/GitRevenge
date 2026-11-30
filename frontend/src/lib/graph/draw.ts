@@ -433,6 +433,9 @@ export interface Theme {
   plum: string
   /** The hairline under a day line that has stuck to the top. */
   edge: string
+  /** An outline round the picked row as well as its wash, its line's width in pixels: High
+   * Contrast's, which outlines whatever is picked (#1162). 0 or missing for none. */
+  pickedOutline?: number
 }
 
 // Icons drawn on the canvas, built once each from the same paths as the Icon component.
@@ -770,12 +773,17 @@ export function thinned(color: string, share: number): string {
   return color
 }
 
-/** The selected row's wash: the colour as it is up to `from`, then thinning to the right, so
- * the row reads as lit from its start, not as a block. It's still there at the far edge. */
 /** Whether a commit's row wears the stripe: every other one, so the bands keep their place as
  * the graph scrolls. */
 export const stripedRow = (index: number) => index % 2 === 1
 
+/** Where the picked row's outline goes: just inside the row, so it never overlaps the next. */
+export function pickedOutline(y: number, h: number, width: number, line: number): { x: number; y: number; w: number; h: number } {
+  return { x: line / 2, y: y + line / 2, w: width - line, h: h - line }
+}
+
+/** The selected row's wash: the colour as it is up to `from`, then thinning to the right, so
+ * the row reads as lit from its start, not as a block. It's still there at the far edge. */
 export function selectionWash(ctx: Pick<CanvasRenderingContext2D, 'createLinearGradient'>, color: string, from: number, width: number): CanvasGradient {
   const g = ctx.createLinearGradient(0, 0, width, 0)
   const start = width > 0 ? Math.min(0.9, Math.max(0, from / width)) : 0
@@ -1150,6 +1158,12 @@ export function drawRow(
     ctx.beginPath()
     ctx.roundRect(bar.x, bar.y, bar.w, bar.h, bar.r)
     ctx.fill()
+    if (theme.pickedOutline) {
+      const o = pickedOutline(y, h, lay.width, theme.pickedOutline)
+      ctx.strokeStyle = theme.fg
+      ctx.lineWidth = theme.pickedOutline
+      ctx.strokeRect(o.x, o.y, o.w, o.h)
+    }
     ctx.globalAlpha = base
   }
 

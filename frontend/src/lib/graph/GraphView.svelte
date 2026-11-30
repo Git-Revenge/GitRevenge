@@ -1520,6 +1520,7 @@
       note: token('--accent-c'),
       plum: token('--accent-b'),
       edge: token('--paper-edge'),
+      pickedOutline: parseFloat(token('--motif-picked-outline')) || 0,
     })
   }
 
