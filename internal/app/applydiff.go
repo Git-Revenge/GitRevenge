@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"sync"
 
+	"github.com/git-revenge/gitrevenge/internal/fsutil"
 	"github.com/git-revenge/gitrevenge/internal/git"
 	"github.com/git-revenge/gitrevenge/internal/session"
 )
@@ -272,6 +273,17 @@ func (s *appliedDiffs) get(repo, id string) (appliedDiff, bool) {
 	defer s.mu.Unlock()
 	d, ok := s.last[repo]
 	return d, ok && d.id == id && id != ""
+}
+
+// forget drops the repository's last applied diff, when its tab closes.
+func (s *appliedDiffs) forget(repo string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for key := range s.last {
+		if fsutil.SamePath(key, repo) {
+			delete(s.last, key)
+		}
+	}
 }
 
 func (s *appliedDiffs) drop(repo, id string) {
