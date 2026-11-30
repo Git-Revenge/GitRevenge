@@ -415,6 +415,11 @@ func TestLogPutsAHistoryListedByDateAloneInOrder(t *testing.T) {
 	if got := ids(repo, LogOptions{Paths: []string{"a/"}, DateOrder: true}); !slices.Equal(got, inOrder) {
 		t.Fatalf("with DateOrder = %v, want %v", got, inOrder)
 	}
+	// A starting point in Extra, as a stash is, counts as one HEAD can't reach: with side
+	// hidden, side's commit there is listed by date alone too.
+	if got := ids(repo, LogOptions{Paths: []string{"a/"}, Exclude: []string{"side"}, Extra: []string{c}}); !slices.Equal(got, []string{d, p, x, b, c}) {
+		t.Fatalf("from Extra, by date alone, holding 1 back = %v; want side's commit last", got)
+	}
 	// And so does a log without a path.
 	if got := ids(repo, LogOptions{}); len(got) != 6 || got[1] != c {
 		t.Fatalf("without a path = %v; want side's commit second of 6", got)

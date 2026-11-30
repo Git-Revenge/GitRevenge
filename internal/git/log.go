@@ -57,8 +57,8 @@ type LogOptions struct {
 }
 
 // reorderAfter is how long Log waits under a path for git's date order to list a first commit,
-// when the log starts from tips HEAD can't reach, before it lists the history by date alone
-// instead (#1190). On the Linux kernel, the first commits under Documentation/ come within a
+// when the log starts from tips HEAD can't reach or stashes, before it lists the history by
+// date alone instead (#1190). On the Linux kernel, the first commits under Documentation/ come within a
 // quarter of a second from HEAD and tips near it, and after 3.4 s from a tip on v5.10.
 const reorderAfter = 500 * time.Millisecond
 
@@ -94,10 +94,10 @@ const logFormat = "%H%x1f%P%x1f%aN%x1f%aE%x1f%an%x1f%ae%x1f%at%x1f%s"
 // anything, it explores the history down to its oldest starting point, checking each commit
 // on the way against the path. A tip HEAD can't reach that's far behind HEAD sets that depth:
 // on the Linux kernel, one on v5.10 held the first commits under Documentation/ up for 3.4 s
-// (#1190). So when the log starts from tips HEAD can't reach and git has listed nothing after
-// reorderAfter, Log stops it, asks for the history by date alone, which comes at once, and
-// puts it in order itself (see window). Nothing has reached fn by then. opts.DateOrder keeps
-// git's order.
+// (#1190). An old stash does the same. So when the log starts from tips HEAD can't reach, or
+// from opts.Extra, and git has listed nothing after reorderAfter, Log stops it, asks for the
+// history by date alone, which comes at once, and puts it in order itself (see window).
+// Nothing has reached fn by then. opts.DateOrder keeps git's order.
 func (r *Repo) Log(ctx context.Context, opts LogOptions, fn func(LogCommit) error) error {
 	if err := CheckRevs(append(slices.Clone(opts.Revs), opts.Extra...)...); err != nil {
 		return err
@@ -113,7 +113,7 @@ func (r *Repo) Log(ctx context.Context, opts LogOptions, fn func(LogCommit) erro
 	cmd, tips := r.logCmdTips(ctx, opts, args...)
 	ordered := cmd
 	ordered.Args = slices.Insert(slices.Clone(cmd.Args), 1, "--date-order")
-	if len(opts.Paths) == 0 || opts.DateOrder || len(tips) == 0 {
+	if len(opts.Paths) == 0 || opts.DateOrder || len(tips)+len(opts.Extra) == 0 {
 		return r.readLog(ctx, ordered, fn)
 	}
 	after, size := reorderAfter, reorderWindow
@@ -131,8 +131,10 @@ func (r *Repo) Log(ctx context.Context, opts LogOptions, fn func(LogCommit) erro
 			return err
 		}
 	}
-	// The ordered walk read the tips from stdin: they go again.
-	cmd.Stdin = strings.NewReader(strings.Join(tips, "\n") + "\n")
+	if len(tips) > 0 {
+		// The ordered walk read the tips from stdin: they go again.
+		cmd.Stdin = strings.NewReader(strings.Join(tips, "\n") + "\n")
+	}
 	w := newWindow(size, fn)
 	if err := r.readLog(ctx, cmd, w.add); err != nil {
 		return err
