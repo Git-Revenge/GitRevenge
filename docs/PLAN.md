@@ -159,7 +159,7 @@ Two fixes from this run (#78): `git log` starts only from tags HEAD can't reach,
 11. **0.11.0 Git tools:** ignore rules, smart links, bisect, merge and rebase previews, a rebuilt rebase editor and conflict tool, and a second pass on the graph.
 12. **1.0.0:** experimental Map and Horizontal views, more rendered previews, a signed Windows installer, winget, and the [version promise](#what-a-version-promises).
 13. **1.1.0 Smart filters and mailmap:** People and the mailmap, smart filters read from commit trailers (a panel, a graph filter, pinned keys, Trailer care), the Map's Authors mode, and a `gitrevenge` command.
-14. **1.2.0 Reading code:** diffs that read the code in 47 languages (changed words, moves, renames and formatting told apart) and a conflict tool that suggests what it can combine, Find in files and the history search, blame through time, a timeline for a folder or file, patches and range-diff, clone options for big repositories, a pass on remotes, Settings rebuilt, interface and code fonts and sizes, code colours, and four themes.
+14. **1.2.0 Release Polish and feature requests:** diffs that read the code in 47 languages (changed words, moves, renames and formatting told apart) and a conflict tool that suggests what it can combine, Find in files and the history search, blame through time, a timeline for a folder or file, patches and range-diff, clone options for big repositories, a pass on remotes, Settings rebuilt, interface and code fonts and sizes, code colours, and four themes.
 
 [CHANGELOG.md](../CHANGELOG.md) says what each release changed.
 
