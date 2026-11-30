@@ -159,6 +159,8 @@ func (r *Runner) command(ctx context.Context, c Cmd) *exec.Cmd {
 	}
 	cmd.Stdin = c.Stdin
 	hideWindow(cmd)
+	// Stopping it stops what it started too: on Windows, that's git itself.
+	stopsTree(cmd)
 	// After cancellation, don't wait forever on pipes held open by git's own children
 	// (e.g. git-remote-https).
 	cmd.WaitDelay = 2 * time.Second

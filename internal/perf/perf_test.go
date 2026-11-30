@@ -79,13 +79,17 @@ func TestTargets(t *testing.T) {
 	ctx := context.Background()
 
 	// Time to first screen: from starting git log until enough rows are laid out to draw.
+	// The clock stops at that row. Stopping git afterwards isn't part of showing the first
+	// screen, and on Windows it used to take two seconds of its own (#1174).
 	start := time.Now()
 	g := newGraph(ctx, r)
+	var firstPage time.Duration
 	err := r.Log(ctx, git.LogOptions{}, func(c git.LogCommit) error {
 		if err := g.Add(c); err != nil {
 			return err
 		}
 		if g.Len() == firstPageRows {
+			firstPage = time.Since(start)
 			return errFirstPage
 		}
 		return nil
@@ -93,7 +97,11 @@ func TestTargets(t *testing.T) {
 	if err != nil && !errors.Is(err, errFirstPage) {
 		t.Fatal(err)
 	}
-	firstPage := time.Since(start)
+	stopped := time.Since(start)
+	if firstPage == 0 {
+		// A history shorter than a screen: the whole of it.
+		firstPage = stopped
+	}
 
 	// Full load.
 	start = time.Now()
@@ -146,7 +154,7 @@ func TestTargets(t *testing.T) {
 	t.Logf("repository:           %s", os.Getenv("GITREVENGE_BENCH_REPO"))
 	t.Logf("commits:              %d", n)
 	t.Logf("refs:                 %d (read in %v)", len(refs), refsTime.Round(time.Millisecond))
-	t.Logf("first %d rows:       %v (target < %v)", firstPageRows, firstPage.Round(time.Millisecond), targetFirstPage)
+	t.Logf("first %d rows:       %v (target < %v); git stopped %v later", firstPageRows, firstPage.Round(time.Millisecond), targetFirstPage, (stopped - firstPage).Round(time.Millisecond))
 	t.Logf("full load + layout:   %v", fullLoad.Round(time.Millisecond))
 	t.Logf("heap in use:          %d MB (target < %d MB)", ms.HeapInuse>>20, targetHeapBytes>>20)
 	t.Logf("100-row window:       avg %v, worst %v (target < %v)", avgWindow.Round(time.Microsecond), worst.Round(time.Microsecond), targetWindowRead)
