@@ -6626,6 +6626,8 @@ export namespace trust {
 	    name: string;
 	    value: string;
 	    why: string;
+	    where: string;
+	    remote?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Finding(source);
@@ -6637,6 +6639,8 @@ export namespace trust {
 	        this.name = source["name"];
 	        this.value = source["value"];
 	        this.why = source["why"];
+	        this.where = source["where"];
+	        this.remote = source["remote"];
 	    }
 	}
 

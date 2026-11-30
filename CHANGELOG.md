@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 ### Security
 
 - **Restore this version** and **Restore these lines** in the blame view no longer write through a symbolic link, or to a path that leads out of the repository. A file that is a link, or that sits under a folder that is one, is refused with a message saying why, as discarding changes already was. (GHSA-cjfc-2j4g-cfrm)
+- The question asked before opening a repository whose own settings would run programs now covers what it missed. It reads the repositories nested inside the one being opened, its submodules' git folders, its linked working trees' settings and the folders its remotes point at on this computer, since git runs commands in those too (pushing to a folder runs its hooks), and says where each finding is. And it now works from the settings known to be harmless, asking about any other git or Git LFS setting, where it used to list the ones known to run programs: hooks named in the config, Git LFS extensions and transfer programs, a command that finds a signing key, an archive's compressor, a rebase's instruction format and a proxy for connections were among those it let through. A repository you cloned or have opened before isn't asked about again. (GHSA-rmr5-26gc-4x2r)
 
 ## [1.2.0] - 2026-11-29
 

@@ -182,7 +182,9 @@ func Clone(ctx context.Context, runner *Runner, url, dir string, opts CloneOptio
 		return err
 	}
 	args := append([]string{"clone", "--progress"}, extra...)
-	_, err = runner.Run(ctx, o.cmd(append(args, "--", url, dir)...))
+	c := o.cmd(append(args, "--", url, dir)...)
+	c.Dir = outside()
+	_, err = runner.Run(ctx, c)
 	return err
 }
 
@@ -195,7 +197,9 @@ type RemoteHeads struct {
 
 // LsRemoteHeads asks the server at url which branches it has, as a clone would ask it.
 func LsRemoteHeads(ctx context.Context, runner *Runner, url string, o NetOptions) (RemoteHeads, error) {
-	out, err := runner.Run(ctx, o.cmd("ls-remote", "--symref", "--", url, "HEAD", "refs/heads/*"))
+	c := o.cmd("ls-remote", "--symref", "--", url, "HEAD", "refs/heads/*")
+	c.Dir = outside()
+	out, err := runner.Run(ctx, c)
 	if err != nil {
 		return RemoteHeads{}, err
 	}
@@ -230,7 +234,7 @@ func Init(ctx context.Context, runner *Runner, dir, branch string) error {
 	if branch != "" {
 		args = append(args, "--initial-branch="+branch)
 	}
-	_, err := runner.Run(ctx, Cmd{Args: append(args, "--", dir)})
+	_, err := runner.Run(ctx, Cmd{Dir: outside(), Args: append(args, "--", dir)})
 	return err
 }
 

@@ -50,12 +50,14 @@ func (r *Repo) lfsJSON(ctx context.Context, v any, args ...string) error {
 // remembered: it may be installed while the app runs.
 var lfsFound atomic.Bool
 
-// lfsInstalled reports whether git can run git-lfs.
+// lfsInstalled reports whether git can run git-lfs. It asks from outside the repository:
+// where git has no git-lfs, it would run an alias called lfs from the repository's config in
+// its place.
 func (r *Repo) lfsInstalled(ctx context.Context) (bool, error) {
 	if lfsFound.Load() {
 		return true, nil
 	}
-	if _, err := r.Read(ctx, "lfs", "version"); err != nil {
+	if _, err := r.runner.Run(ctx, Cmd{Dir: outside(), Args: []string{"lfs", "version"}, ReadOnly: true}); err != nil {
 		var gerr *Error
 		if errors.As(err, &gerr) && gerr.MissingLFS() {
 			return false, nil

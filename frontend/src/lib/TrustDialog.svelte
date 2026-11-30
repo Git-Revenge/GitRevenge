@@ -10,7 +10,22 @@
   let question = $derived(session.trustQuestion)
   let settings = $derived(question?.findings.filter((f) => f.kind === 'config') ?? [])
   let hooks = $derived(question?.findings.filter((f) => f.kind === 'hook') ?? [])
+  // What the scan didn't get to: more nested repositories than it reads.
+  let unread = $derived(question?.findings.filter((f) => f.kind === 'nested') ?? [])
   let busy = $state(false)
+
+  /** Where a finding is, in words: nothing for the repository's own config and hooks. git
+   * runs commands in the repositories nested inside one, and in the folder a remote points at
+   * when it pushes there, so theirs count too. */
+  function place(f: { where?: string; remote?: string }): string {
+    const where = f.where
+    // git runs a push's hooks in the folder a remote points at.
+    if (f.remote) return `In ${where}, the folder the remote ${f.remote} points at`
+    if (!where) return ''
+    if (where.endsWith('config.worktree')) return `In a working tree’s own settings, ${where}`
+    if (where.startsWith('.git/modules/')) return `In a submodule’s git folder, ${where}`
+    return `In ${where}, a repository nested in this one`
+  }
 
   async function trust() {
     busy = true
@@ -27,16 +42,17 @@
     <Modal title="Let {question.name} run its own programs?" eyebrow="before it opens" width={600} layer={300} scrimCloses={false} onClose={() => session.declineTrust()}>
       <div class="body">
         <p class="form-note lead">
-          This repository has git settings of its own that run programs on your computer. Nothing has been run yet. A repository you cloned has none of these unless you added them; one that came as a folder or an archive
-          has whatever its maker put there.
+          This repository has git settings of its own that run programs on your computer, or that Git Revenge can’t say are harmless. Nothing has been run yet. A repository you cloned has none of these unless you added
+          them; one that came as a folder or an archive has whatever its maker put there.
         </p>
         <p class="where" title={question.path}>{question.path}</p>
 
         {#if settings.length}
           <h3>Settings in its git config</h3>
           <ul aria-label="Settings that run programs">
-            {#each settings as f (f.name + f.value)}
+            {#each settings as f (f.where + '\n' + f.name + '\n' + f.value)}
               <li>
+                {#if place(f)}<span class="in">{place(f)}</span>{/if}
                 <code class="what"><span class="name">{f.name}</span> = {f.value}</code>
                 <span class="why">This {f.why}.</span>
               </li>
@@ -47,13 +63,21 @@
         {#if hooks.length}
           <h3>Hook scripts in its git folder</h3>
           <ul aria-label="Hook scripts">
-            {#each hooks as f (f.name)}
+            {#each hooks as f (f.where + '\n' + f.name)}
               <li>
+                {#if place(f)}<span class="in">{place(f)}</span>{/if}
                 <code class="what"><span class="name">{f.name}</span></code>
                 <span class="why">This {f.why}.</span>
               </li>
             {/each}
           </ul>
+        {/if}
+
+        {#if unread.length}
+          <h3>Nested repositories</h3>
+          {#each unread as f (f.why)}
+            <p class="why">This repository {f.why}, so there may be more than is listed here.</p>
+          {/each}
         {/if}
 
         <p class="form-warning">Only go on if you know where this repository came from and what these do. Opening it lets git run them, now and from then on.</p>
@@ -128,7 +152,14 @@
   }
 
   .why {
+    margin: 0;
     font-size: calc(13px * var(--ui-scale));
     color: var(--ink-mute);
+  }
+
+  .in {
+    font-size: calc(12px * var(--ui-scale));
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
   }
 </style>

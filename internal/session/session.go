@@ -341,7 +341,7 @@ func (m *Manager) vet(ctx context.Context, root, gitDir, commonDir string) error
 	if s := m.settings.Get(); s.Trusts(root, commonDir) {
 		return nil
 	}
-	found, err := trust.Scan(ctx, m.runner, gitDir, commonDir)
+	found, err := trust.Scan(ctx, m.runner, root, gitDir, commonDir)
 	if err != nil {
 		return err
 	}

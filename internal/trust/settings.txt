@@ -1,0 +1,718 @@
+# Every setting git and Git LFS document, and whether a repository's own config may set it
+# without the trust question: as of git 2.56 and Git LFS 3.8 (auditedGit in settings.go).
+#
+#   ok   <setting>            harmless: it changes how git behaves, and runs nothing
+#   ask  <setting> = <why>    asked about; <why> finishes the sentence "This …"
+#
+# Some are only asked about for some values:
+#   ask:notbool         unless the value is true or false
+#   ask:true            when it is switched on
+#   ask:false           when it is switched off
+#   ask:nottrue         unless it is true
+#   ask:bang            when the value starts with "!"
+#   ask:outsidemodules  unless it names a folder under the repository's own .git/modules
+#
+# In a setting, <name> stands for any subsection or name, and * for any setting. The most
+# exact line wins. A setting in a section listed here that no line matches is asked about:
+# so is one a newer git documents, until it has been looked at and given a line.
+
+# Asked about.
+ask:notbool core.fsmonitor = runs a program every time the repository's files are checked for changes
+ask core.sshCommand = is the program run to connect on every fetch, pull and push
+ask core.hooksPath = makes git run hook scripts from another folder
+ask core.editor = is the program git starts to edit a message
+ask core.pager = is the program git pipes its output through
+ask core.askPass = is the program git asks for your passwords
+ask core.gitProxy = is a program git connects through
+ask core.alternateRefsCommand = is a program git runs to list refs
+ask sequence.editor = is the program git starts to edit a rebase
+ask diff.external = is a program run to compare files
+ask diff.<driver>.command = is a program run to compare files
+ask diff.<driver>.textconv = is a program run on files before they are compared
+ask difftool.<tool>.cmd = is the command run as the diff tool
+ask difftool.<tool>.path = is the program run as the diff tool
+ask mergetool.<tool>.cmd = is the command run as the merge tool
+ask mergetool.<tool>.path = is the program run as the merge tool
+ask merge.<driver>.driver = is a program run to merge files
+ask filter.<driver>.clean = is a program run on every file that is staged
+ask filter.<driver>.smudge = is a program run on every file that is checked out or shown
+ask filter.<driver>.process = is a program run on every file that is staged, checked out or shown
+ask gpg.program = is the program run to sign and check signatures
+ask gpg.<format>.program = is the program run to sign and check signatures
+ask gpg.ssh.defaultKeyCommand = is a program run to find a key when you sign
+ask gc.recentObjectsHook = is a program run when git tidies the repository
+ask tar.<format>.command = is a program an archive is passed through as it is saved
+ask uploadpack.packObjectsHook = is a program run when the repository is fetched from
+ask interactive.diffFilter = is a program changes are passed through before they are shown
+ask trailer.<key-alias>.cmd = is a program run to fill in a trailer
+ask trailer.<key-alias>.command = is a program run to fill in a trailer
+ask browser.<tool>.cmd = is a command run to open a web page
+ask browser.<tool>.path = is a program run to open a web page
+ask man.<tool>.cmd = is a command run to show help
+ask man.<tool>.path = is a program run to show help
+ask guitool.<name>.cmd = is a command git gui offers to run
+ask pager.<cmd> = is a program git pipes a command's output through
+ask alias.* = is a command of the repository's own, run when git is asked for one by that name
+ask hook.* = names a hook program, or says when hooks run
+ask instaweb.* = names a web server or a browser for git to start
+ask rebase.instructionFormat = shapes the list of steps a rebase runs, and can add steps to it
+ask mergetool.<variant>.layout = is turned into commands for the merge tool
+ask branch.<name>.mergeOptions = adds options to every merge into the branch
+ask:bang submodule.<name>.update = is a command run to update a submodule
+ask:outsidemodules submodule.<name>.gitdir = keeps a submodule's git folder somewhere the app hasn't checked
+ask init.templateDir = is a folder whose hook scripts are copied into repositories git makes
+ask credential.helper = is a program that is handed your credentials
+ask credential.<url>.helper = is a program that is handed your credentials
+ask:false credential.protectProtocol = switches off a guard on how credentials are passed to helper programs
+ask:false credential.sanitizePrompt = switches off a guard on what a password prompt may show
+ask credential.* = changes how your saved credentials are looked up, asked for or stored
+ask include.path = pulls in more settings from another file
+ask includeIf.<condition>.path = pulls in more settings from another file
+ask core.worktree = points git at working files in another folder
+ask:false core.protectNTFS = switches off the guard against file names that reach into the git folder
+ask:false core.protectHFS = switches off the guard against file names that reach into the git folder
+ask format.signatureFile = adds a file from your computer to the patches you save
+ask:true log.showSignature = makes git run the signature checker on every commit it lists
+ask fsmonitor.socketDir = moves where git reaches its file watcher
+ask trace2.* = makes git write a record of what it does to a place the repository names
+ask gpg.ssh.allowedSignersFile = decides whose signatures show as good
+ask gpg.ssh.revocationFile = decides whose signatures show as good
+ask gpg.minTrustLevel = decides whose signatures show as good
+ask url.<base>.insteadOf = sends fetches and pushes to a different address than the one written
+ask url.<base>.pushInsteadOf = sends pushes to a different address than the one written
+ask protocol.allow = changes which ways of connecting git allows
+ask protocol.<name>.allow = changes which ways of connecting git allows
+ask remote.<name>.uploadpack = is a program run when fetching
+ask remote.<name>.receivepack = is a program run when pushing
+ask remote.<name>.vcs = is a helper program run to talk to the remote
+ask remote.<name>.proxy = is where connections to the remote are sent through
+ask remote.<name>.proxyAuthMethod = is how git signs in to the proxy connections are sent through
+ask:nottrue http.sslVerify = stops git checking who it's connecting to
+ask http.* = changes how git connects, or how it checks who it's connecting to
+ask promisor.acceptFromServer = lets a server name other servers to download from
+ask promisor.acceptFromServerUrl = lets a server name other servers to download from
+ask sendemail.* = is for sending mail: a server, an account or a program to send with
+ask imap.* = is for sending mail: a server, an account or a program to reach it
+ask lfs.extension.<name>.* = is a program Git LFS passes every file it stores through
+ask lfs.customtransfer.<name>.* = is a program Git LFS runs to move files
+ask lfs.standalonetransferagent = picks the program Git LFS moves files with
+ask lfs.<url>.standalonetransferagent = picks the program Git LFS moves files with
+ask lfs.storage = moves where Git LFS keeps files on your computer
+
+# Harmless.
+ok add.ignoreErrors
+ok advice.*
+ok am.keepcr
+ok am.messageId
+ok am.threeWay
+ok apply.ignoreWhitespace
+ok apply.whitespace
+ok attr.tree
+ok author.email
+ok author.name
+ok bitmapPseudoMerge.<name>.decay
+ok bitmapPseudoMerge.<name>.maxMerges
+ok bitmapPseudoMerge.<name>.pattern
+ok bitmapPseudoMerge.<name>.sampleRate
+ok bitmapPseudoMerge.<name>.stableSize
+ok bitmapPseudoMerge.<name>.stableThreshold
+ok bitmapPseudoMerge.<name>.threshold
+ok blame.blankBoundary
+ok blame.coloring
+ok blame.date
+ok blame.ignoreRevsFile
+ok blame.markIgnoredLines
+ok blame.markUnblamableLines
+ok blame.showEmail
+ok blame.showRoot
+ok branch.<name>.*
+ok branch.<name>.deleteMerged
+ok branch.<name>.description
+ok branch.<name>.merge
+ok branch.<name>.pushRemote
+ok branch.<name>.rebase
+ok branch.<name>.remote
+ok branch.autoSetupMerge
+ok branch.autoSetupRebase
+ok branch.sort
+ok bundle.*
+ok bundle.<id>.*
+ok bundle.<id>.uri
+ok bundle.heuristic
+ok bundle.mode
+ok bundle.version
+ok checkout.defaultRemote
+ok checkout.guess
+ok checkout.thresholdForParallelism
+ok checkout.workers
+ok clean.requireForce
+ok clone.defaultRemoteName
+ok clone.filterSubmodules
+ok clone.rejectShallow
+ok color.*
+ok column.*
+ok commit.cleanup
+ok commit.gpgSign
+ok commit.status
+ok commit.template
+ok commit.verbose
+ok commitGraph.changedPaths
+ok commitGraph.changedPathsVersion
+ok commitGraph.generationVersion
+ok commitGraph.maxNewFilters
+ok commitGraph.readChangedPaths
+ok committer.email
+ok committer.name
+ok completion.commands
+ok core.abbrev
+ok core.alternateRefsPrefixes
+ok core.attributesFile
+ok core.autocrlf
+ok core.bare
+ok core.bigFileThreshold
+ok core.checkRoundtripEncoding
+ok core.checkStat
+ok core.commentChar
+ok core.commentString
+ok core.commitGraph
+ok core.compression
+ok core.configLockTimeout
+ok core.createObject
+ok core.deltaBaseCacheLimit
+ok core.eol
+ok core.excludesFile
+ok core.fileMode
+ok core.filesRefLockTimeout
+ok core.fscache
+ok core.fsmonitorHookVersion
+ok core.fsync
+ok core.fsyncMethod
+ok core.fsyncObjectFiles
+ok core.hideDotFiles
+ok core.ignoreCase
+ok core.ignoreStat
+ok core.lockfilePid
+ok core.logAllRefUpdates
+ok core.longpaths
+ok core.looseCompression
+ok core.maxTreeDepth
+ok core.multiPackIndex
+ok core.notesRef
+ok core.packedGitLimit
+ok core.packedGitWindowSize
+ok core.packedRefsTimeout
+ok core.precomposeUnicode
+ok core.preferSymlinkRefs
+ok core.preloadIndex
+ok core.quotePath
+ok core.repositoryFormatVersion
+ok core.restrictinheritedhandles
+ok core.safecrlf
+ok core.sharedRepository
+ok core.sparseCheckout
+ok core.sparseCheckoutCone
+ok core.splitIndex
+ok core.symlinks
+ok core.trustctime
+ok core.unsetenvvars
+ok core.untrackedCache
+ok core.useBuiltinFSMonitor
+ok core.useReplaceRefs
+ok core.warnAmbiguousRefs
+ok core.whitespace
+ok core.WSLCompat
+ok credential.<url>.useHttpPath
+ok credential.<url>.username
+ok credential.interactive
+ok credential.useHttpPath
+ok credential.username
+ok credential.validate
+ok credentialCache.ignoreSIGHUP
+ok credentialStore.lockTimeoutMS
+ok diff.<driver>.algorithm
+ok diff.<driver>.binary
+ok diff.<driver>.cachetextconv
+ok diff.<driver>.funcname
+ok diff.<driver>.trustExitCode
+ok diff.<driver>.wordRegex
+ok diff.<driver>.xfuncname
+ok diff.algorithm
+ok diff.autoRefreshIndex
+ok diff.colorMoved
+ok diff.colorMovedWS
+ok diff.context
+ok diff.dirstat
+ok diff.dstPrefix
+ok diff.guitool
+ok diff.ignoreSubmodules
+ok diff.indentHeuristic
+ok diff.interHunkContext
+ok diff.mnemonicPrefix
+ok diff.noPrefix
+ok diff.orderFile
+ok diff.relative
+ok diff.renameLimit
+ok diff.renames
+ok diff.srcPrefix
+ok diff.statGraphWidth
+ok diff.statNameWidth
+ok diff.submodule
+ok diff.suppressBlankEmpty
+ok diff.tool
+ok diff.trustExitCode
+ok diff.wordRegex
+ok diff.wsErrorHighlight
+ok difftool.guiDefault
+ok difftool.prompt
+ok difftool.trustExitCode
+ok extensions.*
+ok extensions.compatObjectFormat
+ok extensions.objectFormat
+ok extensions.refStorage
+ok extensions.worktreeConfig
+ok fastimport.unpackLimit
+ok feature.*
+ok feature.experimental
+ok feature.manyFiles
+ok fetch.all
+ok fetch.bundleCreationToken
+ok fetch.bundleURI
+ok fetch.followRemoteHEAD
+ok fetch.fsck.<msg-id>
+ok fetch.fsckObjects
+ok fetch.negotiationAlgorithm
+ok fetch.output
+ok fetch.parallel
+ok fetch.prune
+ok fetch.pruneTags
+ok fetch.recurseSubmodules
+ok fetch.showForcedUpdates
+ok fetch.unpackLimit
+ok fetch.writeCommitGraph
+ok filter.<driver>.required
+ok format.attach
+ok format.cc
+ok format.commitListFormat
+ok format.coverFromDescription
+ok format.coverLetter
+ok format.encodeEmailHeaders
+ok format.filenameMaxLength
+ok format.forceInBodyFrom
+ok format.from
+ok format.headers
+ok format.mboxrd
+ok format.noprefix
+ok format.notes
+ok format.numbered
+ok format.outputDirectory
+ok format.pretty
+ok format.signature
+ok format.signOff
+ok format.subjectPrefix
+ok format.suffix
+ok format.thread
+ok format.to
+ok format.useAutoBase
+ok fsck.*
+ok fsmonitor.allowRemote
+ok gc.<pattern>.reflogExpire
+ok gc.<pattern>.reflogExpireUnreachable
+ok gc.aggressiveDepth
+ok gc.aggressiveWindow
+ok gc.auto
+ok gc.autoDetach
+ok gc.autoPackLimit
+ok gc.bigPackThreshold
+ok gc.cruftPacks
+ok gc.logExpiry
+ok gc.maxCruftSize
+ok gc.packRefs
+ok gc.pruneExpire
+ok gc.reflogExpire
+ok gc.reflogExpireUnreachable
+ok gc.repackFilter
+ok gc.repackFilterTo
+ok gc.rerereResolved
+ok gc.rerereUnresolved
+ok gc.worktreePruneExpire
+ok gc.writeCommitGraph
+ok gitcvs.allBinary
+ok gitcvs.commitMsgAnnotation
+ok gitcvs.dbDriver
+ok gitcvs.dbName
+ok gitcvs.dbPass
+ok gitcvs.dbTableNamePrefix
+ok gitcvs.dbUser
+ok gitcvs.enabled
+ok gitcvs.logFile
+ok gitcvs.usecrlfattr
+ok gitweb.avatar
+ok gitweb.blame
+ok gitweb.category
+ok gitweb.description
+ok gitweb.grep
+ok gitweb.highlight
+ok gitweb.owner
+ok gitweb.patches
+ok gitweb.pickaxe
+ok gitweb.remote_heads
+ok gitweb.showSizes
+ok gitweb.snapshot
+ok gitweb.url
+ok gpg.format
+ok grep.column
+ok grep.extendedRegexp
+ok grep.fallbackToNoIndex
+ok grep.fullName
+ok grep.lineNumber
+ok grep.patternType
+ok grep.threads
+ok gui.*
+ok guitool.<name>.argPrompt
+ok guitool.<name>.confirm
+ok guitool.<name>.needsFile
+ok guitool.<name>.noConsole
+ok guitool.<name>.noRescan
+ok guitool.<name>.prompt
+ok guitool.<name>.revPrompt
+ok guitool.<name>.revUnmerged
+ok guitool.<name>.title
+ok help.autoCorrect
+ok help.browser
+ok help.format
+ok help.htmlPath
+ok http.keepAliveCount
+ok http.keepAliveIdle
+ok http.keepAliveInterval
+ok http.lowSpeedLimit
+ok http.lowSpeedTime
+ok http.maxRequests
+ok http.maxRetries
+ok http.maxRetryTime
+ok http.minSessions
+ok http.noEPSV
+ok http.postBuffer
+ok http.retryAfter
+ok http.userAgent
+ok http.version
+ok i18n.commitEncoding
+ok i18n.logOutputEncoding
+ok index.maxPathLen
+ok index.recordEndOfIndexEntries
+ok index.recordOffsetTable
+ok index.skipHash
+ok index.sparse
+ok index.threads
+ok index.version
+ok init.defaultBranch
+ok init.defaultObjectFormat
+ok init.defaultRefFormat
+ok init.defaultSubmodulePathConfig
+ok interactive.singleKey
+ok lfs.<url>.access
+ok lfs.<url>.activitytimeout
+ok lfs.<url>.contenttype
+ok lfs.<url>.locksverify
+ok lfs.<url>.sshtransfer
+ok lfs.activitytimeout
+ok lfs.allowincompletepush
+ok lfs.basictransfersonly
+ok lfs.cachecredentials
+ok lfs.concurrenttransfers
+ok lfs.defaulttokenttl
+ok lfs.dialtimeout
+ok lfs.fetchexclude
+ok lfs.fetchinclude
+ok lfs.fetchrecentalways
+ok lfs.fetchrecentcommitsdays
+ok lfs.fetchrecentrefsdays
+ok lfs.fetchrecentremoterefs
+ok lfs.gitprotocol
+ok lfs.keepalive
+ok lfs.largefilewarning
+ok lfs.lockignoredfiles
+ok lfs.locksverify
+ok lfs.pathFilterCacheSize
+ok lfs.pruneoffsetdays
+ok lfs.pruneremotetocheck
+ok lfs.pruneverifyremotealways
+ok lfs.pruneverifyunreachablealways
+ok lfs.pushurl
+ok lfs.remote.autodetect
+ok lfs.remote.searchall
+ok lfs.repositoryformatversion
+ok lfs.setlockablereadonly
+ok lfs.skipdownloaderrors
+ok lfs.ssh.automultiplex
+ok lfs.ssh.retries
+ok lfs.sshtransfer
+ok lfs.tlstimeout
+ok lfs.transfer.<url>.httpDownloadEncoding
+ok lfs.transfer.batchSize
+ok lfs.transfer.enablehrefrewrite
+ok lfs.transfer.httpDownloadEncoding
+ok lfs.transfer.maxretries
+ok lfs.transfer.maxretrydelay
+ok lfs.transfer.maxRetryTime
+ok lfs.transfer.maxverifies
+ok lfs.tustransfers
+ok lfs.url
+ok log.abbrevCommit
+ok log.date
+ok log.decorate
+ok log.diffMerges
+ok log.excludeDecoration
+ok log.follow
+ok log.graphColors
+ok log.graphIndent
+ok log.initialDecorationSet
+ok log.mailmap
+ok log.showRoot
+ok lsrefs.unborn
+ok mailinfo.scissors
+ok mailmap.blob
+ok mailmap.file
+ok maintenance.<task>.enabled
+ok maintenance.<task>.schedule
+ok maintenance.auto
+ok maintenance.autoDetach
+ok maintenance.commit-graph.auto
+ok maintenance.geometric-repack.auto
+ok maintenance.geometric-repack.splitFactor
+ok maintenance.incremental-repack.auto
+ok maintenance.loose-objects.auto
+ok maintenance.loose-objects.batchSize
+ok maintenance.reflog-expire.auto
+ok maintenance.repo
+ok maintenance.rerere-gc.auto
+ok maintenance.strategy
+ok maintenance.worktree-prune.auto
+ok man.viewer
+ok merge.<driver>.name
+ok merge.<driver>.recursive
+ok merge.autoStash
+ok merge.branchdesc
+ok merge.conflictStyle
+ok merge.defaultToUpstream
+ok merge.directoryRenames
+ok merge.ff
+ok merge.guitool
+ok merge.log
+ok merge.renameLimit
+ok merge.renames
+ok merge.renormalize
+ok merge.stat
+ok merge.suppressDest
+ok merge.tool
+ok merge.verbosity
+ok merge.verifySignatures
+ok mergetool.<tool>.hideResolved
+ok mergetool.<tool>.trustExitCode
+ok mergetool.guiDefault
+ok mergetool.hideResolved
+ok mergetool.keepBackup
+ok mergetool.keepTemporaries
+ok mergetool.meld.hasOutput
+ok mergetool.meld.useAutoMerge
+ok mergetool.prompt
+ok mergetool.writeToTemp
+ok notes.<name>.mergeStrategy
+ok notes.displayRef
+ok notes.mergeStrategy
+ok notes.rewrite.<command>
+ok notes.rewriteMode
+ok notes.rewriteRef
+ok pack.allowPackReuse
+ok pack.compression
+ok pack.deltaCacheLimit
+ok pack.deltaCacheSize
+ok pack.depth
+ok pack.indexVersion
+ok pack.island
+ok pack.islandCore
+ok pack.packSizeLimit
+ok pack.preferBitmapTips
+ok pack.readReverseIndex
+ok pack.threads
+ok pack.useBitmapBoundaryTraversal
+ok pack.useBitmaps
+ok pack.usePathWalk
+ok pack.useSparse
+ok pack.window
+ok pack.windowMemory
+ok pack.writeBitmapHashCache
+ok pack.writeBitmapLookupTable
+ok pack.writeReverseIndex
+ok pretty.<name>
+ok promisor.advertise
+ok promisor.checkFields
+ok promisor.quiet
+ok promisor.sendFields
+ok promisor.storeFields
+ok protocol.version
+ok pull.autoStash
+ok pull.ff
+ok pull.octopus
+ok pull.rebase
+ok pull.twohead
+ok push.autoSetupRemote
+ok push.default
+ok push.followTags
+ok push.gpgSign
+ok push.negotiate
+ok push.pushOption
+ok push.recurseSubmodules
+ok push.useBitmaps
+ok push.useForceIfIncludes
+ok rebase.abbreviateCommands
+ok rebase.autoSquash
+ok rebase.autoStash
+ok rebase.backend
+ok rebase.forkPoint
+ok rebase.maxLabelLength
+ok rebase.missingCommitsCheck
+ok rebase.rebaseMerges
+ok rebase.rescheduleFailedExec
+ok rebase.stat
+ok rebase.updateRefs
+ok receive.advertiseAtomic
+ok receive.advertisePushOptions
+ok receive.autogc
+ok receive.certNonceSeed
+ok receive.certNonceSlop
+ok receive.denyCurrentBranch
+ok receive.denyDeleteCurrent
+ok receive.denyDeletes
+ok receive.denyNonFastForwards
+ok receive.fsck.<msg-id>
+ok receive.fsckObjects
+ok receive.hideRefs
+ok receive.keepAlive
+ok receive.maxInputSize
+ok receive.procReceiveRefs
+ok receive.shallowUpdate
+ok receive.unpackLimit
+ok receive.updateServerInfo
+ok reftable.blockSize
+ok reftable.geometricFactor
+ok reftable.indexObjects
+ok reftable.lockTimeout
+ok reftable.restartInterval
+ok remote.<name>.advertisedAs
+ok remote.<name>.fetch
+ok remote.<name>.followRemoteHEAD
+ok remote.<name>.gh-resolved
+ok remote.<name>.lfspushurl
+ok remote.<name>.lfsurl
+ok remote.<name>.mirror
+ok remote.<name>.negotiationInclude
+ok remote.<name>.negotiationRestrict
+ok remote.<name>.partialclonefilter
+ok remote.<name>.promisor
+ok remote.<name>.prune
+ok remote.<name>.pruneTags
+ok remote.<name>.push
+ok remote.<name>.pushurl
+ok remote.<name>.serverOption
+ok remote.<name>.skipDefaultUpdate
+ok remote.<name>.skipFetchAll
+ok remote.<name>.tagOpt
+ok remote.<name>.url
+ok remote.lfsdefault
+ok remote.lfspushdefault
+ok remote.pushDefault
+ok remotes.<group>
+ok repack.cruftDepth
+ok repack.cruftThreads
+ok repack.cruftWindow
+ok repack.cruftWindowMemory
+ok repack.midxMustContainCruft
+ok repack.midxNewLayerThreshold
+ok repack.midxSplitFactor
+ok repack.packKeptObjects
+ok repack.updateServerInfo
+ok repack.useDeltaBaseOffset
+ok repack.useDeltaIslands
+ok repack.writeBitmaps
+ok replay.refAction
+ok repo.structure.*
+ok rerere.autoUpdate
+ok rerere.enabled
+ok revert.reference
+ok safe.bareRepository
+ok safe.directory
+ok sendpack.sideband
+ok showBranch.default
+ok sideband.<url>.*
+ok sideband.allowControlCharacters
+ok sparse.expectFilesOutsideOfPatterns
+ok splitIndex.maxPercentChange
+ok splitIndex.sharedIndexExpire
+ok ssh.variant
+ok stash.index
+ok stash.showIncludeUntracked
+ok stash.showPatch
+ok stash.showStat
+ok status.aheadBehind
+ok status.branch
+ok status.compareBranches
+ok status.displayCommentPrefix
+ok status.relativePaths
+ok status.renameLimit
+ok status.renames
+ok status.short
+ok status.showStash
+ok status.showUntrackedFiles
+ok status.submoduleSummary
+ok submodule.<name>.active
+ok submodule.<name>.branch
+ok submodule.<name>.fetchRecurseSubmodules
+ok submodule.<name>.ignore
+ok submodule.<name>.url
+ok submodule.active
+ok submodule.alternateErrorStrategy
+ok submodule.alternateLocation
+ok submodule.fetchJobs
+ok submodule.propagateBranches
+ok submodule.recurse
+ok survey.*
+ok tag.forceSignAnnotated
+ok tag.gpgSign
+ok tag.sort
+ok tar.<format>.remote
+ok tar.umask
+ok trailer.<key-alias>.ifexists
+ok trailer.<key-alias>.ifmissing
+ok trailer.<key-alias>.key
+ok trailer.<key-alias>.where
+ok trailer.ifexists
+ok trailer.ifmissing
+ok trailer.separators
+ok trailer.where
+ok transfer.advertiseObjectInfo
+ok transfer.advertiseSID
+ok transfer.bundleURI
+ok transfer.credentialsInUrl
+ok transfer.fsckObjects
+ok transfer.hideRefs
+ok transfer.unpackLimit
+ok uploadarchive.allowUnreachable
+ok uploadpack.allowAnySHA1InWant
+ok uploadpack.allowFilter
+ok uploadpack.allowReachableSHA1InWant
+ok uploadpack.allowRefInWant
+ok uploadpack.allowTipSHA1InWant
+ok uploadpack.hideRefs
+ok uploadpack.keepAlive
+ok uploadpackfilter.<filter>.allow
+ok uploadpackfilter.allow
+ok uploadpackfilter.tree.maxDepth
+ok user.email
+ok user.name
+ok user.signingKey
+ok user.useConfigOnly
+ok versionsort.suffix
+ok web.browser
+ok windows.appendAtomically
+ok worktree.guessRemote
+ok worktree.useRelativePaths

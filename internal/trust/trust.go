@@ -7,24 +7,33 @@
 // USB stick) can hold whatever its maker put there, and git's own guard, safe.directory, only
 // asks who owns the folder.
 //
-// Scan reads the config and lists the hooks without running git inside the repository, so
-// nothing found there can act before the user has seen it.
+// Scan reads the config and lists the hooks before git has run anything they could act on.
+// It knows which settings are harmless (settings.txt) and asks about the rest, so a setting it
+// has never heard of is asked about, not let through. It reads the repositories nested inside
+// the one opened too, since git runs commands in those as well.
 package trust
 
 import (
+	"bufio"
 	"bytes"
 	"context"
+	"errors"
+	"io"
+	"maps"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/git-revenge/gitrevenge/internal/git"
 )
 
-// Finding is one thing a repository would make git run.
+// Finding is one thing a repository would make git run, or that the scan can't vouch for.
 type Finding struct {
-	// Kind is "config" for a setting or "hook" for a hook script.
+	// Kind is "config" for a setting, "hook" for a hook script, or "nested" for nested
+	// repositories the scan didn't get to.
 	Kind string `json:"kind"`
 	// Name is the setting's key, or the hook's file name.
 	Name string `json:"name"`
@@ -32,43 +41,14 @@ type Finding struct {
 	Value string `json:"value"`
 	// Why says what it does, to finish the sentence "This …".
 	Why string `json:"why"`
-}
-
-// exact are settings that name a program or redirect git, by whole key.
-var exact = map[string]string{
-	"core.fsmonitor":             "runs a program every time the repository's files are checked for changes",
-	"core.sshcommand":            "is the program run to connect on every fetch, pull and push",
-	"core.hookspath":             "makes git run hook scripts from another folder",
-	"core.editor":                "is the program git starts to edit a message",
-	"sequence.editor":            "is the program git starts to edit a rebase",
-	"core.pager":                 "is the program git pipes its output through",
-	"core.askpass":               "is the program git asks for your passwords",
-	"core.gitproxy":              "is a program git connects through",
-	"core.alternaterefscommand":  "is a program git runs to list refs",
-	"core.worktree":              "points git at working files in another folder",
-	"diff.external":              "is a program run to compare files",
-	"gpg.program":                "is the program run to sign and check signatures",
-	"uploadpack.packobjectshook": "is a program run when the repository is fetched from",
-	"credential.helper":          "is a program that is handed your credentials",
-	"include.path":               "pulls in more settings from another file",
-	"protocol.allow":             "changes which ways of connecting git allows",
-}
-
-// keyed are settings of the form section.<name>.key, by section and key.
-var keyed = map[string]map[string]string{
-	"filter":     {"clean": "is a program run on every file that is staged", "smudge": "is a program run on every file that is checked out or shown", "process": "is a program run on every file that is staged, checked out or shown"},
-	"diff":       {"textconv": "is a program run on files before they are compared", "command": "is a program run to compare files"},
-	"merge":      {"driver": "is a program run to merge files"},
-	"mergetool":  {"cmd": "is the command run as the merge tool", "path": "is the program run as the merge tool"},
-	"difftool":   {"cmd": "is the command run as the diff tool", "path": "is the program run as the diff tool"},
-	"gpg":        {"program": "is the program run to sign and check signatures"},
-	"credential": {"helper": "is a program that is handed your credentials"},
-	"includeif":  {"path": "pulls in more settings from another file"},
-	"remote":     {"uploadpack": "is a program run when fetching", "receivepack": "is a program run when pushing", "proxy": "is where connections to the remote are sent through", "vcs": "is a helper program run to talk to the remote"},
-	"protocol":   {"allow": "changes which ways of connecting git allows"},
-	"pager":      {"": "is a program git pipes a command's output through"},
-	"url":        {"insteadof": "sends fetches and pushes to a different address than the one written", "pushinsteadof": "sends pushes to a different address than the one written"},
-	"submodule":  {"update": "is a command run to update a submodule"},
+	// Where says which nested repository, submodule's git folder or linked worktree it's
+	// in, as a path from the repository's top with slashes; "" for the repository itself.
+	// For a finding in the folder a remote points at, it's that folder as the remote's URL
+	// names it.
+	Where string `json:"where"`
+	// Remote names the remote whose folder, on this computer, the finding is in: pushing to it
+	// runs git there, and its hooks.
+	Remote string `json:"remote,omitempty"`
 }
 
 // lfsFilter is what `git lfs install --local` writes: Git LFS's own filter, not a stranger's.
@@ -102,46 +82,587 @@ var hookWhen = map[string]string{
 	"applypatch-msg":        "runs when a patch is applied",
 }
 
-// Scan lists what the repository whose git folders are gitDir and commonDir would make git
-// run: settings in its own config (and a worktree's config.worktree), and its hook scripts.
-// They're the same folder except in a linked worktree. Git LFS's own filter and hooks aren't
-// listed. Nothing in the repository is run to find out.
-func Scan(ctx context.Context, runner *git.Runner, gitDir, commonDir string) ([]Finding, error) {
-	var found []Finding
-	files := []string{filepath.Join(commonDir, "config")}
-	if wt := filepath.Join(gitDir, "config.worktree"); !slices.Contains(files, wt) {
+// receiveHooks are the hooks git runs in a repository that's pushed to, and when. In the folder
+// a remote points at, they're the ones a push runs.
+var receiveHooks = map[string]string{
+	"pre-receive":           "runs when you push to it",
+	"update":                "runs when you push to it",
+	"proc-receive":          "runs when you push to it",
+	"push-to-checkout":      "runs when you push to it",
+	"reference-transaction": "runs when you push to it",
+	"post-receive":          "runs after you push to it",
+	"post-update":           "runs after you push to it",
+}
+
+// maxPlaces is how many repositories the scan reads: the one opened, those nested in it and
+// its submodules' git folders. A repository with more is asked about, not half read in
+// silence. A test lowers it.
+var maxPlaces = 1000
+
+// The scan's other limits.
+const (
+	// maxDepth is how deep repositories nested in nested repositories are followed.
+	maxDepth = 8
+	// maxModuleDirs is how many folders under .git/modules are looked into.
+	maxModuleDirs = 20000
+	// scanners is how many are read at once: each is a git process or two.
+	scanners = 8
+)
+
+// place is one repository's files, as the scan reads them.
+type place struct {
+	// where names it in a finding: "" for the repository opened.
+	where string
+	// gitDir is its git folder, and common the one its config and hooks are in: the same
+	// folder except for a linked worktree.
+	gitDir, common string
+	// workTree is its working folder, or "" for a submodule's git folder that has none yet.
+	workTree string
+	// remote names the remote whose folder this is, for a repository a remote points at.
+	remote string
+}
+
+// remoteURL is a remote's URL, from the opened repository's own config.
+type remoteURL struct {
+	key, name, url string
+}
+
+// scanner is one run of Scan.
+type scanner struct {
+	ctx    context.Context
+	runner *git.Runner
+	// root is the working folder of the repository opened.
+	root string
+
+	mu     sync.Mutex
+	seen   map[string]bool
+	places int
+	// over is set once the scan has met more than it reads.
+	over bool
+	// formats is each git folder's object format when its config names one ("sha256").
+	formats map[string]string
+	// empty holds the empty git folders the indexes are listed from, by object format.
+	empty map[string]string
+	// remotes are the opened repository's remote URLs, as its config lists them.
+	remotes []remoteURL
+}
+
+// Scan lists what the repository at root, whose git folders are gitDir and commonDir, would
+// make git run, and what of its settings the scan can't vouch for: in its own config (and a
+// worktree's config.worktree) and hook scripts, in the repositories nested inside it that git
+// runs commands in, in the git folders of its submodules, and in its linked worktrees'
+// settings. gitDir and commonDir are the same folder except in a linked worktree. Git LFS's
+// own filter and hooks aren't listed.
+//
+// Nothing a repository names is run to find out, and git is never run with a repository's own
+// settings in force. git reads each config file as data, from a folder outside the repository.
+// The nested repositories are found by listing each index, which git reads as data too, from
+// an empty git folder of the scan's own (see gitlinks).
+func Scan(ctx context.Context, runner *git.Runner, root, gitDir, commonDir string) ([]Finding, error) {
+	s := &scanner{ctx: ctx, runner: runner, root: root, seen: map[string]bool{}, formats: map[string]string{}, empty: map[string]string{}}
+	defer s.cleanUp()
+	top := place{gitDir: gitDir, common: commonDir, workTree: root}
+	s.claim(top)
+	found, err := s.read(top)
+	if err != nil {
+		return nil, err
+	}
+	// A linked worktree's own settings are in force once it's opened, and opening it later
+	// isn't asked about: its repository is trusted by then.
+	found = append(found, s.worktrees(top)...)
+	// A remote that's a folder on this computer: pushing to it runs its hooks.
+	found = append(found, s.remoteFolders()...)
+	// The repositories nested inside it, whatever its own settings say: a finding in the
+	// repository itself mustn't keep one in a nested repository out of sight.
+	rest := s.nested([]place{top}, 0)
+	// The git folders of submodules, checked out or not: `git submodule update` checks one
+	// out, and runs its hooks.
+	rest = append(rest, s.modules(commonDir)...)
+	slices.SortStableFunc(rest, func(a, b Finding) int { return strings.Compare(a.Where, b.Where) })
+	found = append(found, rest...)
+	if s.over {
+		found = append(found, Finding{Kind: "nested", Why: "holds more nested repositories than Git Revenge reads before it opens one"})
+	}
+	return found, nil
+}
+
+// claim counts a place towards the scan's limit and reports whether it's new and within it.
+func (s *scanner) claim(p place) bool {
+	key := filepath.Clean(p.gitDir)
+	if resolved, err := filepath.EvalSymlinks(key); err == nil {
+		key = resolved
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.seen[key] {
+		return false
+	}
+	if s.places >= maxPlaces {
+		s.over = true
+		return false
+	}
+	s.seen[key] = true
+	s.places++
+	return true
+}
+
+// read lists what one repository's own config and hooks would run. An error is one reading
+// the repository opened: a nested one that can't be read is a finding, since git would be run
+// in it whatever it holds.
+func (s *scanner) read(p place) (found []Finding, err error) {
+	files := []string{filepath.Join(p.common, "config")}
+	if wt := filepath.Join(p.gitDir, "config.worktree"); !slices.Contains(files, wt) {
 		files = append(files, wt)
 	}
 	for _, f := range files {
-		entries, err := readConfig(ctx, runner, f)
-		if err != nil {
-			return nil, err
+		entries, rerr := readConfig(s.ctx, s.runner, f)
+		if rerr != nil {
+			if p.where == "" {
+				return nil, rerr
+			}
+			return []Finding{{Kind: "config", Name: filepath.Base(f), Why: "is a git config file the app couldn't read", Where: p.where}}, nil
 		}
 		for _, e := range entries {
-			if why := risk(e[0], e[1]); why != "" {
-				found = append(found, Finding{Kind: "config", Name: e[0], Value: e[1], Why: why})
+			if p.where == "" && p.remote == "" {
+				if name, ok := remoteURLKey(e[0]); ok {
+					s.remotes = append(s.remotes, remoteURL{key: e[0], name: name, url: e[1]})
+				}
+			}
+			if e[0] == "extensions.objectformat" {
+				s.mu.Lock()
+				s.formats[p.gitDir] = strings.ToLower(strings.TrimSpace(e[1]))
+				s.mu.Unlock()
+			}
+			if why := s.why(e[0], e[1], p); why != "" {
+				found = append(found, Finding{Kind: "config", Name: e[0], Value: e[1], Why: why, Where: p.where, Remote: p.remote})
 			}
 		}
 	}
-	hooks, err := os.ReadDir(filepath.Join(commonDir, "hooks"))
-	if err != nil && !os.IsNotExist(err) {
-		return nil, err
+	hooks, herr := os.ReadDir(filepath.Join(p.common, "hooks"))
+	if herr != nil && !os.IsNotExist(herr) {
+		if p.where == "" {
+			return nil, herr
+		}
+		hooks = nil
 	}
 	for _, h := range hooks {
 		name := h.Name()
 		if h.IsDir() || strings.HasSuffix(name, ".sample") {
 			continue
 		}
-		if slices.Contains(lfsHooks, name) && isLFSHook(filepath.Join(commonDir, "hooks", name), name) {
+		if slices.Contains(lfsHooks, name) && isLFSHook(filepath.Join(p.common, "hooks", name), name) {
 			continue
 		}
 		why := hookWhen[name]
-		if why == "" {
-			why = "is a hook script git may run"
+		if p.remote != "" {
+			// Only a push runs anything in the folder a remote points at.
+			if why = receiveHooks[name]; why == "" {
+				continue
+			}
+		} else if why == "" {
+			why = receiveHooks[name]
+			if why == "" {
+				why = "is a hook script git may run"
+			}
 		}
-		found = append(found, Finding{Kind: "hook", Name: name, Why: why})
+		found = append(found, Finding{Kind: "hook", Name: name, Why: why, Where: p.where, Remote: p.remote})
 	}
 	return found, nil
+}
+
+// remoteURLKey reports whether key is a remote's URL or push URL, and names the remote.
+func remoteURLKey(key string) (name string, ok bool) {
+	section, sub, variable, ok := splitKey(key)
+	if !ok || section != "remote" || sub == "" || (variable != "url" && variable != "pushurl") {
+		return "", false
+	}
+	return sub, true
+}
+
+// remoteFolders lists what the folders the opened repository's remotes point at would run,
+// for each remote that's a folder on this computer: pushing to one runs git there, which runs
+// its hooks (pre-receive, post-update and the like) and follows its settings, and a remote's
+// URL is an ordinary setting that isn't asked about. Only a folder's own config and the hooks
+// a push runs are read: fetching from a folder runs nothing of its. A folder on another
+// computer is asked about without being looked into.
+func (s *scanner) remoteFolders() []Finding {
+	var found []Finding
+	for _, rm := range s.remotes {
+		dir, network, ok := remoteFolder(s.root, rm.url)
+		switch {
+		case !ok:
+		case network:
+			found = append(found, Finding{Kind: "config", Name: rm.key, Value: rm.url, Why: "points at a folder on another computer, and pushing there runs programs from that folder on this one"})
+		default:
+			gitDir, ok := repoAt(dir)
+			if !ok {
+				continue
+			}
+			p := place{where: rm.url, gitDir: gitDir, common: commonOf(gitDir), remote: rm.name}
+			if !s.claim(p) {
+				continue
+			}
+			got, _ := s.read(p)
+			found = append(found, got...)
+		}
+	}
+	return found
+}
+
+// remoteFolder says where a remote URL points on this computer, as git reads it: a path, from
+// the repository's top when it's relative, or a file:// URL. ok is false for a URL that
+// isn't a folder (https, ssh). network says it's a folder on another computer (a Windows
+// network path, or a file:// URL naming a host), which the scan doesn't look into: on Windows
+// even a look makes the system connect to that computer and sign in to it as the user.
+func remoteFolder(root, remote string) (dir string, network, ok bool) {
+	u := strings.TrimSpace(remote)
+	if u == "" || git.ParseLocation(u).Place != git.PlaceLocal && !strings.HasPrefix(strings.ToLower(u), "file://") {
+		return "", false, false
+	}
+	if len(u) >= len("file://") && strings.EqualFold(u[:len("file://")], "file://") {
+		after := u[len("file://"):]
+		host, rest, _ := strings.Cut(after, "/")
+		switch {
+		case runtime.GOOS == "windows" && driveLetter(after):
+			// file://C:/repos/x, which Git for Windows reads as C:/repos/x.
+			u = after
+		case host != "" && !strings.EqualFold(host, "localhost"):
+			return "", true, true
+		default:
+			u = "/" + rest
+			// file:///C:/repos/x names C:/repos/x.
+			if runtime.GOOS == "windows" && driveLetter(u[1:]) {
+				u = u[1:]
+			}
+		}
+	}
+	if runtime.GOOS == "windows" && (strings.HasPrefix(u, `\\`) || strings.HasPrefix(u, "//")) {
+		return "", true, true
+	}
+	p := filepath.FromSlash(u)
+	if !filepath.IsAbs(p) {
+		p = filepath.Join(root, p)
+	}
+	return filepath.Clean(p), false, true
+}
+
+// driveLetter reports whether s starts with a Windows drive, as "C:" does.
+func driveLetter(s string) bool {
+	return len(s) >= 2 && s[1] == ':' && ('a' <= s[0] && s[0] <= 'z' || 'A' <= s[0] && s[0] <= 'Z')
+}
+
+// repoAt finds the git folder of the repository at dir: dir/.git, or dir itself when it's a
+// bare repository. False when it's neither.
+func repoAt(dir string) (string, bool) {
+	if gitDir, ok := gitDirOf(dir); ok {
+		return gitDir, true
+	}
+	if isGitDir(dir) {
+		return dir, true
+	}
+	return "", false
+}
+
+// worktrees lists what the linked worktrees' own settings (config.worktree) would run, and
+// the main worktree's when a linked one was opened.
+func (s *scanner) worktrees(top place) []Finding {
+	var found []Finding
+	files := map[string]string{}
+	if top.gitDir != top.common {
+		files[filepath.Join(top.common, "config.worktree")] = ".git/config.worktree"
+	}
+	entries, _ := os.ReadDir(filepath.Join(top.common, "worktrees"))
+	for _, e := range entries {
+		if e.IsDir() {
+			files[filepath.Join(top.common, "worktrees", e.Name(), "config.worktree")] = ".git/worktrees/" + e.Name() + "/config.worktree"
+		}
+	}
+	own := filepath.Join(top.gitDir, "config.worktree")
+	for _, f := range slices.Sorted(maps.Keys(files)) {
+		if f == own {
+			continue
+		}
+		where := files[f]
+		entries, err := readConfig(s.ctx, s.runner, f)
+		if err != nil {
+			found = append(found, Finding{Kind: "config", Name: "config.worktree", Why: "is a git config file the app couldn't read", Where: where})
+			continue
+		}
+		p := place{where: where, gitDir: filepath.Dir(f), common: top.common}
+		for _, e := range entries {
+			if why := s.why(e[0], e[1], p); why != "" {
+				found = append(found, Finding{Kind: "config", Name: e[0], Value: e[1], Why: why, Where: where})
+			}
+		}
+	}
+	return found
+}
+
+// nested lists what the repositories nested inside parents would run, and those nested in
+// them, a level at a time.
+func (s *scanner) nested(parents []place, depth int) []Finding {
+	if len(parents) == 0 {
+		return nil
+	}
+	if depth >= maxDepth {
+		s.mu.Lock()
+		s.over = true
+		s.mu.Unlock()
+		return nil
+	}
+	var (
+		mu       sync.Mutex
+		children []place
+		found    []Finding
+	)
+	// Each parent's list is a git process, and so is each child's config: several at once.
+	each(len(parents), func(i int) {
+		paths, ok := s.gitlinks(parents[i])
+		mu.Lock()
+		defer mu.Unlock()
+		if !ok {
+			found = append(found, Finding{Kind: "nested", Why: "has an index the app couldn't read to find the repositories nested in it", Where: parents[i].where})
+		}
+		for _, rel := range paths {
+			if child, ok := nestedAt(parents[i], rel); ok && s.claim(child) {
+				children = append(children, child)
+			}
+		}
+	})
+	each(len(children), func(i int) {
+		got, _ := s.read(children[i])
+		mu.Lock()
+		defer mu.Unlock()
+		found = append(found, got...)
+	})
+	slices.SortFunc(children, func(a, b place) int { return strings.Compare(a.where, b.where) })
+	return append(found, s.nested(children, depth+1)...)
+}
+
+// each runs fn for 0 to n-1, scanners of them at a time, and waits for them all.
+func each(n int, fn func(i int)) {
+	var wg sync.WaitGroup
+	gate := make(chan struct{}, scanners)
+	for i := range n {
+		wg.Go(func() {
+			gate <- struct{}{}
+			defer func() { <-gate }()
+			fn(i)
+		})
+	}
+	wg.Wait()
+}
+
+// gitlinks lists the paths p's index records as repositories of their own: submodules, with or
+// without an entry in .gitmodules. git status runs git in each one that's checked out. ok is
+// false when the index couldn't be listed.
+//
+// The index is read as data: git lists it from an empty git folder of the scan's own, in a
+// folder outside the repository, so none of the repository's settings is in force, whatever
+// they are. A split index keeps part of itself in another file beside it, which git looks for
+// in its git folder: that one isn't listed, and the caller says so.
+func (s *scanner) gitlinks(p place) (paths []string, ok bool) {
+	index := filepath.Join(p.gitDir, "index")
+	if _, err := os.Stat(index); err != nil {
+		// Nothing staged yet: nothing recorded.
+		return nil, os.IsNotExist(err)
+	}
+	s.mu.Lock()
+	format := s.formats[p.gitDir]
+	s.mu.Unlock()
+	gitDir, err := s.emptyGitDir(format)
+	if err != nil {
+		return nil, false
+	}
+	err = s.runner.Stream(s.ctx, git.Cmd{
+		Dir:      os.TempDir(),
+		Args:     []string{"ls-files", "--stage", "--sparse", "-z"},
+		Env:      []string{"GIT_DIR=" + gitDir, "GIT_INDEX_FILE=" + index},
+		ReadOnly: true,
+	}, func(out io.Reader) error {
+		br := bufio.NewReaderSize(out, 64*1024)
+		for {
+			rec, err := br.ReadBytes(0)
+			// "<mode> <id> <stage>\t<path>": a repository of its own has mode 160000.
+			if bytes.HasPrefix(rec, []byte("160000 ")) {
+				if _, path, ok := bytes.Cut(bytes.TrimSuffix(rec, []byte{0}), []byte("\t")); ok {
+					paths = append(paths, string(path))
+				}
+			}
+			if err != nil {
+				return nil
+			}
+		}
+	})
+	return paths, err == nil
+}
+
+// emptyGitDir returns a git folder with nothing in it but what makes it one, for listing an
+// index whose objects are named in format ("" or "sha1", or "sha256"). It's made once a scan
+// for each format, and removed when the scan ends.
+func (s *scanner) emptyGitDir(format string) (string, error) {
+	config := "[core]\n\trepositoryformatversion = 0\n"
+	switch format {
+	case "", "sha1":
+		format = "sha1"
+	case "sha256":
+		config = "[core]\n\trepositoryformatversion = 1\n[extensions]\n\tobjectformat = sha256\n"
+	default:
+		return "", errors.New("an object format the app doesn't know: " + format)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if dir, ok := s.empty[format]; ok {
+		return dir, nil
+	}
+	dir, err := os.MkdirTemp("", "gitrevenge-scan-")
+	if err != nil {
+		return "", err
+	}
+	s.empty[format] = dir
+	for _, sub := range []string{"objects", "refs"} {
+		if err := os.Mkdir(filepath.Join(dir, sub), 0o700); err != nil {
+			return "", err
+		}
+	}
+	for name, text := range map[string]string{"HEAD": "ref: refs/heads/main\n", "config": config} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
+			return "", err
+		}
+	}
+	return dir, nil
+}
+
+// cleanUp removes the empty git folders a scan made.
+func (s *scanner) cleanUp() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, dir := range s.empty {
+		_ = os.RemoveAll(dir)
+	}
+}
+
+// nestedAt finds the repository checked out at rel inside parent, or false when nothing is:
+// a submodule that was never checked out has no git folder for git to work in.
+func nestedAt(parent place, rel string) (place, bool) {
+	if !filepath.IsLocal(filepath.FromSlash(rel)) {
+		return place{}, false
+	}
+	dir := filepath.Join(parent.workTree, filepath.FromSlash(rel))
+	gitDir, ok := gitDirOf(dir)
+	if !ok {
+		return place{}, false
+	}
+	where := rel
+	if parent.where != "" {
+		where = parent.where + "/" + rel
+	}
+	return place{where: where, gitDir: gitDir, common: commonOf(gitDir), workTree: dir}, true
+}
+
+// gitDirOf returns the git folder of the working folder dir: its .git folder, or the folder
+// its .git file names.
+func gitDirOf(dir string) (string, bool) {
+	dotGit := filepath.Join(dir, ".git")
+	info, err := os.Stat(dotGit)
+	if err != nil {
+		return "", false
+	}
+	if info.IsDir() {
+		return dotGit, true
+	}
+	if info.Size() > 4096 {
+		return "", false
+	}
+	data, err := os.ReadFile(dotGit)
+	if err != nil {
+		return "", false
+	}
+	target, ok := strings.CutPrefix(strings.TrimSpace(string(data)), "gitdir:")
+	if target = strings.TrimSpace(target); !ok || target == "" {
+		return "", false
+	}
+	if !filepath.IsAbs(target) {
+		target = filepath.Join(dir, target)
+	}
+	return filepath.Clean(target), true
+}
+
+// commonOf returns the folder a git folder's config and hooks are in: itself, or for a
+// linked worktree's the one its commondir file names.
+func commonOf(gitDir string) string {
+	data, err := os.ReadFile(filepath.Join(gitDir, "commondir"))
+	if err != nil {
+		return gitDir
+	}
+	target := strings.TrimSpace(string(data))
+	if target == "" {
+		return gitDir
+	}
+	if !filepath.IsAbs(target) {
+		target = filepath.Join(gitDir, target)
+	}
+	return filepath.Clean(target)
+}
+
+// modules lists what the git folders under commonDir/modules would run: one for each
+// submodule that has been cloned, whether or not it's checked out. Those the nested scan
+// read already aren't read twice.
+func (s *scanner) modules(commonDir string) []Finding {
+	var places []place
+	looked := 0
+	var walk func(dir, where string)
+	walk = func(dir, where string) {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			return
+		}
+		for _, e := range entries {
+			if !e.IsDir() {
+				continue
+			}
+			if looked++; looked > maxModuleDirs {
+				s.mu.Lock()
+				s.over = true
+				s.mu.Unlock()
+				return
+			}
+			sub, at := filepath.Join(dir, e.Name()), where+"/"+e.Name()
+			if !isGitDir(sub) {
+				// A submodule named "vendor/lib" keeps its git folder two levels down.
+				walk(sub, at)
+				continue
+			}
+			if p := (place{where: at, gitDir: sub, common: sub}); s.claim(p) {
+				places = append(places, p)
+			}
+			// Its own submodules' git folders are inside it.
+			walk(filepath.Join(sub, "modules"), at+"/modules")
+		}
+	}
+	walk(filepath.Join(commonDir, "modules"), ".git/modules")
+
+	var (
+		mu    sync.Mutex
+		found []Finding
+	)
+	each(len(places), func(i int) {
+		got, _ := s.read(places[i])
+		mu.Lock()
+		defer mu.Unlock()
+		found = append(found, got...)
+	})
+	return found
+}
+
+// isGitDir reports whether dir looks like a git folder: it has a HEAD and a config.
+func isGitDir(dir string) bool {
+	for _, name := range []string{"HEAD", "config"} {
+		if info, err := os.Stat(filepath.Join(dir, name)); err != nil || info.IsDir() {
+			return false
+		}
+	}
+	return true
 }
 
 // readConfig lists one config file's settings as key and value, without following includes.
@@ -174,39 +695,115 @@ func readConfig(ctx context.Context, runner *git.Runner, file string) ([][2]stri
 	return entries, nil
 }
 
-// risk says why a setting is one to ask about, or "" when it isn't.
-func risk(key, value string) string {
+// gitSections holds, for each git binary, the sections its own list of settings names.
+var gitSections sync.Map
+
+// reads reports whether git, or Git LFS, reads settings in section: those settings.txt has
+// lines for, and those the installed git documents, which may be newer than the file. A
+// section neither knows is another tool's own, and git does nothing with it. When git can't
+// be asked, every section counts.
+func (s *scanner) reads(section string) bool {
+	if _, ok := settings()[section]; ok {
+		return true
+	}
+	known, ok := gitSections.Load(s.runner.Bin())
+	if !ok {
+		keys, err := s.runner.ConfigKeys(s.ctx)
+		if err != nil {
+			return true
+		}
+		set := map[string]bool{}
+		for _, k := range keys {
+			if name, _, ok := strings.Cut(k, "."); ok {
+				set[strings.ToLower(name)] = true
+			}
+		}
+		known, _ = gitSections.LoadOrStore(s.runner.Bin(), set)
+	}
+	return known.(map[string]bool)[section]
+}
+
+// why says why a setting in p's config is one to ask about, or "" when it isn't.
+func (s *scanner) why(key, value string, p place) string {
 	if allowed, ok := lfsFilter[key]; ok && slices.Contains(allowed, value) {
 		return ""
 	}
-	lower := strings.ToLower(key)
-	if lower == "core.fsmonitor" {
-		// A true or false value only switches git's built-in watcher; anything else is a program.
-		switch strings.ToLower(strings.TrimSpace(value)) {
-		case "", "true", "false", "yes", "no", "on", "off", "1", "0":
+	section, sub, variable, ok := splitKey(key)
+	if !ok {
+		return unknownWhy
+	}
+	r, ok := settings().find(section, sub, variable)
+	if !ok {
+		if s.reads(section) {
+			return unknownWhy
+		}
+		return ""
+	}
+	switch r.kind {
+	case "ok":
+		return ""
+	case "ask:notbool":
+		// A true or false value only switches something of git's own on or off.
+		if isTrue(value) || isFalse(value) {
+			return ""
+		}
+	case "ask:true":
+		if !isTrue(value) {
+			return ""
+		}
+	case "ask:false":
+		if !isFalse(value) {
+			return ""
+		}
+	case "ask:nottrue":
+		if isTrue(value) {
+			return ""
+		}
+	case "ask:bang":
+		if !strings.HasPrefix(strings.TrimSpace(value), "!") {
+			return ""
+		}
+	case "ask:outsidemodules":
+		// As git writes it for a submodule: a folder under the repository's own .git/modules,
+		// which the scan reads.
+		if p.workTree != "" && inside(filepath.Join(p.common, "modules"), resolve(p.workTree, value)) {
 			return ""
 		}
 	}
-	if why := exact[lower]; why != "" {
-		return why
-	}
-	// pager.<command> has no middle part.
-	if strings.HasPrefix(lower, "pager.") {
-		return keyed["pager"][""]
-	}
-	first, last := strings.Index(key, "."), strings.LastIndex(key, ".")
-	if first < 0 || first == last {
+	// git gives every submodule's git folder a core.worktree that points back at where the
+	// submodule is checked out, inside the repository opened.
+	if section == "core" && variable == "worktree" && sub == "" && p.where != "" && inside(s.root, resolve(p.gitDir, value)) {
 		return ""
 	}
-	section, name := strings.ToLower(key[:first]), strings.ToLower(key[last+1:])
-	names, ok := keyed[section]
-	if !ok {
-		return ""
+	return r.why
+}
+
+// resolve reads a path from a config value: as written when it's whole, else from base.
+func resolve(base, value string) string {
+	v := filepath.FromSlash(strings.TrimSpace(value))
+	if !filepath.IsAbs(v) {
+		v = filepath.Join(base, v)
 	}
-	if section == "submodule" && !strings.HasPrefix(strings.TrimSpace(value), "!") {
-		return ""
+	return filepath.Clean(v)
+}
+
+// inside reports whether p is dir or somewhere under it, however either is spelled: the
+// folders are compared as the file system knows them, a parent at a time.
+func inside(dir, p string) bool {
+	want, err := os.Stat(dir)
+	if err != nil {
+		return false
 	}
-	return names[name]
+	for {
+		if info, err := os.Stat(p); err == nil && os.SameFile(want, info) {
+			return true
+		}
+		parent := filepath.Dir(p)
+		if parent == p {
+			return false
+		}
+		p = parent
+	}
 }
 
 // isLFSHook reports whether a hook file is the one Git LFS installs: a check that git-lfs is

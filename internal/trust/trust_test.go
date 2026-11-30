@@ -20,7 +20,7 @@ func scan(t *testing.T, fx *gittest.Repo) []Finding {
 		t.Skip("git not installed")
 	}
 	dir := filepath.Join(fx.Dir, ".git")
-	found, err := Scan(context.Background(), git.NewRunner(bin), dir, dir)
+	found, err := Scan(context.Background(), git.NewRunner(bin), fx.Dir, dir, dir)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -103,10 +103,12 @@ func TestStopArchiveLeavesNothingBehind(t *testing.T) {
 	a := newTestApp(t)
 	fx := gittest.New(t)
 	fx.CommitFile("a.txt", "a\n", "a")
-	// git sends a tar.gz through tar.tar.gz.command: this one waits first, so there's time to
-	// stop it. A small repository zips faster than a test can press Stop.
-	fx.Git("config", "tar.tar.gz.command", "sleep 3; cat")
 	path := openForMap(t, a, fx)
+	// git sends a tar.gz through tar.tar.gz.command: this one waits first, so there's time to
+	// stop it. A small repository zips faster than a test can press Stop. It's set once the
+	// repository is open: a repository that arrives with one is asked about first
+	// (GHSA-rmr5-26gc-4x2r).
+	fx.Git("config", "tar.tar.gz.command", "sleep 3; cat")
 	dir := t.TempDir()
 
 	type result struct {

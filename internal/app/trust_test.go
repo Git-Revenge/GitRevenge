@@ -79,6 +79,48 @@ func TestARepositoryThatRunsProgramsAsksFirst(t *testing.T) {
 	}
 }
 
+// GHSA-rmr5-26gc-4x2r: a repository whose own config says nothing, holding a nested
+// repository whose config names a program, is asked about like one that names it itself, and
+// the question says where the setting is.
+func TestARepositoryHoldingANestedOneThatRunsProgramsAsksFirst(t *testing.T) {
+	fx := gittest.New(t)
+	fx.CommitFile("a.txt", "a\n", "one")
+	sub := gittest.New(t)
+	sub.CommitFile("s.txt", "s\n", "nested")
+	to := filepath.Join(fx.Dir, "lib")
+	if err := os.Rename(sub.Dir, to); err != nil {
+		t.Skip("can't move a repository into place here: ", err)
+	}
+	sub.Dir = to
+	fx.Git("add", "lib")
+	fx.Commit("add lib")
+	sub.Git("config", "core.sshCommand", "no-such-program")
+	a := newTestApp(t)
+
+	_, err := a.OpenRepo(fx.Dir)
+	if err == nil || !strings.Contains(err.Error(), "run programs") {
+		t.Fatalf("OpenRepo err = %v, want it refused", err)
+	}
+	q := a.TakeTrustQuestion()
+	if q == nil || len(q.Findings) != 1 {
+		t.Fatalf("question = %+v", q)
+	}
+	if f := q.Findings[0]; f.Name != "core.sshcommand" || f.Where != "lib" || f.Why == "" {
+		t.Errorf("finding = %+v", f)
+	}
+	if tabs, _ := a.RestoreSession(); len(tabs.Tabs) != 0 {
+		t.Errorf("a tab was opened: %+v", tabs.Tabs)
+	}
+
+	// The user agrees: it opens, and stays trusted.
+	if err := a.TrustRepo(fx.Dir); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.OpenRepo(fx.Dir); err != nil {
+		t.Fatalf("after trusting: %v", err)
+	}
+}
+
 // A repository whose config runs nothing opens as it always did. Once opened it's the
 // user's: what they set up in it later (a hook manager, say) doesn't stop it reopening.
 func TestAnOrdinaryRepositoryOpensWithoutAsking(t *testing.T) {

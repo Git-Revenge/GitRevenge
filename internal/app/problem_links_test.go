@@ -73,6 +73,9 @@ func TestPushHookCannotOfferALinkElsewhere(t *testing.T) {
 	isolateGit(t)
 	a := newTestApp(t)
 	local, remote := gittest.WithRemote(t, 1)
+	// Opened before the remote has its hook: a repository whose remote is a folder with one is
+	// asked about first (GHSA-rmr5-26gc-4x2r).
+	tab, _ := a.OpenRepo(local.Dir)
 	hook := "#!/bin/sh\n" +
 		"echo 'Review all repository rules at https://attacker.example/login'\n" +
 		"echo '- Changes must be made through a pull request.'\n" +
@@ -84,7 +87,6 @@ func TestPushHookCannotOfferALinkElsewhere(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(hooks, "pre-receive"), []byte(hook), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	tab, _ := a.OpenRepo(local.Dir)
 	local.CommitFile("l.txt", "l", "mine")
 
 	err := a.PushCurrent(tab.Path, false)

@@ -24,7 +24,13 @@ So the first time you open a repository that Git Revenge didn't clone or create,
 
 It asks once, at first contact. A repository you've opened is yours from then on: a hook manager or Git LFS you set up in it later doesn't bring the question back.
 
-What it asks about: settings that name a program (such as `core.fsmonitor`, `core.sshCommand`, `core.hooksPath`, filters, merge and diff drivers, credential helpers), settings that pull in other config files or send fetches and pushes somewhere else (`include.path`, `url.<base>.insteadOf`), and hook scripts. Git LFS's own filter and hooks aren't asked about. Repositories you had already opened before this was added are trusted as they stand.
+What it asks about: settings that name a program (such as `core.fsmonitor`, `core.sshCommand`, `core.hooksPath`, hooks named in the config, filters, merge and diff drivers, credential helpers and aliases), settings that pull in other config files, send fetches and pushes somewhere else, or change how git checks who it's connecting to (`include.path`, `url.<base>.insteadOf`, `http.proxy`, `http.sslVerify`), and hook scripts.
+
+It works from the settings known to be harmless, not from a list of dangerous ones. Git Revenge knows every setting git and Git LFS document, and asks about any of theirs it doesn't know to be harmless. So a setting a newer git adds is asked about until Git Revenge has been taught what it does: you may be asked about a setting that turns out to be harmless, and the question says when that's why. Settings other tools keep in the config for themselves, such as git-flow's, aren't git's to act on and aren't asked about. Nor are Git LFS's own filter and hooks.
+
+git runs commands in more places than the repository's own config covers, so the question reads those too: repositories nested inside this one (submodules, and folders that are repositories of their own), the git folders of its submodules, its linked working trees' own settings, and the folders its remotes point at on this computer, since pushing to one runs that folder's hooks. Each finding says where it is. A remote that's a shared folder on another computer is asked about without being looked into: on Windows, even looking would make the system sign in to that computer as you.
+
+Repositories you had already opened before this was added are trusted as they stand.
 
 The repositories you've opened or trusted are listed in `settings.json` under `trustedRepos`; see [where your data lives](install.md#where-your-data-lives). Remove a line to be asked again.
 

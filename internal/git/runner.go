@@ -87,6 +87,13 @@ func baseEnv(environ []string) []string {
 // Bin returns the path of the git binary.
 func (r *Runner) Bin() string { return r.bin }
 
+// outside is the folder to run git in for a command that has no repository of its own: asking
+// which git-lfs is installed, cloning, listing a server's branches. git reads the config of
+// whatever repository its working folder is in, and acts on it: an alias in place of a
+// command it hasn't got, a program to connect with. Left to the folder the app was started
+// from, that could be a repository nobody has agreed to trust (GHSA-rmr5-26gc-4x2r).
+func outside() string { return os.TempDir() }
+
 // Cmd describes a single git invocation.
 type Cmd struct {
 	// Dir is the working directory; usually the repository root.

@@ -6,8 +6,9 @@ Releases are built by [`.github/workflows/release.yml`](../.github/workflows/rel
 
 1. Make sure `main` is green and the milestone's issues are closed.
 2. Run the benchmark suite against a large repo (see [PLAN.md](PLAN.md#performance-targets)).
-3. Update [CHANGELOG.md](../CHANGELOG.md) in a PR. Rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` (the day you'll tag), add a fresh empty `## [Unreleased]` above it, and update the links at the bottom: `[Unreleased]` compares `vX.Y.Z...HEAD`, and `[X.Y.Z]` compares the previous release with `vX.Y.Z`. Release candidates don't get their own section: their changes stay under Unreleased until the final release.
-4. Tag and push:
+3. If git has had a feature release since the one `auditedGit` names in `internal/trust/settings.go`, look at what it added. With that git installed, `go test ./internal/trust -run TestEverySettingGitDocumentsHasALine -v` lists the settings it documents that `internal/trust/settings.txt` has no line for. Give each one a line (harmless, or asked about and why), then move `auditedGit` on. Until then the app asks about those settings, which is safe but can ask for nothing.
+4. Update [CHANGELOG.md](../CHANGELOG.md) in a PR. Rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` (the day you'll tag), add a fresh empty `## [Unreleased]` above it, and update the links at the bottom: `[Unreleased]` compares `vX.Y.Z...HEAD`, and `[X.Y.Z]` compares the previous release with `vX.Y.Z`. Release candidates don't get their own section: their changes stay under Unreleased until the final release.
+5. Tag and push:
 
    ```sh
    git tag -a v0.1.0 -m "v0.1.0"

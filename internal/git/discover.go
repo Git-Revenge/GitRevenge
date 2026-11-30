@@ -89,7 +89,7 @@ func Probe(ctx context.Context, path string) (*Install, error) {
 		return nil, fmt.Errorf("%s: %w", path, ErrNotFound)
 	}
 	r := NewRunner(path)
-	out, err := r.Output(ctx, Cmd{Args: []string{"version"}})
+	out, err := r.Output(ctx, Cmd{Dir: outside(), Args: []string{"version"}})
 	if err != nil {
 		return nil, fmt.Errorf("running %s: %w", path, err)
 	}
@@ -98,7 +98,7 @@ func Probe(ctx context.Context, path string) (*Install, error) {
 		return nil, err
 	}
 	in := &Install{Path: path, Version: v}
-	if lfs, err := r.Output(ctx, Cmd{Args: []string{"lfs", "version"}}); err == nil {
+	if lfs, err := r.Output(ctx, Cmd{Dir: outside(), Args: []string{"lfs", "version"}}); err == nil {
 		in.LFS = lfs
 	}
 	if v.Less(MinVersion) {
