@@ -58,8 +58,8 @@ type LogOptions struct {
 
 // reorderAfter is how long Log waits under a path for git's date order to list a first commit,
 // when the log starts from tips HEAD can't reach or stashes, before it lists the history by
-// date alone instead (#1190). On the Linux kernel, the first commits under Documentation/ come within a
-// quarter of a second from HEAD and tips near it, and after 3.4 s from a tip on v5.10.
+// date alone instead (#1190). On the Linux kernel, the first 100 commits under Documentation/
+// came in 0.24–0.31 s from HEAD and tips near it, and in 3.1–3.7 s from a tip on v5.10.
 const reorderAfter = 500 * time.Millisecond
 
 // reorderWindow is how many commits Log holds back to put a history listed by date alone in
