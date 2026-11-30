@@ -186,14 +186,19 @@
     loaded = res
     reading = false
     slow = false
+    toFirstChange(t)
     // Lines first; the code follows when a longer read finishes (ADR 0015).
     if (read === 'code' && res.diff?.engine === 'lines' && res.diff.fallback === 'time') {
       reading = true
       try {
         const better = await FileDiff(...args, 'patient')
         if (gen !== generation || t !== target) return
-        if (better.diff?.engine === 'code') loaded = better
-        else slow = true
+        if (better.diff?.engine === 'code') {
+          loaded = better
+          // The split view draws itself again for the code, from the top. If the person
+          // hasn't moved yet, go back to the first change, which is still the current one.
+          if (landed && stops.length) jump++
+        } else slow = true
       } catch {
         if (gen === generation) slow = true
       } finally {
@@ -224,9 +229,24 @@
   let stops = $derived(diff ? stopsOf(diff, hiding) : [])
   let current = $state(-1)
   let jump = $state(0)
+  // A diff opens at its first change, the one F7 goes to, not at line 1 (#1172). The split
+  // view shows the whole file, so the change can be far down. That happens once for each file
+  // opened, the first time it has a change to go to. A reload, such as a save in the working
+  // tree, leaves the place alone.
+  let openedAt: DiffTarget | null = null
+  /** Still at the first change, where opening put it: nothing stepped, picked or scrolled since. */
+  let landed = false
+  function toFirstChange(t: DiffTarget) {
+    if (openedAt === t || !stops.length) return
+    openedAt = t
+    landed = true
+    current = 0
+    jump++
+  }
   $effect(() => {
     void target
     current = -1
+    landed = false
   })
   $effect(() => {
     // A reload with fewer changes keeps the place in range.
@@ -234,15 +254,30 @@
   })
   function step(by: 1 | -1) {
     if (!stops.length) return
+    landed = false
     current = current < 0 ? (by > 0 ? 0 : stops.length - 1) : (current + by + stops.length) % stops.length
     jump++
   }
 
   /** Reads a stop, as clicking a move's note does: it scrolls to it. */
   function pick(i: number) {
+    landed = false
     current = i
     jump++
   }
+
+  // Anything the person does in the view (wheel, a press, a key) means they've moved on.
+  let body = $state<HTMLDivElement>()
+  $effect(() => {
+    const el = body
+    if (!el) return
+    const moved = () => (landed = false)
+    const kinds = ['wheel', 'pointerdown', 'keydown', 'touchstart'] as const
+    for (const k of kinds) el.addEventListener(k, moved, { passive: true })
+    return () => {
+      for (const k of kinds) el.removeEventListener(k, moved)
+    }
+  })
 
   /** The changed move open against where it came from, by its index, or -1. */
   let comparing = $state(-1)
@@ -457,7 +492,7 @@
     </div>
   {/if}
 
-  <div class="body code-ground" class:fill={layout === 'split' && contents?.kind === 'text'}>
+  <div class="body code-ground" class:fill={layout === 'split' && contents?.kind === 'text'} bind:this={body}>
     {#if !contents}
       <Loading />
     {:else if contents.kind === 'missing'}

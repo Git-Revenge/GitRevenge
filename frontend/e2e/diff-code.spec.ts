@@ -95,14 +95,14 @@ test.describe('read as code', () => {
   test('hides formatting, and says it did', async ({ page }) => {
     await openDiff(page, 'unified', { code, lines })
     const summary = page.getByRole('group', { name: 'What changed' })
-    await expect(summary.locator('.where')).toHaveText('3 places')
+    await expect(summary.locator('.where')).toHaveText('1 of 3')
     // The checkbox sits under its track: a click lands on the switch's label, as a person's does.
     await page.locator('label.switch', { hasText: 'Hide formatting' }).click()
     await expect(page.locator('tr.format')).toHaveCount(0)
     // The line reads as unchanged, in its new form.
     await expect(page.locator('tr.eq', { hasText: 'const maxHours = 48' })).toHaveCount(1)
     await expect(summary).toContainText('1 formatting change hidden')
-    await expect(summary.locator('.where')).toHaveText('2 places')
+    await expect(summary.locator('.where')).toHaveText('1 of 2')
     await summary.getByRole('button', { name: 'Show it' }).click()
     await expect(page.locator('tr.format')).toHaveCount(2)
   })
