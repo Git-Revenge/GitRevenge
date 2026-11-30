@@ -296,6 +296,8 @@
         return `Shown as lines: more than a quarter of it doesn’t parse as ${lang}.`
       case 'tokens':
         return 'Shown as lines: it’s too long to compare token by token.'
+      case 'nesting':
+        return `Shown as lines: its brackets nest deeper than anything read as ${lang}.`
     }
     return ''
   })

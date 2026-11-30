@@ -121,6 +121,7 @@ func isWord(r rune) bool { return r == '_' || unicode.IsLetter(r) || unicode.IsD
 // tokens joins them, so "a b" becoming "c d" is one change rather than two.
 func spans(t text, toks []token, changed []bool) []Span {
 	var out []Span
+	cur := newUTF16Cursor()
 	for i := 0; i < len(toks); {
 		if !changed[i] {
 			i++
@@ -139,7 +140,8 @@ func spans(t text, toks []token, changed []bool) []Span {
 			break
 		}
 		line := t.body(toks[i].line)
-		out = append(out, Span{Line: toks[i].line, From: utf16Len(line[:toks[i].from]), To: utf16Len(line[:toks[j-1].to])})
+		from := cur.to(toks[i].line, line, toks[i].from)
+		out = append(out, Span{Line: toks[i].line, From: from, To: cur.to(toks[i].line, line, toks[j-1].to)})
 		i = j
 	}
 	return out
