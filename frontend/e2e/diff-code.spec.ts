@@ -176,6 +176,13 @@ test.describe('a file that takes long to read', () => {
     await expect(page.locator('.fallback')).toContainText('Shown as lines: more than a quarter of it doesn’t parse as Go.')
     await expect(page.locator('.fallback').getByRole('button')).toHaveCount(0)
   })
+
+  test('says so when a file nests too deep to read as code, and doesn’t offer to try', async ({ page }) => {
+    await openDiff(page, 'unified', { code: { ...lines, fallback: 'nesting' }, lines })
+    await expect(page.locator('.fallback')).toContainText('Shown as lines: its brackets nest deeper than anything read as Go.')
+    await expect(page.locator('.fallback').getByRole('button')).toHaveCount(0)
+    expect(await reads(page)).toEqual(['code'])
+  })
 })
 
 test.describe('staging', () => {
