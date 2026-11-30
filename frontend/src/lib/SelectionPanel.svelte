@@ -378,9 +378,8 @@
     justify-content: flex-start;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .file :global(svg) {
-      transition: none;
-    }
+  /* Less motion: the system asks for it, or the theme is High Contrast (data-less-motion, #1163). */
+  :global(:root[data-less-motion]) .file :global(svg) {
+    transition: none;
   }
 </style>

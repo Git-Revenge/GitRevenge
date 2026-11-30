@@ -718,11 +718,10 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .dots span {
-      animation: none;
-      opacity: 0.7;
-    }
+  /* Less motion: the system asks for it, or the theme is High Contrast (data-less-motion, #1163). */
+  :global(:root[data-less-motion]) .dots span {
+    animation: none;
+    opacity: 0.7;
   }
 
   /* The app's switch, set in the toolbar's type; it draws itself (style.css). */

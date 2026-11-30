@@ -135,6 +135,38 @@ describe('reducedMotion', () => {
     expect(reducedMotion()).toBe(false)
   })
 
+  // #1163: data-less-motion on the root follows the system's setting and the theme.
+  it('keeps data-less-motion on the root for the system and for High Contrast', async () => {
+    const { watchLessMotion } = await import('./motion')
+    const query = { matches: false, addEventListener: vi.fn() }
+    vi.stubGlobal('window', { matchMedia: () => query })
+    const dataset: Record<string, string> = {}
+    vi.stubGlobal('document', { documentElement: { dataset } })
+    let observed: () => void = () => {}
+    vi.stubGlobal(
+      'MutationObserver',
+      class {
+        constructor(cb: () => void) {
+          observed = cb
+        }
+        observe() {}
+      },
+    )
+    watchLessMotion()
+    expect('lessMotion' in dataset).toBe(false)
+    dataset.uiTheme = 'contrast'
+    observed()
+    expect(dataset.lessMotion).toBe('')
+    delete dataset.uiTheme
+    observed()
+    expect('lessMotion' in dataset).toBe(false)
+    // The system's setting changes while the app is open.
+    query.matches = true
+    const onChange = query.addEventListener.mock.calls[0][1] as () => void
+    onChange()
+    expect(dataset.lessMotion).toBe('')
+  })
+
   it('is false where there is no window to ask', async () => {
     const { reducedMotion } = await import('./motion')
     vi.stubGlobal('window', undefined)

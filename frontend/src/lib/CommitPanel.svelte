@@ -1675,13 +1675,12 @@
     font-style: italic;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .files button {
-      transition: none;
-    }
+  /* Less motion: the system asks for it, or the theme is High Contrast (data-less-motion, #1163). */
+  :global(:root[data-less-motion]) .files button {
+    transition: none;
+  }
 
-    .files button:hover:not(:disabled) {
-      transform: none;
-    }
+  :global(:root[data-less-motion]) .files button:hover:not(:disabled) {
+    transform: none;
   }
 </style>

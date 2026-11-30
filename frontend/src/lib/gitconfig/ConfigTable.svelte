@@ -609,14 +609,13 @@
     color: var(--ink-mute);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .row {
-      transition: none;
-    }
+  /* Less motion: the system asks for it, or the theme is High Contrast (data-less-motion, #1163). */
+  :global(:root[data-less-motion]) .row {
+    transition: none;
+  }
 
-    .row:global(.flash) {
-      animation: none;
-      background: color-mix(in srgb, var(--link) 12%, transparent);
-    }
+  :global(:root[data-less-motion]) .row:global(.flash) {
+    animation: none;
+    background: color-mix(in srgb, var(--link) 12%, transparent);
   }
 </style>

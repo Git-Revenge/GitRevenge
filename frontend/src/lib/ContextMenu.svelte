@@ -390,10 +390,9 @@
     background: var(--paper-edge);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .menu {
-      animation: none;
-    }
+  /* Less motion: the system asks for it, or the theme is High Contrast (data-less-motion, #1163). */
+  :global(:root[data-less-motion]) .menu {
+    animation: none;
   }
 
   @media (forced-colors: active) {
