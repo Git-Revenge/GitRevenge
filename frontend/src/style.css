@@ -117,7 +117,8 @@
      - link-*: a text button's slant, and the strength of the painterly bar under it.
      - btn-*: a button label's weight and tracking, and an edge drawn round a filled one.
      - focus-*: the focus ring's width and style; its colour is always --link.
-     - meta-*: the .meta labels' font, case and tracking. */
+     - meta-*: the .meta labels' font, case and tracking.
+     - head-case: the case of an .app-title, a title the app writes itself (#1159). */
   --motif-edge: url(#wc-edge);
   --motif-bleed: url(#ink-bleed);
   --motif-bleed-on: 1;
@@ -136,6 +137,7 @@
   --motif-meta-font: var(--font-mono);
   --motif-meta-case: uppercase;
   --motif-meta-tracking: 0.08em;
+  --motif-head-case: none;
 
   /* The brand's code colours, on parchment. The code ground sets its own (below). */
   --code-text: #f0e6d2;
@@ -549,6 +551,7 @@
   --motif-link-bar: 0;
   --motif-btn-tracking: 0.06em;
   --motif-focus-style: dashed;
+  --motif-head-case: uppercase;
   /* The brand's code colours, on --code-bg (an error's details): Phosphor Dark's. */
   --code-text: #c9f2d0;
   --code-comment: #7f9c85;
@@ -760,6 +763,11 @@
   --paper-warm: #0a0f0b;
   --paper-deep: #121a14;
   --paper-edge: #26332a;
+}
+
+/* Phosphor's titles are a terminal's banners: upper case and tracked (#1159). */
+:root[data-ui-theme='phosphor'] .app-title {
+  letter-spacing: 0.06em;
 }
 
 /* Phosphor's buttons are upper case and tracked; its links are dotted, never painted. */
@@ -1355,6 +1363,13 @@ textarea {
   color: var(--accent-a);
   display: inline-block;
   transform: rotate(calc(-2deg * var(--motif-hand-turn)));
+}
+
+/* A title the app writes itself: a panel's, a section's, a dialog's, the Start page's. Never a
+   commit's subject, a branch's or a file's name, which keep their own case. A theme can set
+   these as a banner (#1159). */
+.app-title {
+  text-transform: var(--motif-head-case);
 }
 
 /* A theme can start a note with a mark of its own, such as a comment's slashes. */

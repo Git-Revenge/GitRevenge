@@ -233,7 +233,7 @@
     <div class="start">
       <header class="hero">
         <span class="hand kicker">{session.recent.length ? 'welcome back' : 'hello there'}</span>
-        <h1>
+        <h1 class="app-title">
           {#if session.recent.length}Pick up where you <em>left off.</em>{:else}Bring a repository <em>along.</em>{/if}
         </h1>
         <p class="lede">Open a repository, clone one, or start fresh.{session.recent.length ? ' Your recent work is below.' : ''}</p>
@@ -246,7 +246,7 @@
 
       <div class="columns">
         <section class="recent" aria-labelledby="recent-h">
-          <h2 id="recent-h">Recent</h2>
+          <h2 id="recent-h" class="app-title">Recent</h2>
           {#if session.recent.length === 0}
             <p class="empty"><Icon name="folder-open" size={28} wash="teal" />Repositories you open show up here.</p>
           {:else}
@@ -269,7 +269,7 @@
 
         <section class="groups" aria-labelledby="groups-h">
           <div class="groups-head">
-            <h2 id="groups-h">Groups</h2>
+            <h2 id="groups-h" class="app-title">Groups</h2>
             <button class="btn quiet" onclick={newGroup}><Icon name="plus" />New group</button>
           </div>
           {#if groups.length === 0}
