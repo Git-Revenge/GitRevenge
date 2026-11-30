@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"sync"
 
+	"github.com/git-revenge/gitrevenge/internal/fsutil"
 	"github.com/git-revenge/gitrevenge/internal/git"
 	"github.com/git-revenge/gitrevenge/internal/semdiff"
 )
@@ -192,6 +193,17 @@ func (s *restores) get(repo, id string) (restore, bool) {
 	defer s.mu.Unlock()
 	d, ok := s.last[repo]
 	return d, ok && d.id == id && id != ""
+}
+
+// forget drops the repository's last restore, when its tab closes.
+func (s *restores) forget(repo string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for key := range s.last {
+		if fsutil.SamePath(key, repo) {
+			delete(s.last, key)
+		}
+	}
 }
 
 func (s *restores) drop(repo, id string) {

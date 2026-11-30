@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Fixed
 
+- The copy a patch or diff preview keeps in the temp folder is now removed when its repository's tab closes or the app quits with the preview still open. It was only removed when the preview itself was closed. (#1178, #1184)
 - A file whose brackets nest thousands deep no longer keeps a processor busy when its commit is shown. Reading such a file as code took time that grew with the square of the depth, and couldn't be stopped: a 600 KB file went on for minutes. It's now shown as lines, with a note saying why, and no read of a file as code is ever waited on past its time limit. (#1175, #1181)
 
 ## [1.2.0] - 2026-11-29
