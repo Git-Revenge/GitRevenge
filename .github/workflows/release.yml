@@ -21,9 +21,16 @@ permissions:
 env:
   WAILS_VERSION: v2.17.1
   NFPM_VERSION: v2.48.0
-  # The Chocolatey package that builds the Windows installer. Bumped by hand: Dependabot doesn't
-  # follow Chocolatey. A package version there can't be replaced once it's published.
-  NSIS_VERSION: 3.13.0
+  # NSIS builds the Windows installer. The job downloads the NSIS project's own installer for
+  # this version from SourceForge, and stops unless its SHA-256 is NSIS_SHA256. That way the
+  # build can't use a file that was replaced or damaged, and no package feed has to be up
+  # (#1189). Dependabot doesn't follow NSIS, so bump both by hand:
+  # - NSIS_VERSION is the version as NSIS numbers it: the folder under "NSIS 3" on SourceForge.
+  # - Take NSIS_SHA256 for nsis-<version>-setup.exe only once two sources agree. For example,
+  #   the file downloaded, and the moderated Chocolatey package nsis.install for the same
+  #   version, whose legal/VERIFICATION.txt records it.
+  NSIS_VERSION: "3.13"
+  NSIS_SHA256: db9a1038bbc0e53fef24f423fd609979bd578e942f1be1198db186d1c42652a3
 
 jobs:
   build:
@@ -126,13 +133,24 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: |
-          choco install nsis --version="$NSIS_VERSION" -y --no-progress
-          # Chocolatey doesn't update PATH for later steps, and Wails only warns if makensis is missing.
-          echo "C:\Program Files (x86)\NSIS" >> "$GITHUB_PATH"
+          # NSIS's own installer, from its releases (see NSIS_SHA256). curl tries again after a
+          # failed or cut-short download, so a short outage doesn't stop the job. A file with
+          # the wrong SHA-256 always stops it.
+          tmp=$(cygpath -u "$RUNNER_TEMP")
+          setup="$tmp/nsis-$NSIS_VERSION-setup.exe"
+          curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors --max-time 120 -o "$setup" \
+            "https://downloads.sourceforge.net/project/nsis/NSIS%203/$NSIS_VERSION/nsis-$NSIS_VERSION-setup.exe"
+          sum=$(sha256sum "$setup" | cut -d' ' -f1)
+          if [ "$sum" != "$NSIS_SHA256" ]; then echo "::error::nsis-$NSIS_VERSION-setup.exe has SHA-256 $sum, not $NSIS_SHA256"; exit 1; fi
+          # Silently, into a folder of its own, so it can't mix with an NSIS already on the runner.
+          # /D= must come last, unquoted. MSYS_NO_PATHCONV keeps Git Bash from rewriting /S and /D=.
+          dir=$(cygpath -w "$tmp/nsis")
+          MSYS_NO_PATHCONV=1 "$setup" /S "/D=$dir"
+          # First on PATH for later steps: Wails only warns if makensis is missing.
+          echo "$dir" >> "$GITHUB_PATH"
           # The installer must be built by the version asked for, not one already on the runner.
-          # makensis prints 3.13.0 as "v3.13".
-          got=$("/c/Program Files (x86)/NSIS/makensis.exe" -VERSION)
-          if [ "$got" != "v${NSIS_VERSION%.0}" ]; then echo "::error::makensis is $got, not v${NSIS_VERSION%.0}"; exit 1; fi
+          got=$("$tmp/nsis/makensis.exe" -VERSION)
+          if [ "$got" != "v$NSIS_VERSION" ]; then echo "::error::makensis is $got, not v$NSIS_VERSION"; exit 1; fi
 
       - name: Build
         shell: bash
