@@ -404,6 +404,9 @@ export function initials(name: string): string {
 
 export interface Theme {
   bg: string
+  /** A band under every other row, as on green-bar printer paper: Phosphor's light version
+   * (#1160). Missing for none. */
+  stripe?: string
   fg: string
   soft: string
   muted: string
@@ -769,6 +772,10 @@ export function thinned(color: string, share: number): string {
 
 /** The selected row's wash: the colour as it is up to `from`, then thinning to the right, so
  * the row reads as lit from its start, not as a block. It's still there at the far edge. */
+/** Whether a commit's row wears the stripe: every other one, so the bands keep their place as
+ * the graph scrolls. */
+export const stripedRow = (index: number) => index % 2 === 1
+
 export function selectionWash(ctx: Pick<CanvasRenderingContext2D, 'createLinearGradient'>, color: string, from: number, width: number): CanvasGradient {
   const g = ctx.createLinearGradient(0, 0, width, 0)
   const start = width > 0 ? Math.min(0.9, Math.max(0, from / width)) : 0
@@ -1117,6 +1124,11 @@ export function drawRow(
     ctx.globalAlpha = a * washAlpha
     paint()
     ctx.globalAlpha = a
+  }
+  if (theme.stripe && stripedRow(row.index)) {
+    // Green-bar paper: under everything the row wears, the selection and hover included.
+    ctx.fillStyle = theme.stripe
+    ctx.fillRect(0, y, lay.width, h)
   }
   if (extra.band) {
     // Still in question during a bisect: a teal wash under whatever else the row wears.
