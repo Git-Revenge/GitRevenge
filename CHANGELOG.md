@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows, stopping a git command now stops git. Git for Windows starts git through a small launcher, and only the launcher was being stopped: git carried on behind it. So closing a tab or quitting no longer waits two seconds for a history that was still being read, **Cancel** on a clone, fetch, pull or push now ends it, and a search that a newer one replaced no longer runs on in the background. (#1174, #1180)
+
 ## [1.2.0] - 2026-11-29
 
 ### Added
