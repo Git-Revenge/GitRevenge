@@ -148,6 +148,41 @@ func TestHistorySearchStopsAndCarriesOn(t *testing.T) {
 	}
 }
 
+// #1177: carrying on skips the commits up to where the search had got, as they're listed
+// now. A commit made since comes before that place, so it was never searched. When the
+// branches have moved, the search starts from the top instead, keeping what it found.
+func TestAHistorySearchCarriedOnAfterTheHistoryMovedStartsOver(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	a.historyChunkSize = 1
+	fx, path := unitsTab(t, a)
+	if _, err := a.SetHistorySearch(path, git.HistoryOptions{Text: "km/h"}); err != nil {
+		t.Fatal(err)
+	}
+	st := historyDone(t, a, path)
+	if st.History.Searched != 6 || st.History.Found != 4 {
+		t.Fatalf("first search = %+v", st.History)
+	}
+
+	// The history as it was: carrying on has nothing more to search.
+	if _, err := a.CarryOnHistorySearch(path); err != nil {
+		t.Fatal(err)
+	}
+	if st = historyDone(t, a, path); st.History.Searched != 6 || st.History.Found != 4 {
+		t.Fatalf("carried on with nothing new = %+v", st.History)
+	}
+
+	// A commit made since, which has the text.
+	commitAs(fx, "Sam Ortiz", "sam@tidewater.example", "late.md", "Late, and in km/h")
+	if _, err := a.CarryOnHistorySearch(path); err != nil {
+		t.Fatal(err)
+	}
+	st = historyDone(t, a, path)
+	if st.History.Searched != 7 || st.History.Found != 5 || st.History.Total != 7 {
+		t.Fatalf("carried on after a new commit = %+v", st.History)
+	}
+}
+
 func TestChunksStartSmallAndDouble(t *testing.T) {
 	t.Parallel()
 	var got []int
