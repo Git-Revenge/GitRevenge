@@ -17,12 +17,12 @@ func TestStashSaveAndPop(t *testing.T) {
 	repo := OpenRepo(newTestRunner(t), fx.Dir)
 	ctx := context.Background()
 
-	if err := repo.StashSave(ctx, "nothing", false); !errors.Is(err, ErrNothingToStash) {
+	if _, err := repo.StashSave(ctx, "nothing", false, nil); !errors.Is(err, ErrNothingToStash) {
 		t.Fatalf("empty stash err = %v", err)
 	}
 	fx.WriteFile("a.txt", "changed\n")
 	fx.WriteFile("untracked.txt", "u\n")
-	if err := repo.StashSave(ctx, "wip one", false); err != nil {
+	if _, err := repo.StashSave(ctx, "wip one", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(fx.Path("untracked.txt")); err != nil {
@@ -54,10 +54,10 @@ func TestStashIncludeUntrackedApplyDrop(t *testing.T) {
 	ctx := context.Background()
 
 	fx.WriteFile("new.txt", "n\n")
-	if err := repo.StashSave(ctx, "", false); !errors.Is(err, ErrNothingToStash) {
+	if _, err := repo.StashSave(ctx, "", false, nil); !errors.Is(err, ErrNothingToStash) {
 		t.Fatalf("only untracked without include: err = %v", err)
 	}
-	if err := repo.StashSave(ctx, "with untracked", true); err != nil {
+	if _, err := repo.StashSave(ctx, "with untracked", true, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(fx.Path("new.txt")); !os.IsNotExist(err) {
@@ -88,10 +88,10 @@ func TestStashActionsFollowRenumbering(t *testing.T) {
 	repo := OpenRepo(newTestRunner(t), fx.Dir)
 	ctx := context.Background()
 	fx.WriteFile("a.txt", "first\n")
-	_ = repo.StashSave(ctx, "first", false)
+	_, _ = repo.StashSave(ctx, "first", false, nil)
 	first, _ := repo.StashIDs(ctx)
 	fx.WriteFile("a.txt", "second\n")
-	_ = repo.StashSave(ctx, "second", false)
+	_, _ = repo.StashSave(ctx, "second", false, nil)
 
 	// "first" is now stash@{1}; dropping it by ID must not drop "second".
 	if err := repo.StashDrop(ctx, first[0]); err != nil {
@@ -112,7 +112,7 @@ func TestStashPopConflictKeepsStash(t *testing.T) {
 	repo := OpenRepo(newTestRunner(t), fx.Dir)
 	ctx := context.Background()
 	fx.WriteFile("a.txt", "stashed\n")
-	_ = repo.StashSave(ctx, "s", false)
+	_, _ = repo.StashSave(ctx, "s", false, nil)
 	fx.CommitFile("a.txt", "committed meanwhile\n", "conflicting")
 
 	ids, _ := repo.StashIDs(ctx)
@@ -121,5 +121,62 @@ func TestStashPopConflictKeepsStash(t *testing.T) {
 	}
 	if ids, _ := repo.StashIDs(ctx); len(ids) != 1 {
 		t.Fatal("a conflicted pop must keep the stash")
+	}
+}
+
+// #1195: stashing only the files picked, staged and unstaged parts alike, leaves the rest.
+func TestStashSomeFiles(t *testing.T) {
+	t.Parallel()
+	fx := gittest.New(t)
+	fx.CommitFile("part.txt", "base\n", "part")
+	fx.CommitFile("kept.txt", "base\n", "kept")
+	fx.CommitFile("old.txt", "moved\n", "old")
+	fx.CommitFile("staged.txt", "base\n", "staged")
+	repo := OpenRepo(newTestRunner(t), fx.Dir)
+	ctx := context.Background()
+
+	fx.WriteFile("part.txt", "staged\n")
+	fx.Git("add", "part.txt")
+	fx.WriteFile("part.txt", "staged and more\n")
+	fx.WriteFile("kept.txt", "mine\n")
+	fx.WriteFile("new.txt", "n\n")
+	fx.Git("mv", "old.txt", "renamed.txt")
+	// Staged changes of files not picked: they stay staged, and out of the stash.
+	fx.WriteFile("staged.txt", "staged, not stashed\n")
+	fx.WriteFile("added.txt", "added\n")
+	fx.Git("add", "staged.txt", "added.txt")
+
+	if _, err := repo.StashSave(ctx, "", false, []string{"new.txt"}); !errors.Is(err, ErrNothingToStash) {
+		t.Fatalf("only an untracked file without include: err = %v", err)
+	}
+	// The rename is named by its new path only: its old one goes with it.
+	id, err := repo.StashSave(ctx, "some", true, []string{"part.txt", "new.txt", "renamed.txt"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := fx.Git("rev-parse", "refs/stash"); id != want {
+		t.Fatalf("id = %q, want %q", id, want)
+	}
+	if got := fx.Git("status", "--porcelain"); got != "A  added.txt\n M kept.txt\nM  staged.txt" {
+		t.Fatalf("status after stashing some = %q", got)
+	}
+	if got := fx.Git("stash", "show", "--include-untracked", "--name-only", id); strings.Contains(got, "staged.txt") || strings.Contains(got, "added.txt") || strings.Contains(got, "kept.txt") {
+		t.Fatalf("the stash holds files not picked: %q", got)
+	}
+	if b, _ := os.ReadFile(fx.Path("kept.txt")); string(b) != "mine\n" {
+		t.Fatal("a file not picked must keep its change")
+	}
+
+	if err := repo.StashPop(ctx, id); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(fx.Path("part.txt")); string(b) != "staged and more\n" {
+		t.Fatalf("part.txt = %q", b)
+	}
+	if _, err := os.Stat(fx.Path("new.txt")); err != nil {
+		t.Fatal("the untracked file picked should come back")
+	}
+	if _, err := os.Stat(fx.Path("renamed.txt")); err != nil {
+		t.Fatal("the rename should come back")
 	}
 }

@@ -35,6 +35,44 @@ func (r *Repo) CountLines(ctx context.Context, st *Status) {
 			st.Files[i].Added, st.Files[i].Deleted, st.Files[i].Binary = c.added, c.deleted, c.binary
 		}
 	}
+	r.countParts(ctx, st)
+}
+
+// countParts counts the staged and unstaged parts apart for files that have both, which the
+// changes panel lists twice. Only those files: for the rest the count against HEAD is the one
+// part they have.
+func (r *Repo) countParts(ctx context.Context, st *Status) {
+	var both []string
+	for _, f := range st.Files {
+		if f.Staged() && f.WorkTree != "." {
+			both = append(both, f.Path)
+		}
+	}
+	if len(both) == 0 {
+		return
+	}
+	read := func(extra ...string) map[string]lineCount {
+		args := append(append([]string{"diff", "--numstat", "-z"}, extra...), "--")
+		out, err := r.Read(ctx, append(args, both...)...)
+		if err != nil {
+			return nil
+		}
+		return parseNumstat(out)
+	}
+	staged, unstaged := read("--cached"), read()
+	part := func(counts map[string]lineCount, path string) *LineCounts {
+		c, ok := counts[path]
+		if !ok {
+			return nil
+		}
+		return &LineCounts{Added: c.added, Deleted: c.deleted, Binary: c.binary}
+	}
+	for i := range st.Files {
+		f := &st.Files[i]
+		if f.Staged() && f.WorkTree != "." {
+			f.StagedLines, f.UnstagedLines = part(staged, f.Path), part(unstaged, f.Path)
+		}
+	}
 }
 
 // MarkCaseClashes flags changed files whose names differ from another tracked file's only by

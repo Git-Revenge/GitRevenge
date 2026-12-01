@@ -7,7 +7,7 @@ You've changed a file, and want to commit some of it now and keep the rest for l
 
 ## Steps
 
-1. **See what's changed.** Click the row at the top of the graph that says how many files changed. The panel on the right lists your changes by name, under their folders. A tick means a file is going in the next commit, and a dash means part of it is.
+1. **See what's changed.** Click the row at the top of the graph that says how many files changed. The panel on the right lists your changes by name, under their folders, in two lists: **Staged**, going in the next commit, and **Unstaged**, not yet. A file with only part of it staged is in both, marked **part**.
 
 2. **Open the file.** Click `alerts.js`, under `src/`. Its diff opens in the middle of the window, in the **Unified** layout.
 
@@ -16,7 +16,7 @@ You've changed a file, and want to commit some of it now and keep the rest for l
 
 3. **Stage what you want.** Each block of changes (a *hunk*) has a **Stage hunk** button. To stage only some lines of a hunk, select them first. Anything you don't stage stays in your working tree, untouched.
 
-   To stage a whole file, tick it in the panel. The tick at the top of the list ticks everything.
+   To stage a whole file, hover over it in the panel and click its up arrow. **Stage all**, over the unstaged list, stages everything.
 
 4. **Go back to the graph.** Press <kbd>Escape</kbd>.
 

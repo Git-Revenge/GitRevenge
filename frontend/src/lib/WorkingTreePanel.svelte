@@ -25,6 +25,7 @@
     PreviewIgnore,
     RemoveIgnoreRule,
     RestoreIgnoreRule,
+    StashAction,
     StashSave,
     StageFiles,
     StopIgnoring,
@@ -87,24 +88,11 @@
   let wt = $state<app.WorkingTree | null>(null)
   let confirmDiscard = $state<string[] | null>(null)
   let busy = $state(false)
+  /** The stash sheet is open, in place of the lists. */
   let stashing = $state(false)
   let stashMessage = $state('')
-  let stashUntracked = $state(true)
-
-  async function saveStash() {
-    busy = true
-    const ok = (await session.run(async () => {
-      await StashSave(path, stashMessage, stashUntracked)
-      return true
-    })) ?? false
-    busy = false
-    if (ok) {
-      stashing = false
-      stashMessage = ''
-      if (!ofCommits(current?.mode)) openFile(null)
-    }
-    await refresh()
-  }
+  /** The files ticked in the stash sheet, by path. */
+  let stashPick = $state(new Set<string>())
 
   // Read once: the repo view is keyed by path, so this panel never switches repositories.
   // svelte-ignore state_referenced_locally
@@ -161,7 +149,7 @@
     if (detached) return 'Make a branch first, so this work has somewhere to live.'
     if (conflicted.length) return `Fix ${conflicted.length === 1 ? 'this conflict' : `these ${conflicted.length} conflicts`}, and the commit can go ahead.`
     if (amend) return summary.trim() ? 'Ready to amend the last commit.' : 'Say what the amended commit does.'
-    if (!staged.length) return 'Tick what belongs in this commit, then say what it does.'
+    if (!staged.length) return 'Stage what belongs in this commit, then say what it does.'
     if (!summary.trim()) return `${plural(staged.length, 'file')} going in. Now say what the commit does.`
     return `${plural(staged.length, 'file')} going in, and ready to go.`
   })
@@ -170,7 +158,7 @@
     if (commitWaiting) return 'Reading status…'
     if (!wt) return 'Commit'
     if (conflicted.length) return `Resolve ${plural(conflicted.length, 'conflict')} to commit`
-    if (!staged.length) return 'Tick a file to commit it'
+    if (!staged.length) return 'Stage a file to commit it'
     if (!summary.trim()) return `Describe it to commit ${plural(staged.length, 'file')}`
     if (detached) return 'Commit anyway, without a branch'
     return `Commit ${plural(staged.length, 'file')}${branch ? ` to ${branch}` : ''}`
@@ -215,32 +203,49 @@
     twinNoticeSeen.add(path)
     twinNoticeHidden = true
   }
-  /** What the tick at the top covers. Case clashes aren't real edits, so they stay out unless
-   * they're all there is. */
-  let tickable = $derived(clashes.length < listed.length ? listed.filter((f) => !f.caseClash) : listed)
-  let ticked = $derived(tickable.filter((f) => tickOf(f) !== 'none').length)
-  let allTicked = $derived(tickable.length > 0 && tickable.every((f) => tickOf(f) === 'all'))
+  /** What Stage all covers. Case clashes aren't real edits, so they stay out unless they're
+   * all there is. */
+  let stageable = $derived.by(() => {
+    const real = unstaged.filter((f) => !f.caseClash)
+    return real.length ? real : unstaged
+  })
+
+  /** The two lists: what's going in the commit, and what isn't yet. A partly staged file is in
+   * both. Each side is also a diff mode, which opens that side's changes. */
+  type Side = 'staged' | 'unstaged'
 
   let fileQuery = $state('')
   let fileTree = $state(readTreeChoice())
-  let closedFolders = $state(new Set<string>())
-  let rows = $derived(fileRows(listed, { query: fileQuery, tree: fileTree, closed: closedFolders }))
-  function toggleFolder(p: string) {
-    closedFolders = new Set(closedFolders.has(p) ? [...closedFolders].filter((c) => c !== p) : [...closedFolders, p])
+  /** Folders closed in the tree, for each list apart. */
+  let closed = $state({ staged: new Set<string>(), unstaged: new Set<string>(), ignored: new Set<string>() })
+  let stagedRows = $derived(fileRows(staged, { query: fileQuery, tree: fileTree, closed: closed.staged }))
+  let unstagedRows = $derived(fileRows(unstaged, { query: fileQuery, tree: fileTree, closed: closed.unstaged }))
+  function toggleFolder(list: keyof typeof closed, p: string) {
+    const was = closed[list]
+    closed = { ...closed, [list]: new Set(was.has(p) ? [...was].filter((c) => c !== p) : [...was, p]) }
   }
 
   /** A row's height in pixels: a file, a folder of the tree, or a folder heading. Each row is
    * given its height from here, so what's drawn can't drift from what the window works out. */
   const rowHeight = (r: FileRow<unknown>) => (r.type === 'file' ? 30 : r.collapsible ? 28 : 24)
   // Only the rows in view are in the DOM, so tens of thousands of changed files stay quick.
-  const fileWindow = new ListWindow(() => rows, rowHeight)
+  const stagedWindow = new ListWindow(() => stagedRows, rowHeight)
+  const unstagedWindow = new ListWindow(() => unstagedRows, rowHeight)
+  // The unstaged list is under the staged one, so it moves when that changes.
+  $effect(() => {
+    void stagedRows
+    unstagedWindow.measure()
+  })
+  const rowsOf = (side: Side) => (side === 'staged' ? stagedRows : unstagedRows)
+  const windowOf = (side: Side) => (side === 'staged' ? stagedWindow : unstagedWindow)
 
-  // Moving between files while reading their diffs.
+  // Moving between files while reading their diffs, within the list the open one is in.
   provideCommands(() => {
-    if (current?.mode !== 'staged' && current?.mode !== 'unstaged') return []
+    const side = current?.mode
+    if (side !== 'staged' && side !== 'unstaged') return []
     const step = (d: 1 | -1) => () => {
-      const f = adjacentFile(rows, current?.file, d)
-      if (f) show(f)
+      const f = adjacentFile(rowsOf(side), current?.file, d)
+      if (f) show(f, side)
     }
     return [
       { id: 'diff.nextFile', group: 'View', title: 'Next file', keywords: 'diff', shortcut: 'Alt+ArrowDown', run: step(1) },
@@ -248,37 +253,126 @@
     ]
   })
 
-  /** Space on a file row ticks it, as it would on the checkbox; Enter opens it. */
+  /** Space on a file row selects it, as it would on the checkbox; Enter opens it. */
   function rowKey(e: KeyboardEvent) {
     if (e.key !== ' ') return
     e.preventDefault()
     ;(e.currentTarget as HTMLElement).closest('li')?.querySelector<HTMLInputElement>('.tick')?.click()
   }
 
-  /** Opens a file's changes: what's still unstaged, if any is. */
-  function show(f: git.FileStatus) {
-    openFile({ mode: isUnstaged(f) ? 'unstaged' : 'staged', file: f.path, oldPath: f.origPath })
+  /** Opens a file's changes on one side, by default what's still unstaged if any is. */
+  function show(f: git.FileStatus, side: Side = isUnstaged(f) ? 'unstaged' : 'staged') {
+    openFile({ mode: side, file: f.path, oldPath: f.origPath })
   }
 
-  const isOpen = (f: git.FileStatus) => current?.file === f.path && (current.mode === 'staged' || current.mode === 'unstaged')
+  const isOpen = (f: git.FileStatus, side: Side) => current?.file === f.path && current.mode === side
 
-  /** A tick shows what's staged, not what was clicked, so a failed stage doesn't leave it wrong. */
-  function tickChanged(e: Event, f: git.FileStatus) {
-    const box = e.currentTarget as HTMLInputElement
-    const tick = tickOf(f)
-    box.checked = tick === 'all'
-    box.indeterminate = tick === 'part'
-    if (tick === 'all') void unstage([f.path])
-    else void stage([f.path])
+  // Selecting files in either list, to stage, unstage or stash them together. A partly staged
+  // file is selected in each list apart.
+  let selected = $state(new Set<string>())
+  const selKey = (side: Side, p: string) => `${side}:${p}`
+  /** What's selected, by list, leaving out files no longer there. */
+  let selection = $derived.by(() => {
+    const there = { staged: new Set(staged.map((f) => f.path)), unstaged: new Set(unstaged.map((f) => f.path)) }
+    const out: Record<Side, string[]> = { staged: [], unstaged: [] }
+    for (const k of selected) {
+      const at = k.indexOf(':')
+      const side = k.slice(0, at) as Side
+      const p = k.slice(at + 1)
+      if (there[side]?.has(p)) out[side].push(p)
+    }
+    return out
+  })
+  let selectedPaths = $derived([...new Set([...selection.staged, ...selection.unstaged])])
+  function toggleSelected(side: Side, p: string) {
+    const k = selKey(side, p)
+    selected = new Set(selected.has(k) ? [...selected].filter((s) => s !== k) : [...selected, k])
+  }
+  const clearSelection = () => (selected = new Set())
+
+  async function stageSelected() {
+    const paths = selection.unstaged
+    clearSelection()
+    if (paths.length) await stage(paths)
   }
 
-  function tickAllChanged(e: Event) {
-    const box = e.currentTarget as HTMLInputElement
-    box.checked = allTicked
-    box.indeterminate = ticked > 0 && !allTicked
-    const paths = tickable.map((f) => f.path)
-    if (allTicked) void unstage(tickable.length === listed.length ? [] : paths)
-    else void stage(tickable.length === listed.length ? [] : paths)
+  async function unstageSelected() {
+    const paths = selection.staged
+    clearSelection()
+    if (paths.length) await unstage(paths)
+  }
+
+  function stageAll() {
+    void stage(stageable.length === unstaged.length && !conflicted.length ? [] : stageable.map((f) => f.path))
+  }
+
+  // Stashing some files. The sheet starts with the selected files ticked, or all of them.
+  function openStash(paths?: string[]) {
+    if (stashing && !paths) {
+      stashing = false
+      return
+    }
+    stashPick = new Set(paths ?? (selectedPaths.length ? selectedPaths : listed.map((f) => f.path)))
+    stashing = true
+  }
+
+  let stashFiles = $derived(listed.filter((f) => stashPick.has(f.path)))
+  let stashRows = $derived(fileRows(listed))
+  const stashWindow = new ListWindow(() => stashRows, rowHeight)
+
+  function togglePick(p: string) {
+    stashPick = new Set(stashPick.has(p) ? [...stashPick].filter((s) => s !== p) : [...stashPick, p])
+  }
+
+  function pickAll() {
+    stashPick = stashFiles.length === listed.length ? new Set() : new Set(listed.map((f) => f.path))
+  }
+
+  /** What a file brings into the stash. */
+  const stashPart = (f: git.FileStatus) => (f.untracked ? 'new' : tickOf(f) === 'part' ? 'staged + unstaged' : tickOf(f) === 'all' ? 'staged' : 'unstaged')
+
+  /** Notes on what the ticked files mean for the stash. */
+  let stashNotes = $derived.by(() => {
+    const notes: string[] = []
+    const fresh = stashFiles.filter((f) => f.untracked)
+    const part = stashFiles.filter((f) => tickOf(f) === 'part')
+    if (fresh.length === 1) notes.push(`${fileName(fresh[0].path)} is new to git, so it goes in too. It comes back as a new file.`)
+    else if (fresh.length) notes.push(`${fresh.length} files are new to git, so they go in too. They come back as new files.`)
+    if (part.length === 1) notes.push(`${fileName(part[0].path)} is partly staged. Both parts go in, and come back unstaged.`)
+    else if (part.length) notes.push(`${part.length} files are partly staged. Both parts go in, and come back unstaged.`)
+    return notes
+  })
+
+  async function saveStash() {
+    const picked = stashFiles
+    if (!picked.length) return
+    // Everything: a plain stash, as before there was a choice.
+    const every = picked.length === listed.length && !conflicted.length
+    busy = true
+    const id = await session.run(() =>
+      StashSave(
+        path,
+        stashMessage,
+        picked.some((f) => f.untracked),
+        every ? [] : picked.map((f) => f.path),
+      ),
+    )
+    busy = false
+    if (id) {
+      stashing = false
+      stashMessage = ''
+      clearSelection()
+      if (!ofCommits(current?.mode) && picked.some((f) => f.path === current?.file)) openFile(null)
+      const left = listed.length - picked.length
+      toasts.show(`Stashed ${plural(picked.length, 'file')}.${left ? ` ${left === 1 ? 'The other one is' : `The other ${left} are`} still here.` : ''}`, {
+        label: 'Undo',
+        run: async () => {
+          await session.run(() => StashAction(path, id, 'pop'))
+          await refresh()
+        },
+      })
+    }
+    await refresh()
   }
 
   async function act(fn: () => Promise<void>) {
@@ -293,22 +387,22 @@
   let landed = $state<Set<string> | null>(null)
   let landedTimer: ReturnType<typeof setTimeout> | undefined
 
-  function land(paths: string[]) {
+  function land(side: Side, paths: string[]) {
     clearTimeout(landedTimer)
-    landed = new Set(paths)
+    landed = new Set(paths.map((p) => selKey(side, p)))
     landedTimer = setTimeout(() => (landed = null), 1000)
   }
 
   async function stage(paths: string[]) {
-    const moving = paths.length ? paths : unstaged.filter((f) => !f.conflicted).map((f) => f.path)
+    const moving = paths.length ? paths : unstaged.map((f) => f.path)
     await act(() => StageFiles(path, paths))
-    land(moving)
+    land('staged', moving)
   }
 
   async function unstage(paths: string[]) {
     const moving = paths.length ? paths : staged.map((f) => f.path)
     await act(() => UnstageFiles(path, paths))
-    land(moving)
+    land('unstaged', moving)
   }
 
   async function discard(paths: string[]) {
@@ -392,6 +486,7 @@
     const items: MenuItem[] = [
       ...(isUnstaged(f) ? [{ label: `Stage ${name}`, icon: 'plus' as const, run: () => stage([f.path]) }] : []),
       ...(isStaged(f) ? [{ label: `Unstage ${name}`, icon: 'minus' as const, run: () => unstage([f.path]) }] : []),
+      ...(f.conflicted ? [] : [{ label: `Stash ${name}…`, icon: 'stash' as const, run: () => openStash([f.path]) }]),
       ...(unstaged ? diffToolItems(path, { mode: 'unstaged', file: f.path }, both ? `Open the unstaged changes in ${tool}` : undefined) : []),
       ...(staged ? diffToolItems(path, { mode: 'staged', file: f.path, oldPath: f.origPath }, both ? `Open the staged changes in ${tool}` : undefined) : []),
       focusPathItem(path, f.path),
@@ -458,7 +553,7 @@
   let ignoredRows = $derived(
     fileRows(
       (ignoredList?.files ?? []).map((item) => ({ path: item.path.replace(/\/$/, ''), item })),
-      { query: fileQuery, tree: fileTree, closed: closedFolders },
+      { query: fileQuery, tree: fileTree, closed: closed.ignored },
     ),
   )
   // An ignored file has no status glyph, and its row is a pixel shorter for it.
@@ -466,7 +561,8 @@
   const ignoredWindow = new ListWindow(() => ignoredRows, ignoredHeight)
   // The ignored list is under the files, so it moves when they change.
   $effect(() => {
-    void rows
+    void stagedRows
+    void unstagedRows
     ignoredWindow.measure()
   })
   const sameRule = (a: git.IgnoreLine, b: git.IgnoreLine) => a.source === b.source && a.line === b.line
@@ -643,37 +739,72 @@
   }
 </script>
 
-{#snippet fileRow(r: Extract<FileRow<git.FileStatus>, { type: 'file' }>, index: number)}
+{#snippet fileRow(r: Extract<FileRow<git.FileStatus>, { type: 'file' }>, index: number, side: Side)}
   {@const f = r.file}
-  {@const st = status(f, !isUnstaged(f))}
-  {@const tick = tickOf(f)}
-  <li class:active={isOpen(f)} class:going={tick !== 'none'} class:landed={landed?.has(f.path)} data-row={index} aria-posinset={index + 1} aria-setsize={rows.length} style:--depth={r.depth} style:top="{fileWindow.tops[index]}px" style:height="{rowHeight(r)}px">
-    <input type="checkbox" class="tick" aria-label="Include {f.path} in the commit" checked={tick === 'all'} indeterminate={tick === 'part'} disabled={busy} onchange={(e) => tickChanged(e, f)} />
-    <button class="name" data-file-row onkeydown={rowKey} onclick={() => show(f)} oncontextmenu={(e) => fileMenu(e, f)} title={f.origPath ? `${f.origPath} → ${f.path}` : f.path}>
+  {@const st = status(f, side === 'staged')}
+  {@const lines = (side === 'staged' ? f.stagedLines : f.unstagedLines) ?? f}
+  {@const key = selKey(side, f.path)}
+  <li class:active={isOpen(f, side)} class:picked={selected.has(key)} class:landed={landed?.has(key)} data-row={index} aria-posinset={index + 1} aria-setsize={rowsOf(side).length} style:--depth={r.depth} style:top="{windowOf(side).tops[index]}px" style:height="{rowHeight(r)}px">
+    <input type="checkbox" class="tick" aria-label="Select {f.path}, {side}" checked={selected.has(key)} onchange={() => toggleSelected(side, f.path)} />
+    <button class="name" data-file-row onkeydown={rowKey} onclick={() => show(f, side)} oncontextmenu={(e) => fileMenu(e, f)} title={f.origPath ? `${f.origPath} → ${f.path}` : f.path}>
       <span class="code s-{st.kind}" title={st.label}><Icon name={st.icon} size={14} /><span class="visually-hidden">{st.label}</span></span>
       <span class="path">{fileName(f.path)}</span>
       {#if f.origPath}<span class="from">from {f.origPath}</span>{/if}
-      {#if tick === 'part'}<span class="partly">partly staged</span>{/if}
+      {#if tickOf(f) === 'part'}<span class="partly" title={side === 'staged' ? 'The rest of its changes are unstaged' : 'The rest of its changes are staged'}>{side === 'staged' ? 'part · rest below' : 'part · rest above'}</span>{/if}
       {#if formatOnly.has(f.path)}<span class="fmt-only" title="Only how the code is written changed">formatting only</span>{/if}
       {#if f.caseClash}<span class="partly" title="Another file has the same name in different letter case">case clash</span>{/if}
       {#if f.caseTwin}<span class="partly" title="Another file has the same name in different letter case. Windows and macOS can keep only one.">case twin</span>{/if}
-      {#if f.binary}
+      {#if lines.binary}
         <span class="binary">binary</span>
-      {:else if f.added || f.deleted}
-        <span class="added">+{f.added}</span>
-        <span class="deleted">−{f.deleted}</span>
+      {:else if lines.added || lines.deleted}
+        <span class="added">+{lines.added}</span>
+        <span class="deleted">−{lines.deleted}</span>
       {/if}
     </button>
-    {#if confirmDiscard?.length === 1 && confirmDiscard[0] === f.path}
+    {#if side === 'unstaged' && confirmDiscard?.length === 1 && confirmDiscard[0] === f.path}
       <span class="confirm">
         Discard?
         <button class="btn sm danger" onclick={() => discard([f.path])}>Yes</button>
         <button class="btn sm secondary" onclick={() => (confirmDiscard = null)}>No</button>
       </span>
-    {:else if isUnstaged(f)}
-      <button class="btn sm quiet icon row-act" disabled={busy} onclick={() => (confirmDiscard = [f.path])} title="Discard changes" aria-label="Discard changes to {f.path}"><Icon name="undo" size={14} /></button>
+    {:else}
+      {#if side === 'unstaged'}
+        <button class="btn sm quiet icon row-act danger-act" disabled={busy} onclick={() => (confirmDiscard = [f.path])} title={f.untracked ? 'Delete the file' : 'Discard changes'} aria-label="{f.untracked ? 'Delete' : 'Discard changes to'} {f.path}"><Icon name="undo" size={14} /></button>
+      {/if}
+      <button class="btn sm quiet icon row-act" disabled={busy} onclick={() => openStash([f.path])} title="Stash this file" aria-label="Stash {f.path}"><Icon name="stash" size={14} /></button>
+      {#if side === 'staged'}
+        <button class="btn sm quiet icon row-act" disabled={busy} onclick={() => unstage([f.path])} title="Unstage" aria-label="Unstage {f.path}"><Icon name="down" size={14} /></button>
+      {:else}
+        <button class="btn sm quiet icon row-act" disabled={busy} onclick={() => stage([f.path])} title="Stage" aria-label="Stage {f.path}"><Icon name="up" size={14} /></button>
+      {/if}
     {/if}
   </li>
+{/snippet}
+
+{#snippet folderRow(r: Extract<FileRow<git.FileStatus>, { type: 'folder' }>, index: number, side: Side)}
+  <li class="folder-row" data-row={index} aria-posinset={index + 1} aria-setsize={rowsOf(side).length} style:--depth={r.depth} style:top="{windowOf(side).tops[index]}px" style:height="{rowHeight(r)}px">
+    {#if r.collapsible}
+      <button class="folder" aria-expanded={r.open} title={r.path} onclick={() => toggleFolder(side, r.path)} oncontextmenu={(e) => folderMenu(e, r.path)}><Icon name="chevron" size={12} />{r.name}/</button>
+    {:else}
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div class="folder" title={r.path} oncontextmenu={(e) => folderMenu(e, r.path)}>{r.name}</div>
+    {/if}
+  </li>
+{/snippet}
+
+{#snippet fileList(side: Side)}
+  {@const list = rowsOf(side)}
+  {@const win = windowOf(side)}
+  <ul class="windowed" use:win.follow style:height="{win.height}px">
+    {#each win.drawn as index (list[index].key)}
+      {@const r = list[index]}
+      {#if r.type === 'folder'}
+        {@render folderRow(r, index, side)}
+      {:else}
+        {@render fileRow(r, index, side)}
+      {/if}
+    {/each}
+  </ul>
 {/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
@@ -685,29 +816,10 @@
       {#if wt && files.length}<p class="next">{nextStep}</p>{/if}
     </div>
     <button class="btn quiet" aria-pressed={showIgnored} class:pressed={showIgnored} onclick={toggleIgnored} title={showIgnored ? 'Hide ignored files' : 'Show ignored files'}><Icon name="eye" />Ignored</button>
-    {#if !stashing}
-      <button class="btn quiet" disabled={busy || files.length === 0} onclick={() => (stashing = true)} title="Set these changes aside in a stash"
-        ><Icon name="stash" />Stash…</button
-      >
-    {/if}
-  </div>
-  {#if stashing}
-    <form
-      class="stashbar"
-      onsubmit={(e) => {
-        e.preventDefault()
-        void saveStash()
-      }}
+    <button class="btn quiet" aria-pressed={stashing} class:pressed={stashing} disabled={busy || listed.length === 0} onclick={() => openStash()} title="Set changes aside in a stash"
+      ><Icon name="stash" />{selectedPaths.length && !stashing ? `Stash ${selectedPaths.length}…` : 'Stash…'}</button
     >
-      <label class="form-field"><span>Stash message</span><input bind:value={stashMessage} placeholder="Optional" /></label>
-      <div class="stash-row">
-        <label class="form-check"><input type="checkbox" bind:checked={stashUntracked} /> Include untracked</label>
-        <span class="spacer"></span>
-        <button type="button" class="btn quiet" onclick={() => (stashing = false)}>Cancel</button>
-        <button type="submit" class="btn secondary" disabled={busy}>Stash</button>
-      </div>
-    </form>
-  {/if}
+  </div>
   {#if detached && files.length}
     <div class="notice detached" role="note">
       <strong>You're not on a branch.</strong>
@@ -729,6 +841,57 @@
       <button class="btn sm secondary" onclick={hideTwinNotice}>Got it</button>
     </div>
   {/if}
+  {#if stashing}
+    <form
+      class="sheet"
+      aria-label="Stash files"
+      onsubmit={(e) => {
+        e.preventDefault()
+        void saveStash()
+      }}
+    >
+      <div class="sheet-head">
+        <span class="hand">set aside</span>
+        <h3>Stash {plural(stashFiles.length, 'file')}{listed.length > stashFiles.length ? `, keep ${listed.length - stashFiles.length}` : ''}</h3>
+        <p>Tick what goes in. Everything else stays where it is.</p>
+      </div>
+      <div class="sheet-body">
+        <header>
+          <label class="tick-all">
+            <input type="checkbox" class="tick" checked={stashFiles.length === listed.length} indeterminate={stashFiles.length > 0 && stashFiles.length < listed.length} onchange={pickAll} />
+            <span class="meta">{stashFiles.length === listed.length ? `All ${listed.length}` : `${stashFiles.length} of ${listed.length}`}</span>
+          </label>
+        </header>
+        <ul class="windowed" use:stashWindow.follow style:height="{stashWindow.height}px">
+          {#each stashWindow.drawn as index (stashRows[index].key)}
+            {@const r = stashRows[index]}
+            {#if r.type === 'folder'}
+              <li class="folder-row" style:--depth={r.depth} style:top="{stashWindow.tops[index]}px" style:height="{rowHeight(r)}px">
+                <div class="folder" title={r.path}>{r.name}</div>
+              </li>
+            {:else}
+              {@const f = r.file}
+              <li data-row={index} style:--depth={r.depth} style:top="{stashWindow.tops[index]}px" style:height="{rowHeight(r)}px">
+                <label class="pick" title={f.path}>
+                  <input type="checkbox" class="tick" data-file-row checked={stashPick.has(f.path)} onchange={() => togglePick(f.path)} />
+                  <span class="path">{fileName(f.path)}</span>
+                  <span class="part">{stashPart(f)}</span>
+                </label>
+              </li>
+            {/if}
+          {/each}
+        </ul>
+        {#each stashNotes as note (note)}
+          <p class="sheet-note">{note}</p>
+        {/each}
+        <label class="form-field"><span>Stash message</span><input bind:value={stashMessage} placeholder="Optional" /></label>
+      </div>
+      <div class="sheet-foot">
+        <button type="button" class="btn secondary" onclick={() => (stashing = false)}>Cancel</button>
+        <InkButton type="submit" disabled={busy || !stashFiles.length}>Stash {plural(stashFiles.length, 'file')}</InkButton>
+      </div>
+    </form>
+  {:else}
   <div class="lists">
     {#if conflicted.length}
       <section class="conflicts">
@@ -749,17 +912,31 @@
     {/if}
     {#if wt && files.length === 0}
       <Empty note="all committed" compact>Nothing to commit: your working tree matches the last commit.</Empty>
-    {:else}
+    {:else if !wt}
       <section>
+        <header><span class="meta">Files</span></header>
+      </section>
+    {:else if listed.length}
+      {#if listed.length >= FILTER_FROM}
+        <div class="file-tools"><FileListTools bind:query={fileQuery} bind:tree={fileTree} /></div>
+      {/if}
+      <section class="side" aria-label="Staged files">
         <header>
-          {#if wt}
-            <label class="tick-all">
-              <input type="checkbox" class="tick" checked={allTicked} indeterminate={ticked > 0 && !allTicked} disabled={busy || !listed.length} onchange={tickAllChanged} />
-              <span class="meta">{allTicked ? `All ${tickable.length} ticked` : ticked ? `${ticked} of ${tickable.length} ticked` : `Tick all ${tickable.length}`}</span>
-            </label>
-          {:else}
-            <span class="meta">Files</span>
+          <span class="meta staged-head"><span class="dot staged" aria-hidden="true"></span>Staged · going in · {staged.length}</span>
+          {#if staged.length}
+            <button class="btn sm text" disabled={busy} onclick={() => unstage([])} title="Unstage every file">Unstage all</button>
           {/if}
+        </header>
+        {#if !staged.length}
+          <p class="empty-side">Nothing staged yet. Use a file's arrow below, or select some and press Stage.</p>
+        {:else}
+          {@render fileList('staged')}
+          {#if fileQuery.trim() && !stagedRows.length}<Empty note="no match" compact>No staged files match that.</Empty>{/if}
+        {/if}
+      </section>
+      <section class="side" aria-label="Unstaged files">
+        <header>
+          <span class="meta unstaged-head"><span class="dot unstaged" aria-hidden="true"></span>Unstaged · not yet · {unstaged.length}</span>
           {#if unstaged.length}
             {#if confirmDiscard && confirmDiscard.length > 1}
               <span class="confirm">
@@ -768,31 +945,17 @@
                 <button class="btn sm secondary" onclick={() => (confirmDiscard = null)}>No</button>
               </span>
             {:else}
-              <button class="btn sm text danger" disabled={busy} onclick={() => (confirmDiscard = unstaged.filter((f) => !f.conflicted).map((f) => f.path))} title="Discard all unstaged changes">Discard all…</button>
+              <button class="btn sm text" disabled={busy} onclick={stageAll} title="Stage every file">Stage all</button>
+              <button class="btn sm text danger" disabled={busy} onclick={() => (confirmDiscard = unstaged.map((f) => f.path))} title="Discard all unstaged changes">Discard all…</button>
             {/if}
           {/if}
         </header>
-        {#if listed.length >= FILTER_FROM}
-          <div class="file-tools"><FileListTools bind:query={fileQuery} bind:tree={fileTree} /></div>
+        {#if !unstaged.length}
+          <p class="empty-side">Everything that changed is staged.</p>
+        {:else}
+          {@render fileList('unstaged')}
+          {#if fileQuery.trim() && !unstagedRows.length}<Empty note="no match" compact>No unstaged files match that.</Empty>{/if}
         {/if}
-        <ul class="windowed" use:fileWindow.follow style:height="{fileWindow.height}px">
-          {#each fileWindow.drawn as index (rows[index].key)}
-            {@const r = rows[index]}
-            {#if r.type === 'folder'}
-              <li class="folder-row" data-row={index} aria-posinset={index + 1} aria-setsize={rows.length} style:--depth={r.depth} style:top="{fileWindow.tops[index]}px" style:height="{rowHeight(r)}px">
-                {#if r.collapsible}
-                  <button class="folder" aria-expanded={r.open} title={r.path} onclick={() => toggleFolder(r.path)} oncontextmenu={(e) => folderMenu(e, r.path)}><Icon name="chevron" size={12} />{r.name}/</button>
-                {:else}
-                  <!-- svelte-ignore a11y_no_static_element_interactions -->
-                  <div class="folder" title={r.path} oncontextmenu={(e) => folderMenu(e, r.path)}>{r.name}</div>
-                {/if}
-              </li>
-            {:else}
-              {@render fileRow(r, index)}
-            {/if}
-          {/each}
-        </ul>
-        {#if fileQuery.trim() && !rows.length}<Empty note="no match" compact>No files match that.</Empty>{/if}
       </section>
     {/if}
     {#if showIgnored}
@@ -812,7 +975,7 @@
               {#if r.type === 'folder'}
                 <li class="folder-row" data-row={index} aria-posinset={index + 1} aria-setsize={ignoredRows.length} style:--depth={r.depth} style:top="{ignoredWindow.tops[index]}px" style:height="{ignoredHeight(r)}px">
                   {#if r.collapsible}
-                    <button class="folder" aria-expanded={r.open} title={r.path} onclick={() => toggleFolder(r.path)}><Icon name="chevron" size={12} />{r.name}/</button>
+                    <button class="folder" aria-expanded={r.open} title={r.path} onclick={() => toggleFolder('ignored', r.path)}><Icon name="chevron" size={12} />{r.name}/</button>
                   {:else}
                     <div class="folder" title={r.path}>{r.name}</div>
                   {/if}
@@ -833,6 +996,16 @@
       </section>
     {/if}
   </div>
+  {#if selectedPaths.length}
+    <div class="selbar" role="toolbar" aria-label="Selected files">
+      <span class="meta">{plural(selectedPaths.length, 'file')} selected</span>
+      {#if selection.unstaged.length}<button class="btn sm quiet" disabled={busy} onclick={stageSelected}>Stage</button>{/if}
+      {#if selection.staged.length}<button class="btn sm quiet" disabled={busy} onclick={unstageSelected}>Unstage</button>{/if}
+      <button class="btn sm quiet" disabled={busy} onclick={() => openStash()}>Stash…</button>
+      <button class="btn sm quiet icon" onclick={clearSelection} title="Clear the selection" aria-label="Clear the selection"><Icon name="close" size={14} /></button>
+    </div>
+  {/if}
+  {/if}
 
   <form
     class="composer"
@@ -974,7 +1147,9 @@
       display: none;
     }
 
-    .lists {
+    .lists,
+    .sheet,
+    .selbar {
       grid-column: 1;
     }
   }
@@ -1031,10 +1206,6 @@
 
   li .tick {
     margin-left: 12px;
-  }
-
-  li.going {
-    background: color-mix(in srgb, var(--accent) 7%, transparent);
   }
 
   .file-tools {
@@ -1169,29 +1340,188 @@
       'WONK' 1;
   }
 
-  .stashbar {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin: 4px 16px 4px 20px;
-    padding: 12px;
-    border-radius: var(--r-md);
-    background: var(--paper-warm);
-  }
-
-  .stash-row {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .spacer {
-    flex: 1;
-  }
-
   .lists {
     flex: 1;
     overflow-y: auto;
+  }
+
+  /* The two lists' headings: a filled dot for staged, an open one for not yet. */
+  .side header {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    border-bottom-style: dashed;
+    border-bottom-color: var(--hairline);
+  }
+
+  .side header > span:first-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .side header > .staged-head {
+    color: var(--accent-a);
+  }
+
+  .side header > .unstaged-head {
+    color: var(--accent-c);
+  }
+
+  .dot {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    box-sizing: border-box;
+  }
+
+  .dot.staged {
+    background: var(--accent-a);
+  }
+
+  .dot.unstaged {
+    border: 1.5px solid var(--accent-c);
+  }
+
+  .empty-side {
+    margin: 6px 16px 4px 20px;
+    font-size: calc(13px * var(--ui-scale));
+    font-style: italic;
+    color: var(--ink-mute);
+  }
+
+  li.picked {
+    background: var(--selected);
+  }
+
+  /* With files selected, what to do with them, under the lists. */
+  .selbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    margin: 6px 12px 10px 16px;
+    padding: 6px 6px 6px 14px;
+    border-radius: var(--r-lg);
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .selbar .meta {
+    flex: 1;
+    color: inherit;
+  }
+
+  .selbar .btn {
+    color: inherit;
+  }
+
+  .selbar .btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--paper) 16%, transparent);
+  }
+
+  .selbar .btn:focus-visible {
+    outline-color: var(--paper);
+  }
+
+  /* The stash sheet, in place of the lists while it's open. */
+  .sheet {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 4px 12px 12px 16px;
+    padding: 16px;
+    border-radius: var(--r-lg);
+    background: var(--paper-warm);
+  }
+
+  .sheet-head h3 {
+    margin: 2px 0 0;
+    font-size: calc(18px * var(--ui-scale));
+    font-weight: 500;
+  }
+
+  .sheet-head p {
+    margin: 2px 0 0;
+    font-size: calc(13px * var(--ui-scale));
+    color: var(--ink-soft);
+  }
+
+  .sheet-head .hand {
+    color: var(--accent-b);
+  }
+
+  .sheet-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .sheet-body header {
+    margin: 0;
+    border-bottom-style: dashed;
+    border-bottom-color: var(--hairline);
+  }
+
+  .sheet-body ul {
+    margin: 0;
+    flex: none;
+  }
+
+  .sheet-body .folder {
+    margin-left: 4px;
+  }
+
+  .pick {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    cursor: pointer;
+  }
+
+  .pick .tick {
+    margin-left: 4px;
+  }
+
+  .pick .path {
+    flex: 0 1 auto;
+  }
+
+  .part {
+    margin-left: auto;
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: calc(12px * var(--ui-scale));
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+
+  .sheet-note {
+    margin: 0;
+    padding-left: 12px;
+    border-left: 2px solid color-mix(in srgb, var(--accent-b) 40%, transparent);
+    font-size: calc(13px * var(--ui-scale));
+    line-height: 1.45;
+    color: var(--ink-soft);
+  }
+
+  /* Kept out of the scrolling part, so the buttons never slide under the commit form. */
+  .sheet-foot {
+    flex: none;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--hairline);
   }
 
   header {
@@ -1290,8 +1620,13 @@
 
   li:hover .row-act,
   li.active .row-act,
-  .row-act:focus-visible {
+  li.picked .row-act,
+  li:focus-within .row-act {
     opacity: 1;
+  }
+
+  .row-act.danger-act {
+    color: var(--danger);
   }
 
   .code {

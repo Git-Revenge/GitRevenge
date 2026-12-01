@@ -7,13 +7,15 @@ import (
 	"github.com/git-revenge/gitrevenge/internal/git"
 )
 
-// StashSave stashes local changes. includeUntracked also stashes untracked files.
-func (a *App) StashSave(path, message string, includeUntracked bool) error {
+// StashSave stashes local changes and returns the new stash's commit ID. includeUntracked
+// also stashes untracked files. With paths, only those files are stashed; none means all.
+func (a *App) StashSave(path, message string, includeUntracked bool, paths []string) (string, error) {
 	r, err := a.openRepo(path)
 	if err != nil {
-		return err
+		return "", err
 	}
-	return stashErr(r.Git.StashSave(context.Background(), message, includeUntracked))
+	id, err := r.Git.StashSave(context.Background(), message, includeUntracked, paths)
+	return id, stashErr(err)
 }
 
 // StashAction applies, pops or drops the stash with the given commit ID.

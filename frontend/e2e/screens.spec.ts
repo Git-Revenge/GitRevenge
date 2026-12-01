@@ -2122,8 +2122,8 @@ test.describe('before the first load has answered', () => {
       await open(page, 'workingTree', panel([file('a.txt', 'M', '.'), file('b.txt', '.', 'M')]))
       await expect(page.getByText('Files', { exact: true })).toBeVisible()
       await expect(page.getByRole('button', { name: 'Commit', exact: true })).toBeVisible()
-      await expect(page.getByText('1 of 2 ticked')).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Tick a file to commit it' }).or(page.getByRole('button', { name: 'Describe it to commit 1 file' }))).toBeVisible()
+      await expect(page.getByText('Staged · going in · 1')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Stage a file to commit it' }).or(page.getByRole('button', { name: 'Describe it to commit 1 file' }))).toBeVisible()
     })
 
     test('Ctrl+Enter before status has loaded commits once it has', async ({ page }) => {
@@ -2140,7 +2140,7 @@ test.describe('before the first load has answered', () => {
       await open(page, 'workingTree', panel([file('b.txt', '.', 'M')]))
       await summary(page).fill('Early')
       await page.keyboard.press('Control+Enter')
-      await expect(page.getByRole('button', { name: 'Tick a file to commit it' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Stage a file to commit it' })).toBeVisible()
       expect(await calls(page, 'CommitChanges')).toEqual([])
       await expect(summary(page)).toHaveValue('Early')
     })
@@ -2422,7 +2422,8 @@ test.describe('before the first load has answered', () => {
   test.describe('the list of changes', () => {
     const file = (path: string, index: string, workTree: string, extra: object = {}) => ({ path, index, workTree, untracked: false, conflicted: false, ...extra })
     const scenario = (files: unknown[]) => ({ responses: { WorkingTree: { status: { files }, identity: { name: 'A', email: 'a@b' }, signing: { enabled: false } } } })
-    const tick = (page: Page, path: string) => page.getByRole('checkbox', { name: `Include ${path} in the commit` })
+    const list = (page: Page, side: 'Staged' | 'Unstaged') => page.getByRole('region', { name: `${side} files`, exact: true })
+    const select = (page: Page, path: string, side: 'staged' | 'unstaged') => page.getByRole('checkbox', { name: `Select ${path}, ${side}` })
 
     test('shows files by name under their folders, with line counts', async ({ page }) => {
       await open(page, 'workingTree', scenario([file('src/lib/a.ts', '.', 'M', { added: 12, deleted: 3 }), file('b.png', '.', 'M', { binary: true })]))
@@ -2433,53 +2434,126 @@ test.describe('before the first load has answered', () => {
       await expect(page.locator('button.name', { hasText: 'b.png' })).toContainText('binary')
     })
 
-    test('a tick shows whether a file is going in, all or part of it', async ({ page }) => {
-      await open(page, 'workingTree', scenario([file('none.txt', '.', 'M'), file('all.txt', 'M', '.'), file('part.txt', 'M', 'M')]))
-      await expect(tick(page, 'none.txt')).not.toBeChecked()
-      await expect(tick(page, 'all.txt')).toBeChecked()
-      expect(await tick(page, 'part.txt').evaluate((e) => (e as HTMLInputElement).indeterminate)).toBe(true)
-      await expect(page.getByText('partly staged')).toBeVisible()
+    // #1195: staged and unstaged as two lists again, a partly staged file in both.
+    test('lists staged and unstaged files apart, a partly staged one in both', async ({ page }) => {
+      const part = file('part.txt', 'M', 'M', { added: 5, deleted: 1, stagedLines: { added: 3, deleted: 1 }, unstagedLines: { added: 2, deleted: 0 } })
+      await open(page, 'workingTree', scenario([file('none.txt', '.', 'M'), file('all.txt', 'M', '.'), part]))
+      await expect(page.getByText('Staged · going in · 2')).toBeVisible()
+      await expect(page.getByText('Unstaged · not yet · 2')).toBeVisible()
+      await expect(list(page, 'Staged').locator('button.name')).toHaveText([/all\.txt/, /part\.txt/])
+      await expect(list(page, 'Unstaged').locator('button.name')).toHaveText([/none\.txt/, /part\.txt/])
+      // Each part with its own counts, and where the rest is.
+      const staged = list(page, 'Staged').locator('button.name', { hasText: 'part.txt' })
+      const unstaged = list(page, 'Unstaged').locator('button.name', { hasText: 'part.txt' })
+      await expect(staged).toContainText('+3')
+      await expect(staged).toContainText('part · rest below')
+      await expect(unstaged).toContainText('+2')
+      await expect(unstaged).toContainText('part · rest above')
     })
 
-    test('ticking stages a file, and unticking unstages it', async ({ page }) => {
+    test('the arrows stage and unstage a file', async ({ page }) => {
       await open(page, 'workingTree', scenario([file('none.txt', '.', 'M'), file('all.txt', 'M', '.')]))
-      await tick(page, 'none.txt').click()
+      await page.getByRole('button', { name: 'Stage none.txt' }).click()
       await expect.poll(() => calls(page, 'StageFiles')).toEqual([['/r', ['none.txt']]])
-      await tick(page, 'all.txt').click()
+      await page.getByRole('button', { name: 'Unstage all.txt' }).click()
       await expect.poll(() => calls(page, 'UnstageFiles')).toEqual([['/r', ['all.txt']]])
     })
 
-    test('ticking a partly staged file stages the rest', async ({ page }) => {
-      await open(page, 'workingTree', scenario([file('part.txt', 'M', 'M')]))
-      await tick(page, 'part.txt').click()
-      await expect.poll(() => calls(page, 'StageFiles')).toEqual([['/r', ['part.txt']]])
-    })
-
-    test('a failed stage leaves the tick as it was', async ({ page }) => {
-      await open(page, 'workingTree', { ...scenario([file('none.txt', '.', 'M')]), failures: { StageFiles: 'nope' } })
-      await tick(page, 'none.txt').click()
-      await expect.poll(() => calls(page, 'StageFiles').then((c) => c.length)).toBe(1)
-      await expect(tick(page, 'none.txt')).not.toBeChecked()
-    })
-
-    test('the tick at the top stages everything, then unstages everything', async ({ page }) => {
+    test('Stage all and Unstage all do every file', async ({ page }) => {
       await open(page, 'workingTree', scenario([file('a.txt', '.', 'M'), file('b.txt', 'M', '.')]))
-      await expect(page.getByText('1 of 2 ticked')).toBeVisible()
-      await page.getByRole('checkbox', { name: '1 of 2 ticked' }).click()
+      await page.getByRole('button', { name: 'Stage all', exact: true }).click()
       await expect.poll(() => calls(page, 'StageFiles')).toEqual([['/r', []]])
+      await page.getByRole('button', { name: 'Unstage all', exact: true }).click()
+      await expect.poll(() => calls(page, 'UnstageFiles')).toEqual([['/r', []]])
     })
 
-    test('opening a partly staged file shows what is still unstaged', async ({ page }) => {
+    test('the checkbox selects without staging, and the bar stages what is selected', async ({ page }) => {
+      await open(page, 'workingTree', scenario([file('a.txt', '.', 'M'), file('b.txt', '.', 'M'), file('c.txt', 'M', '.')]))
+      await select(page, 'a.txt', 'unstaged').click()
+      await select(page, 'b.txt', 'unstaged').click()
+      expect(await calls(page, 'StageFiles')).toEqual([])
+      const bar = page.getByRole('toolbar', { name: 'Selected files' })
+      await expect(bar).toContainText('2 files selected')
+      await expect(bar.getByRole('button', { name: 'Unstage', exact: true })).toHaveCount(0)
+      await bar.getByRole('button', { name: 'Stage', exact: true }).click()
+      await expect.poll(() => calls(page, 'StageFiles')).toEqual([['/r', ['a.txt', 'b.txt']]])
+      await expect(bar).toHaveCount(0)
+    })
+
+    test('a failed stage leaves the file where it was', async ({ page }) => {
+      await open(page, 'workingTree', { ...scenario([file('none.txt', '.', 'M')]), failures: { StageFiles: 'nope' } })
+      await page.getByRole('button', { name: 'Stage none.txt' }).click()
+      await expect.poll(() => calls(page, 'StageFiles').then((c) => c.length)).toBe(1)
+      await expect(list(page, 'Unstaged').locator('button.name', { hasText: 'none.txt' })).toBeVisible()
+    })
+
+    test('opening a partly staged file from a list shows that list’s changes', async ({ page }) => {
       await open(page, 'workingTree', scenario([file('part.txt', 'M', 'M')]))
-      await page.locator('button.name', { hasText: 'part.txt' }).click()
+      await list(page, 'Staged').locator('button.name', { hasText: 'part.txt' }).click()
+      await expect.poll(async () => (await events(page, 'open')).at(-1)?.[0]).toMatchObject({ mode: 'staged', file: 'part.txt' })
+      await list(page, 'Unstaged').locator('button.name', { hasText: 'part.txt' }).click()
       await expect.poll(async () => (await events(page, 'open')).at(-1)?.[0]).toMatchObject({ mode: 'unstaged', file: 'part.txt' })
     })
 
     // #426: "Commit 0 files" sat disabled without saying what was missing.
     test('the button and the line under the heading say the next step', async ({ page }) => {
       await open(page, 'workingTree', scenario([file('a.txt', '.', 'M')]))
-      await expect(page.getByRole('button', { name: 'Tick a file to commit it' })).toBeDisabled()
-      await expect(page.getByText('Tick what belongs in this commit')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Stage a file to commit it' })).toBeDisabled()
+      await expect(page.getByText('Stage what belongs in this commit')).toBeVisible()
+    })
+
+    // #1195: stashing some files, not only all of them.
+    test.describe('stashing', () => {
+      const stashing = (files: unknown[]) => ({ toasts: true, responses: { ...scenario(files).responses, StashSave: 'f00d' } })
+      const sheet = (page: Page) => page.getByRole('form', { name: 'Stash files' })
+
+      test('Stash… offers every file, and with all of them ticked is a plain stash', async ({ page }) => {
+        await open(page, 'workingTree', stashing([file('a.txt', '.', 'M'), file('b.txt', 'M', '.')]))
+        await page.getByRole('button', { name: 'Stash…' }).click()
+        await expect(sheet(page).getByRole('heading')).toHaveText('Stash 2 files')
+        await sheet(page).getByRole('button', { name: 'Stash 2 files' }).click()
+        await expect.poll(() => calls(page, 'StashSave')).toEqual([['/r', '', false, []]])
+        await expect(page.getByText('Stashed 2 files.')).toBeVisible()
+      })
+
+      test('starts from the selected files, and stashes only the ticked ones', async ({ page }) => {
+        await open(page, 'workingTree', stashing([file('a.txt', '.', 'M'), file('b.txt', 'M', '.'), file('new.txt', '?', '?', { untracked: true })]))
+        await select(page, 'a.txt', 'unstaged').click()
+        await select(page, 'new.txt', 'unstaged').click()
+        await page.getByRole('button', { name: 'Stash 2…' }).click()
+        await expect(sheet(page).getByRole('heading')).toHaveText('Stash 2 files, keep 1')
+        await expect(sheet(page)).toContainText('new.txt is new to git, so it goes in too.')
+        await sheet(page).getByRole('textbox').fill('half done')
+        await sheet(page).getByRole('button', { name: 'Stash 2 files' }).click()
+        await expect.poll(() => calls(page, 'StashSave')).toEqual([['/r', 'half done', true, ['a.txt', 'new.txt']]])
+        await expect(page.getByText('Stashed 2 files. The other one is still here.')).toBeVisible()
+      })
+
+      test('a file’s own stash button picks just that file', async ({ page }) => {
+        await open(page, 'workingTree', stashing([file('a.txt', '.', 'M'), file('part.txt', 'M', 'M')]))
+        await list(page, 'Staged').getByRole('button', { name: 'Stash part.txt' }).click()
+        await expect(sheet(page).getByRole('heading')).toHaveText('Stash 1 file, keep 1')
+        await expect(sheet(page)).toContainText('part.txt is partly staged. Both parts go in, and come back unstaged.')
+        await sheet(page).getByRole('button', { name: 'Stash 1 file' }).click()
+        await expect.poll(() => calls(page, 'StashSave')).toEqual([['/r', '', false, ['part.txt']]])
+      })
+
+      test('Undo pops the stash back', async ({ page }) => {
+        await open(page, 'workingTree', stashing([file('a.txt', '.', 'M')]))
+        await page.getByRole('button', { name: 'Stash…' }).click()
+        await sheet(page).getByRole('button', { name: 'Stash 1 file' }).click()
+        await page.getByRole('button', { name: 'Undo' }).click()
+        await expect.poll(() => calls(page, 'StashAction')).toEqual([['/r', 'f00d', 'pop']])
+      })
+
+      test('Cancel leaves everything as it was', async ({ page }) => {
+        await open(page, 'workingTree', stashing([file('a.txt', '.', 'M')]))
+        await page.getByRole('button', { name: 'Stash…' }).click()
+        await sheet(page).getByRole('button', { name: 'Cancel' }).click()
+        await expect(sheet(page)).toHaveCount(0)
+        await expect(list(page, 'Unstaged').locator('button.name', { hasText: 'a.txt' })).toBeVisible()
+        expect(await calls(page, 'StashSave')).toEqual([])
+      })
     })
 
     test('then asks what the commit does, and then names the files', async ({ page }) => {
@@ -2506,15 +2580,15 @@ test.describe('before the first load has answered', () => {
         await expect(page.getByText('case clash')).toHaveCount(2)
       })
 
-      test('the tick at the top leaves them out', async ({ page }) => {
+      test('Stage all leaves them out', async ({ page }) => {
         await open(page, 'workingTree', scenario([clash('net/xt_DSCP.c'), file('real.txt', '.', 'M')]))
-        await page.getByRole('checkbox', { name: 'Tick all 1' }).click()
+        await page.getByRole('button', { name: 'Stage all', exact: true }).click()
         await expect.poll(() => calls(page, 'StageFiles')).toEqual([['/r', ['real.txt']]])
       })
 
-      test('can still be ticked one at a time', async ({ page }) => {
+      test('can still be staged one at a time', async ({ page }) => {
         await open(page, 'workingTree', scenario([clash('net/xt_DSCP.c'), file('real.txt', '.', 'M')]))
-        await tick(page, 'net/xt_DSCP.c').click()
+        await page.getByRole('button', { name: 'Stage net/xt_DSCP.c' }).click()
         await expect.poll(() => calls(page, 'StageFiles')).toEqual([['/r', ['net/xt_DSCP.c']]])
       })
 
@@ -2522,13 +2596,13 @@ test.describe('before the first load has answered', () => {
         await open(page, 'workingTree', scenario([clash('net/xt_DSCP.c'), clash('net/xt_HL.c')]))
         await page.getByRole('button', { name: 'Leave these 2 out' }).click()
         await expect(page.getByRole('note')).toHaveCount(0)
-        await expect(tick(page, 'net/xt_DSCP.c')).not.toBeChecked()
+        await expect(page.getByText('Staged · going in · 0')).toBeVisible()
         expect(await calls(page, 'StageFiles')).toEqual([])
       })
 
       test('no notice without a clash', async ({ page }) => {
         await open(page, 'workingTree', scenario([file('real.txt', '.', 'M')]))
-        await expect(page.getByRole('checkbox', { name: 'Tick all 1' })).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Stage all', exact: true })).toBeVisible()
         await expect(page.getByRole('note')).toHaveCount(0)
       })
     })
@@ -2598,11 +2672,12 @@ test.describe('before the first load has answered', () => {
         await expect(row(page, 'two.txt')).toBeFocused()
       })
 
-      test('Space ticks the file, without opening it', async ({ page }) => {
+      test('Space selects the file, without opening or staging it', async ({ page }) => {
         await open(page, 'workingTree', scenario(three))
         await row(page, 'two.txt').focus()
         await page.keyboard.press('Space')
-        await expect.poll(() => calls(page, 'StageFiles')).toEqual([['/r', ['a/two.txt']]])
+        await expect(select(page, 'a/two.txt', 'unstaged')).toBeChecked()
+        expect(await calls(page, 'StageFiles')).toEqual([])
         expect(await events(page, 'open')).toEqual([])
       })
 
@@ -2679,7 +2754,7 @@ test.describe('before the first load has answered', () => {
     test('conflicts come first', async ({ page }) => {
       await open(page, 'workingTree', scenario([file('a.txt', 'U', 'U', { conflicted: true }), file('b.txt', '.', 'M')]))
       await expect(page.getByText('Fix these first · 1')).toBeVisible()
-      await expect(tick(page, 'a.txt')).toHaveCount(0)
+      await expect(page.getByRole('checkbox', { name: /^Select a\.txt/ })).toHaveCount(0)
     })
 
     test('the description opens on request', async ({ page }) => {

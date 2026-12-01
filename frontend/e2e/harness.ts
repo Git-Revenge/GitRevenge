@@ -393,6 +393,11 @@ const mounts = {
       window.addEventListener('keydown', (e) => commands.dispatch(e))
     }
     mount(WorkingTreePanel, { target: host, props: { path: '/r', openFile: record('open'), ...(scenario.diffFile ? { current: { mode: 'unstaged', file: scenario.diffFile } } : {}), onCommitted: record('committed'), onNewBranch: () => win.__events.push(['new-branch']), ...(scenario.head ? { head: scenario.head } : {}) } })
+    // Stashing offers its Undo in a toast.
+    if (scenario.toasts) {
+      const { default: Toasts } = await import('../src/lib/ui/Toasts.svelte')
+      mount(Toasts, { target: document.body })
+    }
   },
   async repoView() {
     host.style.cssText = 'display:block;height:100vh'
