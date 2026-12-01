@@ -371,6 +371,21 @@ test.describe('commit graph', () => {
       )
 
     // #626: compact is a table, so its columns are named; the timeline has one column of words.
+    // #1204: a merge in git's wording says what it brought in; hovering it gives the whole subject.
+    test('a merge says what came in, and hovering it shows its whole subject', async ({ page }) => {
+      const merged = graphData.map((r, i) => (i === 0 ? { ...r, parents: 2, subject: "Merge branch 'feature/HB-4402-keycloak' into main" } : r))
+      await open(page, 'graph', { ...scenario, graphData: merged })
+      await expect(page.locator('.scroller')).toHaveAttribute('aria-rowcount', '20')
+      await expect(page.locator('.scroller')).not.toHaveAttribute('title')
+      // The middle of the first commit's row, under the day line.
+      const box = (await page.locator('.scroller').boundingBox())!
+      await page.mouse.move(box.x + 500, box.y + 26 + 20)
+      await expect(page.locator('.scroller')).toHaveAttribute('title', "Merge branch 'feature/HB-4402-keycloak' into main")
+      // A commit that says its own words has no tooltip.
+      await page.mouse.move(box.x + 500, box.y + 26 + 52 + 15)
+      await expect(page.locator('.scroller')).not.toHaveAttribute('title')
+    })
+
     test('headers name the columns in compact, and the timeline has none', async ({ page }) => {
       await open(page, 'graph', scenario)
       await expect(page.locator('.scroller')).toHaveAttribute('aria-rowcount', '20')

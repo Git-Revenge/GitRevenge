@@ -2,6 +2,7 @@ import { kindInfo, type KindInfo } from '../branchKinds'
 import { PATHS, type IconName } from '../ui/icons'
 import { eachPass } from './pass'
 import type { Ref, Row, RowChip, Seg } from './rowCache'
+import type { Said } from './subject'
 
 /** Row density: the two-line timeline, or single-line rows that fit twice as many commits. */
 export type Density = 'comfortable' | 'compact'
@@ -836,6 +837,9 @@ export type RowMark = 'good' | 'bad' | 'skip' | 'testing' | 'found'
 
 /** Things a row wears on top of what the commit itself is, such as its place in a bisect. */
 export interface RowExtra {
+  /** What the subject says, when it's told apart from the commit's own words (#1204): a merge
+   * says what came in, and a ticket key is drawn before the rest. */
+  said?: Said
   /** Replaces the commit's node. */
   mark?: RowMark
   /** What the 'testing' mark holds in place of its question mark: a rebase's step number. */
@@ -1459,10 +1463,21 @@ export function drawRow(
   // A pinned key's values follow the subject, in the timeline: the subject gives up some of
   // its room for them, never more than half.
   let fit: FitChip[] = []
-  setFont(ctx, `${comfortable ? 14 : 13}px ${SERIF}`)
+  // A ticket key leads, in the link colour, before the rest of the words (#1204).
+  const said = extra.said
+  if (said?.key) {
+    setFont(ctx, `${comfortable ? 13 : 12}px ${MONO}`)
+    ctx.fillStyle = theme.teal
+    const key = clip(ctx, said.key, (subjectRight - left) * 0.4)
+    ctx.fillText(key, left, line1)
+    left += ctx.measureText(key).width + 8
+  }
+  const words = said?.text ?? row.subject
+  const subjectFont = `${said?.quiet ? 'italic ' : ''}${comfortable ? 14 : 13}px ${SERIF}`
+  setFont(ctx, subjectFont)
   if (comfortable && extra.chips?.length) {
     // They have whatever the subject doesn't need, and at least their share when it's long.
-    const room = Math.max((subjectRight - left) * CHIP_SHARE, subjectRight - left - ctx.measureText(row.subject).width) - CHIP_LEAD
+    const room = Math.max((subjectRight - left) * CHIP_SHARE, subjectRight - left - ctx.measureText(words).width) - CHIP_LEAD
     setFont(ctx, CHIP_FONT)
     fit = fitChips(
       extra.chips,
@@ -1470,10 +1485,11 @@ export function drawRow(
       (t) => ctx.measureText(t).width,
       (t, w) => clip(ctx, t, w),
     )
-    setFont(ctx, `${comfortable ? 14 : 13}px ${SERIF}`)
+    setFont(ctx, subjectFont)
   }
-  ctx.fillStyle = docs ? theme.muted : theme.fg
-  const subject = clip(ctx, row.subject, subjectRight - left - (fit.length ? chipsWidth(fit) + CHIP_LEAD : 0))
+  // A back-merge or a pull is said quietly: it only kept the branch up to date.
+  ctx.fillStyle = docs || said?.quiet ? theme.muted : theme.fg
+  const subject = clip(ctx, words, subjectRight - left - (fit.length ? chipsWidth(fit) + CHIP_LEAD : 0))
   ctx.fillText(subject, left, line1)
   if (fit.length) drawChips(ctx, fit, left + ctx.measureText(subject).width + CHIP_LEAD, line1, theme, extra)
 
