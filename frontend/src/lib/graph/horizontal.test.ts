@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anchorAt, anchorOffset, anchorToShow, chipRooms, clampOffset, dayStretches, moveAnchor, nextShown, placeColumns, settle, spotAt, COL, colX, dayBandText, dayCount, LABEL_MAX, LANE, lanesAt, lanesAtEdge, laneScrollToShow, lanesExtent, laneY, maxLaneScroll, maxOffset, mergedName, namesWidth, NAMES, offsetForThumb, passing, passPath, lanesInView, segPath, subjectLength, THUMB_MIN, thumbFor, WORDS, wordsHeight } from './horizontal'
+import { anchorAt, CARD, cardLeft, anchorOffset, anchorToShow, chipRooms, clampOffset, dayStretches, moveAnchor, nextShown, placeColumns, settle, spotAt, COL, colX, dayBandText, dayCount, LABEL_MAX, LANE, lanesAt, lanesAtEdge, laneScrollToShow, lanesExtent, laneY, maxLaneScroll, maxOffset, mergedName, namesWidth, NAMES, offsetForThumb, passing, passPath, lanesInView, segPath, THUMB_MIN, thumbFor } from './horizontal'
 
 const DAY = 24 * 60 * 60
 // Noon, so a few hours either way stay in the same day in any time zone.
@@ -22,17 +22,13 @@ describe('columns', () => {
 })
 
 describe('bands', () => {
-  it('gives the subjects their full band when the view is tall, and less when the lanes need it', () => {
-    expect(wordsHeight(700, 2)).toBe(WORDS.max)
-    expect(wordsHeight(260, 4)).toBe(WORDS.min)
-    const between = wordsHeight(260, 2)
-    expect(between).toBeGreaterThan(WORDS.min)
-    expect(between).toBeLessThan(WORDS.max)
-  })
-
-  it('lets a subject run longer in a taller band', () => {
-    expect(subjectLength(WORDS.max)).toBeGreaterThan(subjectLength(WORDS.min))
-    expect(subjectLength(WORDS.max)).toBeGreaterThan(200)
+  // #1201: the commit under the pointer is named in a card, not in a band of leaning subjects.
+  it('centres the card on its column, inside the view', () => {
+    expect(cardLeft(500, 1200)).toBe(500 + COL / 2 - CARD.w / 2)
+    expect(cardLeft(0, 1200)).toBe(CARD.margin)
+    expect(cardLeft(1180, 1200)).toBe(1200 - CARD.w - CARD.margin)
+    // Narrower than the card: its left edge.
+    expect(cardLeft(100, 200)).toBe(CARD.margin)
   })
 
   it('keeps lanes one height, and scrolls them when there are more than fit', () => {

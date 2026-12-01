@@ -8,9 +8,7 @@ import type { Row, Seg } from './rowCache'
 export const COL = 44
 /** The day band across the top. */
 export const DAY_BAND = 26
-/** The band the subjects lean in, at its tallest and shortest. */
-export const WORDS = { max: 200, min: 64 }
-/** The row of tags, between the subjects and the lanes, and the widest a chip in it gets. */
+/** The row of tags, between the days and the lanes, and the widest a chip in it gets. */
 export const TAGS_H = 28
 export const LABEL_MAX = 220
 /** A tag with less room than this before the next one is a mark alone, named on hover. */
@@ -20,11 +18,9 @@ export const NAMES = { max: 184, share: 0.34 }
 /** A lane's height, and the space above the first lane and below the last. Lanes keep their
  * height however many there are: past what fits, they scroll. */
 export const LANE = { max: 26, pad: 20 }
-/** How far the subjects lean back from the horizontal, in degrees. */
-export const LEAN = 40
-/** How many columns to the right a leaning subject reaches, so the columns just off the left
- * edge are still drawn. */
-export const LEAN_REACH = 6
+/** The card that names the commit under the pointer (#1201): its width, and how far it keeps
+ * from the view's edges. */
+export const CARD = { w: 420, margin: 8 }
 /** The scrollbar's height, and the shortest its thumb gets. */
 export const BAR_H = 14
 export const THUMB_MIN = 28
@@ -43,17 +39,11 @@ export function clampOffset(offset: number, width: number, count: number): numbe
   return Math.min(maxOffset(width, count), Math.max(0, offset))
 }
 
-/** How tall the subjects' band is in a view this tall with this many lanes: the lanes come
- * first, and the words take what's left, within their limits. */
-export function wordsHeight(height: number, lanes: number): number {
-  // A history with many lanes scrolls them: the words don't give up everything for it.
-  const lanesWant = LANE.pad * 2 + Math.min(lanes, 6) * LANE.max
-  return Math.min(WORDS.max, Math.max(WORDS.min, height - DAY_BAND - TAGS_H - lanesWant))
-}
-
-/** How long a leaning subject can be before it leaves the top of its band. */
-export function subjectLength(words: number): number {
-  return Math.max(40, Math.floor((words - 12) / Math.sin((LEAN * Math.PI) / 180)))
+/** Where the card for the column at x starts: centred on the column, and kept inside a view
+ * this wide. A view narrower than the card gets it at its left edge. */
+export function cardLeft(x: number, width: number): number {
+  const centred = x + COL / 2 - CARD.w / 2
+  return Math.max(CARD.margin, Math.min(width - CARD.w - CARD.margin, centred))
 }
 
 /** How tall the lanes are, all of them. */
@@ -304,9 +294,9 @@ export function moveAnchor(a: Anchor, dx: number, count: number, shown: (i: numb
   return { i, dx: off }
 }
 
-/** The columns to draw in a view `width` wide: those in it, `reach` to the left whose subjects
- * lean into it, and one past the right edge. */
-export function placeColumns(a: Anchor, width: number, count: number, shown: (i: number) => boolean, lead = 0, reach = LEAN_REACH): Spot[] {
+/** The columns to draw in a view `width` wide: those in it, `reach` past the left edge (one, so
+ * a column half off the edge still shows its half), and one past the right edge. */
+export function placeColumns(a: Anchor, width: number, count: number, shown: (i: number) => boolean, lead = 0, reach = 1): Spot[] {
   const at = settle(a, count, shown, lead)
   const out: Spot[] = []
   let x = 0 - at.dx

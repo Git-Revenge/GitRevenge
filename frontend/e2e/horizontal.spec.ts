@@ -168,6 +168,37 @@ test.describe('the Horizontal view', () => {
     await expect(page.locator('svg.lanes path[stroke="var(--lane-1)"]')).toHaveCount(6)
   })
 
+  // #1201: the leaning subjects overlapped on a busy history. A card names the column under the
+  // pointer instead, and every commit is the same mark.
+  test('names the commit under the pointer in a card, and only there', async ({ page }) => {
+    await open(page, 'graph', { ...scenario({ view: 'horizontal', experimental: ['horizontal'] }), graphRefs: { ...graphRefs, [id(3)]: [branch('topic')] } })
+    const card = page.locator('.plot .card')
+    await expect(commit(page, 3)).toBeVisible()
+    // No subject is written over the columns any more.
+    await expect(page.locator('.plot')).not.toContainText('Commit number 3')
+    await expect(card).toHaveCount(0)
+    await commit(page, 3).hover()
+    await expect(card).toContainText('Commit number 3')
+    await expect(card).toContainText('Ris Adams')
+    await expect(card).toContainText(id(3).slice(0, 7))
+    await expect(card).toContainText('topic')
+    await commit(page, 5).hover()
+    await expect(card).toContainText('Commit number 5')
+    // Clear of the view's edges.
+    const plot = (await page.locator('.plot').boundingBox())!
+    const box = (await card.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(plot.x)
+    expect(box.x + box.width).toBeLessThanOrEqual(plot.x + plot.width)
+    await page.mouse.move(plot.x + plot.width / 2, plot.y - 40)
+    await expect(card).toHaveCount(0)
+  })
+
+  test('marks every commit the same way, with no initials on some of them', async ({ page }) => {
+    await open(page, 'graph', scenario({ view: 'horizontal', experimental: ['horizontal'] }))
+    await expect(commit(page, 0)).toBeVisible()
+    await expect(page.locator('svg.lanes text')).toHaveCount(0)
+  })
+
   // #660: the working tree is the leftmost column.
   test('puts the working tree before the newest commit, and a click opens it', async ({ page }) => {
     await open(page, 'graph', { ...scenario({ view: 'horizontal', experimental: ['horizontal'] }), wip: { changes: 3 } })
