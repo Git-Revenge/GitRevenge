@@ -5549,6 +5549,7 @@ export namespace git {
 	    focused?: boolean;
 	    later?: number;
 	    branchKind?: string;
+	    kindPrefix?: string;
 	    stackParent?: string;
 	    stackDepth?: number;
 	    stackSize?: number;
@@ -5577,6 +5578,7 @@ export namespace git {
 	        this.focused = source["focused"];
 	        this.later = source["later"];
 	        this.branchKind = source["branchKind"];
+	        this.kindPrefix = source["kindPrefix"];
 	        this.stackParent = source["stackParent"];
 	        this.stackDepth = source["stackDepth"];
 	        this.stackSize = source["stackSize"];

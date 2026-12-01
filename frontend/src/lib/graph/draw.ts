@@ -709,6 +709,28 @@ export function hereNotePlace(labelsEnd: number, noteWidth: number, columnWidth:
   return x + noteWidth <= columnWidth - 12 ? x : null
 }
 
+/** Where a note before the labels starts, given where they start and how wide it is: the labels
+ * sit against the graph (#1205), so the note has the room to their left. Null without it. */
+export function noteBeforePlace(labelsStart: number, noteWidth: number): number | null {
+  const x = labelsStart - HERE_GAP - noteWidth
+  return x >= LABEL_LEFT ? x : null
+}
+
+/** Draws the note before labels set against the graph, tilted like every hand note. */
+function drawNoteBefore(ctx: CanvasRenderingContext2D, text: string, color: string, labelsStart: number, mid: number) {
+  setFont(ctx, `${18 * handScale}px ${HAND}`)
+  const x = noteBeforePlace(labelsStart, ctx.measureText(text).width)
+  if (x === null) return
+  ctx.save()
+  ctx.translate(x, mid + 1)
+  ctx.rotate(HERE_TILT * handTurn)
+  ctx.fillStyle = color
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(text, 0, 0)
+  ctx.restore()
+}
+
 /** Draws the note after the labels, tilted like every hand note in the app, and returns where
  * it ends; or returns labelsEnd when there wasn't room. */
 function drawNote(ctx: CanvasRenderingContext2D, text: string, color: string, labelsEnd: number, mid: number, columnWidth: number): number {
@@ -1202,13 +1224,28 @@ export function drawRow(
 
   const before = ctx.globalAlpha
 
-  // Labels in their own column. A label wears its node's colour, which is all that ties the two.
+  // Labels in their own column, wearing their node's colour.
   if (lay.refW && refs.length) {
-    const end = drawLabels(ctx, refs, LABEL_LEFT, mid, lay.refW - LABEL_LEFT - LABEL_RIGHT, color, theme, comfortable, lay.remote) - LABEL_TRAIL
-    labelSpan = [LABEL_LEFT, end]
+    // Set against the graph, with a dotted line in the lane's colour to the commit (#1205).
+    const drawn = drawLabels(ctx, refs, LABEL_LEFT, mid, lay.refW - LABEL_LEFT - LABEL_RIGHT, color, theme, comfortable, lay.remote, true)
+    const end = drawn.end - LABEL_TRAIL
+    labelSpan = [drawn.start, end]
+    const reach = x - LEADER_CLEAR
+    if (reach > end + 4) {
+      ctx.save()
+      ctx.globalAlpha *= LEADER_ALPHA
+      ctx.strokeStyle = color
+      ctx.lineWidth = 1.25
+      ctx.setLineDash([1.5, 3])
+      ctx.beginPath()
+      ctx.moveTo(end + 2, mid)
+      ctx.lineTo(reach, mid)
+      ctx.stroke()
+      ctx.restore()
+    }
     // The checked-out commit gets the graph's one handwritten word, when the column has room.
-    if (comfortable && !extra.note && refs.some((r) => r.head)) drawNote(ctx, HERE_NOTE, theme.link, end, mid, lay.refW)
-    if (extra.note) drawNote(ctx, extra.note, extra.noteColor ?? theme.teal, end, mid, lay.refW)
+    if (comfortable && !extra.note && refs.some((r) => r.head)) drawNoteBefore(ctx, HERE_NOTE, theme.link, drawn.start, mid)
+    if (extra.note) drawNoteBefore(ctx, extra.note, extra.noteColor ?? theme.teal, drawn.start, mid)
   }
 
   // A row with no labels still gets its note, from the column's edge.
@@ -1445,7 +1482,7 @@ export function drawRow(
     subjectRight -= ctx.measureText(time).width + 18
   }
   if (!lay.refW && refs.length) {
-    left = drawLabels(ctx, refs, left, line1, Math.min(subjectRight - left, (subjectRight - left) * 0.6), color, theme, comfortable, lay.remote)
+    left = drawLabels(ctx, refs, left, line1, Math.min(subjectRight - left, (subjectRight - left) * 0.6), color, theme, comfortable, lay.remote).end
     labelSpan = [lay.textX, left - LABEL_TRAIL]
   }
   // A history search's mark takes the end of the subject's room, while enough is left for
@@ -1657,6 +1694,11 @@ const LATER_ALPHA = 0.55
 /** The gap between a label and what follows it. */
 const LABEL_GAP = 5
 
+/** The dotted line from labels to their commit stops this far short of the node's centre, and
+ * is drawn this strongly (#1205). */
+const LEADER_CLEAR = 10
+const LEADER_ALPHA = 0.6
+
 /** The font labels are set in, for measuring them. */
 export const LABEL_FONT = `12px ${MONO}`
 
@@ -1688,20 +1730,29 @@ function drawLabels(
   theme: Theme,
   comfortable: boolean,
   remoteName: string,
-): number {
-  if (refs.length === 0) return x
+  /** Set the labels against the right of their room, next to the graph (#1205). */
+  right = false,
+): { start: number; end: number } {
+  if (refs.length === 0) return { start: x, end: x }
   const h = comfortable ? 18 : 17
   const labels = refLabels(refs, remoteName)
-  const { ref: r, text, remotes } = labels[0]
+  const { ref: r, remotes } = labels[0]
+  const text = withoutKindFolder(labels[0].text, r)
   ctx.save()
   setFont(ctx, LABEL_FONT)
   let more = moreLabels(labels.length)
   const moreW = more ? LABEL_GAP + ctx.measureText(more).width : 0
   const chrome = labelChrome(ctx, r, remotes)
-  const name = middleCut(ctx, text, maxWidth - moreW - chrome)
+  const name = endCut(ctx, text, maxWidth - moreW - chrome)
+  if (name === null) more = `+${labels.length}`
+  if (right) {
+    // Start where the labels end against the right of their room.
+    const used = (name === null ? 0 : ctx.measureText(name).width + chrome + LABEL_GAP) + (more ? ctx.measureText(more).width + LABEL_GAP : 0) - LABEL_GAP
+    x = Math.max(x, x + maxWidth - used)
+  }
+  const start = x
   if (name === null) {
     // No room for even a cut name: only say how many labels there are.
-    more = `+${labels.length}`
   } else {
     const w = ctx.measureText(name).width + chrome
     // A branch whose tip is later than this commit is faded: it isn't really here (#1061).
@@ -1722,7 +1773,7 @@ function drawLabels(
     }
   }
   ctx.restore()
-  return x + 3
+  return { start, end: x + 3 }
 }
 
 /** The width of a label's remote icon, and its count when there's more than one remote. */
@@ -1819,19 +1870,32 @@ function drawLabel(ctx: CanvasRenderingContext2D, text: string, x: number, mid: 
   }
 }
 
-/** The fewest characters of a cut name worth showing: "617-…ends" is about the least that says
+/** The fewest characters of a cut name worth showing: "SC2-2541…" is about the least that says
  * anything. */
 const MIN_CUT_NAME = 8
 
-/** A ref's name cut in the middle to fit maxWidth, or null if too little of it would be left to
- * read. Branch names in a team share their beginnings (`feature/`, an issue number, a person),
- * so the end is kept as well as the start; an odd character goes to the start. A tag's or a
- * stash's mark stays in front and isn't counted as part of the name. */
-export function middleCut(ctx: Pick<CanvasRenderingContext2D, 'measureText'>, text: string, maxWidth: number): string | null {
+/**
+ * A label's text without the folder that gave its branch its kind, when the label draws the
+ * kind's icon, which says it already (#1205): "feature/SC2-25402-keycloak" is
+ * "SC2-25402-keycloak" beside the feature icon. A remote's name in front stays.
+ */
+export function withoutKindFolder(text: string, r: Pick<Ref, 'kind' | 'branchKind' | 'kindPrefix'>): string {
+  const prefix = r.kindPrefix
+  if (!prefix || !labelKind(r as Ref)) return text
+  if (text.startsWith(prefix)) return text.slice(prefix.length)
+  const at = text.indexOf(`/${prefix}`)
+  return at < 0 ? text : text.slice(0, at + 1) + text.slice(at + 1 + prefix.length)
+}
+
+/** A ref's name cut at its end to fit maxWidth, or null if too little of it would be left to
+ * read. Its start is what tells names apart, once a kind's folder is left out (#1205): a
+ * ticket number, then what the branch is for. A cut in the middle lost the ticket number. A
+ * tag's or a stash's mark stays in front and isn't counted as part of the name. */
+export function endCut(ctx: Pick<CanvasRenderingContext2D, 'measureText'>, text: string, maxWidth: number): string | null {
   if (ctx.measureText(text).width <= maxWidth) return text
   const mark = /^[◆≡] /.exec(text)?.[0] ?? ''
   const name = [...text.slice(mark.length)]
-  const cut = (keep: number) => mark + name.slice(0, Math.ceil(keep / 2)).join('') + '…' + name.slice(name.length - Math.floor(keep / 2)).join('')
+  const cut = (keep: number) => mark + name.slice(0, keep).join('') + '…'
   let lo = 0
   let hi = name.length - 1
   while (lo < hi) {

@@ -90,6 +90,27 @@ func TestOverrides(t *testing.T) {
 	}
 }
 
+// #1205: a chip with the kind's icon leaves out the folder that gave the branch its kind.
+func TestPrefix(t *testing.T) {
+	r := New(map[Kind][]string{Feature: {"story/*", "feature/*", "*-spike"}}, nil)
+	cases := map[string]string{
+		"feature/SC2-25402-keycloak": "feature/",
+		"story/SC2-25383-routes":     "story/",
+		"bugfix/SC2-2-token":         "bugfix/",
+		"release/11.4.0":             "release/",
+		"main":                       "", // a name, not a folder
+		"try-spike":                  "", // a pattern that isn't a folder
+		"topic":                      "", // no kind
+		"feature/":                   "", // nothing would be left
+		"features/x":                 "", // not one of this repository's patterns any more
+	}
+	for name, want := range cases {
+		if got := r.Prefix(name); got != want {
+			t.Errorf("Prefix(%q) = %q, want %q", name, got, want)
+		}
+	}
+}
+
 func TestFirstKindWins(t *testing.T) {
 	r := New(map[Kind][]string{Release: {"main"}}, nil)
 	if r.Kind("main") != Trunk {
