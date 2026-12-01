@@ -193,6 +193,16 @@ test.describe('the Horizontal view', () => {
     await expect(card).toHaveCount(0)
   })
 
+  // #1202: a back-merge or a pull is a small open ring, as in the timeline.
+  test('draws a back-merge as a small open ring', async ({ page }) => {
+    const synced = rows.map((r, i) => (i === 2 ? { ...r, parents: 2, sync: true, subject: "Merge branch 'main' into topic" } : i === 3 ? { ...r, parents: 2 } : r))
+    await open(page, 'graph', { ...scenario({ view: 'horizontal', experimental: ['horizontal'] }), graphData: synced })
+    await expect(commit(page, 3)).toBeVisible()
+    await expect(page.locator('svg.lanes circle.sync')).toHaveCount(1)
+    // A merge that isn't one keeps its ringed dot.
+    await expect(page.locator('svg.lanes circle.hole')).toHaveCount(1)
+  })
+
   test('marks every commit the same way, with no initials on some of them', async ({ page }) => {
     await open(page, 'graph', scenario({ view: 'horizontal', experimental: ['horizontal'] }))
     await expect(commit(page, 0)).toBeVisible()

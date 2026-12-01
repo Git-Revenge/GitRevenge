@@ -836,8 +836,8 @@ func TestPageKeepsTheLineOfALaneThatIsReplaced(t *testing.T) {
 		return &state{lanes: []lane{{want: passing, color: 4, used: true}, {want: passing, color: 5, used: true}}, nextColor: 6}
 	}
 	plain, packed := Row{Up: []Seg{}, Down: []Seg{}}, Row{Up: []Seg{}, Down: []Seg{}}
-	step(lanes(), &cfg, tip, []oid{parent}, 0, &plain, false)
-	step(lanes(), &cfg, tip, []oid{parent}, 0, &packed, true)
+	step(lanes(), &cfg, tip, []oid{parent}, 0, &plain, false, mergePlain)
+	step(lanes(), &cfg, tip, []oid{parent}, 0, &packed, true, mergePlain)
 	if !slices.Contains(plain.Up, Seg{From: 0, To: 0, Color: 4}) || slices.Contains(plain.Down, Seg{From: 0, To: 0, Color: 4}) {
 		t.Fatalf("the replaced lane should stop at the commit: up %v, down %v", plain.Up, plain.Down)
 	}

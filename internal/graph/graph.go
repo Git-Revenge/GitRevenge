@@ -81,6 +81,10 @@ type Row struct {
 	// Edge marks a commit at a shallow clone's edge: its parents weren't fetched, and its
 	// lanes run on below it as EdgeKind (#1006).
 	Edge bool `json:"edge,omitempty"`
+	// Sync marks a merge that only keeps a branch up with its trunk or its remote: a
+	// back-merge or a pull (#1202). No line runs from it across the graph to the parent it
+	// took in; it's drawn as a ring. Its parents are all still there.
+	Sync bool `json:"sync,omitempty"`
 
 	ID         string `json:"id"`
 	Parents    int    `json:"parents"`
@@ -235,6 +239,24 @@ type layout struct {
 	// shallow the kind their lanes take below them (see SetEdge).
 	edge    map[oid][]oid
 	shallow uint8
+	// trunk says whether a branch name is a Trunk branch, for reading back-merges (see
+	// SetTrunk); merges holds what each merge row's subject says it did, when that's not
+	// plain.
+	trunk  func(string) bool
+	merges map[int32]mergeKind
+}
+
+// SetTrunk says which branch names are Trunk branches, so that a merge of one into another
+// branch, in git's wording, is drawn as a ring and opens no lane down to the Trunk commit it
+// took in: the Trunk's own lane reaches that commit (#1202). It must be called before the
+// first Add, and only where the Trunk lanes are pinned.
+func (g *Graph) SetTrunk(trunk func(name string) bool) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if len(g.ids) > 0 {
+		return
+	}
+	g.cfg.trunk = trunk
 }
 
 // EdgeKind is the kind of a lane that runs on below a shallow clone's edge (#1006): the
@@ -381,8 +403,15 @@ func (g *Graph) Add(c git.LogCommit) error {
 	g.times = append(g.times, c.AuthorTime)
 	g.subjects = append(g.subjects, c.Subject)
 
+	merge := mergeKindOf(c.Subject, len(ps), g.cfg.trunk)
+	if merge != mergePlain {
+		if g.cfg.merges == nil {
+			g.cfg.merges = map[int32]mergeKind{}
+		}
+		g.cfg.merges[int32(row)] = merge
+	}
 	before := g.cur.nextColor
-	col, color := step(&g.cur, &g.cfg, id, ps, base, nil, false)
+	col, color := step(&g.cur, &g.cfg, id, ps, base, nil, false, merge)
 	for range g.cur.nextColor - before {
 		g.laneStart = append(g.laneStart, int32(row))
 	}
@@ -539,13 +568,14 @@ func (g *Graph) rows(start, count int, pack bool) []Row {
 	out := make([]Row, 0, end-start)
 	for i := cp.row; i < end; i++ {
 		ps := g.parents[g.parentStart[i]:g.parentStart[i+1]]
+		merge := g.cfg.merges[int32(i)]
 		if i < start {
-			step(&st, &g.cfg, g.ids[i], ps, g.parentStart[i], nil, false)
+			step(&st, &g.cfg, g.ids[i], ps, g.parentStart[i], nil, false, merge)
 			continue
 		}
 		// Empty, not nil: the frontend iterates these, and nil marshals to JSON null.
 		r := Row{Index: i, Up: []Seg{}, Down: []Seg{}}
-		r.Col, r.Color = step(&st, &g.cfg, g.ids[i], ps, g.parentStart[i], &r, pack)
+		r.Col, r.Color = step(&st, &g.cfg, g.ids[i], ps, g.parentStart[i], &r, pack, merge)
 		r.ID = hex.EncodeToString(g.ids[i][:g.hashLen])
 		r.Parents = len(ps)
 		r.Author = g.authors[g.authorIdx[i]].name
@@ -570,7 +600,7 @@ func (g *Graph) rows(start, count int, pack bool) []Row {
 // reused by the next new lane. With pins, the leftmost columns belong to Trunk lanes: a
 // Trunk tip takes its column even if a branch above reached it first, its first parent
 // always continues there, and other lanes start to the right.
-func step(st *state, cfg *layout, id oid, ps []oid, base int32, row *Row, pack bool) (col, color int) {
+func step(st *state, cfg *layout, id oid, ps []oid, base int32, row *Row, pack bool, merge mergeKind) (col, color int) {
 	pins := cfg.pins
 	reserved := pins.reserved()
 	col = -1
@@ -668,6 +698,17 @@ func step(st *state, cfg *layout, id oid, ps []oid, base int32, row *Row, pack b
 				break
 			}
 		}
+		// A back-merge or a pull takes in a parent that another lane already reaches, so a
+		// line to it would only cross every lane between: the commit is a ring instead. So is
+		// a branch's merge of a commit a Trunk lane waits for, whatever its subject says. A
+		// back-merge of a Trunk commit no lane waits for yet opens no lane down to it either:
+		// the Trunk's own lane gets there (#1202). Either way nothing about the lanes changes.
+		if pi > 0 && ((target >= 0 && (merge != mergePlain || (col >= reserved && target < reserved))) || (target < 0 && merge == mergeBack)) {
+			if row != nil {
+				row.Sync = true
+			}
+			continue
+		}
 		if target < 0 {
 			if pi == 0 {
 				// The first parent continues this lane, kind and all.
@@ -691,6 +732,10 @@ func step(st *state, cfg *layout, id oid, ps []oid, base int32, row *Row, pack b
 		}
 	}
 	if row != nil {
+		// A pull is a ring even when its line stays, to a lane of its own.
+		if merge != mergePlain {
+			row.Sync = true
+		}
 		last, run := -2, -1 // the column of the lane packed before, and where its run's length is
 		for i, l := range st.lanes {
 			if !l.used || slices.Contains(created, i) {

@@ -650,6 +650,10 @@
                   <!-- A fold: how many commits are in it, where the newest's node would be. -->
                   <rect class="foldpill" x={cx - 13} y={cy - 9} width="26" height="18" rx="9" stroke={color} />
                   <text x={cx} y={cy} dy="0.36em">{c.fold.count > 99 ? '99+' : c.fold.count}</text>
+                {:else if c.row.sync}
+                  <!-- A back-merge or a pull: a small open ring, with no line across (#1202). -->
+                  <circle class="cut" {cx} {cy} r="7" />
+                  <circle class="sync" {cx} {cy} r="5" stroke={color} />
                 {:else if c.row.parents > 1}
                   <circle class="cut" {cx} {cy} r="9" />
                   <circle {cx} {cy} r="7.5" fill={color} />
@@ -1182,6 +1186,11 @@
   .lanes .cut,
   .lanes .hole {
     fill: var(--paper);
+  }
+
+  .lanes .sync {
+    fill: var(--paper);
+    stroke-width: 1.5;
   }
 
   .lanes text {

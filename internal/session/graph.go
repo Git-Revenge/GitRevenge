@@ -830,6 +830,11 @@ func (l *graphLoader) loadLocked() {
 			pins, kinds := KindTips(ctx, l.repo, rules, remotes, show)
 			g.Pin(pins)
 			g.SetTipKinds(kinds)
+			// A merge of a Trunk branch into another is a ring, with no lane down to it (#1202):
+			// the Trunk's pinned lane reaches what it took in. With nothing pinned, nothing would.
+			if len(pins) > 0 {
+				g.SetTrunk(func(name string) bool { return rules.Kind(name) == branchkind.Trunk })
+			}
 		}
 		if filter == nil {
 			// A shallow clone's edge commits keep their lanes running on (#1006): its history
