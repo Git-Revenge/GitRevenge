@@ -38,6 +38,30 @@ export function rowToY(row: number, count: number, height: number): number {
   return count > 0 ? (Math.max(0, Math.min(count, row)) / count) * height : 0
 }
 
+/** Branch tips closer together than this, on average, are drawn as a wash, not a tick each:
+ * a busy repository's hundreds of branches turned the ruler into a barcode (#1206). */
+export const TIP_SPACING = 8
+
+/** How tall each band of the wash is. */
+export const TIP_BAND = 4
+
+/** Whether a ruler this tall has too many branch tips for a tick each. */
+export function tipsWashed(tips: number, height: number): boolean {
+  return tips > height / TIP_SPACING
+}
+
+/** How many branch tips fall in each band of the ruler, top to bottom. */
+export function tipBands(tips: readonly number[], count: number, height: number): number[] {
+  const out = new Array<number>(Math.max(1, Math.ceil(height / TIP_BAND))).fill(0)
+  for (const row of tips) if (row >= 0 && row < count) out[Math.min(out.length - 1, Math.floor(rowToY(row, count, height) / TIP_BAND))]++
+  return out
+}
+
+/** How strongly a band with n tips is washed: one shows, and more show more, up to a limit. */
+export function bandAlpha(n: number): number {
+  return n <= 0 ? 0 : Math.min(0.6, 0.14 + 0.09 * (n - 1))
+}
+
 /** The ticks to draw, top to bottom: each thing at its row's height, with those nearer than
  * MERGE_PX to the first of a group drawn as one tick that counts them. */
 export function placeTicks(rows: RulerRows, count: number, height: number): Tick[] {

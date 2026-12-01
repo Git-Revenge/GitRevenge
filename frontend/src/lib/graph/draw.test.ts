@@ -486,7 +486,7 @@ describe('authorSpan', () => {
 
   it('is the name on the second line of a timeline row that starts a run', () => {
     const lay = layoutColumns(1200, 100, 'comfortable')
-    const at = authorSpan(ctx, row('Sarah Lind'), lay, false, false)!
+    const at = authorSpan(ctx, row('Sarah Lind'), lay, false)!
     expect(at.x0).toBe(lay.textX)
     // The name alone, not the time after it.
     expect(at.x1 - at.x0).toBe('Sarah Lind'.length)
@@ -495,30 +495,28 @@ describe('authorSpan', () => {
   })
 
   it('is nothing on a timeline row that carries on a run, which names nobody', () => {
-    expect(authorSpan(ctx, row('Sarah Lind'), layoutColumns(1200, 100, 'comfortable'), true, false)).toBeNull()
+    expect(authorSpan(ctx, row('Sarah Lind'), layoutColumns(1200, 100, 'comfortable'), true)).toBeNull()
   })
 
   it('is the author column in compact, the whole height of the row', () => {
     const lay = layoutColumns(1200, 100, 'compact')
-    const at = authorSpan(ctx, row('Sarah Lind'), lay, false, false)!
+    const at = authorSpan(ctx, row('Sarah Lind'), lay, false)!
     expect(at.x0).toBe(lay.authorX)
     expect(at.x1 - at.x0).toBe(14) // a short name still gives something to hit
     expect([at.y0, at.y1]).toEqual([0, lay.m.rowH])
     const long = 'A Name Long Enough To Measure'
-    expect(authorSpan(ctx, row(long), lay, false, false)!.x1 - lay.authorX).toBe(long.length)
+    expect(authorSpan(ctx, row(long), lay, false)!.x1 - lay.authorX).toBe(long.length)
   })
 
-  it('is the ditto in a run of compact rows, which stands for the name', () => {
+  // #1206: a ditto read as "the row above", often another branch's commit.
+  it('is the whole name in a run of compact rows too, written faintly', () => {
     const lay = layoutColumns(1200, 100, 'compact')
     const long = 'A Name Long Enough To Measure'
-    const at = authorSpan(ctx, row(long), lay, false, false, { prev: row(long) })!
-    expect(at.x1 - at.x0).toBe(14)
-    // The checked-out commit always says its name.
-    expect(authorSpan(ctx, row(long), lay, false, true, { prev: row(long) })!.x1 - lay.authorX).toBe(long.length)
+    expect(authorSpan(ctx, row(long), lay, false)!.x1 - lay.authorX).toBe(long.length)
   })
 
   it('is nothing where compact has no room for an author column', () => {
-    expect(authorSpan(ctx, row('Sarah Lind'), layoutColumns(700, 100, 'compact'), false, false)).toBeNull()
+    expect(authorSpan(ctx, row('Sarah Lind'), layoutColumns(700, 100, 'compact'), false)).toBeNull()
   })
 })
 
@@ -877,6 +875,20 @@ describe('what a row says', () => {
     const words = out.find((t) => t.text === 'Brought in develop')!
     expect(words.colour).toBe(theme.muted)
     expect(words.font).toMatch(/^italic /)
+  })
+
+  // #1206: a ditto read as "the row above", which is often another branch's commit.
+  it('writes an author carrying on a run in a faint ink, never a ditto', () => {
+    const wide = layoutColumns(1200, 100, 'compact')
+    const { ctx, out } = texts()
+    drawRow(ctx, row, [], 40, wide, theme, 0, 0, 0, 1793500000, undefined, { prev: { ...row, index: 1 } })
+    const name = out.find((t) => t.text === 'Ada')!
+    expect(name.colour).toBe(theme.faint)
+    expect(out.some((t) => t.text === '〃')).toBe(false)
+    // Its first commit of the run in the usual ink.
+    const first = texts()
+    drawRow(first.ctx, row, [], 40, wide, theme, 0, 0, 0, 1793500000)
+    expect(first.out.find((t) => t.text === 'Ada')!.colour).toBe(theme.muted)
   })
 })
 
