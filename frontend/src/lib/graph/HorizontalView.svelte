@@ -10,7 +10,7 @@
   import { LaneNames } from '../../../wailsjs/go/app/App.js'
   import Icon from '../ui/Icon.svelte'
   import RefChip from './RefChip.svelte'
-  import { dayLineLabel, formatTime, initials, laneVar, refLabels, startsRun, type RefLabel } from './draw'
+  import { dayLineLabel, formatTime, initials, laneVar, refLabels, type RefLabel } from './draw'
   import {
     anchorAt,
     anchorOffset,
@@ -29,23 +29,21 @@
     laneScrollToShow,
     lanesExtent,
     laneY,
-    LEAN,
     maxLaneScroll,
     mergedName,
     moveAnchor,
     namesWidth,
-    nextShown,
     offsetForThumb,
     placeColumns,
     segPath,
     settle,
     spotAt,
-    subjectLength,
     TAGS_H,
     thumbFor,
-    wordsHeight,
     type Anchor,
     lanesInView,
+    CARD,
+    cardLeft,
     passing,
     passPath,
   } from './horizontal'
@@ -142,17 +140,13 @@
   let cols = $derived.by(() => {
     void tick
     const checkedOut = headRow()
-    const out: { i: number; x: number; row: Row | undefined; refs: Ref[]; starts: boolean; head: boolean; fold: ReturnType<NonNullable<typeof folds>['of']> }[] = []
+    const out: { i: number; x: number; row: Row | undefined; refs: Ref[]; head: boolean; fold: ReturnType<NonNullable<typeof folds>['of']> }[] = []
     for (const s of spots) {
       if (s.i < 0) continue
       const row = cache.get(s.i)
       const refs = row ? cache.refsFor(row.id) : []
       const head = s.i === checkedOut || refs.some((r) => r.head)
-      // A run is judged against the columns beside it, which aren't always the commits before.
-      const before = nextShown(s.i, -1, count, shown)
-      const before2 = before === null ? null : nextShown(before, -1, count, shown)
-      const near = { prev: before === null ? undefined : cache.get(before), prev2: before2 === null ? undefined : cache.get(before2) }
-      out.push({ i: s.i, x: s.x, row, refs, head, starts: !!row && startsRun(row, near, head), fold: folds?.of(s.i) ?? null })
+      out.push({ i: s.i, x: s.x, row, refs, head, fold: folds?.of(s.i) ?? null })
     }
     return out
   })
@@ -171,15 +165,13 @@
   })
 
   let lanes = $derived(Math.max(1, ...cols.map((c) => c.row?.width ?? 1)))
-  let words = $derived(wordsHeight(height, lanes))
   /** The room the lanes have, and how tall they are all together: past that, they scroll. */
-  let lanesView = $derived(Math.max(0, height - DAY_BAND - words - TAGS_H))
+  let lanesView = $derived(Math.max(0, height - DAY_BAND - TAGS_H))
   let extent = $derived(lanesExtent(lanes))
   const pitch = LANE.max
   /** The lanes the window shows: a wide history passes thousands of lanes through a column,
    * and only these are drawn. */
   let inView = $derived(lanesInView(laneScroll, lanesView, pitch))
-  let subjectMax = $derived(subjectLength(words))
   let days = $derived.by(() => {
     void tick
     const now = Date.now() / 1000
@@ -381,6 +373,32 @@
     return !spot ? -1 : spot.i < 0 ? 'wip' : spot.i
   }
 
+  // The column under the pointer is named in a card (#1201), in place of the band of leaning
+  // subjects that overlapped on a busy history. The selected one is in the bar below.
+  let hovered = $state<number | 'wip'>(-1)
+  interface Card {
+    x: number
+    title: string
+    /** A fold or the working tree: what it is, said quietly, with nothing more. */
+    quiet: boolean
+    author?: string
+    color?: number
+    time?: number
+    sha?: string
+    names?: string
+  }
+  let card = $derived.by((): Card | null => {
+    void tick
+    if (dragFrom >= 0) return null
+    if (hovered === 'wip') return wip && wipSpot ? { x: wipSpot.x, title: wipText, quiet: true } : null
+    const c = cols.find((c) => c.i === hovered)
+    if (!c) return null
+    if (c.fold && !c.fold.open && c.i !== selected && folds?.hidden(c.i)) return { x: c.x, title: `${c.fold.label}. Click to show them.`, quiet: true }
+    if (!c.row) return null
+    const names = c.refs.length ? refLabels(c.refs, mainRemote).map((l) => l.text).join(', ') : ''
+    return { x: c.x, title: c.row.subject, quiet: false, author: c.row.author, color: c.row.color, time: c.row.authorTime, sha: c.row.id.slice(0, 7), names }
+  })
+
   // Dragging one commit onto another, as in the timeline: the caller says what that can do.
   /** The commit a drag started on, and the one under the pointer now; -1 for none. */
   let dragFrom = $state(-1)
@@ -481,8 +499,7 @@
   <div class="body" bind:clientWidth={bodyW}>
     <!-- The pinned column: what each band of the plot is, and which branch each lane is. -->
     <div class="names" style:width="{namesW}px" bind:this={namesEl}>
-      <div class="cell top" style:height="{DAY_BAND}px"><span class="meta">Branch</span></div>
-      <div class="cell" style:height="{words}px"><span class="hand">newest on the left</span></div>
+      <div class="cell top" style:height="{DAY_BAND}px"><span class="meta">Branch</span><span class="hand">newest on the left</span></div>
       <div class="cell" style:height="{TAGS_H}px" title="Tags, and branches that sit on another branch's lane"><span class="meta">Tags</span></div>
       <div class="lane-names" role="list" aria-label="Branches, by lane">
         {#each laneRows as r (r.lane)}
@@ -519,9 +536,15 @@
       onkeydown={onKey}
       class:dragging={dragFrom >= 0}
       onmousedown={dragDown}
-      onmousemove={dragMove}
+      onmousemove={(e) => {
+        dragMove(e)
+        hovered = columnAt(e)
+      }}
       onmouseup={dragEnd}
-      onmouseleave={() => dragEnd(null)}
+      onmouseleave={() => {
+        dragEnd(null)
+        hovered = -1
+      }}
       onclick={(e) => {
         if (dropped) return void (dropped = false)
         const i = columnAt(e)
@@ -558,9 +581,7 @@
         {/each}
         {#if wip && wipSpot}
           <!-- What isn't a commit yet: always the first column, before the newest commit. -->
-          <div class="col wip" class:selected={wip.active} id="{id}-wip" role="option" aria-selected={wip.active} aria-label="{wipText}. The working tree." style:left="{wipSpot.x}px" style:width="{COL}px">
-            <span class="subject" style:top="{words - 22}px" style:max-width="{subjectMax}px" style:transform="rotate(-{LEAN}deg)">{wipText}</span>
-          </div>
+          <div class="col wip" class:selected={wip.active} id="{id}-wip" role="option" aria-selected={wip.active} aria-label="{wipText}. The working tree." style:left="{wipSpot.x}px" style:width="{COL}px"></div>
         {/if}
         {#each cols as c (c.i)}
           {@const names = c.refs.length ? refLabels(c.refs, mainRemote) : []}
@@ -578,25 +599,18 @@
             role="option"
             aria-selected={c.i === selected || (picks.length > 0 && has(picks, c.i))}
             aria-label={folded && c.fold ? `${c.fold.label}, folded. Click to show them.` : c.row ? `${c.row.subject}, ${c.row.author}, ${formatTime(c.row.authorTime)}${names.length ? `, ${names.map((l) => l.text).join(', ')}` : ''}` : 'Loading'}
-            title={folded && c.fold ? `${c.fold.label}. Click to show them.` : undefined}
             style:left="{c.x}px"
             style:width="{COL}px"
-          >
-            {#if folded && c.fold}
-              <span class="subject quiet" style:top="{words - 22}px" style:max-width="{subjectMax}px" style:transform="rotate(-{LEAN}deg)">{c.fold.label}</span>
-            {:else if c.row}
-              <span class="subject" style:top="{words - 22}px" style:max-width="{subjectMax}px" style:transform="rotate(-{LEAN}deg)">{c.row.subject}</span>
-            {/if}
-          </div>
+          ></div>
         {/each}
         <!-- An open fold can be closed again from over its newest commit. -->
         {#each cols as c (c.i)}
           {#if c.fold?.open && c.fold.head === c.i}
-            <button class="refold" style:left="{c.x + 3}px" style:top="{words + 3}px" title="Fold these {c.fold.label} into one column again" aria-label="Fold {c.fold.label} again" onclick={(e) => (e.stopPropagation(), folds?.toggle(c.i))}>fold</button>
+            <button class="refold" style:left="{c.x + 3}px" style:top="3px" title="Fold these {c.fold.label} into one column again" aria-label="Fold {c.fold.label} again" onclick={(e) => (e.stopPropagation(), folds?.toggle(c.i))}>fold</button>
           {/if}
         {/each}
         {#each marks as m (m.i)}
-          <span class="mark" class:bare={m.room < CHIP_MIN} style:left="{m.x + 3}px" style:top="{words}px" style:height="{TAGS_H}px" style:max-width="{Math.max(COL - 6, m.room)}px" title={m.labels.map((l) => l.text).join(', ')}>
+          <span class="mark" class:bare={m.room < CHIP_MIN} style:left="{m.x + 3}px" style:top="0px" style:height="{TAGS_H}px" style:max-width="{Math.max(COL - 6, m.room)}px" title={m.labels.map((l) => l.text).join(', ')}>
             {#if m.room < CHIP_MIN}
               <i class:diamond={m.labels[0].ref.kind === 'tag'} style:--lane={laneVar(m.color)}></i>
             {:else}
@@ -607,7 +621,7 @@
       </div>
       <!-- The lanes scroll both ways, inside their own window: sideways with the commits, and
            up and down when there are more than fit. -->
-      <div class="lanebox" style:top="{DAY_BAND + words + TAGS_H}px">
+      <div class="lanebox" style:top="{DAY_BAND + TAGS_H}px">
         {#if wip && wipSpot}
           <!-- The working tree's node: dashed, as in the timeline, and joined to the checked-out
                commit when that's the newest. -->
@@ -640,11 +654,8 @@
                   <circle class="cut" {cx} {cy} r="9" />
                   <circle {cx} {cy} r="7.5" fill={color} />
                   <circle class="hole" {cx} {cy} r="3.5" />
-                {:else if c.starts}
-                  <circle {cx} {cy} r="12" fill={color} />
-                  <circle class="face" {cx} {cy} r="9.75" />
-                  <text x={cx} y={cy} dy="0.36em">{initials(c.row.author)}</text>
                 {:else}
+                  <!-- Every commit the same mark (#1201): who made it is in the card. -->
                   <circle class="cut" {cx} {cy} r="8" />
                   <circle {cx} {cy} r="5" fill={color} />
                 {/if}
@@ -653,6 +664,21 @@
           {/each}
         </svg>
       </div>
+      {#if card}
+        <!-- Kept to the bottom of the plot, clear of the trunk's lanes at the top. Pointer only:
+             the keyboard moves the selection, which the bar below names. -->
+        <div class="card" class:quiet={card.quiet} role="tooltip" aria-hidden="true" style:left="{cardLeft(card.x, width)}px" style:width="{CARD.w}px">
+          <span class="title">{card.title}</span>
+          {#if !card.quiet}
+            <span class="by">
+              <span class="who" style:--lane={laneVar(card.color ?? 0)}>{initials(card.author ?? '')}</span>
+              <span class="meta">{card.author} · {formatTime(card.time ?? 0)}</span>
+              <span class="card-sha">{card.sha}</span>
+            </span>
+            {#if card.names}<span class="names">{card.names}</span>{/if}
+          {/if}
+        </div>
+      {/if}
     </div>
   </div>
 
@@ -725,6 +751,8 @@
 
   .cell.top {
     align-items: center;
+    justify-content: space-between;
+    gap: 8px;
     padding-bottom: 0;
     background: var(--paper-warm);
     border-bottom: 1px solid var(--paper-edge);
@@ -958,33 +986,70 @@
     background: var(--accent);
   }
 
-  .subject {
+  /* The commit under the pointer, named (#1201). It never takes the pointer, so moving on to
+     the next column moves the card with it. */
+  .card {
     position: absolute;
-    left: 20px;
-    z-index: 1;
-    transform-origin: 0 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-family: var(--font-ui);
-    font-size: calc(13px * var(--ui-scale));
-    line-height: 18px;
-    color: var(--ink-soft);
+    bottom: 8px;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    box-sizing: border-box;
+    padding: 9px 12px;
+    border: 1px solid var(--paper-edge);
+    border-radius: var(--r-md);
+    background: var(--paper);
+    box-shadow: var(--shadow);
     pointer-events: none;
   }
 
-  .selected .subject {
+  .card .title {
+    font-family: var(--font-ui);
+    font-size: calc(14px * var(--ui-scale));
+    line-height: 1.35;
     color: var(--ink);
-    font-weight: 500;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
-  .col.wip .subject,
-  .subject.quiet {
+  .card.quiet .title {
     font-style: italic;
+    color: var(--ink-soft);
   }
 
-  .subject.quiet {
+  .card .by {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .card .meta {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--ink-mute);
+  }
+
+  .card .card-sha {
+    flex: none;
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: calc(12px * var(--ui-scale));
+    color: var(--ink-mute);
+  }
+
+  .card .names {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: calc(12px * var(--ui-scale));
+    color: var(--ink-soft);
   }
 
   .col.fold {
@@ -998,10 +1063,6 @@
 
   .col.lifted {
     background: var(--wash-hover);
-  }
-
-  .col.lifted .subject {
-    color: var(--ink);
   }
 
   .col.drop {
@@ -1055,7 +1116,6 @@
     border-top: 1.5px dashed var(--lane);
   }
 
-  .col.dimmed .subject,
   g.dimmed {
     opacity: 0.3;
   }
@@ -1122,10 +1182,6 @@
   .lanes .cut,
   .lanes .hole {
     fill: var(--paper);
-  }
-
-  .lanes .face {
-    fill: var(--paper-deep);
   }
 
   .lanes text {
