@@ -14,6 +14,8 @@ Horizontal turns the timeline on its side: time runs across, a column for each c
 ![The Horizontal view: lanes as rows, commits as columns, newest on the left](../img/view-horizontal-dark.webp#gh-dark-mode-only)
 
 - **Lane names.** A pinned column on the left names each lane after the branch whose tip started it, even once that tip has scrolled away. Lanes are reused from one branch to the next, so the names belong to the commits at the left edge and change as you scroll. A lane that a merge closed is named from the merge's subject, such as the branch a pull request came from.
+- **Lanes.** Each lane is one line from commit to commit, through the columns of other lanes' commits. Every commit is a dot in its lane's colour and every merge a ring; a merge that only kept a branch up to date is a small open ring, as [in the timeline](graph.md#on-a-busy-history).
+- **Subjects.** Point at a column for a card with its subject, author, date, SHA and branches. The selected commit's subject is in full in the bar along the bottom.
 - **Labels.** Branch and tag labels sit on their commits, and a row along the top holds the tags.
 - **Days.** A band along the top marks where each day starts.
 - **Working tree.** Your uncommitted changes are the leftmost column, before the newest commit. Click it, or press <kbd>←</kbd> from the newest commit, to open them.

@@ -21,11 +21,20 @@ In the timeline, each day has a line of its own above its first commit, with the
 
 A commit takes a second line, with its author and time, only when it starts a run: the checked-out commit, a merge, the first commit of a day, a change of author, or a commit made two hours or more after the one before. The commits that carry a run on take one line, with the time at the right, and their circle shrinks from the author's initials to a dot. About twice as many commits fit on screen that way.
 
+### On a busy history
+
+A team that merges often, and keeps its branches up to date with the trunk, makes a lot of lines. The graph keeps them readable:
+
+- **Keeping up is a small ring.** A merge that only brings a branch up to date, such as "Merge branch 'main' into topic" in git's own words, or a pull that merges a branch's own remote copy, is a small open ring on the branch's line. No line runs from it across the graph to what it took in, and it opens no line of its own down to the trunk commit it took. Its parents are all still there when you select it.
+- **Merges say what came in.** That merge's row reads **Brought in main** in a quiet ink, a pull reads **Pulled origin/main**, and a merge into the trunk reads **Merged feature/x**, since the lines already show where it went. A merge with words of its own keeps them. Hover over a row to see the subject as written.
+- **Ticket keys lead.** A key your [smart links](settings.md#links) know, at the start of a subject, is set apart before the rest of it, so a run of one ticket's commits reads at a glance.
+- **Idle lines step aside.** A branch keeps its line open until the commit it started from, which can be hundreds of commits down. A line with no commit near the screen, and nothing turning into or out of it, moves to the right of the busy ones, packed close to the other idle lines, and moves back as one of its commits comes near. Trunk lines keep their place.
+
 ### Branch and tag labels
 
 When there's room, branches and tags have their own column to the left of the graph. The column fits the labels in view. Drag its right edge to set a width, which is kept for the repository, and double-click the edge to fit it again. In a narrow window, labels sit in front of the commit message instead.
 
-A long name is cut in the middle, so `617-watch…cleanup` and `617-watch…ends` stay apart. A commit shows one label and a count of the rest. Hover over them for the full list, or press the label button on the row, where each branch and tag opens its own menu. The same list is in the commit's details on the right.
+In the column, labels sit against the graph, with a dotted line in the line's colour to their commit. A long name is cut at its end, so a ticket number at its start stays, as in `SC2-25402-keyc…`. A label that shows its branch's kind leaves out the folder that kind is defined by: `feature/SC2-25402-keycloak` reads `SC2-25402-keycloak` beside the feature icon. Which folders those are comes from your [branch kinds](branch-care.md#branch-kinds). A commit shows one label and a count of the rest. Hover over them for the full list, or press the label button on the row, where each branch and tag opens its own menu. The same list is in the commit's details on the right.
 
 Labels are ranked so the one you'd most want to see comes first: the checked-out branch, Trunk, Release, tags, Environment, Feature, then the rest.
 
@@ -35,7 +44,7 @@ A cloud marks a name that's on a remote, and the prefix of your main remote is l
 
 - The selected commit has a bar in its line's colour at the left edge of its row, and the row is washed in that colour, fading to the right.
 - A hairline in the line's colour underlines each row, so you can follow a commit across to its message.
-- The checked-out commit's row carries a handwritten "you're here" after its label, when there's room.
+- The checked-out commit's row carries a handwritten "you're here" before its label, when there's room.
 - A commit with a [git note](history.md#notes) wears a folded-page mark. Hover over the mark to read the note, or click it to open the commit with its notes in view.
 - A signed commit wears a seal; its [signature](history.md#signatures) is in the commit's details.
 - After a pull, or anything else that moves your branch, each commit that arrived wears a teal bar at the right edge until you select something else.
@@ -65,7 +74,7 @@ A ruler stands at the graph's right edge, where a scrollbar would be. Its box is
 ![The ruler at the graph's right edge, with ticks for branches, tags and the checked-out commit](../img/graph-ruler-light.webp#gh-light-mode-only)
 ![The ruler at the graph's right edge, with ticks for branches, tags and the checked-out commit](../img/graph-ruler-dark.webp#gh-dark-mode-only)
 
-Ticks mark the checked-out commit, branches, tags, commits with notes and search matches, and a faint line marks each month. Under a [smart filter](#filtering-by-a-trailer) that highlights, they mark its matches too. Point at a tick to see what's there. On a very long history, a hatched foot is the part that hasn't been read yet, or, with a filter on, the part whose trailers haven't.
+Ticks mark the checked-out commit, branches, tags, commits with notes and search matches, and a faint line marks each month. With more branches than the ruler has room for a tick each, they're a wash instead, darker where there are more of them, under the other ticks. Under a [smart filter](#filtering-by-a-trailer) that highlights, they mark its matches too. Point at a tick to see what's there. On a very long history, a hatched foot is the part that hasn't been read yet, or, with a filter on, the part whose trailers haven't.
 
 ### The panel on the right
 
@@ -253,7 +262,7 @@ A path no commit in the history touched says so, rather than leaving the timelin
 
 ## Views
 
-The default **Timeline** view is the one described above: a line for each day, and a second line for a commit that starts a run. **Compact** fits one commit per line with no day lines, under column headings, so you see more history at once. In Compact with enough width, the filter button beside **Author** searches for the selected commit's author, an author carrying on from the row above shows as a ditto mark, and the **When** column holds how long ago each commit was made. A [trailer key pinned to rows](smart-filters.md#pinning-a-key-to-rows) has a column of its own in Compact, left of Author, while the window has room; in the timeline its values follow the subject as chips.
+The default **Timeline** view is the one described above: a line for each day, and a second line for a commit that starts a run. **Compact** fits one commit per line with no day lines, under column headings, so you see more history at once. In Compact with enough width, the filter button beside **Author** searches for the selected commit's author, an author carrying on a run on the same line is written in a faint ink, and the **When** column holds how long ago each commit was made. A [trailer key pinned to rows](smart-filters.md#pinning-a-key-to-rows) has a column of its own in Compact, left of Author, while the window has room; in the timeline its values follow the subject as chips.
 
 Switch between them with the view menu in the bar above the graph. Its button shows the view in use; click it, or press <kbd>Enter</kbd> on it, and pick another. Settings and the command palette switch views too.
 
