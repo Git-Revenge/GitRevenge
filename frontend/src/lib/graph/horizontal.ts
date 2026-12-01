@@ -1,6 +1,7 @@
 // The Horizontal view's geometry: the timeline turned a quarter. Each commit is a column, lanes
 // are rows, and the newest commit is on the left, where the top of the timeline would be.
 import { sameDay } from './draw'
+import { eachPass } from './pass'
 import type { Row, Seg } from './rowCache'
 
 /** A commit's column, in px. */
@@ -99,6 +100,39 @@ export function segPath(seg: Pick<Seg, 'from' | 'to'>, cx: number, side: 'up' | 
   return `M${cx} ${from}V${to - dir * r}Q${cx} ${to} ${cx + r} ${to}H${edge}`
 }
 
+/** The lanes in view, as a range of lane numbers, with one to spare at each end, for a window
+ * of lanes scrolled this far and this tall. */
+export function lanesInView(scroll: number, view: number, pitch: number): { first: number; last: number } {
+  return {
+    first: Math.max(0, Math.floor((scroll - LANE.pad) / pitch) - 1),
+    last: Math.max(0, Math.ceil((scroll + view - LANE.pad) / pitch) + 1),
+  }
+}
+
+/** A lane that runs straight through a column, from one side of it to the other. */
+export function passPath(lane: number, cx: number, pitch: number): string {
+  const y = laneY(lane, pitch)
+  return `M${cx - COL / 2} ${y}H${cx + COL / 2}`
+}
+
+/** A lane that runs straight through a row without meeting its commit. */
+export interface Passing {
+  lane: number
+  color: number
+  kind?: string
+}
+
+/**
+ * The lanes from first to last that run straight through a row. The backend sends them apart
+ * from the row's own lines (see eachPass), so a lane drawn from up and down alone breaks off
+ * in every column where it has no commit (#1200).
+ */
+export function passing(row: Pick<Row, 'pass' | 'passKind'>, first: number, last: number): Passing[] {
+  const out: Passing[] = []
+  eachPass(row, first, last, (lane, color, kind) => out.push({ lane, color, kind }))
+  return out
+}
+
 /** How many commits a day has, counting outwards from one of them through the rows read so
  * far, or null when the day runs into rows not read yet (or goes on past `limit`). */
 export function dayCount(get: (i: number) => Pick<Row, 'authorTime'> | undefined, from: number, count: number, limit = 600): number | null {
@@ -133,9 +167,10 @@ export function offsetForThumb(left: number, width: number, count: number, track
 
 /** The lanes that run through a commit's column: the one its node is on, and those passing
  * straight by. Lane number to the lane's colour number, which names the lane. */
-export function lanesAt(row: Pick<Row, 'col' | 'color' | 'up' | 'down'>): Map<number, number> {
+export function lanesAt(row: Pick<Row, 'col' | 'color' | 'up' | 'down' | 'pass' | 'passKind'>, first = 0, last = Infinity): Map<number, number> {
   const out = new Map<number, number>()
   for (const s of [...row.up, ...row.down]) if (s.from === s.to) out.set(s.from, s.color)
+  eachPass(row, first, last, (lane, color) => out.set(lane, color))
   out.set(row.col, row.color)
   return out
 }
@@ -152,12 +187,12 @@ export interface LaneAtEdge {
  * lane on that row at the left edge, or, for a row that's empty there, the first lane to turn
  * up on it further right.
  */
-export function lanesAtEdge(rows: (Pick<Row, 'col' | 'color' | 'up' | 'down'> | undefined)[]): Map<number, LaneAtEdge> {
+export function lanesAtEdge(rows: (Pick<Row, 'col' | 'color' | 'up' | 'down' | 'pass' | 'passKind'> | undefined)[], first = 0, last = Infinity): Map<number, LaneAtEdge> {
   const out = new Map<number, LaneAtEdge>()
   let edge = true
   for (const row of rows) {
     if (!row) continue
-    for (const [lane, color] of lanesAt(row)) if (!out.has(lane)) out.set(lane, { color, later: !edge })
+    for (const [lane, color] of lanesAt(row, first, last)) if (!out.has(lane)) out.set(lane, { color, later: !edge })
     edge = false
   }
   return out

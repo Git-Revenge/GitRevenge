@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anchorAt, anchorOffset, anchorToShow, chipRooms, clampOffset, dayStretches, moveAnchor, nextShown, placeColumns, settle, spotAt, COL, colX, dayBandText, dayCount, LABEL_MAX, LANE, lanesAt, lanesAtEdge, laneScrollToShow, lanesExtent, laneY, maxLaneScroll, maxOffset, mergedName, namesWidth, NAMES, offsetForThumb, segPath, subjectLength, THUMB_MIN, thumbFor, WORDS, wordsHeight } from './horizontal'
+import { anchorAt, anchorOffset, anchorToShow, chipRooms, clampOffset, dayStretches, moveAnchor, nextShown, placeColumns, settle, spotAt, COL, colX, dayBandText, dayCount, LABEL_MAX, LANE, lanesAt, lanesAtEdge, laneScrollToShow, lanesExtent, laneY, maxLaneScroll, maxOffset, mergedName, namesWidth, NAMES, offsetForThumb, passing, passPath, lanesInView, segPath, subjectLength, THUMB_MIN, thumbFor, WORDS, wordsHeight } from './horizontal'
 
 const DAY = 24 * 60 * 60
 // Noon, so a few hours either way stay in the same day in any time zone.
@@ -126,6 +126,35 @@ describe('the scrollbar', () => {
   })
 })
 
+// #1200: a lane drawn only from up and down broke off in every column without its commit.
+describe('lanes passing by', () => {
+  const row = { pass: [1, 2, 5, 7, 6, 1, 9], passKind: ['', 'docs'] }
+
+  it('lists the lanes running straight through a row, in the range asked for', () => {
+    expect(passing(row, 0, 99)).toEqual([
+      { lane: 1, color: 5, kind: undefined },
+      { lane: 2, color: 7, kind: undefined },
+      { lane: 6, color: 9, kind: 'docs' },
+    ])
+    expect(passing(row, 2, 5).map((p) => p.lane)).toEqual([2])
+    expect(passing({}, 0, 99)).toEqual([])
+  })
+
+  it('draws one across the whole column, so it meets the next', () => {
+    const cx = 100
+    const y = LANE.pad + 26
+    expect(passPath(1, cx, 26)).toBe(`M${cx - COL / 2} ${y}H${cx + COL / 2}`)
+    // Where it ends is where the next column's line along the same lane starts.
+    expect(passPath(1, cx, 26).endsWith(`H${cx + COL / 2}`)).toBe(true)
+    expect(segPath({ from: 1, to: 1 }, cx + COL, 'up', 26).startsWith(`M${cx + COL / 2} ${y}`)).toBe(true)
+  })
+
+  it('draws only the lanes in view, with one to spare at each end', () => {
+    expect(lanesInView(0, 200, 26)).toEqual({ first: 0, last: 8 })
+    expect(lanesInView(26 * 40, 200, 26)).toEqual({ first: 38, last: 48 })
+  })
+})
+
 describe('lane names', () => {
   const pass = (lane: number, color: number) => ({ from: lane, to: lane, color })
   // Commit on lane 0 (colour 0), with lane 2 (colour 7) passing by.
@@ -141,6 +170,20 @@ describe('lane names', () => {
     // A line that changes lane isn't a lane of this column.
     expect(lanesAt(second).get(1)).toBe(4)
     expect(lanesAt(second).size).toBe(3)
+  })
+
+  // #1200: the backend packs lanes passing by into pass, apart from up and down.
+  it('reads the lanes passing by from a packed row too', () => {
+    // Lanes 1 and 2 (colours 5 and 7) pass by as one run; the commit is on lane 0.
+    const packed = { col: 0, color: 0, up: [pass(0, 0)], down: [pass(0, 0)], pass: [1, 2, 5, 7] }
+    expect([...lanesAt(packed)]).toEqual([
+      [0, 0],
+      [1, 5],
+      [2, 7],
+    ])
+    // Only the lanes asked for.
+    expect([...lanesAt(packed, 2, 2).keys()]).toEqual([0, 2])
+    expect(lanesAtEdge([packed]).get(2)).toEqual({ color: 7, later: false })
   })
 
   it('names each row by the lane at the left edge, or the first to turn up further right', () => {
