@@ -36,7 +36,7 @@
   import { loadLabelWidth, nextLabelWidth, REFIT_AFTER_MS, saveLabelWidth } from './labelColumn'
   import { RowCache, type Page, type Ref, type Row } from './rowCache'
   import { anchorAt, anchorFor, anchorForBottom, clampToEnd, compareAnchors, distance, endAnchor, layout, moveBy, ownHeight, position, rowAt as viewRowAt, START, yOf, type Anchor, type SlotRow, type Slots, type ViewRow } from './rows'
-  import { boxFor, monthAt, monthLabel, percentThrough, placeTicks, positionFor, RULER_W, tickAt, tickSummary, unreadFrom, type MonthMark, type Tick } from './ruler'
+  import { bandAlpha, boxFor, monthAt, monthLabel, percentThrough, placeTicks, positionFor, RULER_W, tickAt, tickSummary, TIP_BAND, tipBands, tipsWashed, unreadFrom, type MonthMark, type Tick } from './ruler'
   import { scrollMap } from './scrollMap'
   import { Washes, landWash } from './tween'
   import { add, between, fromRows, has, nearest, size, toggle, type Run, type Selected } from './selection'
@@ -235,6 +235,8 @@
   let rulerTitle = $state('')
   /** The ticks as last placed, and what they were placed from. */
   let ticks: Tick[] = []
+  /** Branch tips per band of the ruler, when there are too many for a tick each (#1206). */
+  let bands: number[] = []
   let ticksFor: { count: number; height: number; head: number; matches: number[]; marks: typeof marks } | null = null
   /** How many slots show, as last painted. */
   let visibleSlots = 1
@@ -352,9 +354,20 @@
     ctx.globalAlpha = 1
     const head = headRow >= 0 ? slotOf(headRow) : -1
     if (!ticksFor || ticksFor.count !== count || ticksFor.height !== h || ticksFor.head !== head || ticksFor.matches !== rulerMatches || ticksFor.marks !== marks) {
-      ticks = placeTicks({ head, tips: marks.tips.map(slotOf), tags: marks.tags.map(slotOf), notes: marks.notes.map(slotOf), matches: rulerMatches.map(slotOf) }, count, h)
+      const tips = marks.tips.map(slotOf)
+      // Too many branch tips for a tick each: they're a wash under the other marks (#1206).
+      const washed = tipsWashed(tips.length, h)
+      ticks = placeTicks({ head, tips: washed ? [] : tips, tags: marks.tags.map(slotOf), notes: marks.notes.map(slotOf), matches: rulerMatches.map(slotOf) }, count, h)
+      bands = washed ? tipBands(tips, count, h) : []
       ticksFor = { count, height: h, head, matches: rulerMatches, marks }
     }
+    ctx.fillStyle = th.soft
+    bands.forEach((n, b) => {
+      if (!n) return
+      ctx.globalAlpha = bandAlpha(n)
+      ctx.fillRect(2, b * TIP_BAND, RULER_W - 4, TIP_BAND)
+    })
+    ctx.globalAlpha = 1
     // Each kind is a different length and place as well as a colour.
     for (const t of ticks) {
       const y = Math.round(t.y)
@@ -1575,8 +1588,7 @@
     const row = cache.get(i)
     const ctx = canvas?.getContext('2d')
     if (!row || !columns || !ctx) return null
-    const head = cache.refsFor(row.id).some((r) => r.head)
-    const at = authorSpan(ctx, row, columns, isFollower(i), head, { prev: cache.get(i - 1), prev2: cache.get(i - 2) })
+    const at = authorSpan(ctx, row, columns, isFollower(i))
     return at && [at.x0, at.x1, at.y0, at.y1]
   }
 

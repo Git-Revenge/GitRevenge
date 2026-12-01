@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boxFor, MIN_BOX, monthAt, percentThrough, placeTicks, positionFor, rowToY, tickAt, tickSummary, unreadFrom, type RulerRows } from './ruler'
+import { bandAlpha, boxFor, MIN_BOX, TIP_BAND, tipBands, tipsWashed, monthAt, percentThrough, placeTicks, positionFor, rowToY, tickAt, tickSummary, unreadFrom, type RulerRows } from './ruler'
 
 const rows = (over: Partial<RulerRows> = {}): RulerRows => ({ head: -1, tips: [], tags: [], notes: [], matches: [], ...over })
 
@@ -141,5 +141,30 @@ describe('unreadFrom', () => {
   it('is null once every row is read', () => {
     expect(unreadFrom(10_000, 10_000, 500)).toBeNull()
     expect(unreadFrom(12_000, 10_000, 500)).toBeNull()
+  })
+})
+
+// #1206: a busy repository's hundreds of branch tips turned the ruler into a barcode.
+describe('the wash of branch tips', () => {
+  it('takes over from a tick each once tips are closer than one in 8 px', () => {
+    expect(tipsWashed(50, 600)).toBe(false)
+    expect(tipsWashed(76, 600)).toBe(true)
+  })
+
+  it('counts the tips in each band, top to bottom', () => {
+    // 100 rows on a 40 px ruler: 2.5 rows a px, so a band of 4 px holds 10 rows.
+    const bands = tipBands([0, 5, 9, 10, 99, -1, 100], 100, 40)
+    expect(bands).toHaveLength(40 / TIP_BAND)
+    expect(bands[0]).toBe(3)
+    expect(bands[1]).toBe(1)
+    expect(bands[9]).toBe(1)
+    expect(bands.reduce((a, b) => a + b, 0)).toBe(5)
+  })
+
+  it('washes a band more strongly the more tips it holds, within a limit', () => {
+    expect(bandAlpha(0)).toBe(0)
+    expect(bandAlpha(1)).toBeGreaterThan(0)
+    expect(bandAlpha(4)).toBeGreaterThan(bandAlpha(1))
+    expect(bandAlpha(500)).toBe(0.6)
   })
 })

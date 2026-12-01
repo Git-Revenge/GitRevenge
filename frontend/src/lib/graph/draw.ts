@@ -479,9 +479,6 @@ export function selectionBar(y: number, h: number): { x: number; y: number; w: n
 /** How far a row that doesn't match the search fades: to 0.3 of its ink. */
 const DIM = 0.7
 
-/** What the compact Author column says for an author carrying on from the row above. */
-export const DITTO = '〃'
-
 /** Width a kind icon takes in a ref label, gap included. */
 const KIND_ICON_W = 15
 
@@ -1433,15 +1430,14 @@ export function drawRow(
     ctx.fillText(relativeTime(row.authorTime, nowSeconds), lay.dateX, line1)
   }
   if (lay.authorW) {
-    // Inside an author's run the column says "same again" with a ditto, so one name isn't
-    // shouted down the column; the node's dot already said so.
-    const ditto = !isHead && repeatsAuthor(row, near)
+    // Inside an author's run on the lane the name is written in a faint ink, so one name isn't
+    // shouted down the column. It used to be a ditto, which read as "the row above", often
+    // another branch's commit (#1206).
+    const carriesOn = !isHead && repeatsAuthor(row, near)
     setFont(ctx, `13px ${SERIF}`)
-    ctx.fillStyle = theme.muted
-    if (ditto) ctx.globalAlpha *= 0.6
+    ctx.fillStyle = carriesOn ? theme.faint : theme.muted
     // Without a date column the marks sit at the end of this one.
-    ctx.fillText(ditto ? DITTO : clip(ctx, row.author, lay.authorW - (lay.dateW ? 16 : MARKS_W)), lay.authorX, line1)
-    if (ditto) ctx.globalAlpha /= 0.6
+    ctx.fillText(clip(ctx, row.author, lay.authorW - (lay.dateW ? 16 : MARKS_W)), lay.authorX, line1)
   }
 
   // A pinned key's column, in Compact: the commit's value for it, in its kind's ink, with a
@@ -1551,10 +1547,10 @@ export interface AuthorSpan {
 /**
  * Where a row writes its author, or null when it doesn't: a timeline row that carries on a
  * run says only when, and a compact row has an author column only where there's room. A
- * click there opens the author's card, so this measures what drawRow draws. In a run of
- * compact rows the column holds a ditto, which stands for the name and takes the click.
+ * click there opens the author's card, so this measures what drawRow draws: the name, in a
+ * faint ink in a run of compact rows (#1206), and the whole of it either way.
  */
-export function authorSpan(ctx: CanvasRenderingContext2D, row: Row, lay: Layout, follower: boolean, isHead: boolean, near: Near = {}): AuthorSpan | null {
+export function authorSpan(ctx: CanvasRenderingContext2D, row: Row, lay: Layout, follower: boolean): AuthorSpan | null {
   if (lay.density === 'comfortable') {
     if (follower) return null
     ctx.save()
@@ -1569,7 +1565,7 @@ export function authorSpan(ctx: CanvasRenderingContext2D, row: Row, lay: Layout,
   if (!lay.authorW) return null
   ctx.save()
   setFont(ctx, `13px ${SERIF}`)
-  const text = !isHead && repeatsAuthor(row, near) ? DITTO : clip(ctx, row.author, lay.authorW - (lay.dateW ? 16 : MARKS_W))
+  const text = clip(ctx, row.author, lay.authorW - (lay.dateW ? 16 : MARKS_W))
   const width = Math.max(14, ctx.measureText(text).width)
   ctx.restore()
   return { x0: lay.authorX, x1: lay.authorX + width, y0: 0, y1: lay.m.rowH }
