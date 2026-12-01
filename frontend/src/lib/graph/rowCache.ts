@@ -26,6 +26,9 @@ export interface Row {
   chips?: RowChip[]
   /** A shallow clone's edge commit: its parents weren't fetched (#1006). */
   edge?: boolean
+  /** A back-merge or a pull: drawn as a small ring, with no line across the graph to what it
+   * took in (#1202). Its parents are all still there. */
+  sync?: boolean
   id: string
   parents: number
   author: string

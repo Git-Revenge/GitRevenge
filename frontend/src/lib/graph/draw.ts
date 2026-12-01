@@ -1308,6 +1308,18 @@ export function drawRow(
     ctx.arc(x, mid, r, 0, Math.PI * 2)
     ctx.stroke()
     ctx.setLineDash([])
+  } else if (row.sync) {
+    // A back-merge or a pull (#1202): a small open ring, with no line across the graph to
+    // what it took in. It only kept the branch up to date.
+    const r = tall ? 5 : 4
+    cut(r + 1.5)
+    ctx.save()
+    ctx.lineWidth = 1.5
+    ctx.strokeStyle = color
+    ctx.beginPath()
+    ctx.arc(x, mid, r, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.restore()
   } else if (row.parents > 1) {
     // Merges: a ringed dot.
     const r = tall ? 7.5 : 5.5

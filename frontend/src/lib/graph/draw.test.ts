@@ -778,6 +778,47 @@ describe('the green-bar stripe', () => {
   })
 })
 
+// #1202: a back-merge or a pull is a small open ring, not a merge's ringed dot.
+describe('a back-merge or a pull', () => {
+  /** A canvas that notes each circle and whether it was filled or stroked. */
+  function circles() {
+    const out: { r: number; how: 'fill' | 'stroke' }[] = []
+    let last = 0
+    const state: Record<string, unknown> = { globalAlpha: 1 }
+    const ctx = new Proxy(state, {
+      get(target, key: string) {
+        if (key === 'arc') return (_x: number, _y: number, r: number) => (last = r)
+        if (key === 'fill') return () => last && out.push({ r: last, how: 'fill' })
+        if (key === 'stroke') return () => last && out.push({ r: last, how: 'stroke' })
+        if (key === 'beginPath') return () => (last = 0)
+        if (key === 'measureText') return (text: string) => ({ width: text.length * 7, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 })
+        if (key === 'createLinearGradient') return () => ({ addColorStop() {} })
+        if (key in target) return target[key]
+        return () => {}
+      },
+      set(target, key: string, value) {
+        target[key] = value
+        return true
+      },
+    }) as unknown as CanvasRenderingContext2D
+    return { ctx, out }
+  }
+  const merge = { index: 0, col: 0, color: 0, up: [], down: [], width: 1, id: 'a'.repeat(40), parents: 2, author: 'Ada', authorTime: 1793500000, subject: "Merge branch 'main' into topic" } as unknown as Row
+  const theme = { bg: '#ffffff', fg: '#000000', soft: '#1a1a1a', muted: '#333333', faint: '#404040', deep: '#f0f0f0', selected: 'rgba(11, 62, 168, 0.1)', hover: 'rgba(0, 0, 0, 0.06)', tag: '#9e001c', good: '#0a5a24', bad: '#9e001c', warn: '#663f00', link: '#0b3ea8', teal: '#00594f', note: '#663f00', plum: '#5c1a8a', edge: '#595959' }
+  const lay = layoutColumns(900, 100, 'compact')
+
+  it('is drawn as an open ring, where a merge is a ringed dot', () => {
+    const plain = circles()
+    drawRow(plain.ctx, merge, [], 40, lay, theme, 0, 0, 0, 1793500000)
+    expect(plain.out.filter((c) => c.how === 'stroke')).toEqual([])
+    const sync = circles()
+    drawRow(sync.ctx, { ...merge, sync: true }, [], 40, lay, theme, 0, 0, 0, 1793500000)
+    expect(sync.out.filter((c) => c.how === 'stroke')).toEqual([{ r: 4, how: 'stroke' }])
+    // No dot in the middle of it.
+    expect(sync.out.some((c) => c.how === 'fill' && c.r < 4)).toBe(false)
+  })
+})
+
 // #1162: High Contrast outlines the picked row on the canvas, as it outlines whatever is picked
 // elsewhere; the other themes draw rows as before.
 describe('the picked row outline', () => {

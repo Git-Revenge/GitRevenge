@@ -5994,6 +5994,7 @@ export namespace graph {
 	    kind?: string;
 	    match?: boolean;
 	    edge?: boolean;
+	    sync?: boolean;
 	    id: string;
 	    parents: number;
 	    author: string;
@@ -6017,6 +6018,7 @@ export namespace graph {
 	        this.kind = source["kind"];
 	        this.match = source["match"];
 	        this.edge = source["edge"];
+	        this.sync = source["sync"];
 	        this.id = source["id"];
 	        this.parents = source["parents"];
 	        this.author = source["author"];
