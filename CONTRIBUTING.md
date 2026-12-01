@@ -19,7 +19,20 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md). Re
 
 ## Setting up
 
-See [Development](README.md#development) in the README for toolchain versions and commands. In short:
+You'll need git 2.50+, Go 1.27.4+, Node 24+, and the [Wails v2 CLI](https://wails.io/docs/gettingstarted/installation) at the version pinned in `go.mod`:
+
+```sh
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
+```
+
+To run the app with hot reload, or build it to `build/bin/gitrevenge(.exe)`:
+
+```sh
+wails dev
+wails build -tags "$(cat build/tags)"
+```
+
+The Go binary embeds `frontend/dist`, so on a fresh clone build the frontend once before running Go tools directly. Then the tests:
 
 ```sh
 cd frontend && npm ci && npm run build && cd ..
@@ -34,6 +47,8 @@ The browser tests use Edge on Windows. On macOS and Linux they use Playwright's 
 On Linux, the app needs GTK and WebKitGTK to build (on Ubuntu or Debian: `sudo apt install libgtk-3-dev libwebkit2gtk-4.1-dev`), and `wails build` needs `webkit2_41` among its tags: `-tags "webkit2_41,$(cat build/tags)"`.
 
 A build to hand to anyone takes the tags in `build/tags`, which pick the grammars diffs read code with and keep copyleft grammar code out. Adding a language means adding its `grammar_subset_` tag there; a test in `internal/semdiff` checks the two agree.
+
+The user guide at [gitrevenge.com](https://gitrevenge.com) is built from `docs/` by `docs-site/`. To preview it: `cd docs-site && npm ci && npm start`.
 
 ## Guidelines
 
