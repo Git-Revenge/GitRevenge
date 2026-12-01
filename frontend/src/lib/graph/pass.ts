@@ -7,7 +7,7 @@ import type { Row } from './rowCache'
  * colour for each, with the run's kind in passKind. A wide history has thousands of them a row
  * and room to draw a few dozen, so only the ones asked for are visited.
  */
-export function eachPass(row: Row, first: number, last: number, fn: (col: number, color: number, kind: string | undefined) => void): void {
+export function eachPass(row: Pick<Row, 'pass' | 'passKind'>, first: number, last: number, fn: (col: number, color: number, kind: string | undefined) => void): void {
   const pass = row.pass
   if (!pass) return
   for (let i = 0, run = 0; i + 1 < pass.length; run++) {

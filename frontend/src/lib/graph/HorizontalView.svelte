@@ -45,6 +45,9 @@
     thumbFor,
     wordsHeight,
     type Anchor,
+    lanesInView,
+    passing,
+    passPath,
   } from './horizontal'
   import type { Ref, Row, RowCache } from './rowCache'
   import { placeTicks, rowToY, tickAt, tickSummary, unreadFrom, type MonthMark } from './ruler'
@@ -173,6 +176,9 @@
   let lanesView = $derived(Math.max(0, height - DAY_BAND - words - TAGS_H))
   let extent = $derived(lanesExtent(lanes))
   const pitch = LANE.max
+  /** The lanes the window shows: a wide history passes thousands of lanes through a column,
+   * and only these are drawn. */
+  let inView = $derived(lanesInView(laneScroll, lanesView, pitch))
   let subjectMax = $derived(subjectLength(words))
   let days = $derived.by(() => {
     void tick
@@ -205,6 +211,8 @@
         // A column half off the left edge still counts as the edge.
         .filter((c) => c.x > -COL)
         .map((c) => c.row),
+      inView.first,
+      inView.last,
     ),
   )
   $effect(() => {
@@ -610,6 +618,8 @@
             {#if c.row}
               {@const cx = c.x + COL / 2}
               <g class:muted={c.row.kind === 'docs'} class:dimmed={c.i !== selected && dimmed?.(c.i)}>
+                <!-- Lanes passing by, so a lane is one line from commit to commit (#1200). -->
+                {#each passing(c.row, inView.first, inView.last) as s (s.lane)}<path class:muted={s.kind === 'docs'} d={passPath(s.lane, cx, pitch)} stroke={laneVar(s.color)} />{/each}
                 {#each c.row.up as s, n (n)}<path d={segPath(s, cx, 'up', pitch)} stroke={laneVar(s.color)} />{/each}
                 {#each c.row.down as s, n (n)}<path d={segPath(s, cx, 'down', pitch)} stroke={laneVar(s.color)} />{/each}
               </g>
@@ -1100,7 +1110,8 @@
     stroke-linejoin: round;
   }
 
-  .lanes g.muted {
+  .lanes g.muted,
+  .lanes path.muted {
     opacity: 0.4;
   }
 

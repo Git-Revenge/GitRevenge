@@ -151,6 +151,23 @@ test.describe('the Horizontal view', () => {
     await expect(names).toContainText('more above')
   })
 
+  // #1200: a lane broke off into stubs in every column without its commit, because the lanes
+  // passing by come packed apart from a row's own lines.
+  test('draws a lane straight through the columns of other lanes’ commits', async ({ page }) => {
+    const seg = (from: number, to: number, color: number) => ({ from, to, color })
+    // A branch on lane 1 from row 0 to row 4, joining main there, with main's commits between.
+    const branchy = rows.map((r, i) => {
+      if (i === 0) return { ...r, col: 1, color: 1, width: 2, up: [], down: [seg(1, 1, 1)], pass: [0, 1, 0] }
+      if (i <= 3) return { ...r, width: 2, pass: [1, 1, 1] }
+      if (i === 4) return { ...r, col: 1, color: 1, width: 2, up: [seg(1, 1, 1)], down: [seg(1, 0, 1)], pass: [0, 1, 0] }
+      return r
+    })
+    await open(page, 'graph', { ...scenario({ view: 'horizontal', experimental: ['horizontal'] }), graphData: branchy })
+    await expect(commit(page, 4)).toBeVisible()
+    // Lane 1's lines: one leaving row 0, one through each of rows 1 to 3, and two at row 4.
+    await expect(page.locator('svg.lanes path[stroke="var(--lane-1)"]')).toHaveCount(6)
+  })
+
   // #660: the working tree is the leftmost column.
   test('puts the working tree before the newest commit, and a click opens it', async ({ page }) => {
     await open(page, 'graph', { ...scenario({ view: 'horizontal', experimental: ['horizontal'] }), wip: { changes: 3 } })
