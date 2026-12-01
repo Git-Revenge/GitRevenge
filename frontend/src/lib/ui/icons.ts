@@ -105,6 +105,9 @@ export const ICONS = {
   back: ['M19 12H5', 'm12 19-7-7 7-7'],
   chevron: ['m6 9 6 6 6-6'],
   right: ['m9 6 6 6-6 6'],
+  // Staging moves a file up into the staged list, unstaging down out of it.
+  up: ['M12 19V5', 'm5 12 7-7 7 7'],
+  down: ['M12 5v14', 'm19 12-7 7-7-7'],
   more: [c(5, 12, 1), c(12, 12, 1), c(19, 12, 1)],
   grip: [c(9, 6, 1), c(15, 6, 1), c(9, 12, 1), c(15, 12, 1), c(9, 18, 1), c(15, 18, 1)],
   sidebar: [rr(3, 4, 18, 16, 2), 'M9 4v16'],

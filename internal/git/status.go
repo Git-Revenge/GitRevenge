@@ -24,12 +24,23 @@ type FileStatus struct {
 	Added   int  `json:"added"`
 	Deleted int  `json:"deleted"`
 	Binary  bool `json:"binary,omitempty"`
+	// For a file with changes both staged and not, StagedLines and UnstagedLines count each
+	// part on its own (see CountLines). Nil for other files, where Added and Deleted say it.
+	StagedLines   *LineCounts `json:"stagedLines,omitempty"`
+	UnstagedLines *LineCounts `json:"unstagedLines,omitempty"`
 	// CaseClash means this file's name differs from another tracked file's only by letter
 	// case, on a filesystem that can't keep them apart (see MarkCaseClashes).
 	CaseClash bool `json:"caseClash,omitempty"`
 	// CaseTwin means this new file's path differs from a tracked one's only by letter case.
 	// This filesystem keeps them apart, but Windows and macOS can't (see markCaseTwins).
 	CaseTwin bool `json:"caseTwin,omitempty"`
+}
+
+// LineCounts is how many lines one part of a file's changes adds and deletes.
+type LineCounts struct {
+	Added   int  `json:"added"`
+	Deleted int  `json:"deleted"`
+	Binary  bool `json:"binary,omitempty"`
 }
 
 // Staged reports whether the file has changes in the index.

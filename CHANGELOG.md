@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Stash…** can set aside some files and keep the rest. It lists every changed file with a tick, starting from the files you've selected, and says what each brings in: what's staged, what's unstaged, both, or a new file. Each file also has a stash button of its own. After stashing, **Undo** pops the stash straight back. (#1195)
+
+### Changed
+
+- The changes panel shows staged and unstaged files as two lists, **Staged** and **Unstaged**, so what's going in the commit is clear at a glance. A partly staged file is in both, with the line counts of each part, and opening it from a list shows that part's changes. A file's arrow stages or unstages it, and **Stage all** and **Unstage all** do every file. The checkbox on a row now selects the file instead of staging it, and a bar under the lists stages, unstages or stashes what's selected. (#1195)
+
 ### Fixed
 
 - A timeline focused on a folder or file shows its first rows sooner. Until now the old timeline stayed up while 30,000 rows of the new one were read, which takes seconds under a folder. On the Linux kernel, `Documentation/` took 3.7 s and now takes 0.8 s. A new filter now shows as soon as it fills a screen too. With many branches, the focus also waited while git walked down to every branch, even those already in the checked-out branch's history, which add nothing to it. With 300 such branches, git took 3.3 s to list the first commits under `Documentation/`, and now takes 0.4 s. (#1076, #1193)

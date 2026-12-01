@@ -30,6 +30,8 @@ export interface Scenario {
   current?: string
   /** Dispatches shortcuts to commands, as the app does. */
   commandKeys?: boolean
+  /** For the workingTree mount: toasts, such as a stash's Undo, are shown. */
+  toasts?: boolean
   /** For the diff mount: Settings open over the diff, to change how it's drawn (#1117). */
   withSettings?: boolean
   /** For the blame mount: the file's name today, when the blame is of an older name (#1082). */

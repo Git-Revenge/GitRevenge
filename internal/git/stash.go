@@ -18,22 +18,76 @@ var ErrStashConflict = errors.New("stash applied with conflicts")
 // ErrStashNotFound means no stash entry has the given commit ID.
 var ErrStashNotFound = errors.New("stash not found")
 
-// StashSave stashes local changes with an optional message. With includeUntracked,
-// untracked files are stashed too.
-func (r *Repo) StashSave(ctx context.Context, message string, includeUntracked bool) error {
+// StashSave stashes local changes with an optional message and returns the new stash's
+// commit ID. With includeUntracked, untracked files are stashed too. With paths, only those
+// files' changes are stashed, staged and unstaged alike, and everything else stays as it is.
+func (r *Repo) StashSave(ctx context.Context, message string, includeUntracked bool, paths []string) (id string, err error) {
 	st, err := r.Status(ctx)
 	if err != nil {
-		return err
+		return "", err
+	}
+	wanted := make(map[string]bool, len(paths))
+	for _, p := range paths {
+		wanted[p] = true
 	}
 	changed := false
+	// A staged rename's old name is gone from the index, and git refuses a pathspec that
+	// matches nothing there. Putting the old name back in the index, as a deletion still to
+	// stage, lets both names go into the stash together.
+	var renamedFrom []string
 	for _, f := range st.Files {
+		if len(paths) > 0 && !wanted[f.Path] && (f.OrigPath == "" || !wanted[f.OrigPath]) {
+			continue
+		}
 		if !f.Untracked || includeUntracked {
 			changed = true
-			break
+		}
+		if len(paths) > 0 && f.Index == "R" && f.OrigPath != "" {
+			renamedFrom = append(renamedFrom, f.OrigPath)
+			for _, p := range []string{f.Path, f.OrigPath} {
+				if !wanted[p] {
+					wanted[p] = true
+					paths = append(paths, p)
+				}
+			}
 		}
 	}
 	if !changed {
-		return ErrNothingToStash
+		return "", ErrNothingToStash
+	}
+	// git stash push with paths still records the whole index, so other files' staged changes
+	// would go into the stash too, though they stay here. Those are taken out of the index
+	// for the stash, and put back as they were afterwards, from a tree of the index as it is.
+	var others []string
+	if len(paths) > 0 {
+		for _, f := range st.Files {
+			if f.Staged() && !wanted[f.Path] && (f.OrigPath == "" || !wanted[f.OrigPath]) {
+				others = append(others, f.Path)
+				if f.OrigPath != "" {
+					others = append(others, f.OrigPath)
+				}
+			}
+		}
+	}
+	if len(others) > 0 {
+		index, err := r.ReadString(ctx, "write-tree")
+		if err != nil {
+			return "", err
+		}
+		index = strings.TrimSpace(index)
+		if _, err := r.Write(ctx, pathspecCmd(others, "reset", "-q")); err != nil {
+			return "", err
+		}
+		defer func() {
+			if _, rerr := r.Write(ctx, pathspecCmd(others, "restore", "--staged", "--source="+index)); rerr != nil && err == nil {
+				id, err = "", rerr
+			}
+		}()
+	}
+	if len(renamedFrom) > 0 {
+		if _, err := r.Write(ctx, pathspecCmd(renamedFrom, "reset", "-q")); err != nil {
+			return "", err
+		}
 	}
 	args := []string{"stash", "push"}
 	if includeUntracked {
@@ -42,8 +96,15 @@ func (r *Repo) StashSave(ctx context.Context, message string, includeUntracked b
 	if strings.TrimSpace(message) != "" {
 		args = append(args, "-m", message)
 	}
-	_, err = r.Write(ctx, Cmd{Args: args})
-	return err
+	cmd := Cmd{Args: args}
+	if len(paths) > 0 {
+		cmd = pathspecCmd(paths, args...)
+	}
+	if _, err = r.Write(ctx, cmd); err != nil {
+		return "", err
+	}
+	id, err = r.ReadString(ctx, "rev-parse", "--verify", "-q", "refs/stash")
+	return strings.TrimSpace(id), err
 }
 
 // StashIDs returns the commit IDs of stash entries, newest (stash@{0}) first.

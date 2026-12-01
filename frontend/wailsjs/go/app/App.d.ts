@@ -577,7 +577,7 @@ export function StartBisect(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function StashAction(arg1:string,arg2:string,arg3:string):Promise<void>;
 
-export function StashSave(arg1:string,arg2:string,arg3:boolean):Promise<void>;
+export function StashSave(arg1:string,arg2:string,arg3:boolean,arg4:Array<string>):Promise<string>;
 
 export function StopArchive(arg1:string):Promise<void>;
 

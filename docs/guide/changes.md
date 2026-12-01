@@ -4,16 +4,18 @@ The graph's first row, above the newest commit, is your working tree. When you h
 
 ## Staging
 
-Your changes are one list, by filename under their folders, with line counts. A tick means the file goes in the commit.
+Your changes are in two lists, by filename under their folders, with line counts: **Staged**, going in the commit, and **Unstaged**, not yet.
 
-- Tick a file to stage it, and untick it to unstage it. A dash and **partly staged** mean only some of its changes are going in, and ticking it stages the rest.
-- The tick at the top of the list does every file at once. **Discard all…** throws away everything unstaged, after asking; like every action that throws something away, it's drawn in the danger colour.
-- The line under the heading and the commit button both say what's next: tick a file, describe the commit, then **Commit 3 files to main**. While there are conflicts, the button says how many are left.
-- On a filesystem that ignores letter case, such as Windows, files whose names differ only by case show as changed when nobody edited them. The panel says so and marks them **case clash**, and the tick at the top leaves them out.
+- Hover over a file for its buttons. The up arrow stages it, and the down arrow unstages it. Unstaged files also have a discard button, and every file has a stash button (see [Stashing](#stashing)).
+- A file with only some of its changes staged is in both lists, marked **part**, each with the line counts of its own part. Open it from either list to see that part's changes.
+- **Stage all**, over the unstaged list, and **Unstage all**, over the staged one, do every file at once. **Discard all…** throws away everything unstaged, after asking; like every action that throws something away, it's drawn in the danger colour.
+- The checkbox on a row selects the file. With files selected, a bar under the lists offers **Stage**, **Unstage** and **Stash…** for all of them. A partly staged file is selected in each list on its own.
+- The line under the heading and the commit button both say what's next: stage a file, describe the commit, then **Commit 3 files to main**. While there are conflicts, the button says how many are left.
+- On a filesystem that ignores letter case, such as Windows, files whose names differ only by case show as changed when nobody edited them. The panel says so and marks them **case clash**, and **Stage all** leaves them out.
 - If you aren't on a branch, the panel says so and offers **Create a branch here**, since a commit made there is easy to lose.
-- A list of five or more files gets a filter, and **Tree** switches between folders listed by their whole path and a tree whose folders open and close. The commit panel's **Files** tab has the same tools.
-- The arrow keys move through the list, <kbd>Space</kbd> ticks a file and <kbd>Enter</kbd> opens it. With a diff open, <kbd>Alt</kbd>+<kbd>↓</kbd> and <kbd>Alt</kbd>+<kbd>↑</kbd> move to the next and previous file, here and in a commit's **Files** tab.
-- Hover over a file for its discard button. Conflicts come first, under **Fix these first**.
+- Five or more changed files get a filter, and **Tree** switches between folders listed by their whole path and a tree whose folders open and close. The commit panel's **Files** tab has the same tools.
+- The arrow keys move through a list, <kbd>Space</kbd> selects a file and <kbd>Enter</kbd> opens it. With a diff open, <kbd>Alt</kbd>+<kbd>↓</kbd> and <kbd>Alt</kbd>+<kbd>↑</kbd> move to the next and previous file in its list, here and in a commit's **Files** tab.
+- Conflicts come first, under **Fix these first**.
 - Right-click a file or a folder's heading to [ignore it](ignoring.md). **Ignored**, above the list, shows the files git is leaving out and the rule behind each.
 - Open a file to stage part of it. In the **Unified** diff, each hunk has a **Stage hunk** button, and you can select individual lines and stage just those. Staged changes can be unstaged the same way.
 
@@ -36,7 +38,14 @@ If your git config signs commits (`commit.gpgsign`), commits made in Git Revenge
 
 ## Stashing
 
-**Stash…** sets your uncommitted changes aside, with a message if you want one. Stashes are listed in the **Stashes** panel of the sidebar. Right-click one to **Apply**, **Pop** or **Drop** it.
+**Stash…** sets uncommitted changes aside, with a message if you want one. It lists every changed file with a tick, so you can stash some files and keep working on the rest. The selected files start ticked, or all of them when none are selected, and a file's own stash button, or **Stash** in its right-click menu, starts with just that file.
+
+- Each file says what goes in: what's staged, what's unstaged, both, or a new file.
+- A partly staged file goes in whole, both parts, and comes back unstaged.
+- A new file goes in too, and comes back as a new file.
+- With every file ticked, it's a plain `git stash`. Otherwise it's `git stash push` with those files.
+
+After stashing, **Undo** in the message that appears pops the stash straight back. Stashes are listed in the **Stashes** panel of the sidebar. Right-click one to **Apply**, **Pop** or **Drop** it.
 
 ## Undo and redo
 

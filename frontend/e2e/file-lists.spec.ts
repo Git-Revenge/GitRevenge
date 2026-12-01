@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { calls, open } from './support'
+import { open } from './support'
 
 // A change or a commit of tens of thousands of files drew a row for every one of them. Now only
 // the rows in view are in the DOM, and the keyboard still reaches the rest.
@@ -41,7 +41,7 @@ test.describe('a working tree with 20,000 changed files', () => {
   test('only draws the rows in view, and scrolling shows later ones', async ({ page }) => {
     await ready(page)
     await expect(page.getByRole('heading', { name: '20000 files changed' })).toBeVisible()
-    await expect(page.getByText('Tick all 20000')).toBeVisible()
+    await expect(page.getByText('Unstaged · not yet · 20000')).toBeVisible()
     expect(await rows(page).count()).toBeLessThan(DRAWN)
     await expect(row(page, COUNT - 1)).toHaveCount(0)
 
@@ -100,13 +100,14 @@ test.describe('a working tree with 20,000 changed files', () => {
     expect(await rows(page).count()).toBeLessThan(DRAWN)
   })
 
-  test('Space ticks a row the keyboard went to', async ({ page }) => {
+  test('Space selects a row the keyboard went to', async ({ page }) => {
     await ready(page)
     await row(page, 0).focus()
     await page.keyboard.press('End')
     await expect(row(page, COUNT - 1)).toBeFocused()
     await page.keyboard.press('Space')
-    await expect.poll(() => calls(page, 'StageFiles')).toEqual([['/r', [name(COUNT - 1)]]])
+    await expect(page.getByRole('checkbox', { name: `Select ${name(COUNT - 1)}, unstaged` })).toBeChecked()
+    await expect(page.getByRole('toolbar', { name: 'Selected files' })).toContainText('1 file selected')
   })
 
   test('filters, and folds the tree, among them all', async ({ page }) => {

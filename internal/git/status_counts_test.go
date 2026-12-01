@@ -40,6 +40,16 @@ func TestCountLines(t *testing.T) {
 	if f := got["new.txt"]; f.Added != 0 || f.Deleted != 0 {
 		t.Errorf("new.txt: +%d -%d", f.Added, f.Deleted)
 	}
+	// #1195: a.txt is partly staged, so each part is counted on its own too.
+	if f := got["a.txt"]; f.StagedLines == nil || *f.StagedLines != (LineCounts{Added: 2, Deleted: 1}) {
+		t.Errorf("a.txt staged part: %+v", f.StagedLines)
+	}
+	if f := got["a.txt"]; f.UnstagedLines == nil || *f.UnstagedLines != (LineCounts{Added: 1}) {
+		t.Errorf("a.txt unstaged part: %+v", f.UnstagedLines)
+	}
+	if f := got["b.txt"]; f.StagedLines != nil || f.UnstagedLines != nil {
+		t.Errorf("b.txt has one part, so no parts: %+v %+v", f.StagedLines, f.UnstagedLines)
+	}
 }
 
 func TestCountLinesWithoutCommitsLeavesZeros(t *testing.T) {
