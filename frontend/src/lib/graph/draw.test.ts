@@ -778,6 +778,51 @@ describe('the green-bar stripe', () => {
   })
 })
 
+// #1204: a row says what a merge brought in, and draws a ticket key apart before the words.
+describe('what a row says', () => {
+  /** A canvas that notes each text written, with its colour and font. */
+  function texts() {
+    const out: { text: string; colour: string; font: string; x: number }[] = []
+    const state: Record<string, unknown> = { globalAlpha: 1, font: '' }
+    const ctx = new Proxy(state, {
+      get(target, key: string) {
+        if (key === 'fillText') return (text: string, x: number) => out.push({ text, colour: String(target.fillStyle), font: String(target.font), x })
+        if (key === 'measureText') return (text: string) => ({ width: text.length * 7, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 })
+        if (key === 'createLinearGradient') return () => ({ addColorStop() {} })
+        if (key in target) return target[key]
+        return () => {}
+      },
+      set(target, key: string, value) {
+        target[key] = value
+        return true
+      },
+    }) as unknown as CanvasRenderingContext2D
+    return { ctx, out }
+  }
+  const row = { index: 0, col: 0, color: 0, up: [], down: [], width: 1, id: 'a'.repeat(40), parents: 1, author: 'Ada', authorTime: 1793500000, subject: 'HB-12: tidy the docs' } as unknown as Row
+  const theme = { bg: '#ffffff', fg: '#000000', soft: '#1a1a1a', muted: '#333333', faint: '#404040', deep: '#f0f0f0', selected: 'rgba(11, 62, 168, 0.1)', hover: 'rgba(0, 0, 0, 0.06)', tag: '#9e001c', good: '#0a5a24', bad: '#9e001c', warn: '#663f00', link: '#0b3ea8', teal: '#00594f', note: '#663f00', plum: '#5c1a8a', edge: '#595959' }
+  const lay = layoutColumns(900, 100, 'compact')
+
+  it('draws the key in the link colour, then the words after it', () => {
+    const { ctx, out } = texts()
+    drawRow(ctx, row, [], 40, lay, theme, 0, 0, 0, 1793500000, undefined, {}, { said: { key: 'HB-12', text: 'tidy the docs', quiet: false } })
+    const key = out.find((t) => t.text === 'HB-12')!
+    const words = out.find((t) => t.text === 'tidy the docs')!
+    expect(key.colour).toBe(theme.teal)
+    expect(words.colour).toBe(theme.fg)
+    expect(words.x).toBeGreaterThan(key.x)
+    expect(out.some((t) => t.text === row.subject)).toBe(false)
+  })
+
+  it('says a back-merge quietly, in italics', () => {
+    const { ctx, out } = texts()
+    drawRow(ctx, { ...row, parents: 2, sync: true }, [], 40, lay, theme, 0, 0, 0, 1793500000, undefined, {}, { said: { key: '', text: 'Brought in develop', quiet: true } })
+    const words = out.find((t) => t.text === 'Brought in develop')!
+    expect(words.colour).toBe(theme.muted)
+    expect(words.font).toMatch(/^italic /)
+  })
+})
+
 // #1202: a back-merge or a pull is a small open ring, not a merge's ringed dot.
 describe('a back-merge or a pull', () => {
   /** A canvas that notes each circle and whether it was filled or stroked. */

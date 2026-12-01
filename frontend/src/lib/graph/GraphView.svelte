@@ -29,6 +29,8 @@
   import { leading } from '../fonts'
   import { uiThemeOf } from '../uiTheme'
   import { squeezeLanes } from './squeeze'
+  import { saySubject } from './subject'
+  import { linkStore } from '../links/links.svelte'
   import { bisectRow, setInterfaceFont, chipId, chipName, chipValue, type ChipSpan, DAY_H, dayBounds, dayCountLabel, dayLineLabel, dayLineSpoken, drawDayLine, drawFoldLine, drawRow, authorSpan, FOLD_H, FOLLOWER_H, TAIL_H, gapLabel, sameDay, sealOf, startsRun, graphWidth, LABEL_COLUMN, LABEL_FONT, labelColumnNeed, LANE_COUNT, laneAt, laneCapacity, laneVar, laneWindow, layoutColumns, mainRemote, METRICS, noteMarkSpan, refColumnWidth, refLabels, setLaneColors, setHandFont, type LabelSpan, type Layout, type RefLabel, type Theme } from './draw'
   import { branchMove, headAway, headLabel, isOwnMove, LANDING, moveAnnouncement, tipsOf, type Tips } from './follow'
   import { loadLabelWidth, nextLabelWidth, REFIT_AFTER_MS, saveLabelWidth } from './labelColumn'
@@ -1329,6 +1331,14 @@
     expanded = { index: i, left: span[0] - EXPAND_PAD, top: fitted, labels, lane: laneVar(row.color) }
   }
   let hovered = -1
+  /** The hovered row's whole subject, as the history's tooltip, when the row says it shorter:
+   * a merge that says what came in, or a key drawn apart (#1204). */
+  let hoveredSubject = $state('')
+  // Link rules arriving can set a key apart in rows already drawn.
+  $effect(() => {
+    void linkStore.configs[path]
+    schedule()
+  })
   let frame = 0
   /** Whether the grid itself, or its row actions, has the keyboard focus. */
   let gridFocused = $state(false)
@@ -1909,6 +1919,9 @@
     chipSpans.clear()
     changeSpans.clear()
     const still = reducedMotion()
+    const linker = linkStore.linker(path)
+    /** The hovered row's own subject, when the row says something else (#1204). */
+    let title = ''
     let arrivals = 0
     for (let i = first; i < last; i++) {
       const row = cache.get(i)
@@ -1946,10 +1959,13 @@
       // A commit the history search found says what it did with the text: every row under
       // Only these, and the ones in ink under Highlight.
       const change = history && (sparse || row.match) ? changeFor(row.id) : undefined
+      // What the subject says: a merge what came in, and a ticket key apart (#1204).
+      const said = saySubject(row, linker)
       const extra =
         isNoted || isArrived || follows || sparse || spans || change
-          ? { ...place?.extra, noted: isNoted, arrived: isArrived, follower: follows, sparse, chips: row.chips, pinKeys, chipPicked, chipHover: hoveredChip, chipSpans: spans, change }
-          : place?.extra
+          ? { ...place?.extra, said, noted: isNoted, arrived: isArrived, follower: follows, sparse, chips: row.chips, pinKeys, chipPicked, chipHover: hoveredChip, chipSpans: spans, change }
+          : { ...place?.extra, said }
+      if (i === hovered && (said.key || said.text !== row.subject)) title = row.subject
       if (spans) chipSpans.set(i, spans)
       const span = drawRow(ctx, row, cache.refsFor(row.id), y, lay, th, sel, hov, dim, now, sealOf(sigs.get(row.id)), { prev: cache.get(i - 1), prev2: cache.get(i - 2), next: cache.get(i + 1) }, extra)
       if (arriving) ctx.restore()
@@ -2014,6 +2030,7 @@
       const i = Number(key.slice(1))
       return i >= first - OVERSCAN && i < last + OVERSCAN
     })
+    if (title !== hoveredSubject) hoveredSubject = title
     if (washes.busy(frameAt) || laneMoves?.busy(frameAt)) schedule()
     updateExpanded()
     updateNoteCard()
@@ -2648,6 +2665,7 @@
       aria-multiselectable="true"
       aria-label="Commit history"
       aria-rowcount={span}
+      title={hoveredSubject || undefined}
       onscroll={onScroll}
       onkeydown={onKey}
       onfocus={() => {
