@@ -205,7 +205,7 @@ function drawPassing(ctx: CanvasRenderingContext2D, below: Row, near: Near, y: n
   ctx.clip()
   ctx.lineCap = 'butt'
   const line = (col: number, color: number, kind: string | undefined) => {
-    const x = lay.refW + laneX(col - lay.firstLane, lay.m)
+    const x = laneAt(lay, col)
     const active = kind === 'trunk' || laneActive(col, below, near)
     ctx.globalAlpha = (kind === 'docs' ? MUTED : 1) * (active ? 1 : QUIET_ALPHA)
     ctx.lineWidth = active ? LINE_WIDTH : QUIET_WIDTH
@@ -224,6 +224,8 @@ function drawPassing(ctx: CanvasRenderingContext2D, below: Row, near: Near, y: n
 
 /** The lane columns whose lines can fall inside the graph column, and never fewer. */
 function lanesInView(lay: Layout): [number, number] {
+  // Placed lanes all fit the column.
+  if (lay.lane && lay.lanes) return [0, lay.lanes - 1]
   const { laneW, pad } = lay.m
   return [Math.max(0, lay.firstLane - Math.ceil((pad + laneW / 2) / laneW)), lay.firstLane + Math.ceil(lay.graphW / laneW)]
 }
@@ -260,7 +262,7 @@ export function drawFoldLine(ctx: CanvasRenderingContext2D, fold: FoldLine, y: n
   }
   drawPassing(ctx, below, near, y, FOLD_H, lay)
   // A stub of a node on the lane, so the branch is still in the picture.
-  const x = lay.refW + laneX(below.col - lay.firstLane, lay.m)
+  const x = laneAt(lay, below.col)
   if (x >= lay.refW && x <= lay.refW + lay.graphW) {
     disc(ctx, x, mid, 5, theme.bg)
     ctx.globalAlpha = below.kind === 'docs' ? MUTED + 0.2 : 0.7
@@ -576,6 +578,16 @@ export interface Layout {
   pinW: number
   /** The repository's main remote (see mainRemote). */
   remote: string
+  /** Where each lane runs, in px from the graph column's left edge, when the lanes in view are
+   * placed apart from their columns: idle ones squeezed into a rail (#1203). With it the lanes
+   * aren't scrolled (firstLane is 0), and `lanes` says how many there are. */
+  lane?: (col: number) => number
+  lanes?: number
+}
+
+/** Where lane col's line runs, in canvas px. */
+export function laneAt(lay: Pick<Layout, 'refW' | 'firstLane' | 'm' | 'lane'>, col: number): number {
+  return lay.refW + (lay.lane ? lay.lane(col) : laneX(col - lay.firstLane, lay.m))
 }
 
 /** The branch and tag column is as wide as the labels in view need, within these bounds;
@@ -1177,7 +1189,7 @@ export function drawRow(
   }
 
   const mid = y + h / 2
-  const lx = (col: number) => lay.refW + laneX(col - lay.firstLane, m)
+  const lx = (col: number) => laneAt(lay, col)
   const graphLeft = lay.refW
   const graphRight = lay.refW + lay.graphW
   const x = lx(row.col)

@@ -388,14 +388,20 @@ test.describe('commit graph', () => {
       await expect(page.locator('.columns')).toHaveCount(0)
     })
 
-    test('idle lanes draw quieter than the one with commits', async ({ page }) => {
+    // #1203: lanes with no commit near the screen squeeze into a rail beside the busy ones.
+    test('idle lanes squeeze into a rail, quieter than the one with commits', async ({ page }) => {
       await open(page, 'graph', scenario)
       await expect(page.locator('.scroller')).toHaveAttribute('aria-rowcount', '20')
-      await expect.poll(() => inkAt(page, lane(2), 78 + 22)).toBeGreaterThan(0)
-      const busy = await inkAt(page, lane(2), 78 + 22)
+      // The busy lane takes the first column; the two idle ones run 4 px apart in the next.
+      await expect.poll(() => inkAt(page, lane(0), 78 + 22)).toBeGreaterThan(0)
+      const busy = await inkAt(page, lane(0), 78 + 22)
       const idle = await inkAt(page, lane(1), 78 + 22)
       expect(idle).toBeGreaterThan(0)
+      expect(await inkAt(page, lane(1) + 4, 78 + 22)).toBeGreaterThan(0)
       expect(busy).toBeGreaterThan(idle * 2)
+      // Where the busy lane used to be, nothing is drawn.
+      await page.waitForTimeout(600)
+      expect(await inkAt(page, lane(2), 78 + 22)).toBe(0)
     })
 
     // #625: the band of lane colour behind a node, and the line tying a label to it, are gone.
@@ -405,15 +411,16 @@ test.describe('commit graph', () => {
       // The middle of the third commit's row, an unselected one that carries on a run: under
       // the day line (26), the first commit (52) and the second (30).
       const y = 26 + 52 + 30 + 15
-      // The lane itself draws, so the row has painted by now.
-      await expect.poll(() => inkAt(page, lane(2), y)).toBeGreaterThan(0)
+      // The lane itself draws, so the row has painted by now. It's in the first column, with
+      // the idle lanes squeezed into a rail beside it (#1203).
+      await expect.poll(() => inkAt(page, lane(0), y)).toBeGreaterThan(0)
       // Rows fade up into place as they arrive, a few px low at first: let that finish, or a
       // row's wash can still be where it will not stay.
       await page.waitForTimeout(600)
-      // Between the node and the message.
-      expect(await inkAt(page, lane(2) + 15, y)).toBe(0)
-      // Between two idle lanes, and in the label column of a row with no labels.
-      expect(await inkAt(page, lane(1) + 8, y)).toBe(0)
+      // Between the rail and the message.
+      expect(await inkAt(page, lane(2), y)).toBe(0)
+      // Between the two idle lanes in the rail, and in the label column of a row with no labels.
+      expect(await inkAt(page, lane(1) + 2, y)).toBe(0)
       expect(await inkAt(page, 100, y)).toBe(0)
     })
 
@@ -438,12 +445,14 @@ test.describe('commit graph', () => {
       const box = (await page.locator('.scroller').boundingBox())!
       await page.mouse.move(box.x + 400, box.y + 100)
       await page.mouse.wheel(0, 2000)
-      // The wider row widens the graph once, and the column holds from then on.
-      await expect.poll(async () => (await message.boundingBox())!.x).toBeGreaterThan(before)
-      const widened = (await message.boundingBox())!.x
+      // The wider row's lanes are idle, and near enough the screen from the start to be in the
+      // rail already (#1203): the column doesn't move as it scrolls by, nor as it goes again.
+      await expect(page.locator('.scroller')).toHaveAttribute('aria-rowcount', '20')
+      await page.waitForTimeout(400)
+      expect((await message.boundingBox())!.x).toBe(before)
       await page.mouse.wheel(0, -2000)
-      await page.waitForTimeout(150)
-      expect((await message.boundingBox())!.x).toBe(widened)
+      await page.waitForTimeout(400)
+      expect((await message.boundingBox())!.x).toBe(before)
     })
   })
 

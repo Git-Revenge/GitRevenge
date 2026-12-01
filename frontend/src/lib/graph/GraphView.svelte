@@ -28,7 +28,8 @@
   import { completion, isKey, stepRow, type Suggestion, type Suggestions } from './suggest'
   import { leading } from '../fonts'
   import { uiThemeOf } from '../uiTheme'
-  import { bisectRow, setInterfaceFont, chipId, chipName, chipValue, type ChipSpan, DAY_H, dayBounds, dayCountLabel, dayLineLabel, dayLineSpoken, drawDayLine, drawFoldLine, drawRow, authorSpan, FOLD_H, FOLLOWER_H, TAIL_H, gapLabel, sameDay, sealOf, startsRun, graphWidth, LABEL_COLUMN, LABEL_FONT, labelColumnNeed, LANE_COUNT, laneCapacity, laneVar, laneWindow, laneX, layoutColumns, mainRemote, METRICS, noteMarkSpan, refColumnWidth, refLabels, setLaneColors, setHandFont, type LabelSpan, type Layout, type RefLabel, type Theme } from './draw'
+  import { squeezeLanes } from './squeeze'
+  import { bisectRow, setInterfaceFont, chipId, chipName, chipValue, type ChipSpan, DAY_H, dayBounds, dayCountLabel, dayLineLabel, dayLineSpoken, drawDayLine, drawFoldLine, drawRow, authorSpan, FOLD_H, FOLLOWER_H, TAIL_H, gapLabel, sameDay, sealOf, startsRun, graphWidth, LABEL_COLUMN, LABEL_FONT, labelColumnNeed, LANE_COUNT, laneAt, laneCapacity, laneVar, laneWindow, layoutColumns, mainRemote, METRICS, noteMarkSpan, refColumnWidth, refLabels, setLaneColors, setHandFont, type LabelSpan, type Layout, type RefLabel, type Theme } from './draw'
   import { branchMove, headAway, headLabel, isOwnMove, LANDING, moveAnnouncement, tipsOf, type Tips } from './follow'
   import { loadLabelWidth, nextLabelWidth, REFIT_AFTER_MS, saveLabelWidth } from './labelColumn'
   import { RowCache, type Page, type Ref, type Row } from './rowCache'
@@ -499,6 +500,9 @@
   const OVERSCAN = 40
   /** The graph column never takes more than this share of the width. */
   const MAX_GRAPH_SHARE = 0.4
+  /** How many rows past either edge of the screen a commit leaves its lane out of the rail
+   * (#1203), so the lane widens just before the commit scrolls in. */
+  const RAIL_MARGIN = 12
 
   let density = $derived(colorTheme.density)
   /** Whether the graph shows as its rows. An experimental view covers them instead: the rows
@@ -1222,6 +1226,9 @@
   /** The most lanes any row in view has used. The graph's width follows it, and only grows, so
    * the message column doesn't move while scrolling. A reload starts it again. */
   let widest = 1
+  /** The graph's width while idle lanes are squeezed into the rail (#1203): it only grows, as
+   * widest does, and starts again with it. */
+  let railW = 0
 
   /** The label column's width: what someone dragged it to in this repository, else what the
    * labels in view need, refitted once the graph holds still. */
@@ -1404,6 +1411,9 @@
   }
   /** Each row's selection, hover and search-dimming strength, eased between frames. */
   const washes = new Washes()
+  /** Where each lane is on its way to, while idle lanes are squeezed into the rail (#1203). A
+   * fresh one each time the rail comes back, so lanes don't glide from where they last were. */
+  let laneMoves: Washes | null = null
   /** The bisect as the paint loop wants it: the range as a set. Repaints when it changes. */
   let bisectView: { terms: Record<string, string>; inQuestion: Set<string> | null; current: string; found: string; currentNote?: string; currentGlyph?: string } | null = null
   $effect(() => {
@@ -1860,18 +1870,37 @@
       clearTimeout(refitTimer)
       refitTimer = setTimeout(schedule, REFIT_AFTER_MS)
     }
-    const graphW = graphWidth(widest, (w - refColumnWidth(w, labelW)) * MAX_GRAPH_SHARE, m)
+    const graphMax = (w - refColumnWidth(w, labelW)) * MAX_GRAPH_SHARE
+    let graphW = graphWidth(widest, graphMax, m)
     // A history wider than the column scrolls its lanes so the nodes in view stay visible.
     const sel = cache.get(selected)
+    // Lanes with no commit near the screen squeeze into a rail at the graph's right edge
+    // (#1203), when that makes the lanes fit; each eases to its new place.
+    const near: (Row | undefined)[] = []
+    for (let i = Math.max(0, first - RAIL_MARGIN); i < last + RAIL_MARGIN; i++) near.push(cache.get(i))
+    const squeeze = squeezeLanes(near, m, sel ? [sel.col] : [])
+    const squeezed = !!squeeze && squeeze.width <= graphMax
+    if (squeezed) {
+      laneMoves ??= new Washes()
+      // Like widest, it only grows: the message column doesn't move while scrolling.
+      railW = Math.max(railW, squeeze.width)
+      graphW = laneMoves.value('width', railW, frameAt)
+    } else laneMoves = null
     const selectedRefs = sel ? cache.refsFor(sel.id) : []
     const selectedKey = sel ? `${sel.id} ${remote} ${selectedRefs.map((r) => r.name).join(' ')}` : ''
     if (selectedKey !== lastSelectedRefs) {
       lastSelectedRefs = selectedKey
       onSelectedRefs?.(refLabels(selectedRefs, remote))
     }
-    const firstLane = minCol === Infinity ? 0 : laneWindow(minCol, maxCol, sel && selected >= first && selected < last ? sel.col : null, laneCapacity(graphW, m))
+    const firstLane = squeezed || minCol === Infinity ? 0 : laneWindow(minCol, maxCol, sel && selected >= first && selected < last ? sel.col : null, laneCapacity(graphW, m))
     const lay = layoutColumns(w, graphW, density, firstLane, remote, labelW, pins.length)
-    if (!columns || columns.width !== lay.width || columns.graphW !== lay.graphW || columns.density !== lay.density || columns.refW !== lay.refW) {
+    if (squeezed && laneMoves) {
+      const moves = laneMoves
+      const rail = squeeze.width - m.pad - m.laneW / 2
+      lay.lane = (c) => moves.value(`L${c}`, squeeze.x.get(c) ?? rail, frameAt)
+      lay.lanes = squeeze.lanes
+    }
+    if (!columns || columns.width !== lay.width || columns.graphW !== lay.graphW || columns.density !== lay.density || columns.refW !== lay.refW || laneAt(columns, 0) !== laneAt(lay, 0)) {
       columns = lay
     }
     const th = theme()
@@ -1985,7 +2014,7 @@
       const i = Number(key.slice(1))
       return i >= first - OVERSCAN && i < last + OVERSCAN
     })
-    if (washes.busy(frameAt)) schedule()
+    if (washes.busy(frameAt) || laneMoves?.busy(frameAt)) schedule()
     updateExpanded()
     updateNoteCard()
     updateActions()
@@ -2402,7 +2431,10 @@
       if (p.done || performance.now() - marksAt > 2000) void loadMarks()
       cache.setTotal(p.rows, !p.done, p.paused, p.estimate)
       if (p.refsReady) cache.invalidate() // labels arrived after the first rows
-      if (p.reset || p.done) widest = 1
+      if (p.reset || p.done) {
+        widest = 1
+        railW = 0
+      }
       if (p.reset && !p.done) {
         // A reload swapped in part way through its history: rows are stale.
         cache.invalidate()
@@ -2588,7 +2620,7 @@
          for a frame. -->
     {#if lead && columns && leadY !== null}
       <div class="lead" style:top="{leadY}px" style:height="{rowH}px" style:width="{leadWidth}px" onwheel={(e) => scrollBy(e.deltaY)}>
-        {@render lead({ nodeX: columns.refW + laneX(-columns.firstLane, columns.m), textX: columns.textX })}
+        {@render lead({ nodeX: laneAt(columns, 0), textX: columns.textX })}
       </div>
     {/if}
     <!-- The caller's row after the last commit, placed where it scrolls to. -->
