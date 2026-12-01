@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Stage and commit | Git Revenge</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://gitrevenge.com/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://gitrevenge.com/img/social-card.png"><meta data-rh="true" property="og:url" content="https://gitrevenge.com/docs/walkthroughs/first-commit"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Stage and commit | Git Revenge"><meta data-rh="true" name="description" content="You&#x27;ve changed a file, and want to commit some of it now and keep the rest for later. Here, Emily has reworded the wind alert in src/alerts.js and added a small helper in src/units.js, which is already staged."><meta data-rh="true" property="og:description" content="You&#x27;ve changed a file, and want to commit some of it now and keep the rest for later. Here, Emily has reworded the wind alert in src/alerts.js and added a small helper in src/units.js, which is already staged."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://gitrevenge.com/docs/walkthroughs/first-commit"><link data-rh="true" rel="alternate" href="https://gitrevenge.com/docs/walkthroughs/first-commit" hreflang="en"><link data-rh="true" rel="alternate" href="https://gitrevenge.com/docs/walkthroughs/first-commit" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Walkthroughs","item":"https://gitrevenge.com/docs/walkthroughs/"},{"@type":"ListItem","position":2,"name":"Stage and commit","item":"https://gitrevenge.com/docs/walkthroughs/first-commit"}]}</script><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="stylesheet" href="/assets/css/styles.1bf894f5.css">
-<script src="/assets/js/runtime~main.c47bee94.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.ace3eab4.js" defer="defer"></script>
 <script src="/assets/js/main.889bba84.js" defer="defer"></script>
 </head>
 <body>
@@ -18,7 +18,7 @@
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="steps">Steps<a href="#steps" class="hash-link" aria-label="Direct link to Steps" title="Direct link to Steps" translate="no">​</a></h2>
 <ol>
 <li class="">
-<p><strong>See what&#x27;s changed.</strong> Click the row at the top of the graph that says how many files changed. The panel on the right lists your changes by name, under their folders. A tick means a file is going in the next commit, and a dash means part of it is.</p>
+<p><strong>See what&#x27;s changed.</strong> Click the row at the top of the graph that says how many files changed. The panel on the right lists your changes by name, under their folders, in two lists: <strong>Staged</strong>, going in the next commit, and <strong>Unstaged</strong>, not yet. A file with only part of it staged is in both, marked <strong>part</strong>.</p>
 </li>
 <li class="">
 <p><strong>Open the file.</strong> Click <code>alerts.js</code>, under <code>src/</code>. Its diff opens in the middle of the window, in the <strong>Unified</strong> layout.</p>
@@ -27,7 +27,7 @@
 </li>
 <li class="">
 <p><strong>Stage what you want.</strong> Each block of changes (a <em>hunk</em>) has a <strong>Stage hunk</strong> button. To stage only some lines of a hunk, select them first. Anything you don&#x27;t stage stays in your working tree, untouched.</p>
-<p>To stage a whole file, tick it in the panel. The tick at the top of the list ticks everything.</p>
+<p>To stage a whole file, hover over it in the panel and click its up arrow. <strong>Stage all</strong>, over the unstaged list, stages everything.</p>
 </li>
 <li class="">
 <p><strong>Go back to the graph.</strong> Press <kbd>Escape</kbd>.</p>
