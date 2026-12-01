@@ -187,9 +187,11 @@ func (idx *RefIndex) annotate(rules branchkind.Rules, remotes []string, show boo
 			name = branchkind.Strip(r.Short, remotes)
 			idx.All[i].Hidden = rules.Hidden(name) || rules.RemoteHidden(strings.TrimSuffix(r.Short, "/"+name))
 			idx.All[i].BranchKind = string(rules.Kind(name))
+			idx.All[i].KindPrefix = rules.Prefix(name)
 		case git.LocalBranch:
 			idx.All[i].Hidden = rules.Hidden(name)
 			idx.All[i].BranchKind = string(rules.Kind(name))
+			idx.All[i].KindPrefix = rules.Prefix(name)
 		}
 		idx.All[i].Focused = focused[r.Name]
 		if !idx.All[i].Hidden || show || idx.All[i].Focused {

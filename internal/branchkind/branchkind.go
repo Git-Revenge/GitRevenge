@@ -198,6 +198,26 @@ func (r Rules) Kind(name string) Kind {
 	return None
 }
 
+// Prefix is the folder a branch's name starts with when that's what gave it its kind: the
+// literal part of a `folder/*` pattern, such as "feature/" for feature/*. A chip with the
+// kind's icon can leave it out (#1205). It's "" for a branch of no kind, and for a pattern
+// that isn't a plain folder, such as main or *-docs.
+func (r Rules) Prefix(name string) string {
+	for _, k := range Order {
+		for _, p := range r.kinds[k] {
+			if !Match(p, name) {
+				continue
+			}
+			lit, ok := strings.CutSuffix(p, "*")
+			if ok && strings.HasSuffix(lit, "/") && !strings.ContainsAny(lit, "*?") && len(name) > len(lit) {
+				return lit
+			}
+			return ""
+		}
+	}
+	return ""
+}
+
 // Hidden reports whether a branch, named without any remote prefix, matches a hide
 // pattern.
 func (r Rules) Hidden(name string) bool {

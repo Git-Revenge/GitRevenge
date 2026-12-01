@@ -55,6 +55,9 @@ export interface Ref {
   hidden?: boolean
   /** The branch's kind (ADR 0009), or empty for an ordinary branch. */
   branchKind?: string
+  /** The folder that gave the branch its kind ("feature/"), which a label with the kind's icon
+   * leaves out (#1205). */
+  kindPrefix?: string
   /** The local branch this one is stacked on; depth is its place in the stack (1 at the
    * bottom) and size the stack's height. */
   stackParent?: string

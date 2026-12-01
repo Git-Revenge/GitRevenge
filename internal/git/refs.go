@@ -57,6 +57,9 @@ type Ref struct {
 	// BranchKind is the branch's kind from the repository's patterns ("trunk", "release",
 	// "environment", "docs", "bot", "feature", "bug"), or "" for an ordinary branch (set by the session).
 	BranchKind string `json:"branchKind,omitempty"`
+	// KindPrefix is the folder that gave the branch its kind ("feature/" for feature/*), which
+	// a label with the kind's icon leaves out (#1205); "" for none (set by the session).
+	KindPrefix string `json:"kindPrefix,omitempty"`
 	// StackParent is the local branch this one is stacked on, inferred or set by the user
 	// (set by the session). StackDepth is its place in the stack, 1 for the branch at the
 	// bottom, and StackSize the stack's height; both 0 when it isn't in a stack.

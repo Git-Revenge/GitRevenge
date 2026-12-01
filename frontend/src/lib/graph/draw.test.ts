@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { authorSpan, clip, dayBounds, DATE_COLUMN, noteMarkSpan, middleCut, fitLabelColumn, LABEL_COLUMN, labelColumnNeed, moreLabels, elbow, graphWidth, initials, LANE_COUNT, laneActive, laneColor, laneVar, laneWindow, laneX, layoutColumns, mainRemote, METRICS, refColumnWidth, refLabels, laterSaid, SEAL_OFFSET, relativeTime, remoteOf, repeatsAuthor, setLaneColors, sortRefs, selectionBar, hereNotePlace, HERE_NOTE, sameDay, dayLabel, timeLabel, metaLine, bisectRow, startsRun, RUN_PAUSE, dayLineLabel, dayLineSpoken, gapLabel, dayCountLabel, strongAbove, strongBelow, selectionWash, thinned, stripedRow, drawRow, pickedOutline } from './draw'
+import { authorSpan, clip, dayBounds, DATE_COLUMN, noteMarkSpan, endCut, withoutKindFolder, noteBeforePlace, fitLabelColumn, LABEL_COLUMN, labelColumnNeed, moreLabels, elbow, graphWidth, initials, LANE_COUNT, laneActive, laneColor, laneVar, laneWindow, laneX, layoutColumns, mainRemote, METRICS, refColumnWidth, refLabels, laterSaid, SEAL_OFFSET, relativeTime, remoteOf, repeatsAuthor, setLaneColors, sortRefs, selectionBar, hereNotePlace, HERE_NOTE, sameDay, dayLabel, timeLabel, metaLine, bisectRow, startsRun, RUN_PAUSE, dayLineLabel, dayLineSpoken, gapLabel, dayCountLabel, strongAbove, strongBelow, selectionWash, thinned, stripedRow, drawRow, pickedOutline } from './draw'
 import type { Ref, Row } from './rowCache'
 
 describe('graph geometry', () => {
@@ -315,33 +315,50 @@ describe('clip', () => {
   })
 })
 
-describe('middleCut', () => {
+// #1205: a cut in the middle lost the ticket number; the start of a name is what tells it apart.
+describe('endCut', () => {
   // One pixel a character, so room is a count of characters.
   const ctx = { measureText: (s: string) => ({ width: s.length }) as TextMetrics }
 
   it('keeps a name that fits, however short', () => {
-    expect(middleCut(ctx, 'v1.0', 4)).toBe('v1.0')
+    expect(endCut(ctx, 'v1.0', 4)).toBe('v1.0')
   })
 
-  it('cuts the middle out, so names that start alike can still be told apart', () => {
-    expect(middleCut(ctx, '617-watch-test-ends', 15)).toBe('617-wat…st-ends')
-    expect(middleCut(ctx, '617-watch-test-cleanup', 15)).toBe('617-wat…cleanup')
-    expect(middleCut(ctx, 'feature/offline-cache', 16)).toBe('feature/…e-cache')
-  })
-
-  it('gives the odd character to the start', () => {
-    expect(middleCut(ctx, 'origin/feature/offline-cache', 10)).toBe('origi…ache')
+  it('cuts the end off, keeping the ticket number at the start', () => {
+    expect(endCut(ctx, 'SC2-25402-keycloak-eks-adserver', 15)).toBe('SC2-25402-keyc…')
+    expect(endCut(ctx, 'SC2-25415-fix-create-servicepack', 12)).toBe('SC2-25415-f…')
   })
 
   it('gives up when too little would be left', () => {
-    expect(middleCut(ctx, 'origin/feature/offline-cache', 9)).toBe('orig…ache')
-    expect(middleCut(ctx, 'origin/feature/offline-cache', 8)).toBeNull()
-    expect(middleCut(ctx, 'origin/feature/offline-cache', 0)).toBeNull()
+    expect(endCut(ctx, 'origin/feature/offline-cache', 9)).toBe('origin/f…')
+    expect(endCut(ctx, 'origin/feature/offline-cache', 8)).toBeNull()
+    expect(endCut(ctx, 'origin/feature/offline-cache', 0)).toBeNull()
   })
 
   it("keeps a tag's mark in front, and doesn't count it as part of the name", () => {
-    expect(middleCut(ctx, '◆ a-very-long-tag-name', 10)).toBeNull()
-    expect(middleCut(ctx, '◆ a-very-long-tag-name', 11)).toBe('◆ a-ve…name')
+    expect(endCut(ctx, '◆ a-very-long-tag-name', 10)).toBeNull()
+    expect(endCut(ctx, '◆ a-very-long-tag-name', 11)).toBe('◆ a-very-l…')
+  })
+})
+
+describe('withoutKindFolder', () => {
+  const feature = { kind: 'local' as const, branchKind: 'feature', kindPrefix: 'feature/' }
+
+  it('leaves out the folder a kind is defined by, when the label shows the kind', () => {
+    expect(withoutKindFolder('feature/SC2-25402-keycloak', feature)).toBe('SC2-25402-keycloak')
+    // A remote's name in front stays.
+    expect(withoutKindFolder('origin/feature/SC2-25402-keycloak', { ...feature, kind: 'remote' })).toBe('origin/SC2-25402-keycloak')
+  })
+
+  it('keeps the name whole without a kind folder, or on a label with no kind icon', () => {
+    expect(withoutKindFolder('feature/x', { ...feature, kindPrefix: '' })).toBe('feature/x')
+    expect(withoutKindFolder('feature/x', { ...feature, branchKind: '' })).toBe('feature/x')
+    expect(withoutKindFolder('feature/x', { ...feature, kind: 'tag' })).toBe('feature/x')
+  })
+
+  it('puts a note before labels set against the graph, when there is room', () => {
+    expect(noteBeforePlace(120, 60)).toBeGreaterThanOrEqual(8)
+    expect(noteBeforePlace(40, 60)).toBeNull()
   })
 })
 
@@ -775,6 +792,46 @@ describe('the green-bar stripe', () => {
       drawRow(ctx, row(index), [], 40, lay, { ...theme, stripe }, 0, 0, 0, 1793500000)
       expect(stripes(fills)).toEqual([])
     }
+  })
+})
+
+// #1205: labels sat at the left of their column, cut in the middle, with nothing tying them to
+// their commit but their colour.
+describe('a label in its column', () => {
+  function recorder() {
+    const texts: { text: string; x: number }[] = []
+    const dashes: number[][] = []
+    const state: Record<string, unknown> = { globalAlpha: 1 }
+    const ctx = new Proxy(state, {
+      get(target, key: string) {
+        if (key === 'fillText') return (text: string, x: number) => texts.push({ text, x })
+        if (key === 'setLineDash') return (d: number[]) => dashes.push(d)
+        if (key === 'measureText') return (text: string) => ({ width: text.length * 7, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 })
+        if (key === 'createLinearGradient') return () => ({ addColorStop() {} })
+        if (key in target) return target[key]
+        return () => {}
+      },
+      set(target, key: string, value) {
+        target[key] = value
+        return true
+      },
+    }) as unknown as CanvasRenderingContext2D
+    return { ctx, texts, dashes }
+  }
+  const row = { index: 0, col: 2, color: 2, up: [], down: [], width: 3, id: 'a'.repeat(40), parents: 1, author: 'Ada', authorTime: 1793500000, subject: 'A commit' } as unknown as Row
+  const theme = { bg: '#ffffff', fg: '#000000', soft: '#1a1a1a', muted: '#333333', faint: '#404040', deep: '#f0f0f0', selected: 'rgba(11, 62, 168, 0.1)', hover: 'rgba(0, 0, 0, 0.06)', tag: '#9e001c', good: '#0a5a24', bad: '#9e001c', warn: '#663f00', link: '#0b3ea8', teal: '#00594f', note: '#663f00', plum: '#5c1a8a', edge: '#595959' }
+  const ref = { name: 'refs/heads/feature/SC2-1-keycloak', short: 'feature/SC2-1-keycloak', kind: 'local', commit: 'a'.repeat(40), branchKind: 'feature', kindPrefix: 'feature/' } as unknown as Ref
+
+  it('sits against the graph without its kind folder, with a dotted line to its commit', () => {
+    const lay = layoutColumns(1280, 100, 'comfortable', 0, 'origin', 200)
+    const { ctx, texts, dashes } = recorder()
+    drawRow(ctx, row, [ref], 40, lay, theme, 0, 0, 0, 1793500000)
+    const label = texts.find((t) => t.text.startsWith('SC2-1'))!
+    expect(label.text).toBe('SC2-1-keycloak')
+    expect(texts.some((t) => t.text.includes('feature/'))).toBe(false)
+    // Over on the right of its 200 px column: a label at its left would start its words by 30.
+    expect(label.x).toBeGreaterThan(60)
+    expect(dashes).toContainEqual([1.5, 3])
   })
 })
 

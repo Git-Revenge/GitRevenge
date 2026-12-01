@@ -1222,11 +1222,22 @@ test.describe('commit graph', () => {
     const id = '0'.repeat(40)
     const graphRefs = { [id]: [branch('main', { head: true, branchKind: 'trunk' }), remote('origin/main', { branchKind: 'trunk' }), remote('fork/main', { branchKind: 'trunk' }), tag('v1.0'), branch('feature/a-rather-long-branch-name')] }
     const scenario = { graphRows: 5, graphRefs, responses: { Refs: graphRefs[id], CommitSignatures: [] } }
-    /** The first row's labels, in the label column. */
+    /** The first row's labels, in the label column. They sit against the graph (#1205), as far
+     * right as their column, which fits the labels, so this finds them, and leaves them closed. */
     const overLabels = async (page: Page) => {
       const box = (await page.locator('.scroller').boundingBox())!
       // The middle of the first commit's row, which is under the day line.
-      return { x: box.x + 30, y: box.y + 26 + 26 }
+      const y = box.y + 26 + 26
+      const list = page.locator('.ref-expand')
+      for (let dx = 10; dx < 240; dx += 6) {
+        await page.mouse.move(box.x + dx, y)
+        if (await list.isVisible()) {
+          await page.mouse.move(box.x + dx + 600, y)
+          await expect(list).toHaveCount(0)
+          return { x: box.x + dx, y }
+        }
+      }
+      throw new Error('no labels to hover over')
     }
     const ready = async (page: Page) => {
       await expect(page.locator('.scroller')).toHaveAttribute('aria-rowcount', '5')
