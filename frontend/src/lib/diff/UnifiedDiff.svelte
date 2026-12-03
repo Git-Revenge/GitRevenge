@@ -1,10 +1,10 @@
 <script lang="ts">
   import { SvelteSet } from 'svelte/reactivity'
   import { tick } from 'svelte'
-  import { kindOf, marksByLine, moveNote, movesByLine, moveTone, notesByLine, renameTone, viewOps, type Kind, type Mark, type Result, type Stop } from './blocks'
+  import { inStop, kindOf, marksByLine, moveNote, movesByLine, moveTone, notesByLine, renameTone, viewOps, type Kind, type Mark, type Result, type Stop } from './blocks'
   import { highlightLines, languageFor, withFound, withMarks, type Token } from './highlight'
   import { matchesIn, type FindOptions } from '../find/find'
-  import { applyChanges, splitLines, toHunks, type Hunk } from './lineDiff'
+  import { splitLines, toHunks, written, type Hunk } from './lineDiff'
   import { wrap } from './wrap.svelte'
 
   /** What the hunk and line buttons do, and how the result is written. */
@@ -102,14 +102,11 @@
     hot = hot === r ? 0 : r
   }
 
-  /** Whether a row is part of the change being read. */
+  /** Whether a row is part of the change being read. A change's moved lines belong to their
+   * move, and a move's to it alone. */
   function isCurrent(i: number): boolean {
     const s = stops[current]
-    const op = ops[i]
-    if (!s || op.kind === 'eq') return false
-    const [side, line, from, to] = op.kind === 'del' ? (['old', op.oldIndex, s.oldStart, s.oldEnd] as const) : (['new', op.newIndex, s.newStart, s.newEnd] as const)
-    // A change's moved lines belong to their move, and a move's to it alone.
-    return line >= from && line < to && moves[side].has(line) === (s.kind === 'move')
+    return !!s && inStop(ops[i], s, moves)
   }
 
   // Scroll to the change being read when asked.
@@ -176,10 +173,7 @@
       return
     }
     confirming = null
-    const content =
-      which === 'apply'
-        ? applyChanges(ops, oldLines, newLines, chosen)
-        : applyChanges(ops, oldLines, newLines, (i) => !chosen(i))
+    const content = written(which, ops, oldLines, newLines, chosen)
     busy = true
     try {
       await action.run(content)

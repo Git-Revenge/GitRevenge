@@ -280,11 +280,12 @@
     jump++
   }
 
-  /** Reads a stop, as clicking a move's note does: it scrolls to it. */
-  function pick(i: number) {
+  /** Reads a stop, as clicking a move's note does: it scrolls to it. A click in a change in
+   * the split view picks it where it is (#1233). */
+  function pick(i: number, scroll = true) {
     landed = false
     current = i
-    jump++
+    if (scroll) jump++
   }
 
   // Anything the person does in the view (wheel, a press, a key) means they've moved on.
@@ -591,6 +592,7 @@
         oldText={contents.old.text}
         newText={contents.new.text}
         {diff}
+        {actions}
         ribbon={prefs.diffRibbon}
         hideFormatting={hiding}
         {stops}
@@ -602,9 +604,6 @@
         onPick={pick}
         onCompare={(k) => (comparing = k)}
       />
-      {#if !ofCommits(target.mode)}
-        <p class="muted hint">Switch to Unified to stage or discard individual hunks and lines.</p>
-      {/if}
     {:else if diff}
       <UnifiedDiff
         path={target.file}

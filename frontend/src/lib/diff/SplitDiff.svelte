@@ -11,10 +11,11 @@
   import { findPattern, type FindOptions } from '../find/find'
   import { syntaxHighlighting } from '@codemirror/language'
   import { codeHighlighter } from '../codeHighlight'
-  import { bandPath, edgePath, mapLine, moveTone, type Result, type Stop } from './blocks'
+  import { bandPath, edgePath, inStop, mapLine, movesByLine, moveTone, viewOps, type Result, type Stop } from './blocks'
   import { languageFor } from './highlight'
-  import { setCurrent, setHot, sideMarks, sideModel, type SideActions } from './sideMarks'
-  import { splitLines } from './lineDiff'
+  import { setCurrent, setHot, sideMarks, sideModel, type Side, type SideActions } from './sideMarks'
+  import { splitLines, written } from './lineDiff'
+  import type { Actions } from './UnifiedDiff.svelte'
   import { wrap } from './wrap.svelte'
   import Icon from '../ui/Icon.svelte'
 
@@ -23,6 +24,7 @@
     oldText,
     newText,
     diff,
+    actions = {},
     ribbon = true,
     hideFormatting = false,
     stops = [],
@@ -38,6 +40,9 @@
     oldText: string
     newText: string
     diff: Result
+    /** Staging, unstaging and discarding, for the change being read or the lines selected,
+     * as the unified view's hunk and line buttons do (#1233). */
+    actions?: Actions
     /** A search whose text is marked on both sides: a history search's, in a commit's diff
      * (#982). */
     find?: FindOptions
@@ -53,9 +58,104 @@
     onStep: (by: 1 | -1) => void
     /** Opens a move that changed against where it came from, by its index. */
     onCompare?: (move: number) => void
-    /** Makes a stop the one being read, as a click on a move's note does. */
-    onPick?: (stop: number) => void
+    /** Makes a stop the one being read: scrolling to it, as a click on a move's note does, or
+     * where it is, as a click in the change does. */
+    onPick?: (stop: number, scroll?: boolean) => void
   } = $props()
+
+  // --- Staging (#1233) ------------------------------------------------------------------
+
+  let staging = $derived(!!(actions.apply || actions.revert))
+  let oldLines = $derived(splitLines(oldText))
+  let newLines = $derived(splitLines(newText))
+  /** The changes as staging rebuilds the file from them. Only views that stage need them. */
+  let ops = $derived(staging ? viewOps(diff.blocks, oldLines.length, newLines.length, hideFormatting) : [])
+  let moved = $derived(movesByLine(diff.moves ?? []))
+  /** Each changed line's op, by side. */
+  let opAt = $derived.by(() => {
+    const at = { old: new Map<number, number>(), new: new Map<number, number>() }
+    ops.forEach((op, i) => {
+      if (op.kind === 'del') at.old.set(op.oldIndex, i)
+      else if (op.kind === 'add') at.new.set(op.newIndex, i)
+    })
+    return at
+  })
+  /** The lines selected on each side, counting from 0. */
+  let picked = $state<Record<Side, number[]>>({ old: [], new: [] })
+  /** The changes those lines are, by op. */
+  let chosen = $derived(new Set((['old', 'new'] as const).flatMap((s) => picked[s].flatMap((l) => opAt[s].get(l) ?? []))))
+  let stop = $derived(staging ? stops[current] : undefined)
+  /** Whether the change being read is on screen. Its buttons are offered only while it is, so
+   * nothing is staged or discarded out of sight. */
+  let inView = $state(true)
+  let busy = $state(false)
+  /** The action asking "Really discard?", until it's pressed again or anything else changes. */
+  let confirming = $state<string | null>(null)
+  $effect(() => {
+    void stop
+    void chosen
+    void inView
+    confirming = null
+  })
+  /** A write is under way: the views it builds again go to the change then being read, if
+   * that's out of view, as the next hunk comes up in its place in the unified view. */
+  let wrote = false
+
+  /** "Apply" puts the chosen changes in; "revert" takes them out and keeps the rest. */
+  async function run(which: 'apply' | 'revert', pick: (i: number) => boolean, key: string) {
+    const action = actions[which]
+    if (!action) return
+    if (which === 'revert' && actions.revert?.danger && confirming !== key) {
+      confirming = key
+      return
+    }
+    confirming = null
+    const content = written(which, ops, oldLines, newLines, pick)
+    busy = true
+    wrote = true
+    try {
+      await action.run(content)
+    } finally {
+      busy = false
+    }
+  }
+
+  /** The lines a side's selection covers. One that ends at a line's start leaves that line out. */
+  function selectedLines(view: EditorView): number[] {
+    const doc = view.state.doc
+    const out: number[] = []
+    for (const r of view.state.selection.ranges) {
+      if (r.empty) continue
+      const first = doc.lineAt(r.from).number
+      let last = doc.lineAt(r.to).number
+      if (last > first && doc.line(last).from === r.to) last--
+      for (let n = first; n <= last; n++) out.push(n - 1)
+    }
+    return [...new Set(out)]
+  }
+
+  /** Follows a side's selection: lines selected for staging them, and a click in a change
+   * makes that change the one being read, where it is. */
+  function selecting(side: Side): Extension {
+    return EditorView.updateListener.of((u) => {
+      if (!u.selectionSet) return
+      picked = { ...picked, [side]: selectedLines(u.view) }
+      const sel = u.state.selection.main
+      if (!sel.empty || !u.transactions.some((tr) => tr.isUserEvent('select.pointer'))) return
+      const i = opAt[side].get(u.state.doc.lineAt(sel.head).number - 1)
+      if (i === undefined) return
+      const s = stops.findIndex((st) => inStop(ops[i], st, moved))
+      if (s >= 0 && s !== current) onPick?.(s, false)
+    })
+  }
+
+  function clearSelection() {
+    for (const v of [left, right, merge?.a, merge?.b]) v?.dispatch({ selection: { anchor: v.state.selection.main.head } })
+    picked = { old: [], new: [] }
+  }
+
+  /** Where the new side was scrolled to when its views were last torn down, to come back to. */
+  let kept: { path: string; line: number; top: number } | null = null
 
   /** The rename whose places are lit up on both sides, from 1, or 0. */
   let hot = 0
@@ -142,20 +242,25 @@
     const cleanups: (() => void)[] = []
     hot = 0
     const act: SideActions = { rename: toggleHot, pick: goToMove, compare: onCompare }
+    picked = { old: [], new: [] }
     void languageFor(p).then((lang) => {
       if (cancelled) return
       const ext = base(lang, wrapped, search)
+      settling = true
+      chase = wrote
+      wrote = false
       if (withRibbon && leftHost && rightHost) {
         const redraw = EditorView.updateListener.of((u) => {
           if (u.geometryChanged || u.viewportChanged || u.heightChanged) schedule()
         })
-        left = new EditorView({ doc: a, extensions: [...ext, sideMarks(sideModel(d, 'old', hide), act), redraw], parent: leftHost })
-        right = new EditorView({ doc: b, extensions: [...ext, sideMarks(sideModel(d, 'new', hide), act), redraw], parent: rightHost })
+        left = new EditorView({ doc: a, extensions: [...ext, sideMarks(sideModel(d, 'old', hide), act), redraw, selecting('old')], parent: leftHost })
+        right = new EditorView({ doc: b, extensions: [...ext, sideMarks(sideModel(d, 'new', hide), act), redraw, selecting('new')], parent: rightHost })
         cleanups.push(linkScrolling(left, right))
         const resize = new ResizeObserver(() => schedule())
         if (svg) resize.observe(svg)
         cleanups.push(() => resize.disconnect())
         showCurrent()
+        stayPut(p)
         schedule()
       } else if (!withRibbon && host) {
         const sa = starts(a)
@@ -163,20 +268,29 @@
         // Hidden formatting still lines the sides up; it just isn't marked.
         const changes = d.blocks.map((blk) => new Change(sa[blk.oldStart], sa[blk.oldEnd], sb[blk.newStart], sb[blk.newEnd]))
         merge = new MergeView({
-          a: { doc: a, extensions: [...ext, sideMarks(sideModel(d, 'old', hide), act)] },
-          b: { doc: b, extensions: [...ext, sideMarks(sideModel(d, 'new', hide), act)] },
+          a: { doc: a, extensions: [...ext, sideMarks(sideModel(d, 'old', hide), act), selecting('old')] },
+          b: { doc: b, extensions: [...ext, sideMarks(sideModel(d, 'new', hide), act), selecting('new')] },
           parent: host,
           collapseUnchanged: { margin: 3, minSize: 6 },
           gutter: true,
           highlightChanges: false,
           diffConfig: { override: () => changes },
         })
+        // The ribbon's redraw keeps up with scrolling there; here, only whether the change
+        // being read is on screen needs to.
+        const m = merge
+        m.dom.addEventListener('scroll', schedule, { passive: true })
+        cleanups.push(() => m.dom.removeEventListener('scroll', schedule))
         showCurrent()
+        stayPut(p)
       }
     })
     return () => {
       cancelled = true
       for (const c of cleanups) c()
+      // The same file built again, as after staging part of it, comes back to the same place.
+      if (right) kept = { path: p, line: lineAtY(right, right.scrollDOM.scrollTop - pad(right)), top: 0 }
+      else if (merge) kept = { path: p, line: 0, top: merge.dom.scrollTop }
       left?.destroy()
       right?.destroy()
       merge?.destroy()
@@ -184,6 +298,68 @@
       bands = []
     }
   })
+
+  /** Back to where the same file was before its views were built again, unless a change is
+   * being scrolled to. */
+  function stayPut(p: string) {
+    const was = kept
+    kept = null
+    if (!was || was.path !== p || jump !== scrolledFor) return settled()
+    if (merge) {
+      merge.dom.scrollTop = was.top
+      for (const v of [merge.a, merge.b]) v.requestMeasure(lookAgain)
+      return settled()
+    }
+    const view = right
+    if (!view) return settled()
+    view.requestMeasure({
+      read: () => docY(view, was.line) + pad(view),
+      write: (top) => {
+        driver = view
+        scrollTo(view, top)
+        settled()
+      },
+    })
+  }
+
+  /** Views just built, and not yet back where they were. Until they are, whether the change
+   * being read is on screen can't be told. */
+  let settling = false
+  /** The views were built again by a write: once they're back in place, go to the change being
+   * read if it's out of view. */
+  let chase = false
+  function settled() {
+    settling = false
+    schedule()
+  }
+
+  /** Keeps up with whether the change being read is on screen. */
+  function look() {
+    if (settling || !(right ?? merge?.b)) return
+    const s = stops[current]
+    inView = !s || shows(s)
+    if (chase) {
+      chase = false
+      if (!inView) onPick?.(current)
+    }
+  }
+
+  /** Whether some of a change is on screen, on either side: half a line of it at least. */
+  function shows(s: Stop): boolean {
+    const sides = [
+      [left ?? merge?.a, s.oldStart, s.oldEnd],
+      [right ?? merge?.b, s.newStart, s.newEnd],
+    ] as const
+    for (const [view, from, to] of sides) {
+      if (!view) continue
+      const box = (merge?.dom ?? view.scrollDOM).getBoundingClientRect()
+      const top = view.documentTop + docY(view, from)
+      const bottom = to > from ? view.documentTop + docY(view, to) : top
+      const m = view.defaultLineHeight / 2
+      if (bottom - m >= box.top && top + m <= box.bottom) return true
+    }
+    return false
+  }
 
   // Outline the change being read, and scroll to it when asked. A request can come before the
   // views are built, as opening at the first change makes it (#1172). It waits for them.
@@ -214,7 +390,7 @@
           read: () => docY(view, stop.newStart) + pad(view) - view.scrollDOM.clientHeight / 3,
           write: (top) => {
             driver = view
-            view.scrollDOM.scrollTop = top
+            scrollTo(view, top)
           },
         })
       } else {
@@ -277,7 +453,17 @@
     const anchor = from.scrollDOM.clientHeight / 2
     const line = lineAtY(from, from.scrollDOM.scrollTop + anchor - pad(from))
     const there = mapLine(diff.blocks, line, from === left ? 'old' : 'new')
-    to.scrollDOM.scrollTop = docY(to, there) + pad(to) - anchor
+    scrollTo(to, docY(to, there) + pad(to) - anchor)
+  }
+
+  /** Asks a side only to measure again, after we've scrolled it. CodeMirror draws the lines in
+   * view when it hears of a scroll, but a side just built ignores scroll events until it learns
+   * it's on screen, and a scroll made in its own measure isn't looked at again. Either way the
+   * side stayed scrolled past the lines it had drawn: blank, until something else moved it. */
+  const lookAgain = { key: 'split-scrolled', read: () => null }
+  function scrollTo(view: EditorView, top: number) {
+    view.scrollDOM.scrollTop = top
+    view.requestMeasure(lookAgain)
   }
 
   // --- The ribbon -----------------------------------------------------------------------
@@ -288,6 +474,7 @@
     frame = requestAnimationFrame(() => {
       frame = 0
       draw()
+      look()
     })
   }
 
@@ -352,19 +539,68 @@
   {:else}
     <div class="merge" bind:this={host}></div>
   {/if}
+  {#if chosen.size || stop}
+    <!-- What the unified view's hunk and line buttons do, for the lines selected or else the
+         change being read (#1233). -->
+    <footer class="stagebar" aria-label={chosen.size ? 'Selected lines' : 'This change'}>
+      {#if chosen.size}
+        <span class="what">{chosen.size} {chosen.size === 1 ? 'line' : 'lines'} selected</span>
+        {@render buttons('lines', (i) => chosen.has(i), 'lines')}
+        <button class="btn sm text" onclick={clearSelection}>Clear</button>
+      {:else if stop && inView}
+        {@const s = stop}
+        <span class="what">Change {current + 1} of {stops.length}</span>
+        {@render buttons('change', (i) => inStop(ops[i], s, moved), `stop${current}`)}
+      {:else}
+        <!-- Scrolled away from it: nothing is staged or discarded out of sight. -->
+        <span class="what">Change {current + 1} of {stops.length} is out of view</span>
+        <button class="btn sm text" onclick={() => onPick?.(current)}>Show it</button>
+      {/if}
+    </footer>
+  {/if}
 </div>
+
+{#snippet buttons(noun: string, pick: (i: number) => boolean, key: string)}
+  {#if actions.apply}
+    <button class="btn sm secondary" disabled={busy} onclick={() => run('apply', pick, key)}>{actions.apply.label} {noun}</button>
+  {/if}
+  {#if actions.revert}
+    <button class={['btn sm', actions.revert.danger && confirming === key ? 'danger' : 'quiet']} disabled={busy} onclick={() => run('revert', pick, key)}
+      >{confirming === key ? `Really ${actions.revert.label.toLowerCase()}?` : `${actions.revert.label} ${noun}`}</button
+    >
+  {/if}
+{/snippet}
 
 <style>
   .split {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     font-size: calc(13px * var(--code-scale));
     tab-size: 4;
     height: 100%;
   }
 
-  .split.ribbon {
-    display: flex;
-    flex-direction: column;
+  /* Without the ribbon, MergeView scrolls both sides as one, in what's left over the bar. */
+  .merge {
+    flex: 1;
     min-height: 0;
+  }
+
+  /* As the unified view's bar for selected lines. */
+  .stagebar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 12px;
+    background: var(--paper-warm);
+    border-top: 1px solid var(--paper-edge);
+    font-family: var(--font-ui);
+    font-size: calc(14px * var(--ui-scale));
+  }
+
+  .stagebar .what {
+    flex: 1;
   }
 
   .heads {

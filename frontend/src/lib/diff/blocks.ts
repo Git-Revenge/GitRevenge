@@ -183,6 +183,19 @@ export function stops(result: Result, hideFormatting = false): Stop[] {
 }
 
 /**
+ * Whether a changed line, by its op, is part of a stop: a move's own lines, or a block's that
+ * didn't move, as stops() splits them. The views outline these, and the split view stages
+ * them (#1233). moved is movesByLine's.
+ */
+export function inStop(op: Op, s: Stop, moved: { old: Map<number, number>; new: Map<number, number> }): boolean {
+  if (op.kind === 'eq') return false
+  const [side, line, from, to] = op.kind === 'del' ? (['old', op.oldIndex, s.oldStart, s.oldEnd] as const) : (['new', op.newIndex, s.newStart, s.newEnd] as const)
+  if (line < from || line >= to) return false
+  const m = moved[side].get(line)
+  return s.kind === 'move' ? m === s.move : m === undefined
+}
+
+/**
  * The ribbon's band for a change: a curve from the old lines' top to the new lines' top, down
  * the new side, and a curve back along the bottoms. A side with no lines is a point, so an
  * addition or a removal is a wedge.
