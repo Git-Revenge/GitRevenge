@@ -27,6 +27,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - A diff opens at its first change. Since 1.2.0 the split view shows the whole file, and it opened at line 1 however far down the change was, so finding it took a press of **Next change**. Now the first change is the one being read ("1 of 3"), so <kbd>F7</kbd> goes on to the next, and a diff that reloads after a save keeps the change you're on. Blame opened at a commit, from a commit's files, its diff or a file's history, opens on what that commit changed, washed and in view, and **What changed** brings each version's change into view, as the other two ways of reading a version do. (#1172, #1192)
 - A timeline focused on a folder no longer waits on git for a branch far behind the checked-out one. To list a folder's history newest first with every commit above its parents, git first walks the history down to the oldest commit it starts from, checking each commit on the way against the folder, and a branch the checked-out branch doesn't contain, or a stash, is a starting point however old it is. On the Linux kernel, a branch on v5.10 kept git from listing anything under `Documentation/` for 3.4 s. Now, when git has listed nothing after half a second, the timeline asks for the history by date alone, which git lists at once, and puts each commit above its parents itself. (#1190, #1194)
 
+- The graph catches up sooner after a commit, a checkout or anything else that moves a branch. Working out which branches are stacked on which ran a git process for each local branch not merged into the Trunk, and every reload waited for them all. With two dozen such branches, a reload took 1.25 s, and now takes 0.4 s. (#1227)
+
 ## [1.2.1] - 2026-11-30
 
 ### Fixed
