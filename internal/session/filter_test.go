@@ -366,3 +366,100 @@ func TestPathFocusLabelsEndWithTheirLoad(t *testing.T) {
 		t.Fatal("closing the repository waited on a path focus's labels")
 	}
 }
+
+// #1226: under a path focus, a stash shows once, on the nearest commit before it that changed
+// something there, however git lists it. One whose changes under the path were all staged is
+// the same there as its index snapshot, and git lists the snapshot in its place.
+func TestPathFocusShowsAStashOnceOnItsBase(t *testing.T) {
+	m, _ := newManager(t)
+	r, ids := openStashedFolders(t, m)
+	wantFocusRows(t, r, ids, "staged/", "staged", "start")
+	wantFocusRows(t, r, ids, "unstaged/", "unstaged", "start")
+	wantFocusRows(t, r, ids, "staged-u/", "staged-u", "start")
+	wantFocusRows(t, r, ids, "unstaged-u/", "unstaged-u", "start")
+	wantFocusRows(t, r, ids, "new/", "new")
+	wantFocusRows(t, r, ids, "quiet/", "start")
+}
+
+// #1226: listed by date alone, Log puts a path's history in order itself (#1190), and a stash
+// still takes its index snapshot's place.
+func TestPathFocusListedByDateShowsAStashOnce(t *testing.T) {
+	m, _ := newManager(t)
+	m.reorderAfter = -1
+	r, ids := openStashedFolders(t, m)
+	wantFocusRows(t, r, ids, "staged/", "staged", "start")
+	wantFocusRows(t, r, ids, "staged-u/", "staged-u", "start")
+	wantFocusRows(t, r, ids, "new/", "new")
+}
+
+// openStashedFolders opens a repository with a stash of each kind, each changing a folder of
+// its own, and a folder none of them changes, quiet/. ids holds the stashes by their folder's
+// name, and the first commit, which made the folders, as "start".
+func openStashedFolders(t *testing.T, m *Manager) (*Repo, map[string]string) {
+	t.Helper()
+	fx := gittest.New(t)
+	for _, dir := range []string{"staged", "unstaged", "staged-u", "unstaged-u", "quiet"} {
+		fx.WriteFile(dir+"/f.txt", "one\n")
+	}
+	ids := map[string]string{"start": fx.CommitFile("other.txt", "x\n", "Start")}
+	fx.CommitFile("other.txt", "m2\n", "Outside the folders")
+	save := func(dir string) {
+		// Each changes something outside its folder too, and takes any untracked files.
+		fx.WriteFile("other.txt", "y\n")
+		fx.Stash(dir)
+		ids[dir] = fx.Git("rev-parse", "refs/stash")
+	}
+	stage := func(name, content string) {
+		fx.WriteFile(name, content)
+		fx.Git("add", name)
+	}
+	stage("staged/f.txt", "two\n")
+	save("staged")
+	fx.WriteFile("unstaged/f.txt", "two\n")
+	save("unstaged")
+	// With untracked files, in the folder and out of it: a third parent.
+	stage("staged-u/f.txt", "two\n")
+	fx.WriteFile("staged-u/new.txt", "new\n")
+	fx.WriteFile("top.txt", "new\n")
+	save("staged-u")
+	fx.WriteFile("unstaged-u/f.txt", "two\n")
+	fx.WriteFile("unstaged-u/new.txt", "new\n")
+	save("unstaged-u")
+	// Nothing before it changed new/: git names only its snapshots as its parents there.
+	stage("new/x.txt", "one\n")
+	fx.WriteFile("new/x.txt", "two\n")
+	save("new")
+
+	r, err := m.Open(context.Background(), fx.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitGraph(t, r, 7)
+	return r, ids
+}
+
+// wantFocusRows focuses r on path and checks the rows it shows, newest first, named as in ids.
+// A stash shows on start, or on nothing when nothing before it changed the path: never on a
+// snapshot, which isn't there.
+func wantFocusRows(t *testing.T, r *Repo, ids map[string]string, path string, want ...string) {
+	t.Helper()
+	r.SetFocus(Focus{Path: path})
+	waitGraph(t, r, len(want))
+	g, _ := r.Graph()
+	got := g.Commits(0, len(want))
+	for i, c := range got {
+		if c.ID != ids[want[i]] {
+			t.Errorf("%s: row %d is %s %q, want %s", path, i, c.ID[:7], c.Subject, want[i])
+			return
+		}
+	}
+	switch {
+	case want[0] == "start":
+	case len(want) == 1:
+		if got[0].Parents != 0 {
+			t.Errorf("%s: the stash has %d parents (first %s), want none", path, got[0].Parents, got[0].First)
+		}
+	case got[0].Parents != 1 || got[0].First != ids["start"]:
+		t.Errorf("%s: the stash has %d parents, the first %q, want one: start, %s", path, got[0].Parents, got[0].First, ids["start"])
+	}
+}
