@@ -1854,6 +1854,11 @@
     white-space: nowrap;
   }
 
+  /* Amend before the first commit: there's nothing to amend, so its word fades with the box. */
+  .form-check:has(input:disabled) {
+    color: var(--ink-mute);
+  }
+
   .signed {
     padding: 0;
     background: none;
