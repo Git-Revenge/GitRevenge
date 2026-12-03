@@ -132,6 +132,32 @@ test.describe('amending', () => {
     await expect.poll(() => calls(page, 'CommitChanges')).toEqual([['/r', 'Add the tide tables\n\nWith the harbour office times.', true]])
   })
 
+  // #1230: undone from anywhere, an amend comes back as one, to make again.
+  test('an undone amend comes back ticked, with its message', async ({ page }) => {
+    const made = 'c'.repeat(40)
+    const label = 'Amend “Add the tide tables”'
+    const setup = panel()
+    await open(page, 'workingTree', { ...setup, responses: { ...setup.responses, UndoState: { undo: label, redo: '', undoCommit: made, redoCommit: '' } } })
+    await tickAmend(page)
+    await page.getByRole('button', { name: 'Amend commit', exact: true }).click()
+    await expect(page.getByRole('status')).toContainText('Committed ccccccc')
+    await expect(amendBox(page)).not.toBeChecked()
+    await expect(page.getByRole('textbox', { name: 'Commit summary' })).toHaveValue('')
+    await page.evaluate(
+      ([l, c]) => {
+        const w = window as unknown as { __respond: (r: object) => void; __emit: (n: string, d: object) => void }
+        w.__respond({ UndoState: { undo: '', redo: l, undoCommit: '', redoCommit: c } })
+        w.__emit('undo:changed', { path: '/r' })
+      },
+      [label, made] as const,
+    )
+    await expect(amendBox(page)).toBeChecked()
+    await expect(page.getByRole('textbox', { name: 'Commit summary' })).toHaveValue('Add the tide tables')
+    await expect(page.getByRole('textbox', { name: 'Commit description' })).toHaveValue('With the harbour office times.')
+    await expect(page.getByRole('button', { name: 'Amend commit', exact: true })).toBeEnabled()
+    await expect(page.getByRole('status')).toHaveCount(0)
+  })
+
   test('isn’t offered before the first commit', async ({ page }) => {
     await open(page, 'workingTree', panel({ oid: '', files: [{ ...change('README.md', 'A', '.') }] }))
     await expect(page.getByText('Staged · going in · 1')).toBeVisible()

@@ -164,6 +164,19 @@ func (a *App) recordBranch(r *session.Repo, label string, kind undoKind, branch,
 type UndoInfo struct {
 	Undo string `json:"undo"`
 	Redo string `json:"redo"`
+	// UndoCommit is the commit the next undo takes back, when that step is a commit or an
+	// amend, and RedoCommit the one the next redo makes again: they tell one commit's step
+	// from another's, as two labels can be the same (#1230).
+	UndoCommit string `json:"undoCommit"`
+	RedoCommit string `json:"redoCommit"`
+}
+
+// committed is the commit e made, when e is a commit or an amend.
+func (e undoEntry) committed() string {
+	if e.Kind == kindCommit {
+		return e.After.Commit
+	}
+	return ""
 }
 
 // UndoState returns the labels of the next undo and redo, or "" when unavailable.
@@ -176,10 +189,10 @@ func (a *App) UndoState(path string) (UndoInfo, error) {
 	defer a.undo.mu.Unlock()
 	var info UndoInfo
 	if s := a.undo.undo[r.Path]; len(s) > 0 {
-		info.Undo = s[len(s)-1].Label
+		info.Undo, info.UndoCommit = s[len(s)-1].Label, s[len(s)-1].committed()
 	}
 	if s := a.undo.redo[r.Path]; len(s) > 0 {
-		info.Redo = s[len(s)-1].Label
+		info.Redo, info.RedoCommit = s[len(s)-1].Label, s[len(s)-1].committed()
 	}
 	return info, nil
 }

@@ -388,6 +388,9 @@ const mounts = {
   async workingTree() {
     host.style.cssText = 'display:block;height:100vh'
     const { default: WorkingTreePanel } = await import('../src/lib/WorkingTreePanel.svelte')
+    // Changes to the undo history reach the panel through the session, as in the app (#1230).
+    const { session } = await import('../src/lib/session.svelte')
+    session.listen()
     if (scenario.commandKeys) {
       const { commands } = await import('../src/lib/commands.svelte')
       window.addEventListener('keydown', (e) => commands.dispatch(e))

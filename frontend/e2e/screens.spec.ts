@@ -2757,20 +2757,39 @@ test.describe('before the first load has answered', () => {
 
     // #438: nothing confirmed a commit, or offered a way back.
     test.describe('after committing', () => {
-      const ready = (undo = 'Commit “Fix”') => ({
+      const id = 'abc1234def'
+      const label = 'Commit “Fix”'
+      const ready = () => ({
         ...scenario([file('a.txt', 'M', '.')]),
-        responses: { ...scenario([file('a.txt', 'M', '.')]).responses, CommitChanges: 'abc1234def', UndoState: { undo } },
+        responses: { ...scenario([file('a.txt', 'M', '.')]).responses, CommitChanges: id, UndoState: { undo: label, redo: '', undoCommit: id, redoCommit: '' } },
       })
+      // The undo history as the backend has it after an undo or a redo of the commit, and after
+      // something else: what it says whichever control did it, the strip, the toolbar, Ctrl+Z
+      // or the palette, and then it says the history changed (#1230).
+      const undone = { undo: '', redo: label, undoCommit: '', redoCommit: id }
+      const redone = { undo: label, redo: '', undoCommit: id, redoCommit: '' }
+      const branched = { undo: 'Create branch topic', redo: '', undoCommit: '', redoCommit: '' }
+      const history = (page: Page, state: object, announce = true) =>
+        page.evaluate(
+          ([s, a]) => {
+            const w = window as unknown as { __respond: (r: object) => void; __emit: (n: string, d: object) => void }
+            w.__respond({ UndoState: s })
+            if (a) w.__emit('undo:changed', { path: '/r' })
+          },
+          [state, announce] as const,
+        )
+      const summary = (page: Page) => page.getByRole('textbox', { name: 'Commit summary' })
+      const strip = (page: Page) => page.getByRole('status')
       const commit = async (page: Page) => {
-        await page.getByRole('textbox', { name: 'Commit summary' }).fill('Fix')
+        await summary(page).fill('Fix')
         await page.getByRole('button', { name: /^Commit 1 file/ }).click()
-        await expect(page.getByRole('status')).toContainText('Committed abc1234')
+        await expect(strip(page)).toContainText('Committed abc1234')
       }
 
       test('says so, and clears the form', async ({ page }) => {
         await open(page, 'workingTree', ready())
         await commit(page)
-        await expect(page.getByRole('textbox', { name: 'Commit summary' })).toHaveValue('')
+        await expect(summary(page)).toHaveValue('')
       })
 
       test('Undo takes the commit back, and restores the message', async ({ page }) => {
@@ -2778,28 +2797,77 @@ test.describe('before the first load has answered', () => {
         await commit(page)
         await page.getByRole('button', { name: 'Undo', exact: true }).click()
         await expect.poll(() => calls(page, 'Undo')).toEqual([['/r']])
-        await expect(page.getByRole('textbox', { name: 'Commit summary' })).toHaveValue('Fix')
-        await expect(page.getByRole('status')).toHaveCount(0)
+        await history(page, undone)
+        await expect(summary(page)).toHaveValue('Fix')
+        await expect(strip(page)).toHaveCount(0)
       })
 
       test("Undo keeps a message you've started since", async ({ page }) => {
         await open(page, 'workingTree', ready())
         await commit(page)
-        await page.getByRole('textbox', { name: 'Commit summary' }).fill('Newer')
+        await summary(page).fill('Newer')
         await page.getByRole('button', { name: 'Undo', exact: true }).click()
         await expect.poll(() => calls(page, 'Undo')).toEqual([['/r']])
-        await expect(page.getByRole('textbox', { name: 'Commit summary' })).toHaveValue('Newer')
+        await history(page, undone)
+        await expect(strip(page)).toHaveCount(0)
+        await expect(summary(page)).toHaveValue('Newer')
       })
 
       test("doesn't undo something else that happened since", async ({ page }) => {
         await open(page, 'workingTree', ready())
         await commit(page)
-        await page.evaluate(() => {
-          ;(window as unknown as { __scenario: { responses: { UndoState: { undo: string } } } }).__scenario.responses.UndoState.undo = 'Delete branch x'
-        })
+        // Not announced: the strip finds out when it's clicked.
+        await history(page, { ...branched, undo: 'Delete branch x' }, false)
         await page.getByRole('button', { name: 'Undo', exact: true }).click()
-        await expect(page.getByRole('status')).toHaveCount(0)
+        await expect(strip(page)).toHaveCount(0)
         expect(await calls(page, 'Undo')).toEqual([])
+      })
+
+      test('an undo from the toolbar or Ctrl+Z restores the message and drops the strip too', async ({ page }) => {
+        await open(page, 'workingTree', ready())
+        await page.getByRole('button', { name: 'Description' }).click()
+        await page.getByRole('textbox', { name: 'Commit description' }).fill('Because the tide tables were a day out.')
+        await commit(page)
+        await expect(page.getByRole('textbox', { name: 'Commit description' })).toBeHidden()
+        await history(page, undone)
+        await expect(strip(page)).toHaveCount(0)
+        await expect(summary(page)).toHaveValue('Fix')
+        await expect(page.getByRole('textbox', { name: 'Commit description' })).toHaveValue('Because the tide tables were a day out.')
+        // The strip didn't do it.
+        expect(await calls(page, 'Undo')).toEqual([])
+      })
+
+      test('a redo takes the message out again and brings the strip back', async ({ page }) => {
+        await open(page, 'workingTree', ready())
+        await commit(page)
+        await history(page, undone)
+        await expect(summary(page)).toHaveValue('Fix')
+        await history(page, redone)
+        await expect(strip(page)).toContainText('Committed abc1234')
+        await expect(summary(page)).toHaveValue('')
+      })
+
+      test('a redo leaves a message changed since', async ({ page }) => {
+        await open(page, 'workingTree', ready())
+        await commit(page)
+        await history(page, undone)
+        await expect(summary(page)).toHaveValue('Fix')
+        await summary(page).fill('Fix the tide tables')
+        await history(page, redone)
+        await expect(strip(page)).toContainText('Committed abc1234')
+        await expect(summary(page)).toHaveValue('Fix the tide tables')
+      })
+
+      test('another operation drops the strip, for good', async ({ page }) => {
+        await open(page, 'workingTree', ready())
+        await commit(page)
+        await history(page, branched)
+        await expect(strip(page)).toHaveCount(0)
+        // Undoing that makes the commit the next undo again, but the strip was for just after it.
+        await history(page, { ...redone, redo: 'Create branch topic' })
+        await page.waitForTimeout(200)
+        await expect(strip(page)).toHaveCount(0)
+        await expect(summary(page)).toHaveValue('')
       })
     })
 
