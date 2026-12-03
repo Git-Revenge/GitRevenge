@@ -154,6 +154,41 @@ test.describe('error banner', () => {
     await expect.poll(async () => (await calls(page, 'PushCurrent')).length).toBe(2)
   })
 
+  // #1229: a checkout git refused for changes in the way says what's in the way, and offers to
+  // carry them across.
+  const inTheWay = {
+    ...refused,
+    title: 'main has changes that feature/metric-units would overwrite: src/alerts.js and 1 more',
+    detail: 'Nothing was checked out. Stash and switch sets them aside, checks out feature/metric-units and puts them back.',
+    actions: [{ kind: 'stash-and-switch', label: 'Stash and switch', url: '', names: null, ref: 'feature/metric-units' }],
+    output: 'error: Your local changes to the following files would be overwritten by checkout:\n\tsrc/alerts.js\n\tsrc/units.js\nPlease commit your changes or stash them before you switch branches.\nAborting',
+    hidden: 0,
+    full: 'error: Your local changes to the following files would be overwritten by checkout:\n\tsrc/alerts.js\n\tsrc/units.js\nPlease commit your changes or stash them before you switch branches.\nAborting',
+  }
+  const checkout = { failures: { BranchAction: `${inTheWay.title}\n${inTheWay.detail}` }, responses: { TakeProblem: inTheWay } }
+
+  test('Stash and switch carries the changes in the way across', async ({ page }) => {
+    await open(page, 'errorBanner', checkout)
+    await call(page, 'BranchAction', '/r', 'checkout', ['feature/metric-units'])
+    await expect(banner(page).locator('.title')).toHaveText(inTheWay.title)
+    await expect(banner(page)).toContainText(inTheWay.detail)
+    await expect(banner(page).getByRole('button')).toHaveText(['Stash and switch', 'Details', ''])
+    await banner(page).getByRole('button', { name: 'Stash and switch' }).click()
+    await expect.poll(() => calls(page, 'StashAndSwitch')).toEqual([['/r', 'feature/metric-units']])
+    await expect(banner(page)).toHaveCount(0)
+  })
+
+  test('Stash and switch says when the changes came back with conflicts', async ({ page }) => {
+    const conflicts = "You're on feature/metric-units, and your changes came back with conflicts. Resolve the conflicted files; the stash has been kept."
+    await open(page, 'errorBanner', { ...checkout, failures: { ...checkout.failures, StashAndSwitch: conflicts } })
+    await call(page, 'BranchAction', '/r', 'checkout', ['feature/metric-units'])
+    // The backend hands a problem out once; this one is only text.
+    await respond(page, { TakeProblem: null })
+    await banner(page).getByRole('button', { name: 'Stash and switch' }).click()
+    await expect(banner(page).locator('.title')).toHaveText(conflicts)
+    await expect(banner(page).getByRole('button', { name: 'Stash and switch' })).toHaveCount(0)
+  })
+
   test('an error that is only text shows its first line, with the rest behind Details', async ({ page }) => {
     await open(page, 'errorBanner')
     await say(page, 'Nothing is staged.')

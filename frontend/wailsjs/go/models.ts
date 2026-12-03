@@ -2284,6 +2284,7 @@ export namespace app {
 	    label: string;
 	    url: string;
 	    names: string[];
+	    ref: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new ProblemAction(source);
@@ -2295,6 +2296,7 @@ export namespace app {
 	        this.label = source["label"];
 	        this.url = source["url"];
 	        this.names = source["names"];
+	        this.ref = source["ref"];
 	    }
 	}
 	export class Problem {

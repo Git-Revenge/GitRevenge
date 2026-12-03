@@ -158,12 +158,24 @@ func (r *Repo) StashApply(ctx context.Context, id string) error {
 // StashPop applies a stash and drops it if it applied without conflicts.
 func (r *Repo) StashPop(ctx context.Context, id string) error { return r.stashApply(ctx, id, "pop") }
 
-func (r *Repo) stashApply(ctx context.Context, id, verb string) error {
+// StashPopStaged pops a stash with what was staged when it was made staged again, as a
+// checkout keeps it (#1229). When git can't put the index back as it was, it pops the stash
+// as StashPop does, with everything unstaged.
+func (r *Repo) StashPopStaged(ctx context.Context, id string) error {
+	err := r.stashApply(ctx, id, "pop", "--index")
+	var gerr *Error
+	if errors.As(err, &gerr) && strings.Contains(gerr.Stderr, "Try without --index") {
+		return r.stashApply(ctx, id, "pop")
+	}
+	return err
+}
+
+func (r *Repo) stashApply(ctx context.Context, id, verb string, flags ...string) error {
 	ref, err := r.stashRef(ctx, id)
 	if err != nil {
 		return err
 	}
-	_, err = r.Write(ctx, Cmd{Args: []string{"stash", verb, ref}})
+	_, err = r.Write(ctx, Cmd{Args: append(append([]string{"stash", verb}, flags...), ref)})
 	var gerr *Error
 	if errors.As(err, &gerr) && gerr.ExitCode == 1 {
 		// git exits 1 both for conflicts and for refusing to touch local changes; only the

@@ -49,6 +49,9 @@ func (a *App) BranchAction(path, action string, args []string) error {
 		}
 	case "checkout":
 		err = a.record(r, "Check out "+shortRef(arg(0)), kindCheckout, "", func() error { return g.Checkout(ctx, arg(0)) })
+		if p := checkoutProblem(ctx, g, arg(0), err); p != nil {
+			return a.remember(path, &problemErr{p})
+		}
 	case "upstream":
 		err = g.SetUpstream(ctx, arg(0), arg(1))
 	case "tag":

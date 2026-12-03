@@ -3,12 +3,15 @@
 // understands (Problem in Go); any other error is text, read into the same shape here.
 
 export interface ProblemAction {
-  /** "push-new-branch", "open-url", "pull-then-push", "force-push", "remove-remotes" or "retry". */
+  /** "push-new-branch", "open-url", "pull-then-push", "force-push", "remove-remotes",
+   * "stash-and-switch" or "retry". */
   kind: string
   label: string
   url?: string
   /** The remotes "remove-remotes" offers to remove. */
   names?: string[] | null
+  /** What "stash-and-switch" checks out. */
+  ref?: string
 }
 
 export interface Problem {
