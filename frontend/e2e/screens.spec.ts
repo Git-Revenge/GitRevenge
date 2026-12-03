@@ -2544,16 +2544,17 @@ test.describe('before the first load has answered', () => {
       })
 
       test('Shift+Space does it from the keyboard, on a row or its checkbox', async ({ page }) => {
-        await open(page, 'workingTree', scenario([file('a.txt', '.', 'M'), file('b.txt', '.', 'M'), file('c.txt', '.', 'M'), file('d.txt', '.', 'M')]))
+        await open(page, 'workingTree', scenario(['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt'].map((p) => file(p, '.', 'M'))))
         const row = (name: string) => list(page, 'Unstaged').locator('button.name', { hasText: name })
         await row('a.txt').focus()
         await page.keyboard.press('Space')
         await row('c.txt').focus()
         await page.keyboard.press('Shift+Space')
         await ticked(page, 'unstaged', ['a.txt', 'b.txt', 'c.txt'])
-        await select(page, 'd.txt', 'unstaged').focus()
+        // The click the checkbox makes of it carries Shift, so d.txt is ticked too.
+        await select(page, 'e.txt', 'unstaged').focus()
         await page.keyboard.press('Shift+Space')
-        await ticked(page, 'unstaged', ['a.txt', 'b.txt', 'c.txt', 'd.txt'])
+        await ticked(page, 'unstaged', ['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt'])
       })
 
       test('in the tree, in the order shown, leaving out a closed folder’s files', async ({ page }) => {
