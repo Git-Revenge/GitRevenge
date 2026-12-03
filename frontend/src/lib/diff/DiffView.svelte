@@ -520,7 +520,8 @@
       {@const name = target.file.split('/').pop()}
       <div class="notice submodule">
         <p><strong>{name}</strong> is a submodule: a repository of its own, recorded here by the commit it’s on.</p>
-        <p>{submoduleChange(contents)}</p>
+        <!-- Its hashes in mono, as everywhere else. -->
+        <p>{#each submoduleChange(contents).split(/\b([0-9a-f]{7})\b/) as part, i (i)}{#if i % 2}<code>{part}</code>{:else}{part}{/if}{/each}</p>
         {#if contents.new.exists}
           <button class="btn secondary" onclick={() => openSubmodule(path, target.file)}><Icon name="folder-open" size={14} />Open {name} as a tab</button>
         {/if}
@@ -854,6 +855,10 @@
   .notice.submodule p {
     margin: 0 0 10px;
     max-width: 60ch;
+  }
+
+  .notice.submodule code {
+    font-family: var(--font-mono);
   }
 
   .pictures-note {
