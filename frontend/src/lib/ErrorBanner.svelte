@@ -1,7 +1,7 @@
 <script lang="ts">
   // The error banner under the tabs: one headline, one line on where that leaves you, at most
   // two next steps, and git's own words behind Details (#614).
-  import { BranchAction, Pull, PushBranch, PushCurrent, RemoteAction } from '../../wailsjs/go/app/App.js'
+  import { BranchAction, Pull, PushBranch, PushCurrent, RemoteAction, StashAndSwitch } from '../../wailsjs/go/app/App.js'
   import { BrowserOpenURL, ClipboardSetText } from '../../wailsjs/runtime/runtime.js'
   import { commands } from './commands.svelte'
   import Dialog, { type DialogSpec } from './Dialog.svelte'
@@ -61,6 +61,15 @@
       case 'remove-remotes':
         if (a.names?.length) dialog = removeRemotes(path, a.names)
         return
+      case 'stash-and-switch': {
+        // Sets the changes in the way aside, checks out, and puts them back (#1229). Changes
+        // that come back with conflicts say so in the banner, where this was.
+        const ref = a.ref
+        if (!ref) return
+        session.error = ''
+        await session.run(() => StashAndSwitch(path, ref))
+        return
+      }
     }
   }
 

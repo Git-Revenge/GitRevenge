@@ -34,6 +34,9 @@ type undoEntry struct {
 	Branches []branchAt
 	// Moves are the branches kindStackMove moved.
 	Moves []branchMove
+	// Untracked are the files kindStashSwitch's last move turned from untracked files into
+	// changes to the branch's copies, which moving back makes untracked again.
+	Untracked []string
 }
 
 type undoKind string
@@ -53,6 +56,8 @@ const (
 	kindBranchMove undoKind = "branch-move"
 	// kindStackMove is a whole stack rebased: every branch moved, and maybe the checkout.
 	kindStackMove undoKind = "stack-move"
+	// kindStashSwitch is Stash and switch: a checkout that carried the changes in its way.
+	kindStashSwitch undoKind = "stash-switch"
 )
 
 // undoStacks holds undo and redo history per repository.
@@ -210,27 +215,30 @@ func (a *App) step(path string, undo bool) error {
 	u.mu.Unlock()
 
 	u.touch(r.Path)
-	r.Quietly(func() { err = apply(context.Background(), r.Git, e, undo) })
-	if err != nil {
-		return err
+	r.Quietly(func() { err = apply(context.Background(), r.Git, &e, undo) })
+	// A switch whose changes came back with conflicts happened: what's left is resolving them.
+	var left *conflictsLeft
+	if err != nil && !errors.As(err, &left) {
+		return a.remember(path, err)
 	}
 	u.mu.Lock()
 	from[r.Path] = from[r.Path][:len(from[r.Path])-1]
 	to[r.Path] = append(to[r.Path], e)
 	u.mu.Unlock()
 	a.undoChanged(r.Path)
-	return nil
+	return err
 }
 
-// apply undoes (or redoes) e, after checking the repository is where e left it.
-func apply(ctx context.Context, g *git.Repo, e undoEntry, undo bool) error {
+// apply undoes (or redoes) e, after checking the repository is where e left it. It notes in e
+// what the next step back needs to know.
+func apply(ctx context.Context, g *git.Repo, e *undoEntry, undo bool) error {
 	expect, target := e.After, e.Before
 	if !undo {
 		expect, target = e.Before, e.After
 	}
 	switch e.Kind {
 	case kindStackMove:
-		return applyStackMove(ctx, g, e, expect, target, undo)
+		return applyStackMove(ctx, g, *e, expect, target, undo)
 	case kindBranchesDelete:
 		// Undo recreates every branch; redo deletes them again. A branch that came back some
 		// other way in between is left alone.
@@ -288,6 +296,20 @@ func apply(ctx context.Context, g *git.Repo, e undoEntry, undo bool) error {
 	}
 	var err error
 	switch e.Kind {
+	case kindStashSwitch:
+		ref := target.Branch
+		if ref == "" {
+			ref = target.Commit
+		}
+		c, err := g.SwitchCarrying(ctx, ref, e.Untracked)
+		if err != nil {
+			return carryErr(ctx, g, ref, err)
+		}
+		e.Untracked = c.Untracked
+		if c.Conflicted {
+			return carriedConflicts(shortRef(ref))
+		}
+		return nil
 	case kindCheckout:
 		ref := target.Branch
 		if ref == "" {

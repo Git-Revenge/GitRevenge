@@ -39,14 +39,16 @@ type Problem struct {
 
 // ProblemAction is one next step. The frontend knows how to do each kind.
 type ProblemAction struct {
-	// Kind is "push-new-branch", "open-url", "pull-then-push", "force-push", "remove-remotes"
-	// or "retry".
+	// Kind is "push-new-branch", "open-url", "pull-then-push", "force-push", "remove-remotes",
+	// "stash-and-switch" or "retry".
 	Kind  string `json:"kind"`
 	Label string `json:"label"`
 	// URL is where "open-url" goes.
 	URL string `json:"url"`
 	// Names are the remotes "remove-remotes" offers to remove.
 	Names []string `json:"names"`
+	// Ref is what "stash-and-switch" checks out.
+	Ref string `json:"ref"`
 }
 
 // Text is the problem as a message: its title, then its detail and git's last word.
