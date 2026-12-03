@@ -33,7 +33,8 @@ const diff = {
 const prefs = (ribbon: boolean) => ({ theme: '', graphDensity: '', experimentalViews: [], updateChecks: true, gitPath: '', gitInUse: 'git', cloneDir: '', zoom: 100, forgeColors: false, diffAlgorithm: '', diffRibbon: ribbon, diffMoves: true, diffCode: true, diffHideFormatting: false, languages: ['Go'] })
 
 /** The file with only the first change, or only the second, made. */
-const onlyFirst = text([...oldLines.slice(0, 150), metres, rounded, ...oldLines.slice(151)])
+const firstLines = [...oldLines.slice(0, 150), metres, rounded, ...oldLines.slice(151)]
+const onlyFirst = text(firstLines)
 const onlySecond = text([...oldLines.slice(0, 250), added, ...oldLines.slice(250)])
 
 async function openSplit(page: Page, mode: 'unstaged' | 'staged' | 'commit', { ribbon = true, ...scenario }: Scenario & { ribbon?: boolean } = {}) {
@@ -118,15 +119,61 @@ test('without the ribbon, it stages the same way', async ({ page }) => {
   await expect.poll(() => calls(page, 'SetStagedContent')).toEqual([['/r', file, text(oldLines), onlyFirst, '', '']])
 })
 
-test('after staging, the view stays where it was, not back at the top', async ({ page }) => {
+const respond = (page: Page, responses: object) => page.evaluate((r) => (window as unknown as { __respond: (r: object) => void }).__respond(r), responses)
+const block = (oldStart: number, oldEnd: number, newStart: number, newEnd: number) => ({ oldStart, oldEnd, newStart, newEnd })
+/** What the diff reads after a write: the index (or the working tree's old side) as `old`. */
+const after = (old: string[], blocks: ReturnType<typeof block>[], next: string[] = newLines) => ({
+  FileDiff: { contents: { ...contents, old: side(old), new: side(next) }, diff: { ...diff, blocks } },
+})
+const scrollTop = (page: Page) => page.locator('[data-side="new"] .cm-scroller').evaluate((el) => el.scrollTop)
+
+test('after staging some of the change, the view stays where it was, not back at the top', async ({ page }) => {
   await openSplit(page, 'unstaged')
-  const scroller = page.locator('[data-side="new"] .cm-scroller')
-  await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(1000)
-  const before = await scroller.evaluate((el) => el.scrollTop)
-  const reads = (await calls(page, 'FileDiff')).length
+  await expect.poll(() => scrollTop(page)).toBeGreaterThan(1000)
+  const before = await scrollTop(page)
+  // With "rounded" staged, the index has it after the old line 151, and the rest of the change
+  // is line 151 itself.
+  const index = [...oldLines.slice(0, 151), rounded, ...oldLines.slice(151)]
+  await respond(page, after(index, [block(150, 151, 150, 151), block(251, 251, 251, 252)]))
+  await newLine(page, rounded).click({ clickCount: 3 })
+  await bar(page).getByRole('button', { name: 'Stage lines', exact: true }).click()
+  // The reload builds the sides again, and they come back to the same place.
+  await expect(page.locator('[data-side="old"] .cm-line').filter({ hasText: rounded })).toBeVisible()
+  await expect.poll(async () => Math.abs((await scrollTop(page)) - before)).toBeLessThan(40)
+  await expect(bar(page)).toContainText('Change 1 of 2')
+  await expect(bar(page).getByRole('button', { name: 'Stage change', exact: true })).toBeVisible()
+})
+
+test('after staging the change being read, the view goes to the next, as F7 would', async ({ page }) => {
+  await openSplit(page, 'unstaged')
+  await respond(page, after(firstLines, [block(251, 251, 251, 252)]))
   await bar(page).getByRole('button', { name: 'Stage change', exact: true }).click()
-  // The reload builds the sides again; they come back to the same place.
-  await expect.poll(async () => (await calls(page, 'FileDiff')).length).toBeGreaterThan(reads)
-  await expect.poll(() => page.locator('[data-side="new"] .cm-scroller').evaluate((el) => el.scrollTop)).toBeGreaterThan(before - 40)
-  expect(Math.abs((await page.locator('[data-side="new"] .cm-scroller').evaluate((el) => el.scrollTop)) - before)).toBeLessThan(40)
+  await expect(where(page)).toHaveText('1 of 1')
+  await expect(newLine(page, added)).toBeInViewport()
+  await expect(bar(page)).toContainText('Change 1 of 1')
+  await expect(bar(page).getByRole('button', { name: 'Stage change', exact: true })).toBeVisible()
+})
+
+test('a change scrolled out of view isn’t offered, and Show it goes back to it', async ({ page }) => {
+  await openSplit(page, 'unstaged')
+  await expect(bar(page).getByRole('button', { name: 'Stage change', exact: true })).toBeVisible()
+  await page.locator('[data-side="new"] .cm-scroller').evaluate((el) => (el.scrollTop = el.scrollHeight))
+  await expect(bar(page)).toContainText('Change 1 of 2 is out of view')
+  await expect(bar(page).getByRole('button', { name: 'Stage change', exact: true })).toHaveCount(0)
+  await expect(bar(page).getByRole('button', { name: 'Discard change', exact: true })).toHaveCount(0)
+  await bar(page).getByRole('button', { name: 'Show it' }).click()
+  await expect(newLine(page, metres)).toBeInViewport()
+  await expect(bar(page).getByRole('button', { name: 'Stage change', exact: true })).toBeVisible()
+})
+
+test('without the ribbon, a change scrolled out of view isn’t offered either', async ({ page }) => {
+  // Unchanged lines fold away here, so the second change is 80 added lines to scroll past.
+  const many = Array.from({ length: 80 }, (_, i) => `// tide note ${i + 1}`)
+  const tall = [...oldLines.slice(0, 150), metres, rounded, ...oldLines.slice(151, 200), ...many, ...oldLines.slice(200)]
+  await openSplit(page, 'unstaged', { ribbon: false, responses: after(oldLines, [block(150, 151, 150, 152), block(200, 200, 201, 281)], tall) })
+  await expect(bar(page).getByRole('button', { name: 'Stage change', exact: true })).toBeVisible()
+  await page.locator('.cm-mergeView').evaluate((el) => (el.scrollTop = el.scrollHeight))
+  await expect(bar(page)).toContainText('Change 1 of 2 is out of view')
+  await bar(page).getByRole('button', { name: 'Show it' }).click()
+  await expect(bar(page).getByRole('button', { name: 'Stage change', exact: true })).toBeVisible()
 })

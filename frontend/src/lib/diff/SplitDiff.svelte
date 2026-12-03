@@ -85,14 +85,21 @@
   /** The changes those lines are, by op. */
   let chosen = $derived(new Set((['old', 'new'] as const).flatMap((s) => picked[s].flatMap((l) => opAt[s].get(l) ?? []))))
   let stop = $derived(staging ? stops[current] : undefined)
+  /** Whether the change being read is on screen. Its buttons are offered only while it is, so
+   * nothing is staged or discarded out of sight. */
+  let inView = $state(true)
   let busy = $state(false)
   /** The action asking "Really discard?", until it's pressed again or anything else changes. */
   let confirming = $state<string | null>(null)
   $effect(() => {
     void stop
     void chosen
+    void inView
     confirming = null
   })
+  /** A write is under way: the views it builds again go to the change then being read, if
+   * that's out of view, as the next hunk comes up in its place in the unified view. */
+  let wrote = false
 
   /** "Apply" puts the chosen changes in; "revert" takes them out and keeps the rest. */
   async function run(which: 'apply' | 'revert', pick: (i: number) => boolean, key: string) {
@@ -105,6 +112,7 @@
     confirming = null
     const content = written(which, ops, oldLines, newLines, pick)
     busy = true
+    wrote = true
     try {
       await action.run(content)
     } finally {
@@ -238,6 +246,9 @@
     void languageFor(p).then((lang) => {
       if (cancelled) return
       const ext = base(lang, wrapped, search)
+      settling = true
+      chase = wrote
+      wrote = false
       if (withRibbon && leftHost && rightHost) {
         const redraw = EditorView.updateListener.of((u) => {
           if (u.geometryChanged || u.viewportChanged || u.heightChanged) schedule()
@@ -265,6 +276,11 @@
           highlightChanges: false,
           diffConfig: { override: () => changes },
         })
+        // The ribbon's redraw keeps up with scrolling there; here, only whether the change
+        // being read is on screen needs to.
+        const m = merge
+        m.dom.addEventListener('scroll', schedule, { passive: true })
+        cleanups.push(() => m.dom.removeEventListener('scroll', schedule))
         showCurrent()
         stayPut(p)
       }
@@ -288,19 +304,60 @@
   function stayPut(p: string) {
     const was = kept
     kept = null
-    if (!was || was.path !== p || jump !== scrolledFor) return
+    if (!was || was.path !== p || jump !== scrolledFor) return settled()
     if (merge) {
       merge.dom.scrollTop = was.top
-      return
+      return settled()
     }
     const view = right
-    view?.requestMeasure({
+    if (!view) return settled()
+    view.requestMeasure({
       read: () => docY(view, was.line) + pad(view),
       write: (top) => {
         driver = view
         view.scrollDOM.scrollTop = top
+        settled()
       },
     })
+  }
+
+  /** Views just built, and not yet back where they were. Until they are, whether the change
+   * being read is on screen can't be told. */
+  let settling = false
+  /** The views were built again by a write: once they're back in place, go to the change being
+   * read if it's out of view. */
+  let chase = false
+  function settled() {
+    settling = false
+    schedule()
+  }
+
+  /** Keeps up with whether the change being read is on screen. */
+  function look() {
+    if (settling || !(right ?? merge?.b)) return
+    const s = stops[current]
+    inView = !s || shows(s)
+    if (chase) {
+      chase = false
+      if (!inView) onPick?.(current)
+    }
+  }
+
+  /** Whether some of a change is on screen, on either side: half a line of it at least. */
+  function shows(s: Stop): boolean {
+    const sides = [
+      [left ?? merge?.a, s.oldStart, s.oldEnd],
+      [right ?? merge?.b, s.newStart, s.newEnd],
+    ] as const
+    for (const [view, from, to] of sides) {
+      if (!view) continue
+      const box = (merge?.dom ?? view.scrollDOM).getBoundingClientRect()
+      const top = view.documentTop + docY(view, from)
+      const bottom = to > from ? view.documentTop + docY(view, to) : top
+      const m = view.defaultLineHeight / 2
+      if (bottom - m >= box.top && top + m <= box.bottom) return true
+    }
+    return false
   }
 
   // Outline the change being read, and scroll to it when asked. A request can come before the
@@ -406,6 +463,7 @@
     frame = requestAnimationFrame(() => {
       frame = 0
       draw()
+      look()
     })
   }
 
@@ -478,10 +536,14 @@
         <span class="what">{chosen.size} {chosen.size === 1 ? 'line' : 'lines'} selected</span>
         {@render buttons('lines', (i) => chosen.has(i), 'lines')}
         <button class="btn sm text" onclick={clearSelection}>Clear</button>
-      {:else if stop}
+      {:else if stop && inView}
         {@const s = stop}
         <span class="what">Change {current + 1} of {stops.length}</span>
         {@render buttons('change', (i) => inStop(ops[i], s, moved), `stop${current}`)}
+      {:else}
+        <!-- Scrolled away from it: nothing is staged or discarded out of sight. -->
+        <span class="what">Change {current + 1} of {stops.length} is out of view</span>
+        <button class="btn sm text" onclick={() => onPick?.(current)}>Show it</button>
       {/if}
     </footer>
   {/if}
