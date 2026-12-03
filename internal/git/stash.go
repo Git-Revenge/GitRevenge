@@ -1,6 +1,7 @@
 package git
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -186,4 +187,30 @@ func (r *Repo) StashDrop(ctx context.Context, id string) error {
 	}
 	_, err = r.Write(ctx, Cmd{Args: []string{"stash", "drop", "-q", ref}})
 	return err
+}
+
+// StashCommits lists the stash entries' commits, newest (stash@{0}) first, as Log gives
+// commits, with all their parents: the commit the stash was made on, the index snapshot, and
+// the untracked files' snapshot when there is one. Under a path, git can list the index
+// snapshot in place of its stash, so the graph wants them all known before it reads (#1226).
+func (r *Repo) StashCommits(ctx context.Context) ([]LogCommit, error) {
+	if _, err := r.Read(ctx, "rev-parse", "--verify", "-q", "refs/stash"); err != nil {
+		return nil, nil
+	}
+	out, err := r.Read(ctx, "log", "-g", "-z", "--format="+logFormat, "--no-show-signature", "refs/stash", "--")
+	if err != nil {
+		return nil, err
+	}
+	var commits []LogCommit
+	for rec := range bytes.SplitSeq(out, []byte{0}) {
+		if len(bytes.TrimSpace(rec)) == 0 {
+			continue
+		}
+		c, err := parseLogRecord(rec)
+		if err != nil {
+			return nil, err
+		}
+		commits = append(commits, c)
+	}
+	return commits, nil
 }

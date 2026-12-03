@@ -239,3 +239,44 @@ func TestStashSaveOverAnOlderStashGivesTheNewOne(t *testing.T) {
 		t.Fatalf("id = %q, want the new stash %q (the older one is %q)", id, want, older)
 	}
 }
+
+// #1226: the graph hides a stash's snapshots before it reads the history, so it reads them with
+// the stashes: newest first, as StashIDs gives them, each with every parent.
+func TestStashCommitsHaveAllTheirParents(t *testing.T) {
+	t.Parallel()
+	fx := gittest.New(t)
+	repo := OpenRepo(newTestRunner(t), fx.Dir)
+	ctx := context.Background()
+	base := fx.CommitFile("a.txt", "base\n", "base")
+	if got, err := repo.StashCommits(ctx); err != nil || got != nil {
+		t.Fatalf("with no stash: %v, %v", got, err)
+	}
+
+	fx.WriteFile("a.txt", "one\n")
+	fx.Git("stash", "push", "-m", "plain")
+	fx.WriteFile("a.txt", "two\n")
+	fx.WriteFile("u.txt", "u\n")
+	fx.Git("stash", "push", "--include-untracked", "-m", "with untracked files")
+
+	got, err := repo.StashCommits(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids, _ := repo.StashIDs(ctx)
+	if len(got) != 2 || len(ids) != 2 || got[0].ID != ids[0] || got[1].ID != ids[1] {
+		t.Fatalf("stash commits %v, want the stashes %v in order", got, ids)
+	}
+	for i, want := range []struct {
+		subject string
+		parents int
+	}{{"On main: with untracked files", 3}, {"On main: plain", 2}} {
+		c := got[i]
+		if c.Subject != want.subject || len(c.Parents) != want.parents || c.Parents[0] != base {
+			t.Errorf("stash %d: %q with parents %v, want %q with %d, the first %s", i, c.Subject, c.Parents, want.subject, want.parents, base[:7])
+		}
+		index := fx.Git("rev-parse", c.ID+"^2")
+		if c.Parents[1] != index {
+			t.Errorf("stash %d's second parent is %s, want its index snapshot %s", i, c.Parents[1][:7], index[:7])
+		}
+	}
+}

@@ -817,14 +817,27 @@ func (l *graphLoader) loadLocked() {
 		}
 
 		// Stashes appear as single rows on their base commit. A stash commit's other parents
-		// (its index and untracked-files snapshots) are internal: drop those edges and skip
-		// the commits, which date order (children before parents) always yields after the stash itself.
-		stashIDs, _ := l.repo.StashIDs(ctx)
+		// (its index and untracked-files snapshots) are internal: the edges to them are dropped
+		// and the commits hidden. They're known before the walk, because under a path git can
+		// list a stash's index snapshot in the stash's place (#1226): see inPlaceOf.
+		stashCommits, _ := l.repo.StashCommits(ctx)
+		var stashIDs []string
 		stashes := map[string]bool{}
-		for _, id := range stashIDs {
-			stashes[id] = true
-		}
 		hidden := map[string]bool{}
+		// inPlaceOf maps each stash's index snapshot to the stash, and listed holds the stashes
+		// the walk has reached.
+		inPlaceOf := map[string]git.LogCommit{}
+		listed := map[string]bool{}
+		for _, s := range stashCommits {
+			stashIDs = append(stashIDs, s.ID)
+			stashes[s.ID] = true
+			if len(s.Parents) > 1 {
+				inPlaceOf[s.Parents[1]] = s
+				for _, p := range s.Parents[1:] {
+					hidden[p] = true
+				}
+			}
+		}
 		// Under a filter there's one lane and nothing to pin to it. Under a path the Trunk tips
 		// mostly aren't in the history at all (their last commits changed nothing there), so
 		// nothing is pinned either.
@@ -937,14 +950,23 @@ func (l *graphLoader) loadLocked() {
 		looked := 0
 		var times []int64
 		err := l.repo.Log(ctx, opts, func(c git.LogCommit) error {
+			if s, ok := inPlaceOf[c.ID]; ok && !listed[s.ID] {
+				// Under a path, a stash whose changes there were all staged is the same there as
+				// its index snapshot, so git follows the snapshot and lists it in the stash's place.
+				// The stash's row goes there, on the snapshot's parent: the commit the stash was
+				// made on, or the nearest before it that changed something under the path (#1226).
+				// A stash git follows to its untracked-files snapshot instead, one that took away
+				// all the path's files without staging that and kept no untracked files there,
+				// isn't listed at all, and has no row.
+				s.Parents = c.Parents
+				c = s
+			}
 			if hidden[c.ID] {
 				return nil
 			}
-			if stashes[c.ID] && len(c.Parents) > 1 {
-				for _, p := range c.Parents[1:] {
-					hidden[p] = true
-				}
-				c.Parents = c.Parents[:1]
+			if stashes[c.ID] {
+				listed[c.ID] = true
+				c.Parents = stashBase(c.Parents, hidden)
 			}
 			if filter != nil {
 				looked++
@@ -1064,6 +1086,19 @@ func (l *graphLoader) loadLocked() {
 		l.mu.Unlock()
 		l.report(GraphProgress{Rows: g.Len(), Done: true, Estimate: g.Len(), Err: err})
 	}()
+}
+
+// stashBase is the one parent a stash's row keeps, of the parents the log gave it: the first
+// that isn't a snapshot, which hidden holds. That's the commit the stash was made on, or under
+// a path the nearest before it that changed something there. When none did, git names the
+// snapshots alone and the row has no parent: the stash brought the path in.
+func stashBase(parents []string, hidden map[string]bool) []string {
+	for _, p := range parents {
+		if !hidden[p] {
+			return []string{p}
+		}
+	}
+	return nil
 }
 
 // showEarly shows g, the graph a load is reading, once it fills a first screen if the graph on
