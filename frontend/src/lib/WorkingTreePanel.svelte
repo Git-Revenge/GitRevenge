@@ -16,8 +16,10 @@
 <script lang="ts">
   import {
     AddIgnore,
+    PushedHead,
     PushedUndo,
     CommitChanges,
+    CommitDetail,
     DiscardFiles,
     IgnoredFiles,
     IgnoreFileNames,
@@ -53,7 +55,7 @@
   import type { MenuItem } from './ContextMenu.svelte'
   import { focusPathItem } from './focusPathItem'
   import { gitConfig } from './gitconfig/config.svelte'
-  import { tick } from 'svelte'
+  import { tick, untrack } from 'svelte'
   import { appendTrailer, asPerson, trailerKeyChoices } from './trailers'
   import { session } from './session.svelte'
   import { toasts } from './toasts.svelte'
@@ -138,7 +140,57 @@
   let staged = $derived(files.filter((f) => !f.untracked && !f.conflicted && f.index !== '.'))
   /** Commit was asked for before status had loaded: it runs once status says what's staged. */
   let commitWaiting = $state(false)
-  let canCommit = $derived(summary.trim() !== '' && (staged.length > 0 || amend) && conflicted.length === 0 && !busy)
+  /** There's a commit to amend: before the first, HEAD has none (#1228). */
+  let canAmend = $derived(!!wt?.status.oid)
+  /**
+   * The last commit, read while Amend is ticked: whose it is, the files it already holds, and
+   * the remote branches that have it (#1228). Read again when HEAD moves, and when the branch
+   * moves against its upstream, as a push or a fetch does.
+   */
+  let last = $state<{ id: string; info: app.CommitInfo | null; pushedTo: string[] } | null>(null)
+  let lastKey = $derived(amend && wt?.status.oid ? [wt.status.oid, wt.status.upstream, wt.status.ahead, wt.status.behind].join(' ') : '')
+  $effect(() => {
+    const key = lastKey
+    const p = path
+    if (!key) {
+      last = null
+      return
+    }
+    const id = key.slice(0, key.indexOf(' '))
+    // While another commit's details load, the old ones would be wrong, so they go. The same
+    // commit's stay up meanwhile.
+    if (untrack(() => last?.id) !== id) last = null
+    let stale = false
+    void Promise.all([CommitDetail(p, id).catch(() => null), PushedHead(p).catch(() => null)]).then(([info, pushedTo]) => {
+      if (!stale) last = { id, info, pushedTo: pushedTo ?? [] }
+    })
+    return () => {
+      stale = true
+    }
+  })
+  let pushedTo = $derived(last?.pushedTo ?? [])
+  /** Which remote branches have the commit being amended, and what that means for pushing. */
+  let pushedNote = $derived.by(() => {
+    const [first, ...rest] = pushedTo
+    if (!first) return ''
+    const names = !rest.length ? first : rest.length === 1 ? `${first} and ${rest[0]}` : `${first} and ${rest.length} more`
+    const where = !rest.length ? 'there' : rest.length === 1 ? 'to either' : 'to any of them'
+    return `${names} already ${rest.length ? 'have' : 'has'} this commit. Amending makes a new one in its place, so pushing ${where} will need a force push.`
+  })
+  /**
+   * While amending someone else's commit, its author: git keeps them, and only the committer
+   * becomes you. The same address is the same person, or the same name when git has no address
+   * for you.
+   */
+  let author = $derived.by(() => {
+    const info = last?.info
+    if (!info || !wt) return null
+    const { name, email } = info.commit.author
+    const me = wt.identity
+    const mine = me.email ? email.toLowerCase() === me.email.toLowerCase() : name === me.name
+    return mine ? null : { shown: info.author.name || name, full: `${name} <${email}>` }
+  })
+  let canCommit = $derived(summary.trim() !== '' && (amend ? canAmend : staged.length > 0) && conflicted.length === 0 && !busy)
   /** The checked-out branch, for saying where a commit will go. '' when there isn't one. */
   let headText = $derived(head ?? session.activeTab?.head ?? '')
   let detached = $derived(headText.startsWith('detached'))
@@ -148,13 +200,13 @@
   let nextStep = $derived.by(() => {
     if (detached) return 'Make a branch first, so this work has somewhere to live.'
     if (conflicted.length) return `Fix ${conflicted.length === 1 ? 'this conflict' : `these ${conflicted.length} conflicts`}, and the commit can go ahead.`
-    if (amend) return summary.trim() ? 'Ready to amend the last commit.' : 'Say what the amended commit does.'
+    if (amend) return summary.trim() ? (pushedTo.length ? "Ready to amend a commit that's already pushed." : 'Ready to amend the last commit.') : 'Say what the amended commit does.'
     if (!staged.length) return 'Stage what belongs in this commit, then say what it does.'
     if (!summary.trim()) return `${plural(staged.length, 'file')} going in. Now say what the commit does.`
     return `${plural(staged.length, 'file')} going in, and ready to go.`
   })
   let commitLabel = $derived.by(() => {
-    if (amend) return 'Amend commit'
+    if (amend) return pushedTo.length ? 'Amend pushed commit' : 'Amend commit'
     if (commitWaiting) return 'Reading status…'
     if (!wt) return 'Commit'
     if (conflicted.length) return `Resolve ${plural(conflicted.length, 'conflict')} to commit`
@@ -217,7 +269,7 @@
   let fileQuery = $state('')
   let fileTree = $state(readTreeChoice())
   /** Folders closed in the tree, for each list apart. */
-  let closed = $state({ staged: new Set<string>(), unstaged: new Set<string>(), ignored: new Set<string>() })
+  let closed = $state({ staged: new Set<string>(), unstaged: new Set<string>(), ignored: new Set<string>(), last: new Set<string>() })
   let stagedRows = $derived(fileRows(staged, { query: fileQuery, tree: fileTree, closed: closed.staged }))
   let unstagedRows = $derived(fileRows(unstaged, { query: fileQuery, tree: fileTree, closed: closed.unstaged }))
   function toggleFolder(list: keyof typeof closed, p: string) {
@@ -234,6 +286,15 @@
   // The unstaged list is under the staged one, so it moves when that changes.
   $effect(() => {
     void stagedRows
+    unstagedWindow.measure()
+  })
+  /** The last commit's files, above the others while amending, read-only (#1228). */
+  let lastRows = $derived(fileRows(last?.info?.files ?? [], { query: fileQuery, tree: fileTree, closed: closed.last }))
+  const lastWindow = new ListWindow(() => lastRows, rowHeight)
+  // The two lists are under it, so they move when it changes.
+  $effect(() => {
+    void lastRows
+    stagedWindow.measure()
     unstagedWindow.measure()
   })
   const rowsOf = (side: Side) => (side === 'staged' ? stagedRows : unstagedRows)
@@ -567,6 +628,7 @@
   const ignoredWindow = new ListWindow(() => ignoredRows, ignoredHeight)
   // The ignored list is under the files, so it moves when they change.
   $effect(() => {
+    void lastRows
     void stagedRows
     void unstagedRows
     ignoredWindow.measure()
@@ -918,8 +980,55 @@
         </ul>
       </section>
     {/if}
+    {#if amend && canAmend}
+      <section class="side" aria-label="Files in the last commit">
+        <header>
+          <span class="meta"><span class="dot last" aria-hidden="true"></span>Last commit · already in{last?.info ? ` · ${last.info.files.length}` : ''}</span>
+        </header>
+        {#if !last}
+          <Loading label="Reading…" />
+        {:else if !last.info}
+          <p class="empty-side">Its files couldn't be read.</p>
+        {:else if !last.info.files.length}
+          <p class="empty-side">It changed no files.</p>
+        {:else}
+          {@const id = last.id}
+          <ul class="windowed" use:lastWindow.follow style:height="{lastWindow.height}px">
+            {#each lastWindow.drawn as index (lastRows[index].key)}
+              {@const r = lastRows[index]}
+              {#if r.type === 'folder'}
+                <li class="folder-row" data-row={index} aria-posinset={index + 1} aria-setsize={lastRows.length} style:--depth={r.depth} style:top="{lastWindow.tops[index]}px" style:height="{rowHeight(r)}px">
+                  {#if r.collapsible}
+                    <button class="folder" aria-expanded={r.open} title={r.path} onclick={() => toggleFolder('last', r.path)}><Icon name="chevron" size={12} />{r.name}/</button>
+                  {:else}
+                    <div class="folder" title={r.path}>{r.name}</div>
+                  {/if}
+                </li>
+              {:else}
+                {@const f = r.file}
+                {@const st = STATUS[f.status] ?? STATUS.M}
+                <li class:active={current?.mode === 'commit' && current.commit === id && current.file === f.path} data-row={index} aria-posinset={index + 1} aria-setsize={lastRows.length} style:--depth={r.depth} style:top="{lastWindow.tops[index]}px" style:height="{rowHeight(r)}px">
+                  <button class="name" data-file-row onclick={() => openFile({ mode: 'commit', commit: id, file: f.path, oldPath: f.oldPath })} title={f.oldPath ? `${f.oldPath} → ${f.path}` : f.path}>
+                    <span class="code s-{st.kind}" title={st.label}><Icon name={st.icon} size={14} /><span class="visually-hidden">{st.label}</span></span>
+                    <span class="path">{fileName(f.path)}</span>
+                    {#if f.oldPath}<span class="from">from {f.oldPath}</span>{/if}
+                    {#if f.binary}
+                      <span class="binary">binary</span>
+                    {:else if f.added || f.deleted}
+                      <span class="added">+{f.added}</span>
+                      <span class="deleted">−{f.deleted}</span>
+                    {/if}
+                  </button>
+                </li>
+              {/if}
+            {/each}
+          </ul>
+          {#if fileQuery.trim() && !lastRows.length}<Empty note="no match" compact>None of its files match that.</Empty>{/if}
+        {/if}
+      </section>
+    {/if}
     {#if wt && files.length === 0}
-      <Empty note="all committed" compact>Nothing to commit: your working tree matches the last commit.</Empty>
+      <Empty note="all committed" compact>{amend ? 'Nothing new to add: amending rewrites only the message.' : 'Nothing to commit: your working tree matches the last commit.'}</Empty>
     {:else if !wt}
       <section>
         <header><span class="meta">Files</span></header>
@@ -1043,19 +1152,27 @@
       {#if onMenu}
         <button type="button" class="btn sm quiet" title="Add Co-authored-by, Closes and other trailers" onclick={trailerMenu}><Icon name="plus" size={13} />Trailer</button>
       {/if}
-      <label class="form-check" title="Amend the last commit"><input type="checkbox" bind:checked={amend} onchange={toggleAmend} /> Amend</label>
+      <label class="form-check" title={wt && !canAmend ? "There's no commit to amend yet" : 'Amend the last commit'}
+        ><input type="checkbox" bind:checked={amend} onchange={toggleAmend} disabled={!canAmend && !amend} /> Amend</label
+      >
       {#if wt?.signing.enabled}
         <button type="button" class="signed meta" title="commit.gpgsign is set; key: {wt.signing.key || 'default'}. Change in Git Config." onclick={() => gitConfig.showKey(path, 'commit.gpgSign')}
           >Signed · {wt.signing.format}</button
         >
       {/if}
     </div>
+    {#if amend && pushedNote}
+      <p class="pushed" role="note" title={pushedTo.length > 2 ? pushedTo.join(', ') : undefined}><Icon name="warning" size={14} /><span>{pushedNote}</span></p>
+    {/if}
     {#if wt}
       <p class="identity">
-        {#if wt.identity.name || wt.identity.email}
-          as <span class="who">{wt.identity.name || 'no name'}{#if wt.identity.email}&nbsp;&lt;{wt.identity.email}&gt;{/if}</span>
-        {:else}
+        {#if !wt.identity.name && !wt.identity.email}
           <span class="missing">Git doesn't know who you are yet.</span>
+        {:else if author}
+          by <span class="who" title={author.full}>{author.shown}</span> ·
+          <span title="{wt.identity.name || 'no name'}{wt.identity.email ? ` <${wt.identity.email}>` : ''}">you'll be the committer</span>
+        {:else}
+          as <span class="who">{wt.identity.name || 'no name'}{#if wt.identity.email}&nbsp;&lt;{wt.identity.email}&gt;{/if}</span>
         {/if}
         <button type="button" class="btn sm text" onclick={() => gitConfig.showKey(path, wt?.identity.email || !wt?.identity.name ? 'user.email' : 'user.name')}
           >{wt.identity.name || wt.identity.email ? 'change' : 'set it in Git Config'}</button
@@ -1389,6 +1506,11 @@
 
   .dot.unstaged {
     border: 1.5px solid var(--accent-c);
+  }
+
+  /* While amending, the last commit's files: already settled, so in the quiet ink (#1228). */
+  .dot.last {
+    background: var(--ink-mute);
   }
 
   .empty-side {
@@ -1761,6 +1883,24 @@
   }
 
   .missing {
+    color: var(--warning);
+  }
+
+  /* Amending a commit a remote branch already has (#1228): as the panel's notices look. */
+  .pushed {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 6px 10px;
+    border-radius: var(--r-md);
+    background: color-mix(in srgb, var(--warning) 14%, transparent);
+    font-size: calc(13px * var(--ui-scale));
+    line-height: 1.4;
+  }
+
+  .pushed :global(svg) {
+    flex: none;
+    margin-top: 2px;
     color: var(--warning);
   }
 
