@@ -2515,6 +2515,98 @@ test.describe('before the first load has answered', () => {
       await expect(bar).toHaveCount(0)
     })
 
+    // #1232: a run of files took a click each, and discarding some of them a button each.
+    test.describe('selecting a range', () => {
+      const ticked = async (page: Page, side: 'staged' | 'unstaged', paths: string[]) => {
+        const all = page.getByRole('checkbox', { name: new RegExp(`^Select .*, ${side}$`) })
+        const names = await all.evaluateAll((els) => els.filter((e) => (e as HTMLInputElement).checked).map((e) => e.getAttribute('aria-label')))
+        expect(names).toEqual(paths.map((p) => `Select ${p}, ${side}`))
+      }
+      const bar = (page: Page) => page.getByRole('toolbar', { name: 'Selected files' })
+
+      test('Shift-click ticks every file between, and Shift on a ticked one unticks them', async ({ page }) => {
+        await open(page, 'workingTree', scenario([file('a.txt', '.', 'M'), file('b.txt', '.', 'M'), file('c.txt', '.', 'M'), file('d.txt', '.', 'M')]))
+        await select(page, 'a.txt', 'unstaged').click()
+        await select(page, 'c.txt', 'unstaged').click({ modifiers: ['Shift'] })
+        await ticked(page, 'unstaged', ['a.txt', 'b.txt', 'c.txt'])
+        await expect(bar(page)).toContainText('3 files selected')
+        // Upwards from the last one ticked, which is c.txt now.
+        await select(page, 'b.txt', 'unstaged').click({ modifiers: ['Shift'] })
+        await ticked(page, 'unstaged', ['a.txt'])
+      })
+
+      test('stays within one list', async ({ page }) => {
+        await open(page, 'workingTree', scenario([file('a.txt', '.', 'M'), file('b.txt', '.', 'M'), file('s.txt', 'M', '.'), file('t.txt', 'M', '.')]))
+        await select(page, 'a.txt', 'unstaged').click()
+        await select(page, 't.txt', 'staged').click({ modifiers: ['Shift'] })
+        await ticked(page, 'staged', ['t.txt'])
+        await ticked(page, 'unstaged', ['a.txt'])
+      })
+
+      test('Shift+Space does it from the keyboard, on a row or its checkbox', async ({ page }) => {
+        await open(page, 'workingTree', scenario(['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt'].map((p) => file(p, '.', 'M'))))
+        const row = (name: string) => list(page, 'Unstaged').locator('button.name', { hasText: name })
+        await row('a.txt').focus()
+        await page.keyboard.press('Space')
+        await row('c.txt').focus()
+        await page.keyboard.press('Shift+Space')
+        await ticked(page, 'unstaged', ['a.txt', 'b.txt', 'c.txt'])
+        // The click the checkbox makes of it carries Shift, so d.txt is ticked too.
+        await select(page, 'e.txt', 'unstaged').focus()
+        await page.keyboard.press('Shift+Space')
+        await ticked(page, 'unstaged', ['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt'])
+      })
+
+      test('in the tree, in the order shown, leaving out a closed folder’s files', async ({ page }) => {
+        await open(page, 'workingTree', scenario(['a.txt', 'lib/b.txt', 'lib/c.txt', 'm.txt', 'z.txt'].map((p) => file(p, '.', 'M'))))
+        await page.getByRole('button', { name: 'Tree', exact: true }).click()
+        await select(page, 'a.txt', 'unstaged').click()
+        await select(page, 'm.txt', 'unstaged').click({ modifiers: ['Shift'] })
+        await ticked(page, 'unstaged', ['a.txt', 'lib/b.txt', 'lib/c.txt', 'm.txt'])
+        await bar(page).getByRole('button', { name: 'Clear the selection' }).click()
+        await list(page, 'Unstaged').getByRole('button', { name: 'lib/', exact: true }).click()
+        await select(page, 'a.txt', 'unstaged').click()
+        await select(page, 'z.txt', 'unstaged').click({ modifiers: ['Shift'] })
+        await expect(bar(page)).toContainText('3 files selected')
+        await list(page, 'Unstaged').getByRole('button', { name: 'lib/', exact: true }).click()
+        await ticked(page, 'unstaged', ['a.txt', 'm.txt', 'z.txt'])
+      })
+
+      test('Discard… discards only the selected unstaged files, after saying how many', async ({ page }) => {
+        const files = [file('a.txt', '.', 'M'), file('b.txt', '.', 'M'), file('c.txt', '.', 'M'), file('new.txt', '?', '?', { untracked: true }), file('s.txt', 'M', '.')]
+        await open(page, 'workingTree', scenario(files))
+        await select(page, 'a.txt', 'unstaged').click()
+        await select(page, 'new.txt', 'unstaged').click()
+        await select(page, 's.txt', 'staged').click()
+        await bar(page).getByRole('button', { name: 'Discard…' }).click()
+        await expect(bar(page)).toContainText('Discard changes to 1 file and delete 1 untracked?')
+        await bar(page).getByRole('button', { name: 'No', exact: true }).click()
+        await expect(bar(page)).toContainText('3 files selected')
+        // Ticking another row while it's asked withdraws the question: it was about the other files.
+        await bar(page).getByRole('button', { name: 'Discard…' }).click()
+        await select(page, 'b.txt', 'unstaged').click()
+        await expect(bar(page)).toContainText('4 files selected')
+        await bar(page).getByRole('button', { name: 'Discard…' }).click()
+        await expect(bar(page)).toContainText('Discard changes to 2 files and delete 1 untracked?')
+        expect(await calls(page, 'DiscardFiles')).toEqual([])
+        await bar(page).getByRole('button', { name: 'Yes', exact: true }).click()
+        await expect.poll(() => calls(page, 'DiscardFiles')).toEqual([['/r', ['a.txt', 'new.txt', 'b.txt']]])
+        await expect(bar(page)).toHaveCount(0)
+      })
+
+      test('with only untracked files, it says they are deleted; with only staged ones or a submodule, there is no Discard…', async ({ page }) => {
+        const files = [file('new.txt', '?', '?', { untracked: true }), file('s.txt', 'M', '.'), file('lib', '.', 'M', { submodule: true, submoduleChanges: true })]
+        await open(page, 'workingTree', scenario(files))
+        await select(page, 's.txt', 'staged').click()
+        await select(page, 'lib', 'unstaged').click()
+        await expect(bar(page)).toContainText('2 files selected')
+        await expect(bar(page).getByRole('button', { name: 'Discard…' })).toHaveCount(0)
+        await select(page, 'new.txt', 'unstaged').click()
+        await bar(page).getByRole('button', { name: 'Discard…' }).click()
+        await expect(bar(page)).toContainText('Delete 1 untracked file?')
+      })
+    })
+
     test('a failed stage leaves the file where it was', async ({ page }) => {
       await open(page, 'workingTree', { ...scenario([file('none.txt', '.', 'M')]), failures: { StageFiles: 'nope' } })
       await page.getByRole('button', { name: 'Stage none.txt' }).click()
@@ -3179,8 +3271,9 @@ test('loading text waits, so a fast load does not flash', async ({ page }) => {
 
 // #406: a component's own .danger rule beat the button family's, so the label matched its fill.
 test.describe('confirm buttons are legible', () => {
-  const contrast = (button: Locator) =>
-    button.evaluate((el) => {
+  /** Text against a danger button's fill, or against what it sits on, given as a selector. */
+  const contrast = (button: Locator, on?: string) =>
+    button.evaluate((el, on) => {
       const channels = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
       const luminance = (c: string) => {
         const [r, g, b] = channels(c).map((v) => {
@@ -3189,9 +3282,10 @@ test.describe('confirm buttons are legible', () => {
         })
         return 0.2126 * r + 0.7152 * g + 0.0722 * b
       }
-      const [a, b] = [luminance(getComputedStyle(el).color), luminance(getComputedStyle(el, '::after').backgroundColor)]
+      const back = on ? getComputedStyle(el.closest(on) ?? el).backgroundColor : getComputedStyle(el, '::after').backgroundColor
+      const [a, b] = [luminance(getComputedStyle(el).color), luminance(back)]
       return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
-    })
+    }, on)
   const tree = (path: string, main: boolean) => ({ path, head: 'abc', branch: 'b', main, current: main, locked: false, prunable: false })
   const files = ['a.txt', 'b.txt'].map((path) => ({ path, index: '.', workTree: 'M', untracked: false, conflicted: false }))
   const responses = { WorkingTree: { status: { files }, identity: { name: 'A', email: 'a@b' }, signing: { enabled: false } } }
@@ -3211,6 +3305,20 @@ test.describe('confirm buttons are legible', () => {
       await page.getByText('a.txt').hover()
       await page.getByRole('button', { name: 'Discard changes to a.txt' }).click()
       expect(await contrast(page.getByRole('button', { name: 'Yes', exact: true }))).toBeGreaterThanOrEqual(4.5)
+    })
+
+    // #1232: the selection's bar is in ink, so its question and buttons are in paper.
+    test(`discarding the selection, ${theme}`, async ({ page }) => {
+      await open(page, 'workingTree', { theme, responses })
+      await page.getByRole('checkbox', { name: 'Select a.txt, unstaged' }).click()
+      const bar = page.getByRole('toolbar', { name: 'Selected files' })
+      await bar.getByRole('button', { name: 'Discard…' }).click()
+      const yes = bar.getByRole('button', { name: 'Yes', exact: true })
+      expect(await contrast(yes)).toBeGreaterThanOrEqual(4.5)
+      await yes.hover()
+      expect(await contrast(yes)).toBeGreaterThanOrEqual(4.5)
+      expect(await contrast(bar.getByText('Discard changes to 1 file?'), '.selbar')).toBeGreaterThanOrEqual(4.5)
+      expect(await contrast(bar.getByRole('button', { name: 'No', exact: true }), '.selbar')).toBeGreaterThanOrEqual(4.5)
     })
 
     test(`removing a worktree, ${theme}`, async ({ page }) => {
