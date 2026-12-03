@@ -89,7 +89,12 @@
   } = $props()
 
   let wt = $state<app.WorkingTree | null>(null)
-  let confirmDiscard = $state<string[] | null>(null)
+  /**
+   * A discard waiting for Yes, and where it was asked, which is where the question shows: on a
+   * file's row, over the unstaged list for all of them, or in the bar for the selection (#1232).
+   * The selection's takes what's selected when Yes is pressed, and ticking a row withdraws it.
+   */
+  let confirmDiscard = $state<{ at: 'file' | 'all'; paths: string[] } | { at: 'selection' } | null>(null)
   let busy = $state(false)
   /** The stash sheet is open, in place of the lists. */
   let stashing = $state(false)
@@ -318,11 +323,12 @@
     ]
   })
 
-  /** Space on a file row selects it, as it would on the checkbox; Enter opens it. */
-  function rowKey(e: KeyboardEvent) {
+  /** Space on a file row selects it, as it would on the checkbox, and Shift+Space a range;
+   * Enter opens it. */
+  function rowKey(e: KeyboardEvent, side: Side, p: string) {
     if (e.key !== ' ') return
     e.preventDefault()
-    ;(e.currentTarget as HTMLElement).closest('li')?.querySelector<HTMLInputElement>('.tick')?.click()
+    tickRow(side, p, e.shiftKey)
   }
 
   /** Opens a file's changes on one side, by default what's still unstaged if any is. */
@@ -382,19 +388,60 @@
     return out
   })
   let selectedPaths = $derived([...new Set([...selection.staged, ...selection.unstaged])])
-  function toggleSelected(side: Side, p: string) {
-    const k = selKey(side, p)
-    selected = new Set(selected.has(k) ? [...selected].filter((s) => s !== k) : [...selected, k])
+  /** The row last ticked or unticked, which a range with Shift starts from. */
+  let anchor: { side: Side; path: string } | null = null
+
+  /**
+   * Ticks or unticks a file's row. With Shift, every file shown from the row last ticked or
+   * unticked in the same list to this one goes the same way, in the order they're shown, so a
+   * filter or a closed folder leaves its files out (#1232).
+   */
+  function tickRow(side: Side, p: string, range = false) {
+    const on = !selected.has(selKey(side, p))
+    let span = [p]
+    if (range && anchor?.side === side) {
+      const shown = rowsOf(side).flatMap((r) => (r.type === 'file' ? [r.file.path] : []))
+      const [from, to] = [shown.indexOf(anchor.path), shown.indexOf(p)]
+      if (from >= 0 && to >= 0) span = shown.slice(Math.min(from, to), Math.max(from, to) + 1)
+    }
+    const keys = new Set(span.map((s) => selKey(side, s)))
+    selected = new Set(on ? [...selected, ...keys] : [...selected].filter((k) => !keys.has(k)))
+    anchor = { side, path: p }
+    if (confirmDiscard?.at === 'selection') confirmDiscard = null
   }
-  const clearSelection = () => (selected = new Set())
+  function clearSelection() {
+    selected = new Set()
+    anchor = null
+    if (confirmDiscard?.at === 'selection') confirmDiscard = null
+  }
+
+  // A range can select thousands of files, so they're looked up by path.
+  let unstagedByPath = $derived(new Map(unstaged.map((f) => [f.path, f])))
 
   async function stageSelected() {
     const paths = selection.unstaged.filter((p) => {
-      const f = unstaged.find((u) => u.path === p)
+      const f = unstagedByPath.get(p)
       return !f || canStage(f)
     })
     clearSelection()
     if (paths.length) await stage(paths)
+  }
+
+  /** The selected files Discard takes: a submodule's changes are its own to throw away (#1222). */
+  let discardSelection = $derived(selection.unstaged.filter((p) => !unstagedByPath.get(p)?.submodule))
+
+  /** What Discard asks about the selection: a file git doesn't track yet goes for good. */
+  let discardQuestion = $derived.by(() => {
+    const fresh = discardSelection.filter((p) => unstagedByPath.get(p)?.untracked).length
+    const changed = discardSelection.length - fresh
+    if (!changed) return `Delete ${count(fresh, 'untracked file')}?`
+    return `Discard changes to ${count(changed, 'file')}${fresh ? ` and delete ${fresh} untracked` : ''}?`
+  })
+
+  async function discardSelected() {
+    const paths = discardSelection
+    clearSelection()
+    if (paths.length) await discard(paths)
   }
 
   async function unstageSelected() {
@@ -604,7 +651,7 @@
       focusPathItem(path, f.path),
       { label: 'Copy path', icon: 'copy', run: () => copyPath(f.path) },
       ...(sub ? [] : [{ label: 'Ignore', icon: 'eye' as const, separator: true, items: ignoreItems(f) }]),
-      ...(isUnstaged(f) && !sub ? [{ label: f.untracked ? `Delete ${name}…` : `Discard changes to ${name}…`, icon: 'undo' as const, separator: true, run: () => void (confirmDiscard = [f.path]) }] : []),
+      ...(isUnstaged(f) && !sub ? [{ label: f.untracked ? `Delete ${name}…` : `Discard changes to ${name}…`, icon: 'undo' as const, separator: true, run: () => void (confirmDiscard = { at: 'file', paths: [f.path] }) }] : []),
     ]
     onMenu(items, e.clientX, e.clientY)
   }
@@ -923,8 +970,9 @@
   {@const lines = (side === 'staged' ? f.stagedLines : f.unstagedLines) ?? f}
   {@const key = selKey(side, f.path)}
   <li class:active={isOpen(f, side)} class:picked={selected.has(key)} class:landed={landed?.has(key)} data-row={index} aria-posinset={index + 1} aria-setsize={rowsOf(side).length} style:--depth={r.depth} style:top="{windowOf(side).tops[index]}px" style:height="{rowHeight(r)}px">
-    <input type="checkbox" class="tick" aria-label="Select {f.path}, {side}" checked={selected.has(key)} onchange={() => toggleSelected(side, f.path)} />
-    <button class="name" data-file-row onkeydown={rowKey} onclick={() => show(f, side)} oncontextmenu={(e) => fileMenu(e, f)} title={f.origPath ? `${f.origPath} → ${f.path}` : f.path}>
+    <!-- A click from the keyboard, Shift+Space on the checkbox, carries Shift too. -->
+    <input type="checkbox" class="tick" aria-label="Select {f.path}, {side}" checked={selected.has(key)} onclick={(e) => tickRow(side, f.path, e.shiftKey)} />
+    <button class="name" data-file-row onkeydown={(e) => rowKey(e, side, f.path)} onclick={() => show(f, side)} oncontextmenu={(e) => fileMenu(e, f)} title={f.origPath ? `${f.origPath} → ${f.path}` : f.path}>
       <span class="code s-{st.kind}" title={st.label}><Icon name={st.icon} size={14} /><span class="visually-hidden">{st.label}</span></span>
       <span class="path">{fileName(f.path)}</span>
       {#if f.origPath}<span class="from">from {f.origPath}</span>{/if}
@@ -940,7 +988,7 @@
         <span class="deleted">−{lines.deleted}</span>
       {/if}
     </button>
-    {#if side === 'unstaged' && confirmDiscard?.length === 1 && confirmDiscard[0] === f.path}
+    {#if side === 'unstaged' && confirmDiscard?.at === 'file' && confirmDiscard.paths[0] === f.path}
       <span class="confirm">
         Discard?
         <button class="btn sm danger" onclick={() => discard([f.path])}>Yes</button>
@@ -948,7 +996,7 @@
       </span>
     {:else}
       {#if side === 'unstaged' && !f.submodule}
-        <button class="btn sm quiet icon row-act danger-act" disabled={busy} onclick={() => (confirmDiscard = [f.path])} title={f.untracked ? 'Delete the file' : 'Discard changes'} aria-label="{f.untracked ? 'Delete' : 'Discard changes to'} {f.path}"><Icon name="undo" size={14} /></button>
+        <button class="btn sm quiet icon row-act danger-act" disabled={busy} onclick={() => (confirmDiscard = { at: 'file', paths: [f.path] })} title={f.untracked ? 'Delete the file' : 'Discard changes'} aria-label="{f.untracked ? 'Delete' : 'Discard changes to'} {f.path}"><Icon name="undo" size={14} /></button>
       {/if}
       {#if !f.submodule}
         <button class="btn sm quiet icon row-act" disabled={busy} onclick={() => openStash([f.path])} title="Stash this file" aria-label="Stash {f.path}"><Icon name="stash" size={14} /></button>
@@ -1168,15 +1216,16 @@
         <header>
           <span class="meta unstaged-head"><span class="dot unstaged" aria-hidden="true"></span>Unstaged · not yet · {unstaged.length}</span>
           {#if unstaged.length}
-            {#if confirmDiscard && confirmDiscard.length > 1}
+            {#if confirmDiscard?.at === 'all'}
+              {@const all = confirmDiscard.paths}
               <span class="confirm">
                 Discard all unstaged changes?
-                <button class="btn sm danger" onclick={() => discard(confirmDiscard ?? [])}>Yes</button>
+                <button class="btn sm danger" onclick={() => discard(all)}>Yes</button>
                 <button class="btn sm secondary" onclick={() => (confirmDiscard = null)}>No</button>
               </span>
             {:else}
               <button class="btn sm text" disabled={busy || !stageable.length} onclick={stageAll} title="Stage every file">Stage all</button>
-              <button class="btn sm text danger" disabled={busy || !discardable.length} onclick={() => (confirmDiscard = discardable.map((f) => f.path))} title="Discard all unstaged changes">Discard all…</button>
+              <button class="btn sm text danger" disabled={busy || !discardable.length} onclick={() => (confirmDiscard = { at: 'all', paths: discardable.map((f) => f.path) })} title="Discard all unstaged changes">Discard all…</button>
             {/if}
           {/if}
         </header>
@@ -1228,11 +1277,18 @@
   </div>
   {#if selectedPaths.length}
     <div class="selbar" role="toolbar" aria-label="Selected files">
-      <span class="meta">{plural(selectedPaths.length, 'file')} selected</span>
-      {#if selection.unstaged.length}<button class="btn sm quiet" disabled={busy} onclick={stageSelected}>Stage</button>{/if}
-      {#if selection.staged.length}<button class="btn sm quiet" disabled={busy} onclick={unstageSelected}>Unstage</button>{/if}
-      <button class="btn sm quiet" disabled={busy} onclick={() => openStash()}>Stash…</button>
-      <button class="btn sm quiet icon" onclick={clearSelection} title="Clear the selection" aria-label="Clear the selection"><Icon name="close" size={14} /></button>
+      {#if confirmDiscard?.at === 'selection' && discardSelection.length}
+        <span class="ask">{discardQuestion}</span>
+        <button class="btn sm danger" disabled={busy} onclick={discardSelected}>Yes</button>
+        <button class="btn sm quiet" onclick={() => (confirmDiscard = null)}>No</button>
+      {:else}
+        <span class="meta">{plural(selectedPaths.length, 'file')} selected</span>
+        {#if selection.unstaged.length}<button class="btn sm quiet" disabled={busy} onclick={stageSelected}>Stage</button>{/if}
+        {#if selection.staged.length}<button class="btn sm quiet" disabled={busy} onclick={unstageSelected}>Unstage</button>{/if}
+        <button class="btn sm quiet" disabled={busy} onclick={() => openStash()}>Stash…</button>
+        {#if discardSelection.length}<button class="btn sm quiet" disabled={busy} onclick={() => (confirmDiscard = { at: 'selection' })} title="Discard the selected files' unstaged changes">Discard…</button>{/if}
+        <button class="btn sm quiet icon" onclick={clearSelection} title="Clear the selection" aria-label="Clear the selection"><Icon name="close" size={14} /></button>
+      {/if}
     </div>
   {/if}
   {/if}
@@ -1665,6 +1721,17 @@
 
   .selbar .btn:focus-visible {
     outline-color: var(--paper);
+  }
+
+  /* Discard's question, in the bar's own ink: red is for the Yes. */
+  .selbar .ask {
+    flex: 1;
+    font-size: calc(13px * var(--ui-scale));
+    font-style: italic;
+  }
+
+  .selbar .btn.danger {
+    color: var(--on-accent);
   }
 
   /* The stash sheet, in place of the lists while it's open. */
