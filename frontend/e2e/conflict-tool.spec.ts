@@ -75,6 +75,27 @@ test('taking a side fills the place, Start again empties it, and the result is s
   await expect.poll(() => events(page, 'open')).toEqual([['README.md']])
 })
 
+// #1221: a file that isn't UTF-8 comes a character per byte, and the result goes back the
+// same way. The tool says so, since a character Windows-1252 lacks can't be saved in it.
+test('a file that isn’t UTF-8 says how it’s shown and saved, and is saved that way', async ({ page }) => {
+  const cafe = (s: string) => s.replaceAll('// Wind', '// Café wind')
+  await open(page, 'conflictView', scenario(file({ base: side(cafe(base)), ours: side(cafe(ours)), theirs: side(cafe(theirs)), merged: side(cafe(merged)), diff3: cafe(diff3), encoding: 'windows-1252' })))
+  await expect(page.getByText('Shown and saved as Windows-1252: the file isn’t UTF-8.')).toBeVisible()
+  await place(page, 1).getByRole('button', { name: 'Ours' }).click()
+  await place(page, 2).getByRole('button', { name: 'Theirs' }).click()
+  await mark(page).click()
+  await expect.poll(() => calls(page, 'ResolveConflict')).toEqual([['/r', 'src/feed.js', lines('const FEED = 1', '// Café wind in knots.', 'export function read(id) {', '  return wind / 3.6', '}'), 'windows-1252']])
+})
+
+test('a UTF-8 file says nothing about its encoding, and is saved as UTF-8', async ({ page }) => {
+  await open(page, 'conflictView', scenario(file({ encoding: '' })))
+  await place(page, 1).getByRole('button', { name: 'Ours' }).click()
+  await place(page, 2).getByRole('button', { name: 'Ours' }).click()
+  await mark(page).click()
+  await expect.poll(async () => ((await calls(page, 'ResolveConflict'))[0] as string[] | undefined)?.[3]).toBe('')
+  await expect(page.getByText('Windows-1252')).toHaveCount(0)
+})
+
 test('typing inside a place makes it edited, which counts as decided', async ({ page }) => {
   await open(page, 'conflictView', scenario())
   await place(page, 1).getByRole('button', { name: 'Ours' }).click()

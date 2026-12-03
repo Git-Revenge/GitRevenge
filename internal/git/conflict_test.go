@@ -33,7 +33,7 @@ func TestResolveWithStagesResult(t *testing.T) {
 	repo := OpenRepo(newTestRunner(t), fx.Dir)
 	ctx := context.Background()
 
-	if err := repo.ResolveWith(ctx, "conflict.txt", "ours\ntheirs\n"); err != nil {
+	if err := repo.ResolveWith(ctx, "conflict.txt", "ours\ntheirs\n", ""); err != nil {
 		t.Fatal(err)
 	}
 	st := status(t, repo)["conflict.txt"]

@@ -265,7 +265,7 @@ test.describe('restore', () => {
   })
 
   test('a block’s lines, as an older version had them', async ({ page }) => {
-    const bv = (id: string, subject: string, lines: [string, string][]) => ({ id, author: 'Ana Cruz', time: T, subject, from: 2, to: 2, lines: lines.map(([kind, text]) => ({ kind, text })) })
+    const bv = (id: string, subject: string, lines: [string, string][], encoding = '') => ({ id, author: 'Ana Cruz', time: T, subject, from: 2, to: 2, lines: lines.map(([kind, text]) => ({ kind, text })), encoding })
     const s = scenario({})
     await open(page, 'blame', { ...s, responses: { ...s.responses, BlameBlock: [bv(C, 'Say it louder', [['-', 'two'], ['+', 'TWO']]), bv(B, 'Say two', [['+', 'two']])], RestoreBlock: { id: 'restore-2' } } })
     await expect(code(page)).toHaveCount(3)
@@ -276,8 +276,21 @@ test.describe('restore', () => {
     await panel.getByRole('button', { name: 'Restore these lines' }).click()
     await expect(ask(page)).toContainText(`Put line 2 back as it was at ${B.slice(0, 7)}?`)
     await ask(page).getByRole('button', { name: 'Put them back' }).click()
-    expect(await calls(page, 'RestoreBlock')).toEqual([['/r', 'a.txt', '', C, 2, 2, ['two']]])
+    expect(await calls(page, 'RestoreBlock')).toEqual([['/r', 'a.txt', '', C, 2, 2, ['two'], '']])
     await expect(page.getByRole('status').filter({ hasText: 'as it was' })).toContainText(`Line 2 is as it was at ${B.slice(0, 7)}.`)
+  })
+
+  test('lines from a file that isn’t UTF-8 go back in the encoding they came in', async ({ page }) => {
+    // #1221: the version came a character per byte, so the restore says how to write them.
+    const bv = (id: string, subject: string, lines: [string, string][], encoding: string) => ({ id, author: 'Ana Cruz', time: T, subject, from: 2, to: 2, lines: lines.map(([kind, text]) => ({ kind, text })), encoding })
+    const s = scenario({})
+    await open(page, 'blame', { ...s, responses: { ...s.responses, BlameBlock: [bv(C, 'Say it louder', [['-', 'café'], ['+', 'CAFÉ']], 'windows-1252'), bv(B, 'Say café', [['+', 'café']], 'windows-1252')], RestoreBlock: { id: 'restore-2' } } })
+    await expect(code(page)).toHaveCount(3)
+    await page.getByRole('button', { name: 'Rewind line 2' }).click()
+    const panel = page.getByRole('complementary', { name: 'Line 2, through time' })
+    await panel.getByRole('button', { name: 'Restore these lines' }).click()
+    await ask(page).getByRole('button', { name: 'Put them back' }).click()
+    expect(await calls(page, 'RestoreBlock')).toEqual([['/r', 'a.txt', '', C, 2, 2, ['café'], 'windows-1252']])
   })
 
   test('a version from before a rename is written under today’s name', async ({ page }) => {

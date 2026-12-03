@@ -2836,6 +2836,26 @@ test('closing a diff while staging a hunk shows no error', async ({ page }) => {
   expect(await page.evaluate(() => (window as unknown as { __sessionError: () => string }).__sessionError())).toBe('')
 })
 
+// #1221: a file that isn't UTF-8 comes a character per byte. The diff says so, and a hunk is
+// staged in that encoding, so the file's other bytes stay as they are.
+test('a diff of a file that isn’t UTF-8 says how it’s shown, and stages in that encoding', async ({ page }) => {
+  const side = (text: string) => ({ text, exists: true, size: text.length })
+  const diff = { blocks: [{ oldStart: 1, oldEnd: 1, newStart: 1, newEnd: 2 }], moves: [], algorithm: 'myers', added: 1, removed: 0 }
+  await open(page, 'closingDiff', { responses: { FileDiff: { contents: { kind: 'text', old: side('nom = "café"\n'), new: side('nom = "café"\nfin = "déjà"\n'), encoding: 'windows-1252' }, diff } } })
+  await expect(page.getByRole('status').filter({ hasText: 'Windows-1252' })).toHaveText('Shown as Windows-1252: the file isn’t UTF-8.')
+  await page.getByRole('button', { name: 'Stage hunk' }).click()
+  await expect.poll(() => calls(page, 'SetStagedContent')).toEqual([['/r', 'a.txt', 'nom = "café"\n', 'nom = "café"\nfin = "déjà"\n', 'windows-1252']])
+})
+
+test('a diff of a UTF-8 file says nothing about its encoding', async ({ page }) => {
+  const side = (text: string) => ({ text, exists: true, size: text.length })
+  const diff = { blocks: [{ oldStart: 1, oldEnd: 1, newStart: 1, newEnd: 2 }], moves: [], algorithm: 'myers', added: 1, removed: 0 }
+  await open(page, 'closingDiff', { responses: { FileDiff: { contents: { kind: 'text', old: side('one\n'), new: side('one\ntwo\n'), encoding: '' }, diff } } })
+  await page.getByRole('button', { name: 'Stage hunk' }).click()
+  await expect.poll(() => calls(page, 'SetStagedContent')).toEqual([['/r', 'a.txt', 'one\n', 'one\ntwo\n', '']])
+  await expect(page.getByText('Windows-1252')).toHaveCount(0)
+})
+
 test.describe('pulling a branch that is not checked out', () => {
   const refs = [branch('main', { head: true }), branch('feat', { upstream: 'origin/feat' })]
   const pull = async (page: Page) => {

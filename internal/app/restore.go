@@ -77,8 +77,9 @@ func (a *App) RestoreVersion(path, file, commit, source string) (Restored, error
 
 // RestoreBlock puts lines back into file in the work tree: lines from..to (counting from 1)
 // of the file at commit at (named source there, "" for file), where they still are, become
-// lines, as one of their versions had them. It says so when they've moved on since.
-func (a *App) RestoreBlock(path, file, source, at string, from, to int, lines []string) (Restored, error) {
+// lines, as one of their versions had them. It says so when they've moved on since. encoding
+// is the version's (BlockVersion.Encoding), which lines are in.
+func (a *App) RestoreBlock(path, file, source, at string, from, to int, lines []string, encoding string) (Restored, error) {
 	r, err := a.openRepo(path)
 	if err != nil {
 		return Restored{}, err
@@ -87,8 +88,19 @@ func (a *App) RestoreBlock(path, file, source, at string, from, to int, lines []
 	if err != nil {
 		return Restored{}, restoreError(err)
 	}
+	raw := make([]string, len(lines))
+	for i, l := range lines {
+		b, err := git.Encode(l, encoding)
+		if err := unencodable(file, err); err != nil {
+			return Restored{}, err
+		}
+		if err != nil {
+			return Restored{}, err
+		}
+		raw[i] = string(b)
+	}
 	return a.restore(r.Path, file, func(now []byte) ([]byte, error) {
-		got, err := git.LinesRestored(now, was, from, to, lines)
+		got, err := git.LinesRestored(now, was, from, to, raw)
 		if errors.Is(err, git.ErrLinesMoved) {
 			return nil, userError("Those lines have changed in the file since, so they can't be put back where they were.")
 		}

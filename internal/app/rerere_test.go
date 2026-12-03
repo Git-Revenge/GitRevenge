@@ -79,7 +79,7 @@ func TestConflictContextOffersRerereForAConflictThatCameBack(t *testing.T) {
 	if err := a.TakeConflictSide(path, "h.txt", "ours"); err != nil {
 		t.Fatal(err)
 	}
-	if err := a.ResolveConflict(path, "f.txt", "a\nBOTH\nc\n"); err != nil {
+	if err := a.ResolveConflict(path, "f.txt", "a\nBOTH\nc\n", ""); err != nil {
 		t.Fatal(err)
 	}
 	fx.Git("merge", "--abort")

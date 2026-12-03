@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/git-revenge/gitrevenge/internal/git"
 	"github.com/git-revenge/gitrevenge/internal/gittest"
 	"github.com/git-revenge/gitrevenge/internal/semdiff"
 )
@@ -54,28 +55,79 @@ func TestPartialStagingGuards(t *testing.T) {
 	fx.WriteFile("a.txt", "ONE\nTWO\n")
 
 	// Stage the first line only, based on what the UI saw.
-	if err := a.SetStagedContent(tab.Path, "a.txt", "one\ntwo\n", "ONE\ntwo\n"); err != nil {
+	if err := a.SetStagedContent(tab.Path, "a.txt", "one\ntwo\n", "ONE\ntwo\n", ""); err != nil {
 		t.Fatal(err)
 	}
 	if got := fx.Git("show", ":a.txt"); got != "ONE\ntwo" {
 		t.Fatalf("index = %q", got)
 	}
 	// A stale view (index changed since) is refused.
-	if err := a.SetStagedContent(tab.Path, "a.txt", "one\ntwo\n", "x\n"); !errors.Is(err, errChanged) {
+	if err := a.SetStagedContent(tab.Path, "a.txt", "one\ntwo\n", "x\n", ""); !errors.Is(err, errChanged) {
 		t.Fatalf("stale stage err = %v", err)
 	}
 
 	// Discard the second line's change in the work tree.
-	if err := a.SetWorkTreeContent(tab.Path, "a.txt", "ONE\nTWO\n", "ONE\ntwo\n"); err != nil {
+	if err := a.SetWorkTreeContent(tab.Path, "a.txt", "ONE\nTWO\n", "ONE\ntwo\n", ""); err != nil {
 		t.Fatal(err)
 	}
 	// The file changed on disk since the view: refuse rather than clobber.
 	fx.WriteFile("a.txt", "edited elsewhere\n")
-	if err := a.SetWorkTreeContent(tab.Path, "a.txt", "ONE\ntwo\n", "x\n"); !errors.Is(err, errChanged) {
+	if err := a.SetWorkTreeContent(tab.Path, "a.txt", "ONE\ntwo\n", "x\n", ""); !errors.Is(err, errChanged) {
 		t.Fatalf("stale discard err = %v", err)
 	}
 	if b, _ := os.ReadFile(fx.Path("a.txt")); string(b) != "edited elsewhere\n" {
 		t.Fatal("newer edits must not be overwritten")
+	}
+}
+
+// #1221: a file that isn't UTF-8 comes a character per byte, so the page has its text and
+// staging or discarding part of it keeps every other byte. Before, it came with U+FFFD in
+// place of those bytes, and every hunk or line was refused as changed since.
+func TestStagingPartOfAFileThatIsntUTF8(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	fx := gittest.New(t)
+	menu := func(price, end string) string {
+		return "nom = \"caf\xe9\"\nville = \"Orl\xe9ans\"\nprix = " + price + "\nfin = \"" + end + "\"\n"
+	}
+	fx.CommitFile("menu.ini", menu("3", "d\xe9j\xe0"), "Add the menu")
+	tab, _ := a.OpenRepo(fx.Dir)
+	fx.WriteFile("menu.ini", menu("4", "d\xe9j\xe0 vu"))
+
+	fc, err := a.FileContents(tab.Path, DiffUnstaged, "", "menu.ini", "", false)
+	if err != nil || fc.Encoding != git.Windows1252 || !strings.Contains(fc.Old.Text, "café") {
+		t.Fatalf("contents = %+v, %v", fc, err)
+	}
+	// Stage the price only, as the page does: the index's text with that line changed.
+	staged := strings.Replace(fc.Old.Text, "prix = 3", "prix = 4", 1)
+	if err := a.SetStagedContent(tab.Path, "menu.ini", fc.Old.Text, staged, fc.Encoding); err != nil {
+		t.Fatal(err)
+	}
+	if got := fx.Git("show", ":menu.ini") + "\n"; got != menu("4", "d\xe9j\xe0") {
+		t.Errorf("index = %q", got)
+	}
+	// Discard the other change.
+	fc, _ = a.FileContents(tab.Path, DiffUnstaged, "", "menu.ini", "", false)
+	kept := strings.Replace(fc.New.Text, " vu", "", 1)
+	if err := a.SetWorkTreeContent(tab.Path, "menu.ini", fc.New.Text, kept, fc.Encoding); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(fx.Path("menu.ini")); string(b) != menu("4", "d\xe9j\xe0") {
+		t.Errorf("work tree = %q", b)
+	}
+
+	// Text read as UTF-8, as the page had it before: refused as changed since.
+	if err := a.SetStagedContent(tab.Path, "menu.ini", "nom = \"caf�\"\n", "x\n", ""); !errors.Is(err, errChanged) {
+		t.Errorf("as UTF-8: %v", err)
+	}
+	// A character Windows-1252 has no byte for is refused, and says which.
+	fc, _ = a.FileContents(tab.Path, DiffWorkTree, "", "menu.ini", "", false)
+	err = a.SetWorkTreeContent(tab.Path, "menu.ini", fc.New.Text, fc.New.Text+"→\n", fc.Encoding)
+	if err == nil || !strings.Contains(err.Error(), "“→” can't be written to menu.ini") {
+		t.Errorf("unencodable: %v", err)
+	}
+	if b, _ := os.ReadFile(fx.Path("menu.ini")); string(b) != menu("4", "d\xe9j\xe0") {
+		t.Errorf("work tree = %q", b)
 	}
 }
 

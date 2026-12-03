@@ -4126,6 +4126,7 @@ export namespace git {
 	    from: number;
 	    to: number;
 	    lines: BlockLine[];
+	    encoding: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new BlockVersion(source);
@@ -4140,6 +4141,7 @@ export namespace git {
 	        this.from = source["from"];
 	        this.to = source["to"];
 	        this.lines = this.convertValues(source["lines"], BlockLine);
+	        this.encoding = source["encoding"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -4436,6 +4438,7 @@ export namespace git {
 	    merged: Side;
 	    binary: boolean;
 	    diff3: string;
+	    encoding: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new ConflictFile(source);
@@ -4450,6 +4453,7 @@ export namespace git {
 	        this.merged = this.convertValues(source["merged"], Side);
 	        this.binary = source["binary"];
 	        this.diff3 = source["diff3"];
+	        this.encoding = source["encoding"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -4621,6 +4625,7 @@ export namespace git {
 	    kind: string;
 	    mime?: string;
 	    missing?: string[];
+	    encoding: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new FileContents(source);
@@ -4634,6 +4639,7 @@ export namespace git {
 	        this.kind = source["kind"];
 	        this.mime = source["mime"];
 	        this.missing = source["missing"];
+	        this.encoding = source["encoding"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
