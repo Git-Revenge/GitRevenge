@@ -19,6 +19,13 @@ describe('what a row says', () => {
     expect(say("Merge branch 'main' of github.com:acme/harbor", 2, true)).toEqual({ key: '', text: 'Pulled main from github.com:acme/harbor', quiet: true })
   })
 
+  // #1224: GitLab quotes the branch merged into as well.
+  it('reads GitLab’s merge subjects, the branch merged into in quotes', () => {
+    expect(say("Merge branch 'release/4.2' into 'main'", 2)).toEqual({ key: '', text: 'Merged release/4.2', quiet: false })
+    expect(say("Merge branch 'baseline' into 'feature/x'", 2, true)).toEqual({ key: '', text: 'Brought in baseline', quiet: true })
+    expect(say("Merge branch 'main' into 'main'", 2, true)).toEqual({ key: '', text: 'Pulled main', quiet: true })
+  })
+
   it('keeps a merge’s own words, and a one-parent commit that only looks like a merge', () => {
     expect(say('Merge pull request #12 from acme/topic', 2).text).toBe('Merge pull request #12 from acme/topic')
     expect(say("Merge branch 'a' into b").text).toBe("Merge branch 'a' into b")

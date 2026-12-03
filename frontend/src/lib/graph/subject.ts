@@ -15,10 +15,11 @@ export interface Said {
   quiet: boolean
 }
 
-/** The subjects git writes for a merge of one branch: as Go's mergeWords (graph/syncmerge.go).
- * 1 is set for a remote-tracking branch, 2 is the branch, 3 is " of <where>", 4 the branch
- * merged into. */
-const MERGE = /^Merge (remote-tracking )?branch '([^']+)'( of (\S+))?(?: into (\S+))?$/
+/** The subjects git writes for a merge of one branch, and GitLab's, which quote the branch
+ * merged into as well (#1224): as Go's mergeWords (graph/syncmerge.go). 1 is set for a
+ * remote-tracking branch, 2 is the branch, 3 is " of <where>" and 4 the where, 5 the branch
+ * merged into, without its quotes. */
+const MERGE = /^Merge (remote-tracking )?branch '([^']+)'( of (\S+))?(?: into '?([^'\s]+)'?)?$/
 
 /** Brackets a key can come in at the start of a subject: "[HB-12] …", "(HB-12) …". */
 const WRAPPED = /^[[(]([^\])]+)[\])]\s*/

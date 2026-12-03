@@ -20,10 +20,11 @@ const (
 	mergePull
 )
 
-// mergeWords matches the subjects git writes for a merge of one branch. Group 1 is set for a
-// remote-tracking branch, 2 is the branch, 3 is " of <where>" from a pull, and 4 is the branch
-// merged into, which git leaves out for main and master (merge.suppressDest).
-var mergeWords = regexp.MustCompile(`^Merge (remote-tracking )?branch '([^']+)'( of \S+)?(?: into (\S+))?$`)
+// mergeWords matches the subjects git writes for a merge of one branch, and GitLab's, which
+// quote the branch merged into as well (#1224). Group 1 is set for a remote-tracking branch, 2
+// is the branch, 3 is " of <where>" from a pull, and 4 is the branch merged into, without its
+// quotes, which git leaves out for main and master (merge.suppressDest).
+var mergeWords = regexp.MustCompile(`^Merge (remote-tracking )?branch '([^']+)'( of \S+)?(?: into '?([^'\s]+)'?)?$`)
 
 // mergeKindOf reads a commit's subject. trunk says whether a branch name is a Trunk branch;
 // without it there are no back-merges, only pulls.
