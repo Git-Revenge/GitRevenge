@@ -4626,6 +4626,7 @@ export namespace git {
 	    mime?: string;
 	    missing?: string[];
 	    encoding: string;
+	    endings?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new FileContents(source);
@@ -4640,6 +4641,7 @@ export namespace git {
 	        this.mime = source["mime"];
 	        this.missing = source["missing"];
 	        this.encoding = source["encoding"];
+	        this.endings = source["endings"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

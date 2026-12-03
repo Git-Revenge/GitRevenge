@@ -356,6 +356,9 @@
     const shownNew = contents?.new.text ?? ''
     // A file that isn't UTF-8 came a character per byte, and goes back the same way (#1221).
     const encoding = contents?.encoding ?? ''
+    // A file whose lines don't end as git checks it out had the staged side shown with the
+    // file's own line endings, which the check before staging needs to know (#1223).
+    const endings = contents?.endings ?? ''
     // After any write, reload so the view reflects the new state immediately.
     const after = async (p: Promise<void>) => {
       await session.run(() => p)
@@ -363,13 +366,13 @@
     }
     if (target.mode === 'unstaged') {
       return {
-        apply: { label: 'Stage', run: (c) => after(SetStagedContent(path, file, shownOld, c, encoding)) },
+        apply: { label: 'Stage', run: (c) => after(SetStagedContent(path, file, shownOld, c, encoding, endings)) },
         revert: { label: 'Discard', danger: true, run: (c) => after(SetWorkTreeContent(path, file, shownNew, c, encoding)) },
       }
     }
     if (target.mode === 'staged') {
       // Unstaging rebuilds the index from HEAD plus the changes being kept.
-      return { revert: { label: 'Unstage', run: (c) => after(SetStagedContent(path, file, shownNew, c, encoding)) } }
+      return { revert: { label: 'Unstage', run: (c) => after(SetStagedContent(path, file, shownNew, c, encoding, endings)) } }
     }
     return {}
   })
@@ -453,6 +456,11 @@
 
   {#if contents?.kind === 'text' && contents.encoding}
     <p class="fallback" role="status"><Icon name="info" size={15} />Shown as Windows-1252: the file isn’t UTF-8.</p>
+  {/if}
+  {#if contents?.kind === 'text' && contents.endings}
+    {@const own = contents.endings === '\r\n' ? 'CRLF' : 'LF'}
+    <!-- git sets the difference aside, and the other side came with the file's endings (#1223). -->
+    <p class="fallback" role="status"><Icon name="info" size={15} />The file’s lines end in {own}, where git checks it out with {own === 'LF' ? 'CRLF' : 'LF'}. Git doesn’t count that as a change, and neither does this diff.</p>
   {/if}
   {#if contents?.kind === 'text' && diff && layout !== 'file' && fallbackNote}
     <p class="fallback" role="status">

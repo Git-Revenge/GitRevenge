@@ -2866,7 +2866,19 @@ test('a diff of a file that isn’t UTF-8 says how it’s shown, and stages in t
   await open(page, 'closingDiff', { responses: { FileDiff: { contents: { kind: 'text', old: side('nom = "café"\n'), new: side('nom = "café"\nfin = "déjà"\n'), encoding: 'windows-1252' }, diff } } })
   await expect(page.getByRole('status').filter({ hasText: 'Windows-1252' })).toHaveText('Shown as Windows-1252: the file isn’t UTF-8.')
   await page.getByRole('button', { name: 'Stage hunk' }).click()
-  await expect.poll(() => calls(page, 'SetStagedContent')).toEqual([['/r', 'a.txt', 'nom = "café"\n', 'nom = "café"\nfin = "déjà"\n', 'windows-1252']])
+  await expect.poll(() => calls(page, 'SetStagedContent')).toEqual([['/r', 'a.txt', 'nom = "café"\n', 'nom = "café"\nfin = "déjà"\n', 'windows-1252', '']])
+})
+
+// #1223: a file saved with LF in a checkout that writes CRLF is compared as git compares it,
+// the staged side given with the file's endings. The diff says so, and staging says which
+// endings the staged side was shown with.
+test('a diff of a file whose lines don’t end as checked out says so, and stages with its endings', async ({ page }) => {
+  const side = (text: string) => ({ text, exists: true, size: text.length })
+  const diff = { blocks: [{ oldStart: 1, oldEnd: 1, newStart: 1, newEnd: 2 }], moves: [], algorithm: 'myers', added: 1, removed: 0 }
+  await open(page, 'closingDiff', { responses: { FileDiff: { contents: { kind: 'text', old: side('one\n'), new: side('one\ntwo\n'), encoding: '', endings: '\n' }, diff } } })
+  await expect(page.getByRole('status').filter({ hasText: 'checks it out' })).toHaveText('The file’s lines end in LF, where git checks it out with CRLF. Git doesn’t count that as a change, and neither does this diff.')
+  await page.getByRole('button', { name: 'Stage hunk' }).click()
+  await expect.poll(() => calls(page, 'SetStagedContent')).toEqual([['/r', 'a.txt', 'one\n', 'one\ntwo\n', '', '\n']])
 })
 
 test('a diff of a UTF-8 file says nothing about its encoding', async ({ page }) => {
@@ -2874,8 +2886,9 @@ test('a diff of a UTF-8 file says nothing about its encoding', async ({ page }) 
   const diff = { blocks: [{ oldStart: 1, oldEnd: 1, newStart: 1, newEnd: 2 }], moves: [], algorithm: 'myers', added: 1, removed: 0 }
   await open(page, 'closingDiff', { responses: { FileDiff: { contents: { kind: 'text', old: side('one\n'), new: side('one\ntwo\n'), encoding: '' }, diff } } })
   await page.getByRole('button', { name: 'Stage hunk' }).click()
-  await expect.poll(() => calls(page, 'SetStagedContent')).toEqual([['/r', 'a.txt', 'one\n', 'one\ntwo\n', '']])
+  await expect.poll(() => calls(page, 'SetStagedContent')).toEqual([['/r', 'a.txt', 'one\n', 'one\ntwo\n', '', '']])
   await expect(page.getByText('Windows-1252')).toHaveCount(0)
+  await expect(page.getByText('checks it out')).toHaveCount(0)
 })
 
 test.describe('pulling a branch that is not checked out', () => {

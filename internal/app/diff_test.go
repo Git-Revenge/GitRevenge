@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -55,14 +56,14 @@ func TestPartialStagingGuards(t *testing.T) {
 	fx.WriteFile("a.txt", "ONE\nTWO\n")
 
 	// Stage the first line only, based on what the UI saw.
-	if err := a.SetStagedContent(tab.Path, "a.txt", "one\ntwo\n", "ONE\ntwo\n", ""); err != nil {
+	if err := a.SetStagedContent(tab.Path, "a.txt", "one\ntwo\n", "ONE\ntwo\n", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	if got := fx.Git("show", ":a.txt"); got != "ONE\ntwo" {
 		t.Fatalf("index = %q", got)
 	}
 	// A stale view (index changed since) is refused.
-	if err := a.SetStagedContent(tab.Path, "a.txt", "one\ntwo\n", "x\n", ""); !errors.Is(err, errChanged) {
+	if err := a.SetStagedContent(tab.Path, "a.txt", "one\ntwo\n", "x\n", "", ""); !errors.Is(err, errChanged) {
 		t.Fatalf("stale stage err = %v", err)
 	}
 
@@ -100,7 +101,7 @@ func TestStagingPartOfAFileThatIsntUTF8(t *testing.T) {
 	}
 	// Stage the price only, as the page does: the index's text with that line changed.
 	staged := strings.Replace(fc.Old.Text, "prix = 3", "prix = 4", 1)
-	if err := a.SetStagedContent(tab.Path, "menu.ini", fc.Old.Text, staged, fc.Encoding); err != nil {
+	if err := a.SetStagedContent(tab.Path, "menu.ini", fc.Old.Text, staged, fc.Encoding, fc.Endings); err != nil {
 		t.Fatal(err)
 	}
 	if got := fx.Git("show", ":menu.ini") + "\n"; got != menu("4", "d\xe9j\xe0") {
@@ -117,7 +118,7 @@ func TestStagingPartOfAFileThatIsntUTF8(t *testing.T) {
 	}
 
 	// Text read as UTF-8, as the page had it before: refused as changed since.
-	if err := a.SetStagedContent(tab.Path, "menu.ini", "nom = \"caf�\"\n", "x\n", ""); !errors.Is(err, errChanged) {
+	if err := a.SetStagedContent(tab.Path, "menu.ini", "nom = \"caf�\"\n", "x\n", "", ""); !errors.Is(err, errChanged) {
 		t.Errorf("as UTF-8: %v", err)
 	}
 	// A character Windows-1252 has no byte for is refused, and says which.
@@ -127,6 +128,52 @@ func TestStagingPartOfAFileThatIsntUTF8(t *testing.T) {
 		t.Errorf("unencodable: %v", err)
 	}
 	if b, _ := os.ReadFile(fx.Path("menu.ini")); string(b) != menu("4", "d\xe9j\xe0") {
+		t.Errorf("work tree = %q", b)
+	}
+}
+
+// #1223: a file saved with LF in a checkout that writes CRLF (core.autocrlf=true) shows only
+// the lines whose content changed, as git counts them. Staging one hunk stores only that
+// hunk, with LF as git stores it, and discarding one leaves the rest of the file with LF.
+func TestStagingPartOfAFileSavedWithLFWhereGitWritesCRLF(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	fx := gittest.New(t)
+	lines := func(eol string, replace ...string) string {
+		var b strings.Builder
+		for i := 10; i < 30; i++ {
+			b.WriteString(strconv.Itoa(i) + eol)
+		}
+		return strings.NewReplacer(replace...).Replace(b.String())
+	}
+	fx.CommitFile("f.txt", lines("\n"), "Twenty lines")
+	fx.Git("config", "core.autocrlf", "true")
+	tab, _ := a.OpenRepo(fx.Dir)
+	fx.WriteFile("f.txt", lines("\n", "12\n", "twelve\n", "27\n", "twenty-seven\n"))
+
+	fc, err := a.FileContents(tab.Path, DiffUnstaged, "", "f.txt", "", false)
+	if err != nil || fc.Endings != "\n" || fc.Old.Text != lines("\n") {
+		t.Fatalf("contents = %+v, %v", fc, err)
+	}
+	// Stage line 12 only, as the page does: the index's text with that line changed.
+	staged := strings.Replace(fc.Old.Text, "12\n", "twelve\n", 1)
+	if err := a.SetStagedContent(tab.Path, "f.txt", fc.Old.Text, staged, fc.Encoding, fc.Endings); err != nil {
+		t.Fatal(err)
+	}
+	if got := fx.Git("cat-file", "blob", ":f.txt") + "\n"; got != lines("\n", "12\n", "twelve\n") {
+		t.Errorf("index = %q", got)
+	}
+	// Without the endings it was shown with, the staged side isn't what was shown.
+	fc, _ = a.FileContents(tab.Path, DiffUnstaged, "", "f.txt", "", false)
+	if err := a.SetStagedContent(tab.Path, "f.txt", fc.Old.Text, fc.Old.Text, fc.Encoding, ""); !errors.Is(err, errChanged) {
+		t.Errorf("without endings: %v", err)
+	}
+	// Discard the other change.
+	kept := strings.Replace(fc.New.Text, "twenty-seven\n", "27\n", 1)
+	if err := a.SetWorkTreeContent(tab.Path, "f.txt", fc.New.Text, kept, fc.Encoding); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(fx.Path("f.txt")); string(b) != lines("\n", "12\n", "twelve\n") {
 		t.Errorf("work tree = %q", b)
 	}
 }
