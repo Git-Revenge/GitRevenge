@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -53,6 +54,11 @@ type FileContents struct {
 	// Encoding is how both texts are given: "" when both are UTF-8, else Windows1252, a
 	// character for each byte (see Encode).
 	Encoding string `json:"encoding"`
+	// Endings is set when the work-tree file's lines don't end as git checks it out, and git
+	// sets that aside when it compares (core.autocrlf, or the text and eol attributes). It's
+	// the file's own line ending, "\n" or "\r\n", which the other side is given in too, so
+	// that only lines whose content changed differ, as git counts them (#1223).
+	Endings string `json:"endings,omitempty"`
 }
 
 // FileRef names one version of a file being compared.
@@ -70,8 +76,9 @@ func WorkTreeVersion(path string) FileRef { return FileRef{Path: path} }
 
 // Contents reads two versions of a file (from → to) for display. Text is returned in work-tree form
 // (smudge filters such as line-ending conversion applied), so both sides compare cleanly
-// with the file on disk. Binary and oversized files are reported by Kind without text;
-// force raises the size limit to MaxForcedBytes.
+// with the file on disk. A file on disk whose lines don't end as git checks it out is the
+// exception (see FileContents.Endings). Binary and oversized files are reported by Kind
+// without text; force raises the size limit to MaxForcedBytes.
 func (r *Repo) Contents(ctx context.Context, display string, from, to FileRef, force bool) (FileContents, error) {
 	fc := FileContents{Path: display, Kind: "text"}
 	mime, isImage := imageTypes[strings.ToLower(filepath.Ext(display))]
@@ -113,16 +120,54 @@ func (r *Repo) Contents(ctx context.Context, display string, from, to FileRef, f
 	case isBinary(olds) || isBinary(news):
 		fc.Kind = "binary"
 	default:
+		olds, fc.Endings = r.endingsAsOnDisk(ctx, from, to, olds, news)
 		fc.Encoding = textEncoding(olds, news)
 		fc.Old.Text, fc.New.Text = decode(olds, fc.Encoding), decode(news, fc.Encoding)
 	}
 	return fc, nil
 }
 
-// VersionAs is a version's text in encoding, as Contents gives it to be compared with what
-// was shown: "" when the version isn't there, is binary, or is over MaxForcedBytes.
-// ErrNotUTF8 when encoding is "" and the version isn't UTF-8.
-func (r *Repo) VersionAs(ctx context.Context, v FileRef, encoding string) (string, error) {
+// endingsAsOnDisk is old given with the line endings of the work-tree file, new, when its
+// lines don't end as git checks it out and git sets that aside when it compares: then git
+// counts only the lines whose content changed, and so does the diff (#1223). endings is the
+// file's line ending, or "" when old is as read.
+func (r *Repo) endingsAsOnDisk(ctx context.Context, from, to FileRef, old, new []byte) (_ []byte, endings string) {
+	if to.Rev != "" || from.Rev == "" || from.Path != to.Path {
+		return old, ""
+	}
+	checkedOut, ok := soleEnding(old)
+	onDisk := lineEnding(new)
+	if !ok || onDisk == checkedOut || !bytes.Contains(new, []byte("\n")) || !r.endingsSetAside(ctx, from, to.Path) {
+		return old, ""
+	}
+	return []byte(withLineEnding(string(old), onDisk)), onDisk
+}
+
+// endingsSetAside reports whether git compares the work-tree file at path with from's version
+// with line endings set aside: git's count of what changed is the same whether or not a CR at
+// the end of a line counts. So it is when git converts the file's line endings and doesn't
+// keep CRLF it found stored, which `git hash-object --path` can't say: it doesn't look there.
+func (r *Repo) endingsSetAside(ctx context.Context, from FileRef, path string) bool {
+	args := []string{"diff-files", "--numstat"}
+	if from.Rev != ":" {
+		args = []string{"diff-index", "--numstat", from.Rev}
+	}
+	count := func(more ...string) ([]byte, error) {
+		return r.readCmd(ctx, Cmd{Args: slices.Concat(args, more, []string{"--", path}), Env: []string{"GIT_LITERAL_PATHSPECS=1"}})
+	}
+	plain, err := count()
+	if err != nil {
+		return false
+	}
+	setAside, err := count("--ignore-cr-at-eol")
+	return err == nil && bytes.Equal(plain, setAside)
+}
+
+// VersionAs is a version's text in encoding, and with endings for its line endings when that's
+// set, as Contents gives it to be compared with what was shown: "" when the version isn't
+// there, is binary, or is over MaxForcedBytes. ErrNotUTF8 when encoding is "" and the version
+// isn't UTF-8.
+func (r *Repo) VersionAs(ctx context.Context, v FileRef, encoding, endings string) (string, error) {
 	_, b, err := r.readSide(ctx, v, MaxForcedBytes)
 	if err != nil || isBinary(b) {
 		return "", err
@@ -130,7 +175,11 @@ func (r *Repo) VersionAs(ctx context.Context, v FileRef, encoding string) (strin
 	if encoding == "" && !utf8.Valid(b) {
 		return "", ErrNotUTF8
 	}
-	return decode(b, encoding), nil
+	text := decode(b, encoding)
+	if endings != "" {
+		text = withLineEnding(text, endings)
+	}
+	return text, nil
 }
 
 // readSide returns a version's metadata and, when within limit, its bytes.

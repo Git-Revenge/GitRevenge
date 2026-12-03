@@ -381,14 +381,16 @@ const errChanged = userError("The file changed since it was shown. The view has 
 // SetStagedContent replaces a file's staged content with content (in work-tree form). The
 // UI computes it from the displayed diff to stage or unstage hunks and lines. expected is
 // the staged content the UI was showing; if the index has changed since, nothing is written.
-// encoding is the diff's (FileContents.Encoding), which expected and content are in.
-func (a *App) SetStagedContent(path, file, expected, content, encoding string) error {
+// encoding is the diff's (FileContents.Encoding), which expected and content are in. endings
+// is the diff's too (FileContents.Endings): the line endings the staged side was shown with,
+// those of the file on disk, which git's clean filter converts as it stores content (#1223).
+func (a *App) SetStagedContent(path, file, expected, content, encoding, endings string) error {
 	r, err := a.openRepo(path)
 	if err != nil {
 		return err
 	}
 	ctx := context.Background()
-	b, err := shownChanged(ctx, r.Git, git.IndexVersion(file), expected, content, encoding)
+	b, err := shownChanged(ctx, r.Git, git.IndexVersion(file), expected, content, encoding, endings)
 	if err != nil {
 		return err
 	}
@@ -397,13 +399,14 @@ func (a *App) SetStagedContent(path, file, expected, content, encoding string) e
 
 // SetWorkTreeContent overwrites a file on disk to discard hunks or lines. expected is the
 // content the UI was showing; if the file has changed since, nothing is written, so newer
-// edits are never lost. encoding is as for SetStagedContent.
+// edits are never lost. encoding is as for SetStagedContent. The file on disk is always shown
+// with its own line endings, and content comes in them.
 func (a *App) SetWorkTreeContent(path, file, expected, content, encoding string) error {
 	r, err := a.openRepo(path)
 	if err != nil {
 		return err
 	}
-	b, err := shownChanged(context.Background(), r.Git, git.WorkTreeVersion(file), expected, content, encoding)
+	b, err := shownChanged(context.Background(), r.Git, git.WorkTreeVersion(file), expected, content, encoding, "")
 	if err != nil {
 		return err
 	}
@@ -411,11 +414,11 @@ func (a *App) SetWorkTreeContent(path, file, expected, content, encoding string)
 }
 
 // shownChanged is content as the bytes to write over version v, when v is still the text
-// expected that the diff showed in encoding. errChanged when it isn't: a file not in the
-// index (untracked) was shown as empty, and one shown as UTF-8 that isn't any more has
-// changed too.
-func shownChanged(ctx context.Context, g *git.Repo, v git.FileRef, expected, content, encoding string) ([]byte, error) {
-	cur, err := g.VersionAs(ctx, v, encoding)
+// expected that the diff showed in encoding, and with endings when that's set. errChanged
+// when it isn't: a file not in the index (untracked) was shown as empty, and one shown as
+// UTF-8 that isn't any more has changed too.
+func shownChanged(ctx context.Context, g *git.Repo, v git.FileRef, expected, content, encoding, endings string) ([]byte, error) {
+	cur, err := g.VersionAs(ctx, v, encoding, endings)
 	if errors.Is(err, git.ErrNotUTF8) {
 		return nil, errChanged
 	}

@@ -1066,8 +1066,8 @@ export function SetStackParent(arg1, arg2, arg3, arg4) {
   return window['go']['app']['App']['SetStackParent'](arg1, arg2, arg3, arg4);
 }
 
-export function SetStagedContent(arg1, arg2, arg3, arg4, arg5) {
-  return window['go']['app']['App']['SetStagedContent'](arg1, arg2, arg3, arg4, arg5);
+export function SetStagedContent(arg1, arg2, arg3, arg4, arg5, arg6) {
+  return window['go']['app']['App']['SetStagedContent'](arg1, arg2, arg3, arg4, arg5, arg6);
 }
 
 export function SetTheme(arg1) {

@@ -102,13 +102,13 @@ func TestVersionAs(t *testing.T) {
 	fx.CommitFile("menu.ini", menu("3"), "Add the menu")
 	repo := OpenRepo(newTestRunner(t), fx.Dir)
 	ctx := context.Background()
-	if got, err := repo.VersionAs(ctx, IndexVersion("menu.ini"), Windows1252); err != nil || !strings.HasPrefix(got, "nom = \"café\"") {
+	if got, err := repo.VersionAs(ctx, IndexVersion("menu.ini"), Windows1252, ""); err != nil || !strings.HasPrefix(got, "nom = \"café\"") {
 		t.Errorf("as Windows-1252: %q, %v", got, err)
 	}
-	if _, err := repo.VersionAs(ctx, IndexVersion("menu.ini"), ""); !errors.Is(err, ErrNotUTF8) {
+	if _, err := repo.VersionAs(ctx, IndexVersion("menu.ini"), "", ""); !errors.Is(err, ErrNotUTF8) {
 		t.Errorf("as UTF-8: %v", err)
 	}
-	if got, err := repo.VersionAs(ctx, WorkTreeVersion("absent.txt"), ""); err != nil || got != "" {
+	if got, err := repo.VersionAs(ctx, WorkTreeVersion("absent.txt"), "", ""); err != nil || got != "" {
 		t.Errorf("a file that isn't there: %q, %v", got, err)
 	}
 }

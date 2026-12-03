@@ -18,6 +18,21 @@ func lineEnding(b []byte) string {
 	return "\n"
 }
 
+// soleEnding is the line ending all of b's lines have, "\r\n" or "\n". false when it has
+// both, or no line breaks.
+func soleEnding(b []byte) (string, bool) {
+	lf, crlf := bytes.Count(b, []byte("\n")), bytes.Count(b, []byte("\r\n"))
+	switch {
+	case lf == 0:
+		return "", false
+	case crlf == lf:
+		return "\r\n", true
+	case crlf == 0:
+		return "\n", true
+	}
+	return "", false
+}
+
 // toLF is b with every "\r\n" turned into "\n".
 func toLF(b []byte) []byte {
 	return bytes.ReplaceAll(b, []byte("\r\n"), []byte("\n"))
