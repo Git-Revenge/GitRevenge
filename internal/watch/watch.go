@@ -282,8 +282,33 @@ func classifyGitPath(rel string) Kind {
 	case "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_LOG", "BISECT_START",
 		"rebase-merge", "rebase-apply", "sequencer":
 		return State
+	case "modules":
+		// A submodule's own git folder (#1222). A commit made in it, in its own tab or in a
+		// terminal, changes nothing else watched here, but its HEAD, branches and index are
+		// what this repository's status reads to say what changed in it.
+		if submoduleMoved(rest) {
+			return WorkTree
+		}
 	}
 	return 0
+}
+
+// submoduleMoved reports whether a path in .git/modules is one of a submodule's HEAD, index,
+// branches or reftable stack. A submodule's name can have slashes in it, and a nested one's
+// folder is under its parent's own modules folder, so the path is read from its end. Reflogs
+// count too: git writes them with the refs they log.
+func submoduleMoved(rest string) bool {
+	parts := strings.Split(rest, "/")
+	switch parts[len(parts)-1] {
+	case "HEAD", "index", "packed-refs":
+		return len(parts) > 1
+	}
+	for i, p := range parts[:len(parts)-1] {
+		if p == "reftable" || p == "refs" && parts[i+1] == "heads" {
+			return true
+		}
+	}
+	return false
 }
 
 // classifyCommonPath maps a path inside a linked worktree's common git directory to a Kind.
