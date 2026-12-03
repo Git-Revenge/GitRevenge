@@ -47,12 +47,17 @@
     target,
     onClose,
     onOpen,
+    onWrote,
   }: {
     path: string
     target: DiffTarget
     onClose: () => void
     /** Opens another view of the same file (history or blame). */
     onOpen?: (t: DiffTarget) => void
+    /** Told when a hunk or lines were staged, unstaged or discarded here: the list of changes
+     * reads them at once, without waiting for the watcher, and moves on when that was the last
+     * of the file's changes on this side (#1231). */
+    onWrote?: () => void
   } = $props()
   /** The diff tool git difftool opens here, or null: Open in it shows only with one (#939). */
   let tool = $derived(diffTools.of(path))
@@ -363,6 +368,7 @@
     // After any write, reload so the view reflects the new state immediately.
     const after = async (p: Promise<void>) => {
       await session.run(() => p)
+      onWrote?.()
       await load()
     }
     if (target.mode === 'unstaged') {

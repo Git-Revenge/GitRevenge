@@ -46,7 +46,7 @@
   import type { DiffTarget } from './diff/DiffView.svelte'
   import { ofCommits } from './diff/target'
   import { provideCommands } from './commands.svelte'
-  import { adjacentFile, FILTER_FROM, fileName, fileRows, readTreeChoice, type FileRow } from './fileList'
+  import { adjacentFile, FILTER_FROM, fileName, fileRows, moveOnFrom, readTreeChoice, type FileRow } from './fileList'
   import FileListTools from './FileListTools.svelte'
   import IgnoreDialog, { type IgnoreSubject } from './IgnoreDialog.svelte'
   import { ListWindow } from './listWindow.svelte'
@@ -328,6 +328,26 @@
   /** Opens a file's changes on one side, by default what's still unstaged if any is. */
   function show(f: git.FileStatus, side: Side = isUnstaged(f) ? 'unstaged' : 'staged') {
     openFile({ mode: side, file: f.path, oldPath: f.origPath })
+  }
+
+  /**
+   * The open diff staged, unstaged or discarded a hunk or lines (#1231). The lists read that at
+   * once, rather than when the watcher reports it. If it left nothing of the file on that side,
+   * the diff moves on to the file that took its place in the list, or the one before when it
+   * was the last, and with none left goes back to the graph.
+   */
+  export async function diffWrote() {
+    const t = current
+    const side = t?.mode === 'staged' || t?.mode === 'unstaged' ? t.mode : null
+    const before = side ? rowsOf(side) : []
+    await refresh()
+    // Another file opened meanwhile is where the person is now.
+    if (!t || !side || current !== t) return
+    const now = side === 'staged' ? staged : unstaged
+    if (now.some((f) => f.path === t.file)) return
+    const next = moveOnFrom(before, t.file, now)
+    if (next) show(next, side)
+    else openFile(null)
   }
 
   const isOpen = (f: git.FileStatus, side: Side) => current?.file === f.path && current.mode === side

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adjacentFile, fileFolder, fileGroups, fileName, fileRows } from './fileList'
+import { adjacentFile, fileFolder, fileGroups, fileName, fileRows, moveOnFrom } from './fileList'
 
 const f = (path: string) => ({ path })
 
@@ -72,6 +72,35 @@ describe('adjacentFile', () => {
   it('has nothing to step from if the open file is not in the list', () => {
     expect(adjacentFile(rows, 'gone.ts', 1)).toBeUndefined()
     expect(adjacentFile(rows, undefined, 1)).toBeUndefined()
+  })
+})
+
+describe('moveOnFrom', () => {
+  const before = fileRows([f('a/one.ts'), f('a/two.ts'), f('b/three.ts')])
+
+  it('takes the file after the one that left, over folder headings', () => {
+    expect(moveOnFrom(before, 'a/two.ts', [f('a/one.ts'), f('b/three.ts')])?.path).toBe('b/three.ts')
+  })
+
+  it('skips files that left with it', () => {
+    expect(moveOnFrom(before, 'a/one.ts', [f('b/three.ts')])?.path).toBe('b/three.ts')
+  })
+
+  it('takes the one before when the last one left', () => {
+    expect(moveOnFrom(before, 'b/three.ts', [f('a/one.ts'), f('a/two.ts')])?.path).toBe('a/two.ts')
+  })
+
+  it('has none to take when the list is empty', () => {
+    expect(moveOnFrom(before, 'a/two.ts', [])).toBeUndefined()
+  })
+
+  it('gives the file as listed now', () => {
+    const now = { path: 'b/three.ts', index: 'M' }
+    expect(moveOnFrom(before, 'a/two.ts', [now])).toBe(now)
+  })
+
+  it('takes the first one listed when the one that left was not in the list shown', () => {
+    expect(moveOnFrom(before, 'c/four.ts', [f('a/two.ts'), f('b/three.ts')])?.path).toBe('a/two.ts')
   })
 })
 
