@@ -68,12 +68,12 @@ func TestPartialStagingGuards(t *testing.T) {
 	}
 
 	// Discard the second line's change in the work tree.
-	if err := a.SetWorkTreeContent(tab.Path, "a.txt", "ONE\nTWO\n", "ONE\ntwo\n", ""); err != nil {
+	if _, err := a.SetWorkTreeContent(tab.Path, "a.txt", "ONE\nTWO\n", "ONE\ntwo\n", ""); err != nil {
 		t.Fatal(err)
 	}
 	// The file changed on disk since the view: refuse rather than clobber.
 	fx.WriteFile("a.txt", "edited elsewhere\n")
-	if err := a.SetWorkTreeContent(tab.Path, "a.txt", "ONE\ntwo\n", "x\n", ""); !errors.Is(err, errChanged) {
+	if _, err := a.SetWorkTreeContent(tab.Path, "a.txt", "ONE\ntwo\n", "x\n", ""); !errors.Is(err, errChanged) {
 		t.Fatalf("stale discard err = %v", err)
 	}
 	if b, _ := os.ReadFile(fx.Path("a.txt")); string(b) != "edited elsewhere\n" {
@@ -110,7 +110,7 @@ func TestStagingPartOfAFileThatIsntUTF8(t *testing.T) {
 	// Discard the other change.
 	fc, _ = a.FileContents(tab.Path, DiffUnstaged, "", "menu.ini", "", false)
 	kept := strings.Replace(fc.New.Text, " vu", "", 1)
-	if err := a.SetWorkTreeContent(tab.Path, "menu.ini", fc.New.Text, kept, fc.Encoding); err != nil {
+	if _, err := a.SetWorkTreeContent(tab.Path, "menu.ini", fc.New.Text, kept, fc.Encoding); err != nil {
 		t.Fatal(err)
 	}
 	if b, _ := os.ReadFile(fx.Path("menu.ini")); string(b) != menu("4", "d\xe9j\xe0") {
@@ -123,7 +123,7 @@ func TestStagingPartOfAFileThatIsntUTF8(t *testing.T) {
 	}
 	// A character Windows-1252 has no byte for is refused, and says which.
 	fc, _ = a.FileContents(tab.Path, DiffWorkTree, "", "menu.ini", "", false)
-	err = a.SetWorkTreeContent(tab.Path, "menu.ini", fc.New.Text, fc.New.Text+"→\n", fc.Encoding)
+	_, err = a.SetWorkTreeContent(tab.Path, "menu.ini", fc.New.Text, fc.New.Text+"→\n", fc.Encoding)
 	if err == nil || !strings.Contains(err.Error(), "“→” can't be written to menu.ini") {
 		t.Errorf("unencodable: %v", err)
 	}
@@ -170,7 +170,7 @@ func TestStagingPartOfAFileSavedWithLFWhereGitWritesCRLF(t *testing.T) {
 	}
 	// Discard the other change.
 	kept := strings.Replace(fc.New.Text, "twenty-seven\n", "27\n", 1)
-	if err := a.SetWorkTreeContent(tab.Path, "f.txt", fc.New.Text, kept, fc.Encoding); err != nil {
+	if _, err := a.SetWorkTreeContent(tab.Path, "f.txt", fc.New.Text, kept, fc.Encoding); err != nil {
 		t.Fatal(err)
 	}
 	if b, _ := os.ReadFile(fx.Path("f.txt")); string(b) != lines("\n", "12\n", "twelve\n") {

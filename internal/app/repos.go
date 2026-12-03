@@ -221,6 +221,8 @@ func (a *App) OpenRepo(path string) (RepoTab, error) {
 		return RepoTab{}, friendly(a.askTrust(err))
 	}
 	a.syncRepoConfigSoon(r.Path)
+	// Discards from an earlier run that nothing can undo now (#1234), off the way of opening.
+	go git.PruneAsides(r.GitDir, keepClosed, a.undo.asides(r.Path))
 	return tabFor(ctx, r), nil
 }
 

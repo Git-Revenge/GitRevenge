@@ -30,6 +30,7 @@
   import { stops as stopsOf } from './blocks'
   import { formatShortcut, provideCommands } from '../commands.svelte'
   import { session } from '../session.svelte'
+  import { showDiscarded } from '../toasts.svelte'
   import Icon from '../ui/Icon.svelte'
   import { diffTools, openInDiffTool, toolTarget } from '../difftool.svelte'
   import FileView from './FileView.svelte'
@@ -382,21 +383,39 @@
     // file's own line endings, which the check before staging needs to know (#1223).
     const endings = contents?.endings ?? ''
     // After any write, reload so the view reflects the new state immediately.
-    const after = async (p: Promise<void>) => {
-      await session.run(() => p)
+    const after = async <T>(p: Promise<T>): Promise<T | undefined> => {
+      const done = await session.run(() => p)
       afterWrite = { target, gen: generation }
       onWrote?.()
       await load()
+      return done
     }
     if (target.mode === 'unstaged') {
       return {
-        apply: { label: 'Stage', run: (c) => after(SetStagedContent(path, file, shownOld, c, encoding, endings)) },
-        revert: { label: 'Discard', danger: true, run: (c) => after(SetWorkTreeContent(path, file, shownNew, c, encoding)) },
+        apply: {
+          label: 'Stage',
+          run: async (c) => {
+            await after(SetStagedContent(path, file, shownOld, c, encoding, endings))
+          },
+        },
+        // What a discard throws away is kept for Undo (#1234).
+        revert: {
+          label: 'Discard',
+          danger: true,
+          run: async (c) => showDiscarded(path, await after(SetWorkTreeContent(path, file, shownNew, c, encoding))),
+        },
       }
     }
     if (target.mode === 'staged') {
       // Unstaging rebuilds the index from HEAD plus the changes being kept.
-      return { revert: { label: 'Unstage', run: (c) => after(SetStagedContent(path, file, shownNew, c, encoding, endings)) } }
+      return {
+        revert: {
+          label: 'Unstage',
+          run: async (c) => {
+            await after(SetStagedContent(path, file, shownNew, c, encoding, endings))
+          },
+        },
+      }
     }
     return {}
   })

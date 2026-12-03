@@ -30,7 +30,8 @@ export interface Scenario {
   current?: string
   /** Dispatches shortcuts to commands, as the app does. */
   commandKeys?: boolean
-  /** For the workingTree mount: toasts, such as a stash's Undo, are shown. */
+  /** For the workingTree and repoView mounts: toasts, such as a stash's or a discard's Undo, are
+   * shown. */
   toasts?: boolean
   /** For the diff mount: Settings open over the diff, to change how it's drawn (#1117). */
   withSettings?: boolean

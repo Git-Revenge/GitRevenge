@@ -3,6 +3,7 @@ package git
 import (
 	"bufio"
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -250,24 +251,81 @@ func (r *Repo) Fingerprint(ctx context.Context, paths []string) (string, error) 
 	if err != nil {
 		return "", err
 	}
-	var b strings.Builder
-	b.WriteString(head + "\x00" + string(staged))
-	for _, p := range paths {
-		info, err := os.Lstat(filepath.Join(r.dir, filepath.FromSlash(p)))
-		if err != nil {
-			b.WriteString("\x00-" + p)
-			continue
-		}
-		b.WriteString("\x00" + p + ":" + info.Mode().String())
-		if info.Mode().IsRegular() {
-			id, err := r.ReadString(ctx, "hash-object", "--no-filters", "--", p)
-			if err != nil {
-				return "", err
+	work, err := r.WorkPrint(ctx, paths)
+	if err != nil {
+		return "", err
+	}
+	return head + "\x00" + string(staged) + work, nil
+}
+
+// WorkPrint is the part of Fingerprint for the files alone: whether each is there, its mode,
+// and its bytes, or where a symbolic link leads. A discard changes nothing else, so it's what
+// says whether undoing one is still safe (#1234), whatever HEAD and the index did meanwhile.
+func (r *Repo) WorkPrint(ctx context.Context, paths []string) (string, error) {
+	marks := make([]string, len(paths))
+	var files []string
+	for i, p := range paths {
+		at := filepath.Join(r.dir, filepath.FromSlash(p))
+		info, err := os.Lstat(at)
+		switch {
+		case err != nil:
+			marks[i] = "-"
+		case info.Mode()&os.ModeSymlink != 0:
+			target, _ := os.Readlink(at)
+			marks[i] = info.Mode().String() + ":" + target
+		default:
+			marks[i] = info.Mode().String()
+			if info.Mode().IsRegular() {
+				files = append(files, p)
 			}
+		}
+	}
+	ids, err := r.hashFiles(ctx, files)
+	if err != nil {
+		return "", err
+	}
+	var b strings.Builder
+	for i, p := range paths {
+		b.WriteString("\x00" + p + ":" + marks[i])
+		if id, ok := ids[p]; ok {
 			b.WriteString(":" + id)
 		}
 	}
 	return b.String(), nil
+}
+
+// hashFiles reads the object ID of each file's bytes as they are, without filters: one git
+// process for them all, except a name --stdin-paths would read differently (a line break in
+// it, or a quote to start it).
+func (r *Repo) hashFiles(ctx context.Context, files []string) (map[string]string, error) {
+	ids := make(map[string]string, len(files))
+	var plain []string
+	for _, p := range files {
+		if strings.ContainsAny(p, "\r\n") || strings.HasPrefix(p, `"`) {
+			id, err := r.ReadString(ctx, "hash-object", "--no-filters", "--", p)
+			if err != nil {
+				return nil, err
+			}
+			ids[p] = id
+			continue
+		}
+		plain = append(plain, p)
+	}
+	if len(plain) == 0 {
+		return ids, nil
+	}
+	out, err := r.readCmd(ctx, Cmd{Args: []string{"hash-object", "--no-filters", "--stdin-paths"}, Stdin: strings.NewReader(strings.Join(plain, "\n") + "\n")})
+	if err != nil {
+		return nil, err
+	}
+	got := strings.Fields(string(out))
+	if len(got) != len(plain) {
+		return nil, fmt.Errorf("hash-object gave %d IDs for %d files", len(got), len(plain))
+	}
+	for i, p := range plain {
+		ids[p] = got[i]
+	}
+	return ids, nil
 }
 
 // PutBack puts paths back as HEAD has them, in the index and the files, and removes the ones

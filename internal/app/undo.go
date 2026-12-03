@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -37,6 +39,12 @@ type undoEntry struct {
 	// Untracked are the files kindStashSwitch's last move turned from untracked files into
 	// changes to the branch's copies, which moving back makes untracked again.
 	Untracked []string
+	// Aside is the folder kindDiscard keeps its files in (git.NewAside), Files the files, in
+	// its slot order, and Mark their git.Fingerprint as the last step left them: Undo and Redo
+	// go ahead only while they're still that way.
+	Aside string
+	Files []string
+	Mark  string
 }
 
 type undoKind string
@@ -58,6 +66,9 @@ const (
 	kindStackMove undoKind = "stack-move"
 	// kindStashSwitch is Stash and switch: a checkout that carried the changes in its way.
 	kindStashSwitch undoKind = "stash-switch"
+	// kindDiscard is a discard of files or of some of their lines (#1234). It moves no branch:
+	// what it threw away is set aside, and undo swaps it back in.
+	kindDiscard undoKind = "discard"
 )
 
 // undoStacks holds undo and redo history per repository.
@@ -93,7 +104,6 @@ const maxUndo = 50
 
 func (u *undoStacks) push(path string, e undoEntry) {
 	u.mu.Lock()
-	defer u.mu.Unlock()
 	if u.undo == nil {
 		u.undo, u.redo = map[string][]undoEntry{}, map[string][]undoEntry{}
 	}
@@ -102,11 +112,46 @@ func (u *undoStacks) push(path string, e undoEntry) {
 	}
 	u.moved[path] = time.Now()
 	u.undo[path] = append(u.undo[path], e)
+	var dropped []undoEntry
 	if n := len(u.undo[path]); n > maxUndo {
+		dropped = append(dropped, u.undo[path][:n-maxUndo]...)
 		u.undo[path] = u.undo[path][n-maxUndo:]
 	}
 	// A new operation makes anything previously undone unreachable by redo.
+	dropped = append(dropped, u.redo[path]...)
 	delete(u.redo, path)
+	u.mu.Unlock()
+	letGo(dropped)
+}
+
+// letGo removes what entries no longer in the history kept aside: the files their discards
+// threw away, which nothing can bring back now.
+func letGo(entries []undoEntry) {
+	for _, e := range entries {
+		if e.Aside != "" {
+			_ = os.RemoveAll(e.Aside)
+		}
+	}
+}
+
+// asides names the folders a repository's history still keeps discarded files in.
+func (u *undoStacks) asides(path string) map[string]bool {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	keep := map[string]bool{}
+	for _, m := range []map[string][]undoEntry{u.undo, u.redo} {
+		for p, stack := range m {
+			if !fsutil.SamePath(p, path) {
+				continue
+			}
+			for _, e := range stack {
+				if e.Aside != "" {
+					keep[filepath.Base(e.Aside)] = true
+				}
+			}
+		}
+	}
+	return keep
 }
 
 // forget drops a repository's undo and redo history, as when its tab closes: the entries
@@ -250,6 +295,8 @@ func apply(ctx context.Context, g *git.Repo, e *undoEntry, undo bool) error {
 		expect, target = e.Before, e.After
 	}
 	switch e.Kind {
+	case kindDiscard:
+		return applyDiscard(ctx, g, e, undo)
 	case kindStackMove:
 		return applyStackMove(ctx, g, *e, expect, target, undo)
 	case kindBranchesDelete:

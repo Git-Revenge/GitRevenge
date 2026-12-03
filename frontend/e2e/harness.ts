@@ -416,6 +416,11 @@ const mounts = {
     // Runs a command by its id, as picking it in the palette does.
     const { commands } = await import('../src/lib/commands.svelte')
     Object.assign(win, { __runCommand: (id: string) => commands.all().find((c) => c.id === id)?.run() })
+    // A discard from the diff offers its Undo in a toast (#1234).
+    if (scenario.toasts) {
+      const { default: Toasts } = await import('../src/lib/ui/Toasts.svelte')
+      mount(Toasts, { target: document.body })
+    }
   },
   // Patches from a dropped file or the clipboard (#1025): the repository view on screen, with
   // the drop overlay and toasts. scenario.tabs 'none' has no repository open, 'other' has one

@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -400,17 +401,35 @@ func (a *App) SetStagedContent(path, file, expected, content, encoding, endings 
 // SetWorkTreeContent overwrites a file on disk to discard hunks or lines. expected is the
 // content the UI was showing; if the file has changed since, nothing is written, so newer
 // edits are never lost. encoding is as for SetStagedContent. The file on disk is always shown
-// with its own line endings, and content comes in them.
-func (a *App) SetWorkTreeContent(path, file, expected, content, encoding string) error {
+// with its own line endings, and content comes in them. The file as it was is kept for Undo
+// (#1234), and label is the step that made, "" when Undo can't offer it.
+func (a *App) SetWorkTreeContent(path, file, expected, content, encoding string) (label string, err error) {
 	r, err := a.openRepo(path)
 	if err != nil {
-		return err
+		return "", err
 	}
 	b, err := shownChanged(context.Background(), r.Git, git.WorkTreeVersion(file), expected, content, encoding, "")
 	if err != nil {
-		return err
+		return "", err
 	}
-	return r.Git.SetWorkTreeContent(file, string(b))
+	aside, err := a.newAside(r, []string{file})
+	if err != nil {
+		return "", err
+	}
+	if err := r.Git.CopyAside(aside, file, git.SlotBefore); err != nil {
+		_ = os.RemoveAll(aside)
+		return "", err
+	}
+	a.undo.touch(r.Path)
+	if err := r.Git.SetWorkTreeContent(file, string(b)); err != nil {
+		if !r.Git.SameAsAside(aside, file, git.SlotBefore) {
+			// The write got partway: the copy is all there is of the file as it was.
+			return "", userError("Writing " + file + " failed partway. The file as it was is kept in " + aside + ".\n\n" + err.Error())
+		}
+		_ = os.RemoveAll(aside)
+		return "", err
+	}
+	return a.recordDiscard(r, partLabel(file), aside, []string{file}), nil
 }
 
 // shownChanged is content as the bytes to write over version v, when v is still the text

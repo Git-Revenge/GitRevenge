@@ -55,36 +55,6 @@ func (a *App) UnstageFiles(path string, files []string) error {
 	return writeErr(r.Git.Unstage(context.Background(), files))
 }
 
-// DiscardFiles throws away unstaged changes to the given paths and deletes untracked ones.
-// What to do with each path is decided from a fresh status, not from the caller, since
-// deleting is irreversible.
-func (a *App) DiscardFiles(path string, files []string) error {
-	r, err := a.openRepo(path)
-	if err != nil {
-		return err
-	}
-	ctx := context.Background()
-	st, err := r.Git.Status(ctx)
-	if err != nil {
-		return err
-	}
-	want := map[string]bool{}
-	for _, f := range files {
-		want[f] = true
-	}
-	var targets []git.FileStatus
-	for _, f := range st.Files {
-		if want[f.Path] {
-			targets = append(targets, f)
-		}
-	}
-	err = r.Git.Discard(ctx, targets)
-	if errors.Is(err, git.ErrConflicted) {
-		return userError("Conflicted files can't be discarded here. Resolve the conflict or abort the operation instead.")
-	}
-	return writeErr(err)
-}
-
 // CommitChanges commits the staged changes (or amends the last commit) and returns the new
 // commit ID.
 func (a *App) CommitChanges(path, message string, amend bool) (string, error) {

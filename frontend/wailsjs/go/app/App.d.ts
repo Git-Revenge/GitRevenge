@@ -153,7 +153,7 @@ export function DescribeCommit(arg1:string,arg2:string):Promise<git.Described>;
 
 export function DiffTool(arg1:string):Promise<git.DiffTool>;
 
-export function DiscardFiles(arg1:string,arg2:Array<string>):Promise<void>;
+export function DiscardFiles(arg1:string,arg2:Array<string>):Promise<string>;
 
 export function DownloadFiles(arg1:string,arg2:string,arg3:Array<string>):Promise<void>;
 
@@ -559,7 +559,7 @@ export function SetUpdateChecks(arg1:boolean):Promise<void>;
 
 export function SetWebLinks(arg1:string,arg2:boolean):Promise<void>;
 
-export function SetWorkTreeContent(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string):Promise<void>;
+export function SetWorkTreeContent(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string):Promise<string>;
 
 export function ShowFolder(arg1:string):Promise<void>;
 

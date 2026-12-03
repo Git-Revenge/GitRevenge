@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"strings"
 )
 
@@ -68,38 +67,40 @@ func (r *Repo) UnstageAll(ctx context.Context) error {
 var ErrConflicted = errors.New("file has merge conflicts")
 
 // Discard throws away unstaged changes: tracked files are restored from the index (staged
-// changes are kept) and untracked files are deleted. This cannot be undone.
-func (r *Repo) Discard(ctx context.Context, files []FileStatus) error {
+// changes are kept) and untracked files are deleted. What it throws away is moved into aside
+// (NewAside) first, as SlotBefore, for SwapAside to put back (#1234). paths are the files it
+// acted on, in slot order. A conflicted file, or a folder, stops it before it changes anything.
+func (r *Repo) Discard(ctx context.Context, files []FileStatus, aside string) (paths []string, err error) {
 	var tracked []string
 	for _, f := range files {
 		switch {
 		case f.Conflicted:
-			return fmt.Errorf("%s: %w", f.Path, ErrConflicted)
+			return nil, fmt.Errorf("%s: %w", f.Path, ErrConflicted)
 		case f.Untracked:
-			if err := r.removeUntracked(f.Path); err != nil {
-				return err
-			}
+			paths = append(paths, f.Path)
 		case f.WorkTree != ".":
+			paths = append(paths, f.Path)
 			tracked = append(tracked, f.Path)
 		}
 	}
+	if len(paths) == 0 {
+		return nil, nil
+	}
+	// Untracked files go with this; tracked ones come back from the index below.
+	if err := r.SetAside(ctx, aside, paths, SlotBefore); err != nil {
+		return nil, err
+	}
 	if len(tracked) == 0 {
-		return nil
+		return paths, nil
 	}
-	_, err := r.Write(ctx, pathspecCmd(tracked, "restore", "--worktree"))
-	return err
-}
-
-// removeUntracked deletes an untracked file, refusing anything outside the work tree.
-func (r *Repo) removeUntracked(rel string) error {
-	p, err := r.inside(rel)
-	if err != nil {
-		return fmt.Errorf("refusing to delete: %w", err)
+	if _, err := r.Write(ctx, pathspecCmd(tracked, "restore", "--worktree")); err != nil {
+		// Back as they were, over whatever git had restored.
+		if back := r.SwapAside(ctx, aside, paths, SlotAfter, SlotBefore); back != nil {
+			return nil, errors.Join(err, back)
+		}
+		return nil, err
 	}
-	if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	return nil
+	return paths, nil
 }
 
 // ErrNothingStaged means a commit was requested with an empty staging area.
