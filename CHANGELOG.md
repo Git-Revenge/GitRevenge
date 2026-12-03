@@ -29,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - The conflict tool works in files whose lines end in CRLF, as Git for Windows checks text out by default. Each choice landed a character off for every line above it, in the middle of a neighbouring line, and **Mark resolved** saved the file with LF line endings. The tool now reads every version with LF and gives the resolved file back the line ending it had, or, in a file whose lines end both ways, the one most of them have. (#1219, #1241)
 
 - The graph catches up sooner after a commit, a checkout or anything else that moves a branch. Working out which branches are stacked on which ran a git process for each local branch not merged into the Trunk, and every reload waited for them all. With two dozen such branches, a reload took 1.25 s, and now takes 0.4 s. (#1227, #1250)
+- **Amend** says what it's about to do. With the last commit already pushed it gave no warning, though the next push then needs force; for someone else's commit it said you were the author, where git keeps theirs; and it didn't show what the commit already held. Ticking it now names the remote branches that have the commit, says whose commit it is with you as the committer, and lists its files above what's staged. In a repository with no commit yet, Amend can't be ticked, where it showed git's error. (#1228, #1251)
 
 ## [1.2.1] - 2026-11-30
 
