@@ -312,12 +312,15 @@
       stashing = false
       return
     }
-    stashPick = new Set(paths ?? (selectedPaths.length ? selectedPaths : listed.map((f) => f.path)))
+    stashPick = new Set(paths ?? (selectedPaths.length ? selectedPaths : stashable.map((f) => f.path)))
     stashing = true
   }
 
-  let stashFiles = $derived(listed.filter((f) => stashPick.has(f.path)))
-  let stashRows = $derived(fileRows(listed))
+  /** The files a stash can take. A submodule isn't one: git stash can't set aside what changed
+   * in it, and with nothing else to save it saves nothing at all (#1220). */
+  let stashable = $derived(listed.filter((f) => !f.submodule))
+  let stashFiles = $derived(stashable.filter((f) => stashPick.has(f.path)))
+  let stashRows = $derived(fileRows(stashable))
   const stashWindow = new ListWindow(() => stashRows, rowHeight)
 
   function togglePick(p: string) {
@@ -325,7 +328,7 @@
   }
 
   function pickAll() {
-    stashPick = stashFiles.length === listed.length ? new Set() : new Set(listed.map((f) => f.path))
+    stashPick = stashFiles.length === stashable.length ? new Set() : new Set(stashable.map((f) => f.path))
   }
 
   /** What a file brings into the stash. */
@@ -340,6 +343,9 @@
     else if (fresh.length) notes.push(`${fresh.length} files are new to git, so they go in too. They come back as new files.`)
     if (part.length === 1) notes.push(`${fileName(part[0].path)} is partly staged. Both parts go in, and come back unstaged.`)
     else if (part.length) notes.push(`${part.length} files are partly staged. Both parts go in, and come back unstaged.`)
+    const subs = listed.filter((f) => f.submodule)
+    if (subs.length === 1) notes.push(`${fileName(subs[0].path)} is a submodule, so it stays as it is: a stash can't set aside what changed in it.`)
+    else if (subs.length) notes.push(`${subs.length} submodules stay as they are: a stash can't set aside what changed in them.`)
     return notes
   })
 
@@ -486,7 +492,7 @@
     const items: MenuItem[] = [
       ...(isUnstaged(f) ? [{ label: `Stage ${name}`, icon: 'plus' as const, run: () => stage([f.path]) }] : []),
       ...(isStaged(f) ? [{ label: `Unstage ${name}`, icon: 'minus' as const, run: () => unstage([f.path]) }] : []),
-      ...(f.conflicted ? [] : [{ label: `Stash ${name}…`, icon: 'stash' as const, run: () => openStash([f.path]) }]),
+      ...(f.conflicted || f.submodule ? [] : [{ label: `Stash ${name}…`, icon: 'stash' as const, run: () => openStash([f.path]) }]),
       ...(unstaged ? diffToolItems(path, { mode: 'unstaged', file: f.path }, both ? `Open the unstaged changes in ${tool}` : undefined) : []),
       ...(staged ? diffToolItems(path, { mode: 'staged', file: f.path, oldPath: f.origPath }, both ? `Open the staged changes in ${tool}` : undefined) : []),
       focusPathItem(path, f.path),
@@ -771,7 +777,9 @@
       {#if side === 'unstaged'}
         <button class="btn sm quiet icon row-act danger-act" disabled={busy} onclick={() => (confirmDiscard = [f.path])} title={f.untracked ? 'Delete the file' : 'Discard changes'} aria-label="{f.untracked ? 'Delete' : 'Discard changes to'} {f.path}"><Icon name="undo" size={14} /></button>
       {/if}
-      <button class="btn sm quiet icon row-act" disabled={busy} onclick={() => openStash([f.path])} title="Stash this file" aria-label="Stash {f.path}"><Icon name="stash" size={14} /></button>
+      {#if !f.submodule}
+        <button class="btn sm quiet icon row-act" disabled={busy} onclick={() => openStash([f.path])} title="Stash this file" aria-label="Stash {f.path}"><Icon name="stash" size={14} /></button>
+      {/if}
       {#if side === 'staged'}
         <button class="btn sm quiet icon row-act" disabled={busy} onclick={() => unstage([f.path])} title="Unstage" aria-label="Unstage {f.path}"><Icon name="down" size={14} /></button>
       {:else}
@@ -816,7 +824,7 @@
       {#if wt && files.length}<p class="next">{nextStep}</p>{/if}
     </div>
     <button class="btn quiet" aria-pressed={showIgnored} class:pressed={showIgnored} onclick={toggleIgnored} title={showIgnored ? 'Hide ignored files' : 'Show ignored files'}><Icon name="eye" />Ignored</button>
-    <button class="btn quiet" aria-pressed={stashing} class:pressed={stashing} disabled={busy || listed.length === 0} onclick={() => openStash()} title="Set changes aside in a stash"
+    <button class="btn quiet" aria-pressed={stashing} class:pressed={stashing} disabled={busy || stashable.length === 0} onclick={() => openStash()} title="Set changes aside in a stash"
       ><Icon name="stash" />{selectedPaths.length && !stashing ? `Stash ${selectedPaths.length}…` : 'Stash…'}</button
     >
   </div>
@@ -852,14 +860,14 @@
     >
       <div class="sheet-head">
         <span class="hand">set aside</span>
-        <h3>Stash {plural(stashFiles.length, 'file')}{listed.length > stashFiles.length ? `, keep ${listed.length - stashFiles.length}` : ''}</h3>
+        <h3>Stash {plural(stashFiles.length, 'file')}{stashable.length > stashFiles.length ? `, keep ${stashable.length - stashFiles.length}` : ''}</h3>
         <p>Tick what goes in. Everything else stays where it is.</p>
       </div>
       <div class="sheet-body">
         <header>
           <label class="tick-all">
-            <input type="checkbox" class="tick" checked={stashFiles.length === listed.length} indeterminate={stashFiles.length > 0 && stashFiles.length < listed.length} onchange={pickAll} />
-            <span class="meta">{stashFiles.length === listed.length ? `All ${listed.length}` : `${stashFiles.length} of ${listed.length}`}</span>
+            <input type="checkbox" class="tick" checked={stashFiles.length === stashable.length} indeterminate={stashFiles.length > 0 && stashFiles.length < stashable.length} onchange={pickAll} />
+            <span class="meta">{stashFiles.length === stashable.length ? `All ${stashable.length}` : `${stashFiles.length} of ${stashable.length}`}</span>
           </label>
         </header>
         <ul class="windowed" use:stashWindow.follow style:height="{stashWindow.height}px">

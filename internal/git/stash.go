@@ -100,11 +100,26 @@ func (r *Repo) StashSave(ctx context.Context, message string, includeUntracked b
 	if len(paths) > 0 {
 		cmd = pathspecCmd(paths, args...)
 	}
+	before := r.stashTop(ctx)
 	if _, err = r.Write(ctx, cmd); err != nil {
 		return "", err
 	}
-	id, err = r.ReadString(ctx, "rev-parse", "--verify", "-q", "refs/stash")
-	return strings.TrimSpace(id), err
+	// git says "No local changes to save" and exits 0 when it saved nothing, as it does for
+	// a submodule changed only inside it, which status lists. The newest stash is then still
+	// the one that was there, or there's none (#1220).
+	if id = r.stashTop(ctx); id == "" || id == before {
+		return "", ErrNothingToStash
+	}
+	return id, nil
+}
+
+// stashTop is the newest stash's commit ID, "" when there's none.
+func (r *Repo) stashTop(ctx context.Context) string {
+	id, err := r.ReadString(ctx, "rev-parse", "--verify", "-q", "refs/stash")
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(id)
 }
 
 // StashIDs returns the commit IDs of stash entries, newest (stash@{0}) first.

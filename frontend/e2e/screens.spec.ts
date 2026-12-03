@@ -2589,6 +2589,28 @@ test.describe('before the first load has answered', () => {
         await expect(list(page, 'Unstaged').locator('button.name', { hasText: 'a.txt' })).toBeVisible()
         expect(await calls(page, 'StashSave')).toEqual([])
       })
+
+      // #1220: git stash can't set aside what changed in a submodule, and with nothing else to
+      // save it saved nothing, which the panel took for a stash.
+      test('leaves submodules out, and says so', async ({ page }) => {
+        await open(page, 'workingTree', stashing([file('a.txt', '.', 'M'), file('lib', '.', 'M', { submodule: true })]))
+        await expect(list(page, 'Unstaged').getByRole('button', { name: 'Stash lib' })).toHaveCount(0)
+        await expect(list(page, 'Unstaged').getByRole('button', { name: 'Stash a.txt' })).toHaveCount(1)
+        await page.getByRole('button', { name: 'Stash…' }).click()
+        await expect(sheet(page).getByRole('heading')).toHaveText('Stash 1 file')
+        await expect(sheet(page).locator('label.pick')).toHaveText([/a\.txt/])
+        await expect(sheet(page)).toContainText('lib is a submodule, so it stays as it is')
+        await sheet(page).getByRole('button', { name: 'Stash 1 file' }).click()
+        // By name: a plain stash would take the submodule's commit too.
+        await expect.poll(() => calls(page, 'StashSave')).toEqual([['/r', '', false, ['a.txt']]])
+        await expect(page.getByText('Stashed 1 file. The other one is still here.')).toBeVisible()
+      })
+
+      test('with only a submodule changed, there is nothing to stash', async ({ page }) => {
+        await open(page, 'workingTree', stashing([file('lib', '.', 'M', { submodule: true })]))
+        await expect(list(page, 'Unstaged').locator('button.name', { hasText: 'lib' })).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Stash…' })).toBeDisabled()
+      })
     })
 
     test('then asks what the commit does, and then names the files', async ({ page }) => {

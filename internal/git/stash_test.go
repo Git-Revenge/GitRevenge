@@ -180,3 +180,62 @@ func TestStashSomeFiles(t *testing.T) {
 		t.Fatal("the rename should come back")
 	}
 }
+
+// git stash push saves nothing for a submodule changed only inside it, and exits 0. The stash
+// already on top was then taken for a new one, and Undo popped it (#1220).
+func TestStashSaveWhenGitSavesNothing(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name  string
+		older bool
+		paths []string
+	}{
+		{"over an older stash", true, nil},
+		{"over an older stash, by path", true, []string{"lib"}},
+		{"with no stash", false, nil},
+		{"with no stash, by path", false, []string{"lib"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			sub := gittest.New(t)
+			sub.CommitFile("lib.txt", "library\n", "Library")
+			fx := gittest.New(t)
+			fx.CommitFile("app.txt", "app\n", "App")
+			fx.AddSubmodule(sub, "lib")
+			repo := OpenRepo(newTestRunner(t), fx.Dir)
+			ctx := context.Background()
+			older := ""
+			if c.older {
+				fx.WriteFile("app.txt", "app, half done\n")
+				fx.Stash("half-done work on the app")
+				older = fx.Git("rev-parse", "refs/stash")
+			}
+			fx.WriteFile("lib/lib.txt", "library, edited in place\n")
+
+			if id, err := repo.StashSave(ctx, "", false, c.paths); !errors.Is(err, ErrNothingToStash) {
+				t.Fatalf("StashSave = %q, %v; want ErrNothingToStash", id, err)
+			}
+			if ids, _ := repo.StashIDs(ctx); c.older && (len(ids) != 1 || ids[0] != older) || !c.older && len(ids) != 0 {
+				t.Fatalf("stashes = %v, want only %q", ids, older)
+			}
+		})
+	}
+}
+
+func TestStashSaveOverAnOlderStashGivesTheNewOne(t *testing.T) {
+	t.Parallel()
+	fx := gittest.New(t)
+	fx.CommitFile("a.txt", "base\n", "base")
+	fx.WriteFile("a.txt", "older\n")
+	fx.Stash("older")
+	older := fx.Git("rev-parse", "refs/stash")
+	fx.WriteFile("a.txt", "newer\n")
+
+	id, err := OpenRepo(newTestRunner(t), fx.Dir).StashSave(context.Background(), "newer", false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := fx.Git("rev-parse", "refs/stash"); id != want || id == older {
+		t.Fatalf("id = %q, want the new stash %q (the older one is %q)", id, want, older)
+	}
+}
