@@ -1,6 +1,7 @@
 package git
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -148,9 +149,16 @@ func (r *Repo) SwitchCarrying(ctx context.Context, ref string, untrack []string)
 		}
 	}
 	if id != "" {
+		// Not with --index while files are going back untracked: it resets the index to HEAD
+		// before merging, which takes them out again, and the stash's changes to them then
+		// clash with their going. What was staged is staged again after.
+		staged := len(keep) == 0
 		var err error
-		if c.Conflicted, err = r.popCarried(ctx, id, c.Untracked); err != nil {
+		if c.Conflicted, err = r.popCarried(ctx, id, c.Untracked, staged); err != nil {
 			return c, stillStashed(id, err)
+		}
+		if !staged && !c.Conflicted {
+			r.restage(ctx, id)
 		}
 	}
 	if len(keep) > 0 {
@@ -163,11 +171,15 @@ func (r *Repo) SwitchCarrying(ctx context.Context, ref string, untrack []string)
 	return c, nil
 }
 
-// popCarried pops the stash SwitchCarrying made, and puts untracked files back over the
-// branch's copies of them, which git stash pop won't do: it doesn't write over a file that's
-// there.
-func (r *Repo) popCarried(ctx context.Context, id string, untracked []string) (conflicted bool, err error) {
-	err = r.StashPopStaged(ctx, id)
+// popCarried pops the stash SwitchCarrying made, with what was staged staged again when staged
+// is true, and puts untracked files back over the branch's copies of them, which git stash pop
+// won't do: it doesn't write over a file that's there.
+func (r *Repo) popCarried(ctx context.Context, id string, untracked []string, staged bool) (conflicted bool, err error) {
+	if staged {
+		err = r.StashPopStaged(ctx, id)
+	} else {
+		err = r.StashPop(ctx, id)
+	}
 	if errors.Is(err, ErrStashConflict) {
 		return true, nil
 	}
@@ -192,6 +204,17 @@ func (r *Repo) popCarried(ctx context.Context, id string, untracked []string) (c
 		return true, nil
 	}
 	return false, r.StashDrop(ctx, id)
+}
+
+// restage stages again what was staged when the stash id was made, after it was popped without
+// --index, as git apply --cached can. It's left as the pop left it when that won't apply. New
+// files are left out: the pop stages those itself.
+func (r *Repo) restage(ctx context.Context, id string) {
+	patch, err := r.Read(ctx, "diff-tree", "-r", "--binary", "--diff-filter=a", id+"^2^", id+"^2")
+	if err != nil || len(bytes.TrimSpace(patch)) == 0 {
+		return
+	}
+	_, _ = r.Write(ctx, Cmd{Args: []string{"apply", "--cached"}, Stdin: bytes.NewReader(patch)})
 }
 
 // stillStashed marks an error SwitchCarrying met after stashing, when the changes are still

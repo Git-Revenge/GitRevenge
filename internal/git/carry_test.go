@@ -121,16 +121,26 @@ func TestSwitchCarryingConflict(t *testing.T) {
 }
 
 // #1229: an untracked file where the branch has its own comes back over that copy, as a
-// change to it, and goes back to being untracked on the way back.
+// change to it, and goes back to being untracked on the way back. A change staged alongside
+// it stays staged both ways.
 func TestSwitchCarryingUntracked(t *testing.T) {
 	t.Parallel()
-	for _, mine := range []string{"mine\n", "theirs\n"} {
-		t.Run(strings.TrimSpace(mine), func(t *testing.T) {
+	for _, tc := range []struct {
+		name, mine string
+		staged     bool
+	}{{"mine", "mine\n", false}, {"theirs", "theirs\n", false}, {"staged", "mine\n", true}} {
+		mine := tc.mine
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			ctx := context.Background()
 			fx, repo := carryFixture(t)
 			fx.WriteFile("notes.txt", mine)
 			fx.WriteFile("a.txt", "one\ntwo\nthree\nfour\nfive, mine\n")
+			a := ".M"
+			if tc.staged {
+				fx.Git("add", "a.txt")
+				a = "M."
+			}
 			fx.WriteFile("other.txt", "not in the way\n")
 
 			c, err := repo.SwitchCarrying(ctx, "other", nil)
@@ -143,7 +153,7 @@ func TestSwitchCarryingUntracked(t *testing.T) {
 			if got := readFile(t, fx, "notes.txt"); got != mine {
 				t.Errorf("notes.txt has %q", got)
 			}
-			want := map[string]string{"a.txt": ".M", "other.txt": "??"}
+			want := map[string]string{"a.txt": a, "other.txt": "??"}
 			if mine != "theirs\n" {
 				want["notes.txt"] = ".M"
 			}
@@ -166,7 +176,7 @@ func TestSwitchCarryingUntracked(t *testing.T) {
 			if got := readFile(t, fx, "a.txt"); got != "one\ntwo\nthree\nfour\nfive, mine\n" {
 				t.Errorf("back: a.txt has %q", got)
 			}
-			wantStatus(t, repo, "back", map[string]string{"a.txt": ".M", "notes.txt": "??", "other.txt": "??"})
+			wantStatus(t, repo, "back", map[string]string{"a.txt": a, "notes.txt": "??", "other.txt": "??"})
 			wantStashes(t, repo, "back", 0)
 		})
 	}

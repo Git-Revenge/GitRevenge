@@ -43,6 +43,7 @@ func TestCheckoutRefusedOffersStashAndSwitch(t *testing.T) {
 	}
 	mine := "one\ntwo\nthree\nfour\nfive, mine\n"
 	fx.WriteFile("src/alerts.js", mine)
+	fx.Git("add", "src/alerts.js")
 	fx.WriteFile("notes.txt", "mine\n")
 
 	err = a.BranchAction(tab.Path, "checkout", []string{"feature/metric-units"})
@@ -78,7 +79,7 @@ func TestCheckoutRefusedOffersStashAndSwitch(t *testing.T) {
 			t.Errorf("%s: notes.txt has %q", what, got)
 		}
 		// Git's output comes trimmed, so the first line has lost its leading space.
-		if st := fx.Git("status", "--porcelain"); st != "M notes.txt\n M src/alerts.js" {
+		if st := fx.Git("status", "--porcelain"); st != "M notes.txt\nM  src/alerts.js" {
 			t.Errorf("%s: status %q", what, st)
 		}
 		if s := fx.Git("stash", "list"); s != "" {
@@ -96,7 +97,7 @@ func TestCheckoutRefusedOffersStashAndSwitch(t *testing.T) {
 		if got := fileText(t, fx, "notes.txt"); got != "mine\n" {
 			t.Errorf("%s: notes.txt has %q", what, got)
 		}
-		if st := fx.Git("status", "--porcelain"); st != "M src/alerts.js\n?? notes.txt" {
+		if st := fx.Git("status", "--porcelain"); st != "M  src/alerts.js\n?? notes.txt" {
 			t.Errorf("%s: status %q", what, st)
 		}
 		if s := fx.Git("stash", "list"); s != "" {
