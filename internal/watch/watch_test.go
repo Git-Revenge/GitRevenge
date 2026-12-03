@@ -95,6 +95,21 @@ func TestReportsWorkTreeIndexAndHead(t *testing.T) {
 	rec.waitFor(t, Head)
 }
 
+// A commit made inside a submodule changes nothing in this repository but the submodule's own
+// git folder, under .git/modules, and what status says about it (#1222).
+func TestReportsACommitInASubmodule(t *testing.T) {
+	lib := gittest.New(t)
+	lib.CommitFile("lib.txt", "lib\n", "lib")
+	fx := gittest.New(t)
+	fx.Linear(1)
+	fx.AddSubmodule(lib, "lib")
+	fx.WriteFile("lib/lib.txt", "edited\n")
+	rec := start(t, fx, nil)
+
+	fx.Git("-C", "lib", "-c", "user.name=Test User", "-c", "user.email=test@example.com", "commit", "-q", "-a", "-m", "edit")
+	rec.waitFor(t, WorkTree)
+}
+
 func TestReportsMergeState(t *testing.T) {
 	fx := gittest.New(t)
 	fx.CommitFile("f.txt", "base\n", "base")
@@ -172,6 +187,22 @@ func TestClassifyGitPath(t *testing.T) {
 		"reftable/tables.list.lock":                  0,
 		"worktrees/wt/reftable/tables.list":          Refs,
 		"worktrees/wt/reftable/tables.list.lock":     0,
+		// A submodule's own git folder (#1222): which commit it's on and what's staged in it
+		// is what this repository's status says about it.
+		"modules/lib/HEAD":                     WorkTree,
+		"modules/lib/refs/heads/main":          WorkTree,
+		"modules/lib/logs/refs/heads/main":     WorkTree,
+		"modules/lib/index":                    WorkTree,
+		"modules/lib/index.lock":               0,
+		"modules/lib/reftable/tables.list":     WorkTree,
+		"modules/vendor/lib/HEAD":              WorkTree,
+		"modules/lib/modules/inner/HEAD":       WorkTree,
+		"modules/lib/objects/ab/cdef":          0,
+		"modules/lib/refs/remotes/origin/main": 0,
+		"modules/lib/FETCH_HEAD":               0,
+		"modules/lib/config":                   0,
+		"modules/lib":                          0,
+		"modules":                              0,
 	}
 	for path, want := range tests {
 		if got := classifyGitPath(path); got != want {

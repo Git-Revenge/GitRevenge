@@ -36,6 +36,7 @@
   import ImageDiff from './ImageDiff.svelte'
   import MoveCompare from './MoveCompare.svelte'
   import NotDownloaded from './NotDownloaded.svelte'
+  import { openSubmodule, submoduleChange } from '../submodule'
   import { previewerFor } from './previews/registry'
   import SplitDiff from './SplitDiff.svelte'
   import UnifiedDiff, { type Actions } from './UnifiedDiff.svelte'
@@ -405,14 +406,16 @@
     <span class="spacer"></span>
     {#if onOpen}
       <button class="btn quiet" onclick={() => onOpen({ mode: 'history', file: target.file })}>History</button>
-      <button
-        class="btn quiet"
-        onclick={() =>
-          onOpen({ mode: 'blame', file: target.file, commit: newSideCommit(target) })}
-        >Blame</button
-      >
+      {#if contents?.kind !== 'submodule'}
+        <button
+          class="btn quiet"
+          onclick={() =>
+            onOpen({ mode: 'blame', file: target.file, commit: newSideCommit(target) })}
+          >Blame</button
+        >
+      {/if}
     {/if}
-    {#if tool && toolTarget(target)}
+    {#if tool && toolTarget(target) && contents?.kind !== 'submodule'}
       <button class="btn quiet" onclick={() => void openInDiffTool(path, toolTarget(target)!)} title="Opens it with git difftool, in the tool {tool.key} names"
         ><Icon name="external" />Open in {tool.name}</button
       >
@@ -512,6 +515,17 @@
       {#key (contents.missing ?? []).join()}
         <NotDownloaded {path} ids={contents.missing ?? []} onDone={() => (downloaded += 1)} />
       {/key}
+    {:else if contents.kind === 'submodule'}
+      <!-- A repository of its own, recorded by the commit it's on: not a file to read (#1222). -->
+      {@const name = target.file.split('/').pop()}
+      <div class="notice submodule">
+        <p><strong>{name}</strong> is a submodule: a repository of its own, recorded here by the commit it’s on.</p>
+        <!-- Its hashes in mono, as everywhere else. -->
+        <p>{#each submoduleChange(contents).split(/\b([0-9a-f]{7})\b/) as part, i (i)}{#if i % 2}<code>{part}</code>{:else}{part}{/if}{/each}</p>
+        {#if contents.new.exists}
+          <button class="btn secondary" onclick={() => openSubmodule(path, target.file)}><Icon name="folder-open" size={14} />Open {name} as a tab</button>
+        {/if}
+      </div>
     {:else if contents.kind === 'large' && previewer?.binary && previewer.large && contents.new.exists}
       {#key target.file + (target.commit ?? '') + target.mode}
         <previewer.component path={target.file} text="" {loadImage} openFile={openRelated} {loadData} />
@@ -836,6 +850,15 @@
 
   .notice {
     padding: 16px;
+  }
+
+  .notice.submodule p {
+    margin: 0 0 10px;
+    max-width: 60ch;
+  }
+
+  .notice.submodule code {
+    font-family: var(--font-mono);
   }
 
   .pictures-note {

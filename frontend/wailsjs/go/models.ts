@@ -4417,6 +4417,8 @@ export namespace git {
 	    text: string;
 	    image?: string;
 	    size: number;
+	    submodule?: boolean;
+	    commit?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Side(source);
@@ -4428,6 +4430,8 @@ export namespace git {
 	        this.text = source["text"];
 	        this.image = source["image"];
 	        this.size = source["size"];
+	        this.submodule = source["submodule"];
+	        this.commit = source["commit"];
 	    }
 	}
 	export class ConflictFile {
@@ -4686,6 +4690,9 @@ export namespace git {
 	    untracked: boolean;
 	    conflicted: boolean;
 	    submodule: boolean;
+	    submoduleCommit?: boolean;
+	    submoduleChanges?: boolean;
+	    submoduleUntracked?: boolean;
 	    added: number;
 	    deleted: number;
 	    binary?: boolean;
@@ -4707,6 +4714,9 @@ export namespace git {
 	        this.untracked = source["untracked"];
 	        this.conflicted = source["conflicted"];
 	        this.submodule = source["submodule"];
+	        this.submoduleCommit = source["submoduleCommit"];
+	        this.submoduleChanges = source["submoduleChanges"];
+	        this.submoduleUntracked = source["submoduleUntracked"];
 	        this.added = source["added"];
 	        this.deleted = source["deleted"];
 	        this.binary = source["binary"];

@@ -36,6 +36,11 @@ type Side struct {
 	// Image holds base64 contents for image files.
 	Image string `json:"image,omitempty"`
 	Size  int64  `json:"size"`
+	// Submodule means this version is a submodule, or a repository of its own (#1222): it is
+	// recorded by the commit it's on, which lives in its own repository. Commit is that
+	// commit: the one recorded, or in the work tree the one checked out, "" when there's none.
+	Submodule bool   `json:"submodule,omitempty"`
+	Commit    string `json:"commit,omitempty"`
 }
 
 // FileContents is both versions of a file, ready for the diff viewer.
@@ -43,7 +48,8 @@ type FileContents struct {
 	Path string `json:"path"`
 	Old  Side   `json:"old"`
 	New  Side   `json:"new"`
-	// Kind is "text", "image", "binary", "large", or "missing": a partial clone hasn't
+	// Kind is "text", "image", "binary", "large", "submodule" (a version is a submodule,
+	// and Old and New say which commits, #1222), or "missing": a partial clone hasn't
 	// downloaded a version yet (#1003), and Missing names what to fetch.
 	Kind string `json:"kind"`
 	// Mime is set for images.
@@ -111,6 +117,8 @@ func (r *Repo) Contents(ctx context.Context, display string, from, to FileRef, f
 		return fc, nil
 	}
 	switch {
+	case fc.Old.Submodule || fc.New.Submodule:
+		fc.Kind = "submodule"
 	case fc.Old.Size > limit || fc.New.Size > limit:
 		fc.Kind = "large"
 	case isImage:
@@ -209,6 +217,9 @@ func (r *Repo) readSide(ctx context.Context, v FileRef, limit int64) (Side, []by
 			b := []byte(filepath.ToSlash(target))
 			return Side{Exists: true, Size: int64(len(b))}, b, nil
 		}
+		if info.IsDir() {
+			return r.checkedOut(ctx, p), nil, nil
+		}
 		s := Side{Exists: true, Size: info.Size()}
 		if s.Size > limit {
 			return s, nil, nil
@@ -231,6 +242,11 @@ func (r *Repo) readSide(ctx context.Context, v FileRef, limit int64) (Side, []by
 			// comes from the folder listing, which a partial clone has.
 			if strings.Contains(gerr.Stderr, "could not get object info") {
 				if id, rerr := r.ReadString(ctx, "rev-parse", "--verify", "-q", spec); rerr == nil && id != "" {
+					// A submodule's entry names a commit in its own repository, which this
+					// one never has (#1222).
+					if r.isGitlink(ctx, v) {
+						return Side{Exists: true, Submodule: true, Commit: strings.TrimSpace(id)}, nil, nil
+					}
 					return Side{Exists: true}, nil, &NotDownloadedError{IDs: []string{id}}
 				}
 			}
@@ -329,6 +345,32 @@ func (r *Repo) SetIndexContent(ctx context.Context, path string, content string)
 	}
 	_, err = r.Write(ctx, Cmd{Args: []string{"update-index", "--add", "--cacheinfo", mode + "," + sha + "," + path}})
 	return err
+}
+
+// checkedOut is the work-tree version at dir, a folder where a file's version was looked for.
+// With a .git in it, it is a submodule or a repository of its own, at the commit checked out
+// in it (#1222). Any other folder isn't a version of a file: absent.
+func (r *Repo) checkedOut(ctx context.Context, dir string) Side {
+	if _, err := os.Lstat(filepath.Join(dir, ".git")); err != nil {
+		return Side{}
+	}
+	s := Side{Exists: true, Submodule: true}
+	// Only where it has a .git of its own, or git would look up into this repository.
+	if id, err := r.runner.Output(ctx, Cmd{Dir: dir, Args: []string{"rev-parse", "--verify", "-q", "HEAD"}, ReadOnly: true}); err == nil {
+		s.Commit = id
+	}
+	return s
+}
+
+// isGitlink says whether v is a submodule's entry, mode 160000.
+func (r *Repo) isGitlink(ctx context.Context, v FileRef) bool {
+	args := []string{"ls-tree", v.Rev, "--", v.Path}
+	if strings.HasPrefix(v.Rev, ":") {
+		// The index, or one of a conflict's stages: a submodule's are all 160000.
+		args = []string{"ls-files", "-s", "--", v.Path}
+	}
+	out, err := r.readCmd(ctx, Cmd{Args: args, Env: []string{"GIT_LITERAL_PATHSPECS=1"}})
+	return err == nil && strings.HasPrefix(string(out), "160000 ")
 }
 
 // indexMode returns the file's mode in the index, or one derived from the work tree for a

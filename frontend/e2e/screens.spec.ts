@@ -2821,6 +2821,48 @@ test.describe('before the first load has answered', () => {
       await page.getByRole('button', { name: 'Description' }).click()
       await expect(description).toBeVisible()
     })
+
+    // #1222: a submodule is a repository of its own. Its row says what changed in it, and
+    // offers only what does something here: staging a commit that moved, or opening it.
+    test.describe('a submodule', () => {
+      test('changed only inside: says so, and opens as a tab instead of staging', async ({ page }) => {
+        await open(page, 'workingTree', scenario([file('lib', '.', 'M', { submodule: true, submoduleChanges: true, submoduleUntracked: true }), file('a.txt', '.', 'M')]))
+        const row = list(page, 'Unstaged').locator('li', { has: page.locator('button.name', { hasText: 'lib' }) })
+        await expect(row.locator('button.name')).toContainText('submodule · changes inside · new files inside')
+        for (const name of ['Stage lib', 'Discard changes to lib', 'Stash lib']) await expect(row.getByRole('button', { name })).toHaveCount(0)
+        await row.getByRole('button', { name: 'Open lib as a tab' }).click()
+        await expect.poll(() => calls(page, 'OpenRepo')).toContainEqual(['/r/lib'])
+        // Stage all and Discard all leave it alone.
+        await list(page, 'Unstaged').getByRole('button', { name: 'Stage all' }).click()
+        await expect.poll(() => calls(page, 'StageFiles')).toEqual([['/r', ['a.txt']]])
+        await list(page, 'Unstaged').getByRole('button', { name: 'Discard all…' }).click()
+        await expect(row.getByRole('button', { name: 'Yes' })).toHaveCount(0)
+        await expect(list(page, 'Unstaged').getByRole('button', { name: 'Yes' })).toHaveCount(1)
+      })
+
+      test('with only a submodule changed inside, there is nothing to stage or discard', async ({ page }) => {
+        await open(page, 'workingTree', scenario([file('lib', '.', 'M', { submodule: true, submoduleChanges: true })]))
+        await expect(list(page, 'Unstaged').getByRole('button', { name: 'Stage all' })).toBeDisabled()
+        await expect(list(page, 'Unstaged').getByRole('button', { name: 'Discard all…' })).toBeDisabled()
+      })
+
+      test('whose commit moved: can be staged', async ({ page }) => {
+        await open(page, 'workingTree', scenario([file('lib', '.', 'M', { submodule: true, submoduleCommit: true })]))
+        const row = list(page, 'Unstaged').locator('li', { has: page.locator('button.name', { hasText: 'lib' }) })
+        await expect(row.locator('button.name')).toContainText('submodule · new commit')
+        await expect(row.getByRole('button', { name: 'Discard changes to lib' })).toHaveCount(0)
+        await row.getByRole('button', { name: 'Stage lib' }).click()
+        await expect.poll(() => calls(page, 'StageFiles')).toEqual([['/r', ['lib']]])
+      })
+
+      test('staged: says a new commit is, and can be unstaged', async ({ page }) => {
+        await open(page, 'workingTree', scenario([file('lib', 'M', '.', { submodule: true })]))
+        const row = list(page, 'Staged').locator('li', { has: page.locator('button.name', { hasText: 'lib' }) })
+        await expect(row.locator('button.name')).toContainText('submodule · new commit')
+        await row.getByRole('button', { name: 'Unstage lib' }).click()
+        await expect.poll(() => calls(page, 'UnstageFiles')).toEqual([['/r', ['lib']]])
+      })
+    })
   })
 
   const tree = (path: string, main: boolean) => ({ path, head: 'abc', branch: 'b', main, current: main, locked: false, prunable: false })
@@ -2844,6 +2886,19 @@ test.describe('before the first load has answered', () => {
     await open(page, 'repoPanel', { responses: { Worktrees: [], Submodules: [] } })
     await expect(heading(page)).toHaveText('Worktrees 0')
   })
+})
+
+// #1222: a submodule isn't read as a file. The diff says which commit it moved to, and opens
+// it as a tab; there's no Blame for it.
+test('a diff of a submodule says which commits, and opens it as a tab', async ({ page }) => {
+  const side = (commit: string) => ({ exists: true, text: '', size: 0, submodule: true, commit })
+  await open(page, 'closingDiff', { responses: { FileDiff: { contents: { path: 'a.txt', kind: 'submodule', old: side('a'.repeat(40)), new: side('b'.repeat(40)) }, diff: null } } })
+  await expect(page.getByText('a.txt is a submodule: a repository of its own, recorded here by the commit it’s on.')).toBeVisible()
+  await expect(page.getByText('Its commit moved from aaaaaaa to bbbbbbb.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Blame' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'History' })).toBeVisible()
+  await page.getByRole('button', { name: 'Open a.txt as a tab' }).click()
+  await expect.poll(() => calls(page, 'OpenRepo')).toContainEqual(['/r/a.txt'])
 })
 
 // #391: staging finished after the diff closed, and reloading it showed a null error.
