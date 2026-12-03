@@ -108,3 +108,47 @@ func TestRejectedPushFromSomeoneElse(t *testing.T) {
 		t.Errorf("got %+v", loss)
 	}
 }
+
+// #1228: amending a commit a remote branch already has puts a new one in its place, so the
+// commit box says which remote branches have it, the branch's upstream first.
+func TestPushedHead(t *testing.T) {
+	isolateGit(t)
+	a := newTestApp(t)
+
+	empty := gittest.New(t)
+	tab, err := a.OpenRepo(empty.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := a.PushedHead(tab.Path); err != nil || len(got) != 0 {
+		t.Errorf("with no commit yet: %v, %v", got, err)
+	}
+
+	local, _ := gittest.WithRemote(t, 1)
+	tab, err = a.OpenRepo(local.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := tab.Path
+	want := func(what string, names ...string) {
+		t.Helper()
+		got, err := a.PushedHead(path)
+		if err != nil || strings.Join(got, " ") != strings.Join(names, " ") {
+			t.Errorf("%s: %v, %v; want %v", what, got, err, names)
+		}
+	}
+	want("pushed", "origin/main")
+
+	// Its upstream comes first, however the names sort.
+	local.Git("push", "-q", "origin", "main:release")
+	local.Git("fetch", "-q", "origin")
+	local.Git("checkout", "-q", "-b", "release", "--track", "origin/release")
+	want("on two remote branches", "origin/release", "origin/main")
+
+	// A branch with no upstream of its own, on a pushed commit.
+	local.Git("checkout", "-q", "-b", "topic", "main")
+	want("with no upstream", "origin/main", "origin/release")
+
+	local.CommitFile("c.txt", "c\n", "add c")
+	want("not pushed")
+}

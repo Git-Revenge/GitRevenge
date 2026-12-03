@@ -706,6 +706,10 @@ export function PushToURLs(arg1, arg2, arg3, arg4) {
   return window['go']['app']['App']['PushToURLs'](arg1, arg2, arg3, arg4);
 }
 
+export function PushedHead(arg1) {
+  return window['go']['app']['App']['PushedHead'](arg1);
+}
+
 export function PushedUndo(arg1, arg2) {
   return window['go']['app']['App']['PushedUndo'](arg1, arg2);
 }

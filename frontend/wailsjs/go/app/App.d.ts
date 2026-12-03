@@ -361,6 +361,8 @@ export function PushStack(arg1:string,arg2:Array<string>):Promise<void>;
 
 export function PushToURLs(arg1:string,arg2:string,arg3:string,arg4:Array<string>):Promise<void>;
 
+export function PushedHead(arg1:string):Promise<Array<string>>;
+
 export function PushedUndo(arg1:string,arg2:boolean):Promise<app.SharedCommits>;
 
 export function ReadClipboardPatches(arg1:string):Promise<app.PatchFile>;

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"github.com/git-revenge/gitrevenge/internal/git"
@@ -65,6 +66,37 @@ func (a *App) PushedUndo(path string, undo bool) (SharedCommits, error) {
 		return SharedCommits{}, nil
 	}
 	return SharedCommits{Upstream: upstream, Commits: commits, Total: total}, nil
+}
+
+// PushedHead lists the remote-tracking branches that already have the last commit, the current
+// branch's upstream first. Amending it puts a new commit in its place here, so the next push
+// of the branch takes a force push (#1228). It's empty when no remote branch has it, or there
+// is no commit yet.
+func (a *App) PushedHead(path string) ([]string, error) {
+	r, err := a.openRepo(path)
+	if err != nil {
+		return nil, err
+	}
+	ctx := context.Background()
+	head := r.Git.Head(ctx)
+	if head.Commit == "" {
+		return []string{}, nil
+	}
+	names, err := r.Git.RemoteBranchesWith(ctx, head.Commit)
+	if err != nil {
+		return nil, err
+	}
+	if head.Branch != "" {
+		if up := r.Git.UpstreamOf(ctx, head.Branch); up != "" {
+			if i := slices.Index(names, up); i > 0 {
+				names = slices.Insert(slices.Delete(names, i, i+1), 0, up)
+			}
+		}
+	}
+	if names == nil {
+		names = []string{}
+	}
+	return names, nil
 }
 
 // movesPushedWork says whether e can take commits off a branch that others might have. Undoing

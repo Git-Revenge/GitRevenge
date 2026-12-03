@@ -225,6 +225,26 @@ func (r *Repo) RemoteBranches(ctx context.Context) map[string]bool {
 	return names
 }
 
+// RemoteBranchesWith returns the remote-tracking branches whose history holds commit, by short
+// name, without the remotes' HEADs: the copies of it others may have (#1228).
+func (r *Repo) RemoteBranchesWith(ctx context.Context, commit string) ([]string, error) {
+	if err := CheckRevs(commit); err != nil {
+		return nil, err
+	}
+	out, err := r.Read(ctx, "for-each-ref", "--contains="+commit, "--format=%(refname:short)%00%(symref)", "refs/remotes/")
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	for line := range strings.SplitSeq(string(out), "\n") {
+		name, symref, _ := strings.Cut(line, "\x00")
+		if name != "" && symref == "" {
+			names = append(names, name)
+		}
+	}
+	return names, nil
+}
+
 // FetchFailure is a remote that a fetch of every remote couldn't fetch.
 type FetchFailure struct {
 	Remote string
