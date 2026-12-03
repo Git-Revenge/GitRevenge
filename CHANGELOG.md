@@ -39,6 +39,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - **Amend** says what it's about to do. With the last commit already pushed it gave no warning, though the next push then needs force; for someone else's commit it said you were the author, where git keeps theirs; and it didn't show what the commit already held. Ticking it now names the remote branches that have the commit, says whose commit it is with you as the committer, and lists its files above what's staged. In a repository with no commit yet, Amend can't be ticked, where it showed git's error. (#1228, #1252)
 - Undoing a commit with <kbd>Ctrl</kbd>+<kbd>Z</kbd> or the toolbar's **Undo** brings its message back to the box, as the **Undo** by "Committed abc1234" did, and a redo takes it out again. An undone amend comes back with **Amend** ticked. "Committed abc1234" now goes once something else is done; it stayed until the next commit, and its **Undo** did nothing. (#1230, #1254)
 - A side of the split view no longer stays blank where it should show the change. When it was scrolled straight after being drawn, as it is to open at the first change, to come back to its place after a reload, or to follow the other side, CodeMirror could miss the scroll and keep only the lines it had drawn at the top of the file. (#1257)
+- The bar under the lists when files are selected keeps its buttons legible under the pointer. Pointing at **Stage**, **Unstage**, **Stash…**, **Discard…** or **No** turned the label to ink, on the bar's own ink. (#1258, #1259)
 
 ## [1.2.1] - 2026-11-30
 
