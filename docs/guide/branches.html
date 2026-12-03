@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Branches, merges and rebases | Git Revenge</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://gitrevenge.com/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://gitrevenge.com/img/social-card.png"><meta data-rh="true" property="og:url" content="https://gitrevenge.com/docs/guide/branches"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Branches, merges and rebases | Git Revenge"><meta data-rh="true" name="description" content="Branches and tags"><meta data-rh="true" property="og:description" content="Branches and tags"><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://gitrevenge.com/docs/guide/branches"><link data-rh="true" rel="alternate" href="https://gitrevenge.com/docs/guide/branches" hreflang="en"><link data-rh="true" rel="alternate" href="https://gitrevenge.com/docs/guide/branches" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Branches, merges and rebases","item":"https://gitrevenge.com/docs/guide/branches"}]}</script><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="stylesheet" href="/assets/css/styles.1bf894f5.css">
-<script src="/assets/js/runtime~main.ce5a9577.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.a9f1dfa1.js" defer="defer"></script>
 <script src="/assets/js/main.889bba84.js" defer="defer"></script>
 </head>
 <body>
@@ -22,6 +22,9 @@
 </li>
 <li class="">
 <p>Double-click a branch in the sidebar to check it out. Checking out a remote branch offers to create a local branch that tracks it.</p>
+</li>
+<li class="">
+<p>When uncommitted changes are in the way of a checkout, because the branch changes the same files, the banner names them and offers <strong>Stash and switch</strong>. It stashes those files, checks the branch out and puts them back, staged as they were. An untracked file the branch also has comes back as a change to the branch&#x27;s copy. If they clash with the branch&#x27;s changes, the stash is kept and the conflicted files wait in the changes panel, as after <strong>Pop</strong>. One <strong>Undo</strong> goes back the same way. Untracked files in a folder where the branch has a file, or the other way round, have to be moved first.</p>
 </li>
 <li class="">
 <p>Right-click a branch to rename it, delete it, set its upstream, or delete it from the remote. Deleting a branch whose work is already on a Trunk branch or the checked-out branch just asks you to confirm, including when it was squash-merged or rebased. Deleting a branch with unmerged commits says how many and asks you to confirm first.</p>
