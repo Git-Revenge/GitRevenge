@@ -740,7 +740,7 @@
         {:else if diff.mode === 'found'}
           <Lazy load={() => import('./diff/FoundFileView.svelte')} {path} target={diff} onClose={() => (diff = null)} onOpen={(t: DiffTarget) => (diff = t)} />
         {:else}
-          <Lazy load={() => import('./diff/DiffView.svelte')} {path} target={diff} onClose={() => (diff = null)} onOpen={(t: DiffTarget) => (diff = t)} onWrote={() => void changesPanel?.diffWrote()} />
+          <Lazy load={() => import('./diff/DiffView.svelte')} {path} target={diff} onClose={() => (diff = null)} onOpen={(t: DiffTarget) => (diff = t)} onWrote={() => void changesPanel?.diffWrote()} onSpent={() => changesPanel?.diffSpent()} />
         {/if}
       </div>
     {/if}

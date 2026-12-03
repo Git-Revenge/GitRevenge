@@ -330,24 +330,37 @@
     openFile({ mode: side, file: f.path, oldPath: f.origPath })
   }
 
-  /**
-   * The open diff staged, unstaged or discarded a hunk or lines (#1231). The lists read that at
-   * once, rather than when the watcher reports it. If it left nothing of the file on that side,
-   * the diff moves on to the file that took its place in the list, or the one before when it
-   * was the last, and with none left goes back to the graph.
-   */
-  export async function diffWrote() {
-    const t = current
-    const side = t?.mode === 'staged' || t?.mode === 'unstaged' ? t.mode : null
-    const before = side ? rowsOf(side) : []
-    await refresh()
-    // Another file opened meanwhile is where the person is now.
-    if (!t || !side || current !== t) return
-    const now = side === 'staged' ? staged : unstaged
-    if (now.some((f) => f.path === t.file)) return
+  // After the open diff stages, unstages or discards the last of a file's changes on its side,
+  // it moves on to the file that took its place in that list, or the one before when it was the
+  // last, and with none left goes back to the graph (#1231). The diff says so as soon as it has
+  // reloaded; the lists, once git status answers, in case the diff's reload was overtaken.
+  const sideOf = (t: DiffTarget | null | undefined): Side | null => (t?.mode === 'staged' || t?.mode === 'unstaged' ? t.mode : null)
+  const listOf = (side: Side) => (side === 'staged' ? staged : unstaged)
+
+  function moveOn(t: DiffTarget, side: Side, before: FileRow<git.FileStatus>[], now: git.FileStatus[]) {
+    // Another file opened meanwhile, by the person or by the other of the two, stays.
+    if (current !== t) return
     const next = moveOnFrom(before, t.file, now)
     if (next) show(next, side)
     else openFile(null)
+  }
+
+  /** The open diff wrote: the lists read that at once, rather than when the watcher says. */
+  export async function diffWrote() {
+    const t = current
+    const side = sideOf(t)
+    const before = side ? rowsOf(side) : []
+    await refresh()
+    if (!t || !side || listOf(side).some((f) => f.path === t.file)) return
+    moveOn(t, side, before, listOf(side))
+  }
+
+  /** The open diff has nothing left of its file on its side. */
+  export function diffSpent() {
+    const t = current
+    const side = sideOf(t)
+    if (!t || !side) return
+    moveOn(t, side, rowsOf(side), listOf(side).filter((f) => f.path !== t.file))
   }
 
   const isOpen = (f: git.FileStatus, side: Side) => current?.file === f.path && current.mode === side

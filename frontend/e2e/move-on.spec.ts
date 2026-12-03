@@ -73,6 +73,18 @@ test.describe('when the last of a file’s changes leaves its list', () => {
   })
 })
 
+// Git status shares its moment with every view's other reads on the same change, so it can be
+// a second behind the diff's own reload.
+test('the diff moves on as soon as its reload has nothing left, before the lists catch up', async ({ page }) => {
+  await openDiff(page, [change('a.txt', '.', 'M'), change('b.txt', '.', 'M')], 'a.txt')
+  // The lists stay as they were: only the diff's reload knows the hunk went.
+  const spent = { contents: { kind: 'text', old: side('one\ntwo\n'), new: side('one\ntwo\n') }, diff: { blocks: [], moves: [], algorithm: 'myers', added: 0, removed: 0 } }
+  await page.evaluate((d) => (window as unknown as { __respond: (r: object) => void }).__respond({ FileDiff: d }), spent)
+  await page.getByRole('button', { name: 'Stage hunk' }).click()
+  await expect(shown(page)).toHaveText('b.txt')
+  await expect(page.getByText('Unstaged · not yet · 2')).toBeVisible()
+})
+
 test('a file with changes left stays open, and the lists show what was staged at once', async ({ page }) => {
   await openDiff(page, [change('a.txt', '.', 'M'), change('b.txt', '.', 'M')], 'a.txt')
   const reads = (await calls(page, 'WorkingTree')).length
