@@ -127,17 +127,17 @@ func (r *Repo) Contents(ctx context.Context, display string, from, to FileRef, f
 	return fc, nil
 }
 
-// endingsAsOnDisk is old given with the line endings of the work-tree file, new, when its
+// endingsAsOnDisk is old given with the line endings of the work-tree file, file, when its
 // lines don't end as git checks it out and git sets that aside when it compares: then git
 // counts only the lines whose content changed, and so does the diff (#1223). endings is the
 // file's line ending, or "" when old is as read.
-func (r *Repo) endingsAsOnDisk(ctx context.Context, from, to FileRef, old, new []byte) (_ []byte, endings string) {
+func (r *Repo) endingsAsOnDisk(ctx context.Context, from, to FileRef, old, file []byte) (_ []byte, endings string) {
 	if to.Rev != "" || from.Rev == "" || from.Path != to.Path {
 		return old, ""
 	}
 	checkedOut, ok := soleEnding(old)
-	onDisk := lineEnding(new)
-	if !ok || onDisk == checkedOut || !bytes.Contains(new, []byte("\n")) || !r.endingsSetAside(ctx, from, to.Path) {
+	onDisk := lineEnding(file)
+	if !ok || onDisk == checkedOut || !bytes.Contains(file, []byte("\n")) || !r.endingsSetAside(ctx, from, to.Path) {
 		return old, ""
 	}
 	return []byte(withLineEnding(string(old), onDisk)), onDisk
