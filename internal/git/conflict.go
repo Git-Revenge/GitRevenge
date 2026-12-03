@@ -9,10 +9,14 @@ import (
 )
 
 // ConflictFile is everything needed to resolve one conflicted file.
+//
+// Every text in it has "\n" line endings, whatever the file on disk has. The conflict tool
+// counts a line break as one character, as its editor does, and saves its result with "\n";
+// ResolveWith gives the result the file's own line ending back (#1219).
 type ConflictFile struct {
 	Path string `json:"path"`
 	// Base, Ours and Theirs are the index stages 1–3 (Exists=false when a side deleted or
-	// never had the file). Text is in work-tree form.
+	// never had the file). Text is in work-tree form, but for its line endings.
 	Base   Side `json:"base"`
 	Ours   Side `json:"ours"`
 	Theirs Side `json:"theirs"`
@@ -60,6 +64,11 @@ func (r *Repo) Conflict(ctx context.Context, path string) (ConflictFile, error) 
 		}
 	}
 	if !cf.Binary {
+		// With core.autocrlf=true the versions come with "\r\n", as git checks them out.
+		// git merged them as stored, so the re-merge below runs on the same lines.
+		for i := range bufs {
+			bufs[i] = toLF(bufs[i])
+		}
 		cf.Base.Text, cf.Ours.Text, cf.Theirs.Text, cf.Merged.Text = string(bufs[0]), string(bufs[1]), string(bufs[2]), string(bufs[3])
 		if cf.Base.Exists && cf.Ours.Exists && cf.Theirs.Exists {
 			cf.Diff3 = r.mergeDiff3(ctx, bufs[1], bufs[0], bufs[2])
@@ -92,7 +101,14 @@ func (r *Repo) mergeDiff3(ctx context.Context, ours, base, theirs []byte) string
 }
 
 // ResolveWith writes content as the resolved file and stages it, marking it resolved.
+//
+// Its lines get the line ending most of the file on disk has: the one git checked it out
+// with. content comes from the conflict tool, which works with "\n" (see ConflictFile). A file
+// whose lines end both ways comes out with the one most of them have.
 func (r *Repo) ResolveWith(ctx context.Context, path, content string) error {
+	if _, was, err := r.readSide(ctx, WorkTreeVersion(path), MaxForcedBytes); err == nil && was != nil {
+		content = withLineEnding(content, lineEnding(was))
+	}
 	if err := r.SetWorkTreeContent(path, content); err != nil {
 		return err
 	}
