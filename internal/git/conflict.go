@@ -51,6 +51,9 @@ func (r *Repo) Conflict(ctx context.Context, path string) (ConflictFile, error) 
 		if err != nil {
 			return cf, err
 		}
+		if s.Submodule {
+			return cf, fmt.Errorf("%s is a submodule, so the conflict tool can't settle it. Check out the commit it should be on inside it, then stage it", path)
+		}
 		switch i {
 		case 0:
 			cf.Base = s

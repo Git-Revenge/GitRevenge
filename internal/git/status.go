@@ -20,6 +20,12 @@ type FileStatus struct {
 	Untracked  bool `json:"untracked"`
 	Conflicted bool `json:"conflicted"`
 	Submodule  bool `json:"submodule"`
+	// For a submodule (#1222), what changed in the work tree: the commit checked out in it
+	// isn't the one the index records, files it tracks changed, or it has untracked files.
+	// Only the first can be staged; the others are the submodule's own to commit.
+	SubmoduleCommit    bool `json:"submoduleCommit,omitempty"`
+	SubmoduleChanges   bool `json:"submoduleChanges,omitempty"`
+	SubmoduleUntracked bool `json:"submoduleUntracked,omitempty"`
 	// Added and Deleted count changed lines against HEAD, staged or not (see CountLines).
 	Added   int  `json:"added"`
 	Deleted int  `json:"deleted"`
@@ -115,8 +121,15 @@ func parseStatus(out []byte) (Status, error) {
 	return st, nil
 }
 
+// entry reads a record's XY and sub fields. sub is "N..." for a file, and "S<c><m><u>" for a
+// submodule: c is "C" when the commit checked out in it isn't the one the index records, m is
+// "M" when files it tracks changed, and u is "U" when it has untracked files.
 func entry(xy, sub, path string) FileStatus {
-	return FileStatus{Path: path, Index: xy[:1], WorkTree: xy[1:2], Submodule: sub[0] == 'S'}
+	e := FileStatus{Path: path, Index: xy[:1], WorkTree: xy[1:2], Submodule: sub[0] == 'S'}
+	if e.Submodule && len(sub) == 4 {
+		e.SubmoduleCommit, e.SubmoduleChanges, e.SubmoduleUntracked = sub[1] == 'C', sub[2] == 'M', sub[3] == 'U'
+	}
+	return e
 }
 
 func parseBranchHeader(st *Status, rec string) {

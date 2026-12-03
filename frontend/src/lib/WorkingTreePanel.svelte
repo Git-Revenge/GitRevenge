@@ -56,6 +56,7 @@
   import { tick } from 'svelte'
   import { appendTrailer, asPerson, trailerKeyChoices } from './trailers'
   import { session } from './session.svelte'
+  import { canStage, openSubmodule, submoduleNote, submoduleTitle } from './submodule'
   import { toasts } from './toasts.svelte'
   import { diffTools, diffToolItems } from './difftool.svelte'
   import { ignoreRules } from './ignorerules/ignoreRules.svelte'
@@ -204,11 +205,14 @@
     twinNoticeHidden = true
   }
   /** What Stage all covers. Case clashes aren't real edits, so they stay out unless they're
-   * all there is. */
+   * all there is. A submodule whose commit hasn't moved has nothing to stage (#1222). */
   let stageable = $derived.by(() => {
-    const real = unstaged.filter((f) => !f.caseClash)
-    return real.length ? real : unstaged
+    const can = unstaged.filter(canStage)
+    const real = can.filter((f) => !f.caseClash)
+    return real.length ? real : can
   })
+  /** What Discard all covers: a submodule's own changes are its own to throw away (#1222). */
+  let discardable = $derived(unstaged.filter((f) => !f.submodule))
 
   /** The two lists: what's going in the commit, and what isn't yet. A partly staged file is in
    * both. Each side is also a diff mode, which opens that side's changes. */
@@ -291,7 +295,10 @@
   const clearSelection = () => (selected = new Set())
 
   async function stageSelected() {
-    const paths = selection.unstaged
+    const paths = selection.unstaged.filter((p) => {
+      const f = unstaged.find((u) => u.path === p)
+      return !f || canStage(f)
+    })
     clearSelection()
     if (paths.length) await stage(paths)
   }
@@ -489,16 +496,20 @@
     const unstaged = isUnstaged(f) && !f.untracked && !f.conflicted
     const staged = isStaged(f) && !f.conflicted
     const both = unstaged && staged
+    // A submodule is a repository of its own (#1222): its commit can be staged when it moved,
+    // and the rest is done in its own tab.
+    const sub = f.submodule
     const items: MenuItem[] = [
-      ...(isUnstaged(f) ? [{ label: `Stage ${name}`, icon: 'plus' as const, run: () => stage([f.path]) }] : []),
+      ...(sub ? [{ label: `Open ${name} as a tab`, icon: 'folder-open' as const, run: () => openSubmodule(path, f.path) }] : []),
+      ...(isUnstaged(f) && canStage(f) ? [{ label: `Stage ${name}`, icon: 'plus' as const, run: () => stage([f.path]) }] : []),
       ...(isStaged(f) ? [{ label: `Unstage ${name}`, icon: 'minus' as const, run: () => unstage([f.path]) }] : []),
-      ...(f.conflicted || f.submodule ? [] : [{ label: `Stash ${name}…`, icon: 'stash' as const, run: () => openStash([f.path]) }]),
-      ...(unstaged ? diffToolItems(path, { mode: 'unstaged', file: f.path }, both ? `Open the unstaged changes in ${tool}` : undefined) : []),
-      ...(staged ? diffToolItems(path, { mode: 'staged', file: f.path, oldPath: f.origPath }, both ? `Open the staged changes in ${tool}` : undefined) : []),
+      ...(f.conflicted || sub ? [] : [{ label: `Stash ${name}…`, icon: 'stash' as const, run: () => openStash([f.path]) }]),
+      ...(unstaged && !sub ? diffToolItems(path, { mode: 'unstaged', file: f.path }, both ? `Open the unstaged changes in ${tool}` : undefined) : []),
+      ...(staged && !sub ? diffToolItems(path, { mode: 'staged', file: f.path, oldPath: f.origPath }, both ? `Open the staged changes in ${tool}` : undefined) : []),
       focusPathItem(path, f.path),
       { label: 'Copy path', icon: 'copy', run: () => copyPath(f.path) },
       { label: 'Ignore', icon: 'eye', separator: true, items: ignoreItems(f) },
-      ...(isUnstaged(f) ? [{ label: f.untracked ? `Delete ${name}…` : `Discard changes to ${name}…`, icon: 'undo' as const, separator: true, run: () => void (confirmDiscard = [f.path]) }] : []),
+      ...(isUnstaged(f) && !sub ? [{ label: f.untracked ? `Delete ${name}…` : `Discard changes to ${name}…`, icon: 'undo' as const, separator: true, run: () => void (confirmDiscard = [f.path]) }] : []),
     ]
     onMenu(items, e.clientX, e.clientY)
   }
@@ -760,6 +771,7 @@
       {#if formatOnly.has(f.path)}<span class="fmt-only" title="Only how the code is written changed">formatting only</span>{/if}
       {#if f.caseClash}<span class="partly" title="Another file has the same name in different letter case">case clash</span>{/if}
       {#if f.caseTwin}<span class="partly" title="Another file has the same name in different letter case. Windows and macOS can keep only one.">case twin</span>{/if}
+      {#if f.submodule}<span class="partly" title={submoduleTitle(f, side === 'staged')}>{submoduleNote(f, side === 'staged')}</span>{/if}
       {#if lines.binary}
         <span class="binary">binary</span>
       {:else if lines.added || lines.deleted}
@@ -774,7 +786,7 @@
         <button class="btn sm secondary" onclick={() => (confirmDiscard = null)}>No</button>
       </span>
     {:else}
-      {#if side === 'unstaged'}
+      {#if side === 'unstaged' && !f.submodule}
         <button class="btn sm quiet icon row-act danger-act" disabled={busy} onclick={() => (confirmDiscard = [f.path])} title={f.untracked ? 'Delete the file' : 'Discard changes'} aria-label="{f.untracked ? 'Delete' : 'Discard changes to'} {f.path}"><Icon name="undo" size={14} /></button>
       {/if}
       {#if !f.submodule}
@@ -782,8 +794,10 @@
       {/if}
       {#if side === 'staged'}
         <button class="btn sm quiet icon row-act" disabled={busy} onclick={() => unstage([f.path])} title="Unstage" aria-label="Unstage {f.path}"><Icon name="down" size={14} /></button>
-      {:else}
+      {:else if canStage(f)}
         <button class="btn sm quiet icon row-act" disabled={busy} onclick={() => stage([f.path])} title="Stage" aria-label="Stage {f.path}"><Icon name="up" size={14} /></button>
+      {:else}
+        <button class="btn sm quiet icon row-act" onclick={() => openSubmodule(path, f.path)} title="Open it as a tab, to commit what changed inside it" aria-label="Open {f.path} as a tab"><Icon name="folder-open" size={14} /></button>
       {/if}
     {/if}
   </li>
@@ -953,8 +967,8 @@
                 <button class="btn sm secondary" onclick={() => (confirmDiscard = null)}>No</button>
               </span>
             {:else}
-              <button class="btn sm text" disabled={busy} onclick={stageAll} title="Stage every file">Stage all</button>
-              <button class="btn sm text danger" disabled={busy} onclick={() => (confirmDiscard = unstaged.map((f) => f.path))} title="Discard all unstaged changes">Discard all…</button>
+              <button class="btn sm text" disabled={busy || !stageable.length} onclick={stageAll} title="Stage every file">Stage all</button>
+              <button class="btn sm text danger" disabled={busy || !discardable.length} onclick={() => (confirmDiscard = discardable.map((f) => f.path))} title="Discard all unstaged changes">Discard all…</button>
             {/if}
           {/if}
         </header>
