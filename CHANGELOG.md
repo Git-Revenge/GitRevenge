@@ -28,6 +28,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - A timeline focused on a folder no longer waits on git for a branch far behind the checked-out one. To list a folder's history newest first with every commit above its parents, git first walks the history down to the oldest commit it starts from, checking each commit on the way against the folder, and a branch the checked-out branch doesn't contain, or a stash, is a starting point however old it is. On the Linux kernel, a branch on v5.10 kept git from listing anything under `Documentation/` for 3.4 s. Now, when git has listed nothing after half a second, the timeline asks for the history by date alone, which git lists at once, and puts each commit above its parents itself. (#1190, #1194)
 - The conflict tool works in files whose lines end in CRLF, as Git for Windows checks text out by default. Each choice landed a character off for every line above it, in the middle of a neighbouring line, and **Mark resolved** saved the file with LF line endings. The tool now reads every version with LF and gives the resolved file back the line ending it had, or, in a file whose lines end both ways, the one most of them have. (#1219, #1241)
 
+- The graph catches up sooner after a commit, a checkout or anything else that moves a branch. Working out which branches are stacked on which ran a git process for each local branch not merged into the Trunk, and every reload waited for them all. With two dozen such branches, a reload took 1.25 s, and now takes 0.4 s. (#1227, #1250)
+
 ## [1.2.1] - 2026-11-30
 
 ### Fixed
