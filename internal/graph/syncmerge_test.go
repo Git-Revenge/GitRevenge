@@ -27,6 +27,11 @@ func TestMergeKindOf(t *testing.T) {
 		{"Merge branch 'feature/x'", 2, mergePlain},
 		{"Merge pull request #12 from acme/topic", 2, mergePlain},
 		{"Merge branches 'a' and 'b' into main", 3, mergePlain},
+		// GitLab quotes the branch merged into as well (#1224).
+		{"Merge branch 'release/4.2' into 'main'", 2, mergePlain},
+		{"Merge branch 'feature/x' into 'main'", 2, mergePlain},
+		{"Merge branch 'baseline' into 'feature/x'", 2, mergeBack},
+		{"Merge branch 'main' into 'main'", 2, mergePull},
 		// Not a merge at all, whatever it says.
 		{"Merge branch 'main' into topic", 1, mergePlain},
 	}
