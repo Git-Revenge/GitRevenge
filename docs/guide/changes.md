@@ -17,7 +17,7 @@ Your changes are in two lists, by filename under their folders, with line counts
 - The arrow keys move through a list, <kbd>Space</kbd> selects a file and <kbd>Enter</kbd> opens it. With a diff open, <kbd>Alt</kbd>+<kbd>↓</kbd> and <kbd>Alt</kbd>+<kbd>↑</kbd> move to the next and previous file in its list, here and in a commit's **Files** tab.
 - Conflicts come first, under **Fix these first**.
 - Right-click a file or a folder's heading to [ignore it](ignoring.md). **Ignored**, above the list, shows the files git is leaving out and the rule behind each.
-- Open a file to stage part of it. In the **Unified** diff, each hunk has a **Stage hunk** button, and you can select individual lines and stage just those. Staged changes can be unstaged the same way.
+- Open a file to stage part of it. In the **Unified** diff, each hunk has a **Stage hunk** button, and you can select individual lines and stage just those. Staged changes can be unstaged the same way. Once nothing of the file is left on that side, the diff moves on to the next file in the same list, and back to the graph when there are none.
 
 ![A unified diff with Stage hunk and Discard hunk buttons](../img/diff-unified-light.webp#gh-light-mode-only)
 ![A unified diff with Stage hunk and Discard hunk buttons](../img/diff-unified-dark.webp#gh-dark-mode-only)

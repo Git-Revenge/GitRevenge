@@ -47,12 +47,19 @@
     target,
     onClose,
     onOpen,
+    onWrote,
+    onSpent,
   }: {
     path: string
     target: DiffTarget
     onClose: () => void
     /** Opens another view of the same file (history or blame). */
     onOpen?: (t: DiffTarget) => void
+    /** Told when a hunk or lines were staged, unstaged or discarded here, for the list of
+     * changes to read them at once rather than when the watcher reports them (#1231). */
+    onWrote?: () => void
+    /** Told when that left nothing of the file on this side, to move on to the next (#1231). */
+    onSpent?: () => void
   } = $props()
   /** The diff tool git difftool opens here, or null: Open in it shows only with one (#939). */
   let tool = $derived(diffTools.of(path))
@@ -174,6 +181,12 @@
   /** The patient read missed too. */
   let slow = $state(false)
   let generation = 0
+  /**
+   * A write here, waiting for the first reload begun after it to land and say whether anything
+   * of the file is left on this side (#1231). The lists wait for git status, which every view's
+   * reads on the same change slow down, so this tells sooner.
+   */
+  let afterWrite: { target: DiffTarget; gen: number } | null = null
 
   async function load() {
     const t = target as DiffTarget | null
@@ -183,7 +196,14 @@
     const read = readAs === 'lines' ? 'lines' : anyway ? 'anyway' : 'code'
     const args = [path, t.mode, t.commit ?? '', t.file, t.oldPath ?? '', force] as const
     const res = await session.run(() => FileDiff(...args, read))
-    if (!res || t !== target || gen !== generation) return
+    if (!res || t !== target) return
+    // Whichever reload begun after a write lands first knows, even one a newer reload overtook.
+    if (afterWrite?.target === t && gen > afterWrite.gen) {
+      afterWrite = null
+      const c = res.contents
+      if (c?.kind === 'text' && c.old.exists === c.new.exists && c.old.text === c.new.text) onSpent?.()
+    }
+    if (t !== target || gen !== generation) return
     loaded = res
     reading = false
     slow = false
@@ -363,6 +383,8 @@
     // After any write, reload so the view reflects the new state immediately.
     const after = async (p: Promise<void>) => {
       await session.run(() => p)
+      afterWrite = { target, gen: generation }
+      onWrote?.()
       await load()
     }
     if (target.mode === 'unstaged') {

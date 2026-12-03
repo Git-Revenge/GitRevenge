@@ -86,9 +86,27 @@ export function saveTreeChoice(tree: boolean) {
   }
 }
 
+const filesOf = <F>(rows: FileRow<F>[]) => rows.flatMap((r) => (r.type === 'file' ? [r.file] : []))
+
 /** The file before or after the open one in a list, if there is one. */
 export function adjacentFile<F extends { path: string }>(rows: FileRow<F>[], current: string | undefined, step: 1 | -1): F | undefined {
-  const files = rows.flatMap((r) => (r.type === 'file' ? [r.file] : []))
+  const files = filesOf(rows)
   const at = files.findIndex((f) => f.path === current)
   return at < 0 ? undefined : files[at + step]
+}
+
+/**
+ * The file to show once the open one has left a list, as staging the last of its changes takes
+ * it out of the unstaged one (#1231): the one after it in the list as it was, or the one before
+ * when it was the last, whichever is still listed. As listed now, for what it has become.
+ */
+export function moveOnFrom<F extends { path: string }>(before: FileRow<F>[], gone: string, now: F[]): F | undefined {
+  const files = filesOf(before)
+  const at = files.findIndex((f) => f.path === gone)
+  const listed = new Map(now.map((f) => [f.path, f]))
+  for (const f of [...files.slice(at + 1), ...files.slice(0, Math.max(at, 0)).reverse()]) {
+    const still = listed.get(f.path)
+    if (still) return still
+  }
+  return undefined
 }

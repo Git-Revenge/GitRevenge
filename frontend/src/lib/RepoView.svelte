@@ -500,6 +500,8 @@
 
   /** A file diff shown in place of the graph, or null for the graph. */
   let diff = $state<DiffTarget | null>(null)
+  /** The list of changes, while it's showing: a diff's writes tell it (#1231). */
+  let changesPanel = $state<WorkingTreePanel>()
   let checkedInitial = false
 
   async function refreshCount() {
@@ -738,7 +740,7 @@
         {:else if diff.mode === 'found'}
           <Lazy load={() => import('./diff/FoundFileView.svelte')} {path} target={diff} onClose={() => (diff = null)} onOpen={(t: DiffTarget) => (diff = t)} />
         {:else}
-          <Lazy load={() => import('./diff/DiffView.svelte')} {path} target={diff} onClose={() => (diff = null)} onOpen={(t: DiffTarget) => (diff = t)} />
+          <Lazy load={() => import('./diff/DiffView.svelte')} {path} target={diff} onClose={() => (diff = null)} onOpen={(t: DiffTarget) => (diff = t)} onWrote={() => void changesPanel?.diffWrote()} onSpent={() => changesPanel?.diffSpent()} />
         {/if}
       </div>
     {/if}
@@ -764,7 +766,7 @@
         onkeydown={rightResizeKey}
       ></div>
   {#if view === 'wip'}
-    <WorkingTreePanel {path} current={diff} openFile={(t) => (diff = t)} onNewBranch={() => (dialog = newBranchDialog(ctx))} onMenu={openMenu} />
+    <WorkingTreePanel bind:this={changesPanel} {path} current={diff} openFile={(t) => (diff = t)} onNewBranch={() => (dialog = newBranchDialog(ctx))} onMenu={openMenu} />
   {:else if running && !bisectAside && (!selected || selected.id === bisectSubject || running.candidates.length > 0)}
     <!-- Loaded when a bisect first runs: most sessions never need it. -->
     <Lazy
