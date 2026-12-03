@@ -181,6 +181,12 @@
   /** The patient read missed too. */
   let slow = $state(false)
   let generation = 0
+  /**
+   * A write here, waiting for the first reload begun after it to land and say whether anything
+   * of the file is left on this side (#1231). The lists wait for git status, which every view's
+   * reads on the same change slow down, so this tells sooner.
+   */
+  let afterWrite: { target: DiffTarget; gen: number } | null = null
 
   async function load() {
     const t = target as DiffTarget | null
@@ -190,7 +196,14 @@
     const read = readAs === 'lines' ? 'lines' : anyway ? 'anyway' : 'code'
     const args = [path, t.mode, t.commit ?? '', t.file, t.oldPath ?? '', force] as const
     const res = await session.run(() => FileDiff(...args, read))
-    if (!res || t !== target || gen !== generation) return
+    if (!res || t !== target) return
+    // Whichever reload begun after a write lands first knows, even one a newer reload overtook.
+    if (afterWrite?.target === t && gen > afterWrite.gen) {
+      afterWrite = null
+      const c = res.contents
+      if (c?.kind === 'text' && c.old.exists === c.new.exists && c.old.text === c.new.text) onSpent?.()
+    }
+    if (t !== target || gen !== generation) return
     loaded = res
     reading = false
     slow = false
@@ -369,14 +382,10 @@
     const endings = contents?.endings ?? ''
     // After any write, reload so the view reflects the new state immediately.
     const after = async (p: Promise<void>) => {
-      const t = target
       await session.run(() => p)
+      afterWrite = { target, gen: generation }
       onWrote?.()
       await load()
-      // The reload says first whether anything is left here: the lists wait for git status,
-      // which every view's reads on the same change slow down.
-      const c = contents
-      if (t === target && c?.kind === 'text' && c.old.exists === c.new.exists && c.old.text === c.new.text) onSpent?.()
     }
     if (target.mode === 'unstaged') {
       return {
