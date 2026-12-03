@@ -1719,6 +1719,12 @@
     background: color-mix(in srgb, var(--paper) 16%, transparent);
   }
 
+  /* A quiet button's hover turns its label to ink, which on this bar is no label at all: paper
+     under the pointer too (#1258). */
+  .selbar .btn.quiet:hover:not(:disabled) {
+    color: inherit;
+  }
+
   .selbar .btn:focus-visible {
     outline-color: var(--paper);
   }

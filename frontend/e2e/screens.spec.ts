@@ -3307,18 +3307,29 @@ test.describe('confirm buttons are legible', () => {
       expect(await contrast(page.getByRole('button', { name: 'Yes', exact: true }))).toBeGreaterThanOrEqual(4.5)
     })
 
-    // #1232: the selection's bar is in ink, so its question and buttons are in paper.
+    // #1232: the selection's bar is in ink, so its question and buttons are in paper, under the
+    // pointer too (#1258). With motion reduced, a colour is read where it settles, not on its way.
     test(`discarding the selection, ${theme}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
       await open(page, 'workingTree', { theme, responses })
       await page.getByRole('checkbox', { name: 'Select a.txt, unstaged' }).click()
       const bar = page.getByRole('toolbar', { name: 'Selected files' })
+      for (const name of ['Stage', 'Stash…', 'Discard…']) {
+        const button = bar.getByRole('button', { name, exact: true })
+        expect(await contrast(button, '.selbar'), name).toBeGreaterThanOrEqual(4.5)
+        await button.hover()
+        expect(await contrast(button, '.selbar'), `${name}, under the pointer`).toBeGreaterThanOrEqual(4.5)
+      }
       await bar.getByRole('button', { name: 'Discard…' }).click()
       const yes = bar.getByRole('button', { name: 'Yes', exact: true })
       expect(await contrast(yes)).toBeGreaterThanOrEqual(4.5)
       await yes.hover()
       expect(await contrast(yes)).toBeGreaterThanOrEqual(4.5)
       expect(await contrast(bar.getByText('Discard changes to 1 file?'), '.selbar')).toBeGreaterThanOrEqual(4.5)
-      expect(await contrast(bar.getByRole('button', { name: 'No', exact: true }), '.selbar')).toBeGreaterThanOrEqual(4.5)
+      const no = bar.getByRole('button', { name: 'No', exact: true })
+      expect(await contrast(no, '.selbar')).toBeGreaterThanOrEqual(4.5)
+      await no.hover()
+      expect(await contrast(no, '.selbar'), 'No, under the pointer').toBeGreaterThanOrEqual(4.5)
     })
 
     test(`removing a worktree, ${theme}`, async ({ page }) => {
