@@ -497,7 +497,8 @@
     const staged = isStaged(f) && !f.conflicted
     const both = unstaged && staged
     // A submodule is a repository of its own (#1222): its commit can be staged when it moved,
-    // and the rest is done in its own tab.
+    // and the rest is done in its own tab. Ignoring it would untrack it with git rm --cached,
+    // which leaves .gitmodules naming a submodule that isn't there.
     const sub = f.submodule
     const items: MenuItem[] = [
       ...(sub ? [{ label: `Open ${name} as a tab`, icon: 'folder-open' as const, run: () => openSubmodule(path, f.path) }] : []),
@@ -508,7 +509,7 @@
       ...(staged && !sub ? diffToolItems(path, { mode: 'staged', file: f.path, oldPath: f.origPath }, both ? `Open the staged changes in ${tool}` : undefined) : []),
       focusPathItem(path, f.path),
       { label: 'Copy path', icon: 'copy', run: () => copyPath(f.path) },
-      { label: 'Ignore', icon: 'eye', separator: true, items: ignoreItems(f) },
+      ...(sub ? [] : [{ label: 'Ignore', icon: 'eye' as const, separator: true, items: ignoreItems(f) }]),
       ...(isUnstaged(f) && !sub ? [{ label: f.untracked ? `Delete ${name}…` : `Discard changes to ${name}…`, icon: 'undo' as const, separator: true, run: () => void (confirmDiscard = [f.path]) }] : []),
     ]
     onMenu(items, e.clientX, e.clientY)
