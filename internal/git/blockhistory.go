@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // BlockVersion is one version of a block of lines (#1081): a commit that changed them, as
@@ -21,6 +22,9 @@ type BlockVersion struct {
 	To   int `json:"to"`
 	// Lines are the commit's change to them, in order.
 	Lines []BlockLine `json:"lines"`
+	// Encoding is how their texts are given: "" when they're all UTF-8, else Windows1252, a
+	// character for each byte (#1221). RestoreBlock takes them back in it.
+	Encoding string `json:"encoding"`
 }
 
 // BlockLine is a line of a block's change: Kind " " for one it kept, "+" added, "-" removed.
@@ -84,6 +88,16 @@ func parseBlockHistory(out []byte) []BlockVersion {
 			case !inHunk || l == "":
 			case l[0] == ' ' || l[0] == '+' || l[0] == '-':
 				v.Lines = append(v.Lines, BlockLine{Kind: l[:1], Text: strings.TrimSuffix(l[1:], "\r")})
+			}
+		}
+		for _, l := range v.Lines {
+			if !utf8.ValidString(l.Text) {
+				v.Encoding = Windows1252
+			}
+		}
+		if v.Encoding != "" {
+			for i, l := range v.Lines {
+				v.Lines[i].Text = decode([]byte(l.Text), v.Encoding)
 			}
 		}
 		versions = append(versions, v)

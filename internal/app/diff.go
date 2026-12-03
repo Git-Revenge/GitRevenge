@@ -3,6 +3,8 @@ package app
 import (
 	"context"
 	"encoding/base64"
+	"errors"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -379,37 +381,63 @@ const errChanged = userError("The file changed since it was shown. The view has 
 // SetStagedContent replaces a file's staged content with content (in work-tree form). The
 // UI computes it from the displayed diff to stage or unstage hunks and lines. expected is
 // the staged content the UI was showing; if the index has changed since, nothing is written.
-func (a *App) SetStagedContent(path, file, expected, content string) error {
+// encoding is the diff's (FileContents.Encoding), which expected and content are in.
+func (a *App) SetStagedContent(path, file, expected, content, encoding string) error {
 	r, err := a.openRepo(path)
 	if err != nil {
 		return err
 	}
 	ctx := context.Background()
-	cur, err := r.Git.Contents(ctx, file, git.FileRef{}, git.IndexVersion(file), true)
+	b, err := shownChanged(ctx, r.Git, git.IndexVersion(file), expected, content, encoding)
 	if err != nil {
 		return err
 	}
-	// A file not in the index (untracked) is shown as empty.
-	if cur.New.Text != expected {
-		return errChanged
-	}
-	return writeErr(r.Git.SetIndexContent(ctx, file, content))
+	return writeErr(r.Git.SetIndexContent(ctx, file, string(b)))
 }
 
 // SetWorkTreeContent overwrites a file on disk to discard hunks or lines. expected is the
 // content the UI was showing; if the file has changed since, nothing is written, so newer
-// edits are never lost.
-func (a *App) SetWorkTreeContent(path, file, expected, content string) error {
+// edits are never lost. encoding is as for SetStagedContent.
+func (a *App) SetWorkTreeContent(path, file, expected, content, encoding string) error {
 	r, err := a.openRepo(path)
 	if err != nil {
 		return err
 	}
-	cur, err := r.Git.Contents(context.Background(), file, git.FileRef{}, git.WorkTreeVersion(file), true)
+	b, err := shownChanged(context.Background(), r.Git, git.WorkTreeVersion(file), expected, content, encoding)
 	if err != nil {
 		return err
 	}
-	if cur.New.Text != expected {
-		return errChanged
+	return r.Git.SetWorkTreeContent(file, string(b))
+}
+
+// shownChanged is content as the bytes to write over version v, when v is still the text
+// expected that the diff showed in encoding. errChanged when it isn't: a file not in the
+// index (untracked) was shown as empty, and one shown as UTF-8 that isn't any more has
+// changed too.
+func shownChanged(ctx context.Context, g *git.Repo, v git.FileRef, expected, content, encoding string) ([]byte, error) {
+	cur, err := g.VersionAs(ctx, v, encoding)
+	if errors.Is(err, git.ErrNotUTF8) {
+		return nil, errChanged
 	}
-	return r.Git.SetWorkTreeContent(file, content)
+	if err != nil {
+		return nil, err
+	}
+	if cur != expected {
+		return nil, errChanged
+	}
+	b, err := git.Encode(content, encoding)
+	if err := unencodable(v.Path, err); err != nil {
+		return nil, err
+	}
+	return b, err
+}
+
+// unencodable says which character can't be written to file, when err is a
+// *git.UnencodableError, and is nil for any other err.
+func unencodable(file string, err error) error {
+	var ue *git.UnencodableError
+	if !errors.As(err, &ue) {
+		return nil
+	}
+	return userError(fmt.Sprintf("“%c” can't be written to %s. The file isn't UTF-8, and it's written in Windows-1252, which has no such character.", ue.Char, filepath.Base(file)))
 }

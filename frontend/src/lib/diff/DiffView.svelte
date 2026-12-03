@@ -354,6 +354,8 @@
     const file = target.file
     const shownOld = contents?.old.text ?? ''
     const shownNew = contents?.new.text ?? ''
+    // A file that isn't UTF-8 came a character per byte, and goes back the same way (#1221).
+    const encoding = contents?.encoding ?? ''
     // After any write, reload so the view reflects the new state immediately.
     const after = async (p: Promise<void>) => {
       await session.run(() => p)
@@ -361,13 +363,13 @@
     }
     if (target.mode === 'unstaged') {
       return {
-        apply: { label: 'Stage', run: (c) => after(SetStagedContent(path, file, shownOld, c)) },
-        revert: { label: 'Discard', danger: true, run: (c) => after(SetWorkTreeContent(path, file, shownNew, c)) },
+        apply: { label: 'Stage', run: (c) => after(SetStagedContent(path, file, shownOld, c, encoding)) },
+        revert: { label: 'Discard', danger: true, run: (c) => after(SetWorkTreeContent(path, file, shownNew, c, encoding)) },
       }
     }
     if (target.mode === 'staged') {
       // Unstaging rebuilds the index from HEAD plus the changes being kept.
-      return { revert: { label: 'Unstage', run: (c) => after(SetStagedContent(path, file, shownNew, c)) } }
+      return { revert: { label: 'Unstage', run: (c) => after(SetStagedContent(path, file, shownNew, c, encoding)) } }
     }
     return {}
   })
@@ -449,6 +451,9 @@
     {/if}
   </header>
 
+  {#if contents?.kind === 'text' && contents.encoding}
+    <p class="fallback" role="status"><Icon name="info" size={15} />Shown as Windows-1252: the file isn’t UTF-8.</p>
+  {/if}
   {#if contents?.kind === 'text' && diff && layout !== 'file' && fallbackNote}
     <p class="fallback" role="status">
       <Icon name="info" size={15} />{fallbackNote}

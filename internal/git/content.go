@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode/utf8"
 )
 
 // MaxTextBytes is the size above which a file is not shown as text unless forced.
@@ -49,6 +50,9 @@ type FileContents struct {
 	// Missing lists the objects a partial clone needs to show the file, when Kind is
 	// "missing".
 	Missing []string `json:"missing,omitempty"`
+	// Encoding is how both texts are given: "" when both are UTF-8, else Windows1252, a
+	// character for each byte (see Encode).
+	Encoding string `json:"encoding"`
 }
 
 // FileRef names one version of a file being compared.
@@ -109,9 +113,24 @@ func (r *Repo) Contents(ctx context.Context, display string, from, to FileRef, f
 	case isBinary(olds) || isBinary(news):
 		fc.Kind = "binary"
 	default:
-		fc.Old.Text, fc.New.Text = string(olds), string(news)
+		fc.Encoding = textEncoding(olds, news)
+		fc.Old.Text, fc.New.Text = decode(olds, fc.Encoding), decode(news, fc.Encoding)
 	}
 	return fc, nil
+}
+
+// VersionAs is a version's text in encoding, as Contents gives it to be compared with what
+// was shown: "" when the version isn't there, is binary, or is over MaxForcedBytes.
+// ErrNotUTF8 when encoding is "" and the version isn't UTF-8.
+func (r *Repo) VersionAs(ctx context.Context, v FileRef, encoding string) (string, error) {
+	_, b, err := r.readSide(ctx, v, MaxForcedBytes)
+	if err != nil || isBinary(b) {
+		return "", err
+	}
+	if encoding == "" && !utf8.Valid(b) {
+		return "", ErrNotUTF8
+	}
+	return decode(b, encoding), nil
 }
 
 // readSide returns a version's metadata and, when within limit, its bytes.

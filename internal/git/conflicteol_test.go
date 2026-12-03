@@ -81,7 +81,7 @@ func TestResolveWithGivesTheResultTheFilesLineEnding(t *testing.T) {
 			repo := OpenRepo(newTestRunner(t), fx.Dir)
 			// What the tool sends: ours at place 1 and theirs at place 2, with "\n".
 			result := "one\ntwo\nthree\nfour, as main has it\nfive\nsix\nseven\neight, as the topic has it\nnine\nten\n"
-			if err := repo.ResolveWith(context.Background(), "notes.txt", result); err != nil {
+			if err := repo.ResolveWith(context.Background(), "notes.txt", result, ""); err != nil {
 				t.Fatal(err)
 			}
 			b, err := os.ReadFile(fx.Path("notes.txt"))
@@ -113,7 +113,7 @@ func TestResolveWithAFileWhoseLinesEndBothWays(t *testing.T) {
 			fx.CommitFile("f.txt", "a\n", "start")
 			fx.WriteFile("f.txt", c.disk)
 			repo := OpenRepo(newTestRunner(t), fx.Dir)
-			if err := repo.ResolveWith(context.Background(), "f.txt", "x\ny\n"); err != nil {
+			if err := repo.ResolveWith(context.Background(), "f.txt", "x\ny\n", ""); err != nil {
 				t.Fatal(err)
 			}
 			if b, _ := os.ReadFile(fx.Path("f.txt")); string(b) != c.want {

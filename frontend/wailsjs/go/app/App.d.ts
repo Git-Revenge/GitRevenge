@@ -433,11 +433,11 @@ export function RepoState(arg1:string):Promise<app.RepoState>;
 
 export function RepoStorage(arg1:string):Promise<app.RepoStorage>;
 
-export function ResolveConflict(arg1:string,arg2:string,arg3:string):Promise<void>;
+export function ResolveConflict(arg1:string,arg2:string,arg3:string,arg4:string):Promise<void>;
 
 export function Restack(arg1:string,arg2:string):Promise<void>;
 
-export function RestoreBlock(arg1:string,arg2:string,arg3:string,arg4:string,arg5:number,arg6:number,arg7:Array<string>):Promise<app.Restored>;
+export function RestoreBlock(arg1:string,arg2:string,arg3:string,arg4:string,arg5:number,arg6:number,arg7:Array<string>,arg8:string):Promise<app.Restored>;
 
 export function RestoreGitConfig(arg1:string,arg2:string):Promise<app.ConfigDoc>;
 
@@ -541,7 +541,7 @@ export function SetSparseFolders(arg1:string,arg2:Array<string>):Promise<void>;
 
 export function SetStackParent(arg1:string,arg2:string,arg3:string,arg4:boolean):Promise<void>;
 
-export function SetStagedContent(arg1:string,arg2:string,arg3:string,arg4:string):Promise<void>;
+export function SetStagedContent(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string):Promise<void>;
 
 export function SetTheme(arg1:string):Promise<void>;
 
@@ -557,7 +557,7 @@ export function SetUpdateChecks(arg1:boolean):Promise<void>;
 
 export function SetWebLinks(arg1:string,arg2:boolean):Promise<void>;
 
-export function SetWorkTreeContent(arg1:string,arg2:string,arg3:string,arg4:string):Promise<void>;
+export function SetWorkTreeContent(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string):Promise<void>;
 
 export function ShowFolder(arg1:string):Promise<void>;
 

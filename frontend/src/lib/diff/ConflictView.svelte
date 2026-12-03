@@ -284,7 +284,8 @@
   const markResolved = () => {
     if (left || busy || !view) return
     const result = view.state.doc.toString()
-    void settle(() => ResolveConflict(path, file, result))
+    // A file that isn't UTF-8 came a character per byte, and goes back the same way (#1221).
+    void settle(() => ResolveConflict(path, file, result, cf?.encoding ?? ''))
   }
   const take = (side: 'ours' | 'theirs') => void settle(() => TakeConflictSide(path, file, side))
 
@@ -430,6 +431,9 @@
       <button class={['btn primary', left && 'off']} aria-disabled={left > 0 || undefined} disabled={busy} title={blocked || 'Save the result and mark the file resolved'} onclick={markResolved}>Mark resolved</button>
     {/if}
   </header>
+  {#if cf && !wholeOnly && cf.encoding}
+    <p class="encoding" role="status"><Icon name="info" size={15} />Shown and saved as Windows-1252: the file isn’t UTF-8.</p>
+  {/if}
 
   <div class="body">
     <div class="work">
@@ -649,6 +653,19 @@
   .btn.off {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+
+  /* As the diff view's note on how a file is shown. */
+  .encoding {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 6px 14px;
+    border-bottom: 1px solid var(--paper-edge);
+    background: var(--warning-wash);
+    color: var(--ink);
+    font-size: calc(13px * var(--ui-scale));
   }
 
   .body {

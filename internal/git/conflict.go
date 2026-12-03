@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"unicode/utf8"
 )
 
 // ConflictFile is everything needed to resolve one conflicted file.
@@ -28,6 +29,9 @@ type ConflictFile struct {
 	// kept between the markers, whatever merge.conflictStyle says. It is "" when a side is
 	// missing or it couldn't be made; Merged is then all there is.
 	Diff3 string `json:"diff3"`
+	// Encoding is how every text is given: "" when they're all UTF-8, else Windows1252, a
+	// character for each byte (#1221). ResolveWith takes the result back in it.
+	Encoding string `json:"encoding"`
 }
 
 // Conflict reads the stages of a conflicted file.
@@ -69,9 +73,11 @@ func (r *Repo) Conflict(ctx context.Context, path string) (ConflictFile, error) 
 		for i := range bufs {
 			bufs[i] = toLF(bufs[i])
 		}
-		cf.Base.Text, cf.Ours.Text, cf.Theirs.Text, cf.Merged.Text = string(bufs[0]), string(bufs[1]), string(bufs[2]), string(bufs[3])
+		enc := textEncoding(bufs[:]...)
+		cf.Encoding = enc
+		cf.Base.Text, cf.Ours.Text, cf.Theirs.Text, cf.Merged.Text = decode(bufs[0], enc), decode(bufs[1], enc), decode(bufs[2], enc), decode(bufs[3], enc)
 		if cf.Base.Exists && cf.Ours.Exists && cf.Theirs.Exists {
-			cf.Diff3 = r.mergeDiff3(ctx, bufs[1], bufs[0], bufs[2])
+			cf.Diff3 = decode([]byte(r.mergeDiff3(ctx, bufs[1], bufs[0], bufs[2])), enc)
 		}
 	}
 	return cf, nil
@@ -105,11 +111,22 @@ func (r *Repo) mergeDiff3(ctx context.Context, ours, base, theirs []byte) string
 // Its lines get the line ending most of the file on disk has: the one git checked it out
 // with. content comes from the conflict tool, which works with "\n" (see ConflictFile). A file
 // whose lines end both ways comes out with the one most of them have.
-func (r *Repo) ResolveWith(ctx context.Context, path, content string) error {
+//
+// content is in encoding, as ConflictFile gave the texts: Windows1252 for a file that isn't
+// UTF-8 (#1221). ErrNotUTF8 when encoding is "" and the file on disk isn't UTF-8 now, and an
+// *UnencodableError when content holds a character the encoding has no byte for.
+func (r *Repo) ResolveWith(ctx context.Context, path, content, encoding string) error {
 	if _, was, err := r.readSide(ctx, WorkTreeVersion(path), MaxForcedBytes); err == nil && was != nil {
+		if encoding == "" && !utf8.Valid(was) {
+			return ErrNotUTF8
+		}
 		content = withLineEnding(content, lineEnding(was))
 	}
-	if err := r.SetWorkTreeContent(path, content); err != nil {
+	b, err := Encode(content, encoding)
+	if err != nil {
+		return err
+	}
+	if err := r.SetWorkTreeContent(path, string(b)); err != nil {
 		return err
 	}
 	return r.Stage(ctx, []string{path})

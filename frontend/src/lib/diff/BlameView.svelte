@@ -131,7 +131,7 @@
   let target = $derived(writeAs || file)
   /** Its name in the versions shown, when that isn't today's. */
   let sourceName = $derived(writeAs ? file : '')
-  type RestoreAsk = { commit: string; lines: { from: number; to: number } | null; at: string; text: string[]; plan: app.RestorePlan | null }
+  type RestoreAsk = { commit: string; lines: { from: number; to: number } | null; at: string; text: string[]; encoding: string; plan: app.RestorePlan | null }
   let asking = $state<RestoreAsk | null>(null)
   let restoring = $state(false)
   let restoreProblem = $state('')
@@ -142,7 +142,7 @@
   async function askVersion() {
     const commit = steps[at]?.id
     if (!commit) return
-    asking = { commit, lines: null, at: '', text: [], plan: null }
+    asking = { commit, lines: null, at: '', text: [], encoding: '', plan: null }
     restoreProblem = ''
     try {
       const plan = await RestorePlan(path, target, commit, sourceName)
@@ -154,7 +154,7 @@
 
   function askLines(v: git.BlockVersion) {
     if (!block) return
-    asking = { commit: v.id, lines: { from: block.from, to: block.to }, at: block.commit, text: v.lines.filter((l) => l.kind !== '-').map((l) => l.text), plan: null }
+    asking = { commit: v.id, lines: { from: block.from, to: block.to }, at: block.commit, text: v.lines.filter((l) => l.kind !== '-').map((l) => l.text), encoding: v.encoding, plan: null }
     restoreProblem = ''
   }
 
@@ -164,7 +164,7 @@
     restoring = true
     restoreProblem = ''
     try {
-      const done = a.lines ? await RestoreBlock(path, target, sourceName, a.at, a.lines.from, a.lines.to, a.text) : await RestoreVersion(path, target, a.commit, sourceName)
+      const done = a.lines ? await RestoreBlock(path, target, sourceName, a.at, a.lines.from, a.lines.to, a.text, a.encoding) : await RestoreVersion(path, target, a.commit, sourceName)
       const sha = a.commit.slice(0, 7)
       const said = a.lines ? (a.lines.from === a.lines.to ? `Line ${a.lines.from} is as it was at ${sha}.` : `Lines ${a.lines.from} to ${a.lines.to} are as they were at ${sha}.`) : `${target} is as it was at ${sha}.`
       restored = { id: done.id, said }

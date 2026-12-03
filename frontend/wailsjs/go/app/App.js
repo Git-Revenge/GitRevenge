@@ -850,16 +850,16 @@ export function RepoStorage(arg1) {
   return window['go']['app']['App']['RepoStorage'](arg1);
 }
 
-export function ResolveConflict(arg1, arg2, arg3) {
-  return window['go']['app']['App']['ResolveConflict'](arg1, arg2, arg3);
+export function ResolveConflict(arg1, arg2, arg3, arg4) {
+  return window['go']['app']['App']['ResolveConflict'](arg1, arg2, arg3, arg4);
 }
 
 export function Restack(arg1, arg2) {
   return window['go']['app']['App']['Restack'](arg1, arg2);
 }
 
-export function RestoreBlock(arg1, arg2, arg3, arg4, arg5, arg6, arg7) {
-  return window['go']['app']['App']['RestoreBlock'](arg1, arg2, arg3, arg4, arg5, arg6, arg7);
+export function RestoreBlock(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8) {
+  return window['go']['app']['App']['RestoreBlock'](arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8);
 }
 
 export function RestoreGitConfig(arg1, arg2) {
@@ -1066,8 +1066,8 @@ export function SetStackParent(arg1, arg2, arg3, arg4) {
   return window['go']['app']['App']['SetStackParent'](arg1, arg2, arg3, arg4);
 }
 
-export function SetStagedContent(arg1, arg2, arg3, arg4) {
-  return window['go']['app']['App']['SetStagedContent'](arg1, arg2, arg3, arg4);
+export function SetStagedContent(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['app']['App']['SetStagedContent'](arg1, arg2, arg3, arg4, arg5);
 }
 
 export function SetTheme(arg1) {
@@ -1098,8 +1098,8 @@ export function SetWebLinks(arg1, arg2) {
   return window['go']['app']['App']['SetWebLinks'](arg1, arg2);
 }
 
-export function SetWorkTreeContent(arg1, arg2, arg3, arg4) {
-  return window['go']['app']['App']['SetWorkTreeContent'](arg1, arg2, arg3, arg4);
+export function SetWorkTreeContent(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['app']['App']['SetWorkTreeContent'](arg1, arg2, arg3, arg4, arg5);
 }
 
 export function ShowFolder(arg1) {
