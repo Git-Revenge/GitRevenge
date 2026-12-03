@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Added
 
-- **Stash…** can set aside some files and keep the rest. It lists every changed file with a tick, starting from the files you've selected, and says what each brings in: what's staged, what's unstaged, both, or a new file. Each file also has a stash button of its own. After stashing, **Undo** pops the stash straight back. A submodule isn't offered, since a stash can't set aside what changed in it. (#1195, #1220)
+- **Stash…** can set aside some files and keep the rest. It lists every changed file with a tick, starting from the files you've selected, and says what each brings in: what's staged, what's unstaged, both, or a new file. Each file also has a stash button of its own. After stashing, **Undo** pops the stash straight back. A submodule isn't offered, since a stash can't set aside what changed in it. (#1195, #1220, #1242)
 
 ### Changed
 
