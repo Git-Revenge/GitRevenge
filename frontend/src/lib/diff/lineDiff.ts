@@ -214,6 +214,15 @@ function lineBefore(ops: Op[], start: number, side: 'old' | 'new'): number {
 }
 
 /**
+ * What a hunk, a change or some lines write: apply puts only the chosen changes into the old
+ * side, as staging does; revert takes only them out of the new side, as unstaging and
+ * discarding do.
+ */
+export function written(which: 'apply' | 'revert', ops: Op[], oldLines: string[], newLines: string[], chosen: (i: number) => boolean): string {
+  return applyChanges(ops, oldLines, newLines, which === 'apply' ? chosen : (i) => !chosen(i))
+}
+
+/**
  * Rebuilds the file from the old side, applying only the changes for which `apply(opIndex)`
  * is true. Applying everything yields the new side; applying nothing yields the old side.
  */

@@ -6,8 +6,8 @@ Click a file in a commit, or in your uncommitted changes, to see its diff. For a
 
 Pick a layout above the diff:
 
-- **Unified:** one column, with removed and added lines interleaved. This is the layout for [staging hunks and lines](changes.md#staging).
-- **Split:** the old and new versions side by side.
+- **Unified:** one column, with removed and added lines interleaved. Each hunk has its own buttons for [staging](changes.md#staging) it.
+- **Split:** the old and new versions side by side. The bar under them stages the change you're on, or the lines you select.
 - **File:** the whole file as of that version. Some files can be shown rendered here; see [Rendered previews](history.md#rendered-previews).
 
 In **Split**, a **ribbon** runs between the sides. The sides aren't padded to line up: each reads as a plain file, the two scroll together, and a curved band joins each change's old lines to its new ones.

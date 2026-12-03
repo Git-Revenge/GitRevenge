@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyChanges, diffLines, splitLines, toHunks, type Op } from './lineDiff'
+import { applyChanges, diffLines, splitLines, toHunks, written, type Op } from './lineDiff'
 
 const L = (...lines: string[]) => lines.map((l) => l + '\n')
 const kinds = (ops: Op[]) => ops.map((o) => o.kind[0]).join('')
@@ -76,6 +76,21 @@ describe('applyChanges for partial staging', () => {
   it('discards selected lines by applying everything else', () => {
     const four = ops.findIndex((o) => o.kind === 'add' && work[o.newIndex] === 'four\n')
     expect(applyChanges(ops, index, work, (i) => i !== four)).toBe('ONE\ntwo\nTHREE\n')
+  })
+})
+
+describe('written (#1233)', () => {
+  const index = L('one', 'two', 'three')
+  const work = L('ONE', 'two', 'THREE', 'four')
+  const ops = diffLines(index, work)
+  const four = (i: number) => ops[i].kind === 'add' && work[ops[i].newIndex] === 'four\n'
+
+  it('applies only the chosen changes to the old side, as staging does', () => {
+    expect(written('apply', ops, index, work, four)).toBe('one\ntwo\nthree\nfour\n')
+  })
+
+  it('takes only the chosen changes out of the new side, as unstaging and discarding do', () => {
+    expect(written('revert', ops, index, work, four)).toBe('ONE\ntwo\nTHREE\n')
   })
 })
 

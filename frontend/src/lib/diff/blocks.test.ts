@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bandPath, mapLine, marksByLine, moveNote, moveTone, opsFromBlocks, renameTone, stops, type Block, type Move, type Result } from './blocks'
+import { bandPath, inStop, mapLine, marksByLine, moveNote, moveTone, movesByLine, opsFromBlocks, renameTone, stops, viewOps, type Block, type Move, type Result, type Stop } from './blocks'
 import { withFound, withMarks } from './highlight'
 import { applyChanges, diffLines, splitLines } from './lineDiff'
 
@@ -165,5 +165,29 @@ describe('moves and renames in full (#947)', () => {
     const m = marksByLine([b])
     expect(m.old.get(0)).toEqual([[0, 3, 'rename', 2]])
     expect(m.new.get(0)).toEqual([[4, 5, 'move']])
+  })
+})
+
+// The split view stages a stop: a block's lines that didn't move, or a move's own (#1233).
+describe('inStop', () => {
+  // Old lines 2-4 become new 2-3, and old 2-3 moved to new 7-8, inside the second block.
+  const r = result([block(2, 5, 2, 4), block(7, 7, 6, 9)], [{ oldStart: 2, oldEnd: 4, newStart: 7, newEnd: 9 } as Move])
+  const ops = viewOps(r.blocks, 10, 12)
+  const moved = movesByLine(r.moves)
+  const name = (i: number) => (ops[i].kind === 'del' ? `-${ops[i].oldIndex}` : `+${ops[i].newIndex}`)
+  const linesOf = (s: Stop) => ops.flatMap((op, i) => (inStop(op, s, moved) ? [name(i)] : []))
+
+  it('gives a block its lines that didn’t move, and a move its own on both sides', () => {
+    const all = stops(r)
+    expect(all.map((s) => s.kind)).toEqual(['change', 'add', 'move'])
+    expect(linesOf(all[0])).toEqual(['-4', '+2', '+3'])
+    expect(linesOf(all[1])).toEqual(['+6'])
+    expect(linesOf(all[2])).toEqual(['-2', '-3', '+7', '+8'])
+  })
+
+  it('gives every changed line to one stop, and no unchanged line to any', () => {
+    const given = stops(r).flatMap(linesOf).sort()
+    const changed = ops.flatMap((op, i) => (op.kind === 'eq' ? [] : [name(i)])).sort()
+    expect(given).toEqual(changed)
   })
 })
