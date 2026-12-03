@@ -307,6 +307,7 @@
     if (!was || was.path !== p || jump !== scrolledFor) return settled()
     if (merge) {
       merge.dom.scrollTop = was.top
+      for (const v of [merge.a, merge.b]) v.requestMeasure(lookAgain)
       return settled()
     }
     const view = right
@@ -315,7 +316,7 @@
       read: () => docY(view, was.line) + pad(view),
       write: (top) => {
         driver = view
-        view.scrollDOM.scrollTop = top
+        scrollTo(view, top)
         settled()
       },
     })
@@ -389,7 +390,7 @@
           read: () => docY(view, stop.newStart) + pad(view) - view.scrollDOM.clientHeight / 3,
           write: (top) => {
             driver = view
-            view.scrollDOM.scrollTop = top
+            scrollTo(view, top)
           },
         })
       } else {
@@ -452,7 +453,17 @@
     const anchor = from.scrollDOM.clientHeight / 2
     const line = lineAtY(from, from.scrollDOM.scrollTop + anchor - pad(from))
     const there = mapLine(diff.blocks, line, from === left ? 'old' : 'new')
-    to.scrollDOM.scrollTop = docY(to, there) + pad(to) - anchor
+    scrollTo(to, docY(to, there) + pad(to) - anchor)
+  }
+
+  /** Asks a side only to measure again, after we've scrolled it. CodeMirror draws the lines in
+   * view when it hears of a scroll, but a side just built ignores scroll events until it learns
+   * it's on screen, and a scroll made in its own measure isn't looked at again. Either way the
+   * side stayed scrolled past the lines it had drawn: blank, until something else moved it. */
+  const lookAgain = { key: 'split-scrolled', read: () => null }
+  function scrollTo(view: EditorView, top: number) {
+    view.scrollDOM.scrollTop = top
+    view.requestMeasure(lookAgain)
   }
 
   // --- The ribbon -----------------------------------------------------------------------
