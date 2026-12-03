@@ -30,8 +30,8 @@ func TestUndoRedoCommit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := undoLabel(t, a, tab.Path).Undo; got != "Commit “Change a”" {
-		t.Fatalf("undo label = %q", got)
+	if got := undoLabel(t, a, tab.Path); got.Undo != "Commit “Change a”" || got.UndoCommit != commit {
+		t.Fatalf("undo = %+v, want the label and %s", got, commit)
 	}
 
 	if err := a.Undo(tab.Path); err != nil {
@@ -43,7 +43,7 @@ func TestUndoRedoCommit(t *testing.T) {
 	if _, err := fx.TryGit("diff", "--cached", "--quiet"); err == nil {
 		t.Fatal("undoing a commit should keep its changes staged")
 	}
-	if got := undoLabel(t, a, tab.Path); got.Undo != "" || got.Redo != "Commit “Change a”" {
+	if got := undoLabel(t, a, tab.Path); got.Undo != "" || got.Redo != "Commit “Change a”" || got.RedoCommit != commit || got.UndoCommit != "" {
 		t.Fatalf("after undo: %+v", got)
 	}
 
@@ -55,6 +55,17 @@ func TestUndoRedoCommit(t *testing.T) {
 	}
 	if _, err := fx.TryGit("diff", "--cached", "--quiet"); err != nil {
 		t.Fatal("after redo nothing should remain staged")
+	}
+	if got := undoLabel(t, a, tab.Path); got.UndoCommit != commit || got.RedoCommit != "" {
+		t.Fatalf("after redo: %+v", got)
+	}
+
+	// #1230: a step that leaves HEAD at the commit isn't the commit's.
+	if err := a.BranchAction(tab.Path, "create", []string{"topic"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := undoLabel(t, a, tab.Path); got.Undo == "" || got.UndoCommit != "" {
+		t.Fatalf("after creating a branch: %+v, want no commit", got)
 	}
 }
 

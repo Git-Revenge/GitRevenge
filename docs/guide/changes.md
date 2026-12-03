@@ -24,7 +24,7 @@ Your changes are in two lists, by filename under their folders, with line counts
 
 **Trailer**, in the commit form, adds lines such as `Co-authored-by` and `Closes` to the end of your description in the right format. It suggests the keys and people from your repository's recent history.
 
-After a commit, the panel shows its SHA with an **Undo** button, which brings the changes back staged and restores the message.
+After a commit, the panel shows its SHA with an **Undo** button, which brings the changes back staged and restores the message, unless you've started a new one. Undoing the commit with <kbd>Ctrl</kbd>+<kbd>Z</kbd> or the toolbar's **Undo** restores it the same way, and a redo takes it out again. An undone amend comes back with **Amend** ticked. The SHA goes away once something else is done.
 
 Discarding asks you to confirm first, since it throws your changes away. The walkthrough [Stage and commit](../walkthroughs/first-commit.md) goes through it from start to finish.
 

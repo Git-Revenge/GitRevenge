@@ -66,20 +66,7 @@ class Session {
   activeTab = $derived(this.tabs.find((t) => t.path === this.active))
 
   async restore() {
-    onBackend('repo:changed', (c) => void this.onChange(c))
-    // The watcher can report an operation before its undo entry exists, so undo history
-    // has its own event.
-    onBackend('undo:changed', (c) => {
-      this.undoRevision[c.path] = (this.undoRevision[c.path] ?? 0) + 1
-    })
-    // Global and included config apply to every repository, so a change refreshes them all:
-    // signing, identity, and pull and merge defaults are read again.
-    onBackend('gitconfig:changed', () => {
-      for (const t of this.tabs) {
-        this.revision[t.path] = (this.revision[t.path] ?? 0) + 1
-        this.configRevision[t.path] = (this.configRevision[t.path] ?? 0) + 1
-      }
-    })
+    this.listen()
     const st = await this.run(() => RestoreSession())
     if (!st) return
     this.tabs = st.tabs
@@ -96,6 +83,24 @@ class Session {
       this.error = `Couldn't reopen: ${st.failed.map((f) => f.path).join(', ')}`
     }
     await this.refreshRecent()
+  }
+
+  /** Follows what the backend says changed: files on disk, undo history, git config. */
+  listen() {
+    onBackend('repo:changed', (c) => void this.onChange(c))
+    // The watcher can report an operation before its undo entry exists, so undo history
+    // has its own event.
+    onBackend('undo:changed', (c) => {
+      this.undoRevision[c.path] = (this.undoRevision[c.path] ?? 0) + 1
+    })
+    // Global and included config apply to every repository, so a change refreshes them all:
+    // signing, identity, and pull and merge defaults are read again.
+    onBackend('gitconfig:changed', () => {
+      for (const t of this.tabs) {
+        this.revision[t.path] = (this.revision[t.path] ?? 0) + 1
+        this.configRevision[t.path] = (this.configRevision[t.path] ?? 0) + 1
+      }
+    })
   }
 
   async choose() {

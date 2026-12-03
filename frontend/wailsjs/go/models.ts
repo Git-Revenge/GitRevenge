@@ -3770,6 +3770,8 @@ export namespace app {
 	export class UndoInfo {
 	    undo: string;
 	    redo: string;
+	    undoCommit: string;
+	    redoCommit: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new UndoInfo(source);
@@ -3779,6 +3781,8 @@ export namespace app {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.undo = source["undo"];
 	        this.redo = source["redo"];
+	        this.undoCommit = source["undoCommit"];
+	        this.redoCommit = source["redoCommit"];
 	    }
 	}
 	

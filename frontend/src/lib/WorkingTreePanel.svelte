@@ -731,34 +731,95 @@
     onMenu?.([...keys, ...people], x, y)
   }
 
-  /** The commit just made, while undoing it is still the next undo. */
-  let justCommitted = $state<{ id: string; summary: string; body: string; undo: string } | null>(null)
-
-  async function undoCommit() {
-    const done = justCommitted
-    if (!done) return
-    justCommitted = null
-    // Something else may have happened since; undo must not take that back instead.
-    const state = await session.run(() => UndoState(path))
-    if (state?.undo !== done.undo) return
-    // Pushed since committing: this would leave the remote behind, so it asks first.
-    const shared = await PushedUndo(path, true).catch(() => null)
-    if (shared?.total) pushedUndo = { done, shared }
-    else await takeBack(done)
+  interface Committed {
+    id: string
+    summary: string
+    body: string
+    /** It amended the last commit: undone, the box ticks Amend again, to make it again. */
+    amend: boolean
+    /** The undo's label, for asking first when the commit is already pushed. */
+    undo: string
   }
 
-  let pushedUndo = $state<{ done: NonNullable<typeof justCommitted>; shared: app.SharedCommits } | null>(null)
+  /** The commit made last here, while it's the next step for undo or for redo (#1230). */
+  let justCommitted = $state<Committed | null>(null)
+  /** Undoing it is the next undo: the strip offers that. */
+  let undoNext = $state(false)
+  /** Undoing it put its message back in the box, for a redo to take out again. */
+  let givenBack = false
+  /** Counts reads of the undo history, so an answer a newer read overtook is dropped. */
+  let historyReads = 0
 
-  async function takeBack(done: NonNullable<typeof justCommitted>) {
+  // Undo and redo can come from anywhere: the strip, the toolbar, Ctrl+Z, the palette. Each
+  // changes the undo history, which the session counts.
+  $effect(() => {
+    void session.undoRevision[path]
+    untrack(() => void followHistory())
+  })
+
+  /**
+   * Keeps the strip and the box in step with the undo history: the strip goes when undoing the
+   * commit is no longer next, undoing it puts its message back, and redoing it takes that out.
+   */
+  async function followHistory() {
+    if (!justCommitted) return
+    const read = ++historyReads
+    const state = await UndoState(path).catch(() => null)
+    const c = justCommitted
+    if (read !== historyReads || !state || !c) return
+    if (state.undoCommit === c.id) {
+      // Next again, as after a redo: the message goes with the commit, if it's as the undo left it.
+      if (givenBack && summary === c.summary && body === c.body && amend === c.amend) {
+        summary = ''
+        body = ''
+        showBody = false
+        amend = false
+      }
+      givenBack = false
+      undoNext = true
+    } else if (state.redoCommit === c.id) {
+      undoNext = false
+      givenBack ||= giveBack(c)
+    } else {
+      // Something else was done since: the commit is no longer the next step either way.
+      justCommitted = null
+      undoNext = false
+      givenBack = false
+    }
+  }
+
+  /** Puts an undone commit's message back in the box. A message started since stays: it's newer. */
+  function giveBack(c: Committed): boolean {
+    if (summary.trim() || body.trim() || amend) return false
+    summary = c.summary
+    body = c.body
+    showBody ||= c.body !== ''
+    amend = c.amend
+    return true
+  }
+
+  async function undoCommit() {
+    const c = justCommitted
+    if (!c || busy) return
+    busy = true
+    // Something else may have happened since; undo must not take that back instead.
+    const state = await session.run(() => UndoState(path))
+    const next = state?.undoCommit === c.id
+    // Pushed since committing: this would leave the remote behind, so it asks first.
+    const shared = next ? await PushedUndo(path, true).catch(() => null) : null
+    busy = false
+    if (!next) await followHistory()
+    else if (shared?.total) pushedUndo = { done: c, shared }
+    else await takeBack()
+  }
+
+  let pushedUndo = $state<{ done: Committed; shared: app.SharedCommits } | null>(null)
+
+  async function takeBack() {
     busy = true
     await session.run(() => Undo(path))
     busy = false
-    // A new message started since then stays: it's newer than the old one.
-    if (!summary.trim() && !body.trim()) {
-      summary = done.summary
-      body = done.body
-      showBody ||= done.body !== ''
-    }
+    await followHistory()
     await refresh()
   }
 
@@ -770,12 +831,16 @@
     if (!canCommit) return
     busy = true
     const message = body.trim() ? `${summary.trim()}\n\n${body.trim()}` : summary.trim()
-    const committed = { summary: summary.trim(), body: body.trim() }
+    const committed = { summary: summary.trim(), body: body.trim(), amend }
     const id = await session.run(() => CommitChanges(path, message, amend))
     busy = false
     if (id) {
       const state = await session.run(() => UndoState(path))
-      justCommitted = state?.undo ? { id, ...committed, undo: state.undo } : null
+      // A read of the history still under way may have begun before this commit: this replaces it.
+      historyReads++
+      justCommitted = state?.undoCommit === id ? { id, ...committed, undo: state.undo } : null
+      undoNext = !!justCommitted
+      givenBack = false
       showBody = false
       summary = ''
       body = ''
@@ -1146,7 +1211,7 @@
       void commit()
     }}
   >
-    {#if justCommitted}
+    {#if justCommitted && undoNext}
       <p class="committed" role="status">
         Committed <code>{justCommitted.id.slice(0, 7)}</code>
         <button type="button" class="btn sm text" disabled={busy} onclick={undoCommit}>Undo</button>
@@ -1205,7 +1270,7 @@
 
 {#if pushedUndo}
   {@const p = pushedUndo}
-  <PushedUndoDialog {path} verb="Undo" label={p.done.undo} shared={p.shared} onConfirm={() => takeBack(p.done)} onClose={() => (pushedUndo = null)} />
+  <PushedUndoDialog {path} verb="Undo" label={p.done.undo} shared={p.shared} onConfirm={takeBack} onClose={() => (pushedUndo = null)} />
 {/if}
 
 {#if ignoring}
