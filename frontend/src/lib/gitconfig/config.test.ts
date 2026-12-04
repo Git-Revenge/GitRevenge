@@ -162,6 +162,20 @@ describe('showKey', () => {
     expect(gitConfig.focusKey).toBe('user.name')
   })
 
+  // The commit template is read from the person's own config alone (#1237).
+  it("with own, opens the person's file, though the repository's sets the key too", async () => {
+    api.EffectiveGitConfig.mockResolvedValue([entry('commit.template', 'global', GLOBAL), entry('commit.template', 'local', local('/a'))])
+    await gitConfig.showKey('/a', 'commit.template', true)
+    expect(gitConfig.selected).toBe(GLOBAL)
+    expect(gitConfig.focusKey).toBe('commit.template')
+  })
+
+  it('with own, opens global config to add the key where only the repository or system config sets it', async () => {
+    api.EffectiveGitConfig.mockResolvedValue([entry('commit.template', 'system', '/etc/gitconfig'), entry('commit.template', 'local', local('/a'))])
+    await gitConfig.showKey('/a', 'commit.template', true)
+    expect(gitConfig.selected).toBe(GLOBAL)
+  })
+
   it('adds an included file to the files it offers', async () => {
     api.EffectiveGitConfig.mockResolvedValue([entry('user.name', 'global', '/home/me/work.inc')])
     await gitConfig.showKey('/a', 'user.name')

@@ -97,15 +97,18 @@ class GitConfigTab {
 
   /** Opens the tab at the file that sets key for a repository (or global config with no
    * repository) and points the Settings view at it. Where nothing sets it, the repository's
-   * own file opens, ready to add it. */
-  async showKey(repo: string, key: string) {
+   * own file opens, ready to add it. With own, only the person's own config counts, for a
+   * setting the app takes from there alone (commit.template): their file that sets it, or
+   * global config to add it, never the repository's. */
+  async showKey(repo: string, key: string, own = false) {
     await this.show(repo)
     const id = canonicalKey(key)
-    const source = this.effective.findLast((e) => canonicalKey(e.key) === id && e.scope !== 'system' && e.file)
-    if (source && !samePath(source.file, this.selected)) {
-      const known = this.scopes.find((s) => samePath(s.path, source.file))
+    const source = this.effective.findLast((e) => canonicalKey(e.key) === id && e.file && (own ? e.scope === 'global' : e.scope !== 'system'))
+    const file = source?.file ?? (own ? this.global : '')
+    if (file && !samePath(file, this.selected)) {
+      const known = this.scopes.find((s) => samePath(s.path, file))
       if (known) await this.select(known.path)
-      else await this.showFile(source.file, repo)
+      else await this.showFile(file, repo)
     }
     this.view = 'settings'
     this.focusKey = key

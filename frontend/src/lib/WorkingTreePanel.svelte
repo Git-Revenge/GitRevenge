@@ -20,6 +20,7 @@
     PushedUndo,
     CommitChanges,
     CommitDetail,
+    CommitTemplate,
     DiscardFiles,
     IgnoredFiles,
     IgnoreFileNames,
@@ -60,6 +61,7 @@
   import { gitConfig } from './gitconfig/config.svelte'
   import { tick, untrack } from 'svelte'
   import { appendTrailer, asPerson, trailerKeyChoices } from './trailers'
+  import { untouched } from './commitTemplate'
   import { session } from './session.svelte'
   import { canStage, openSubmodule, submoduleNote, submoduleTitle } from './submodule'
   import { showDiscarded, toasts } from './toasts.svelte'
@@ -119,6 +121,28 @@
   $effect(() => {
     if (!amend) drafts.set(path, { summary, body })
   })
+
+  /** The commit template the person's own git config names (#1237): an empty box starts from
+   * it, as git's editor does. */
+  let template = $state<git.CommitTemplate | null>(null)
+  /** The box holds the template's message as the template left it: committing that would say
+   * nothing of the commit, so it waits until something is said. */
+  let unchanged = $derived(!amend && untouched(template, summary, body))
+
+  /** Starts an empty box from the template. Amend, and a message already in the box, come first. */
+  function startFromTemplate() {
+    if (!template || amend || summary.trim() || body.trim()) return
+    summary = template.summary
+    body = template.body
+    showBody ||= body !== ''
+  }
+
+  /** Reads the template, which can change between commits, and starts an empty box from it. */
+  async function loadTemplate() {
+    template = await CommitTemplate(path).catch(() => null)
+    startFromTemplate()
+  }
+  void loadTemplate()
 
   let files = $derived(wt?.status.files ?? [])
 
@@ -202,7 +226,7 @@
     const mine = me.email ? email.toLowerCase() === me.email.toLowerCase() : name === me.name
     return mine ? null : { shown: info.author.name || name, full: `${name} <${email}>` }
   })
-  let canCommit = $derived(summary.trim() !== '' && (amend ? canAmend : staged.length > 0) && conflicted.length === 0 && !busy)
+  let canCommit = $derived(summary.trim() !== '' && !unchanged && (amend ? canAmend : staged.length > 0) && conflicted.length === 0 && !busy)
   /** The checked-out branch, for saying where a commit will go. '' when there isn't one. */
   let headText = $derived(head ?? session.activeTab?.head ?? '')
   let detached = $derived(headText.startsWith('detached'))
@@ -215,6 +239,7 @@
     if (amend) return summary.trim() ? (pushedTo.length ? "Ready to amend a commit that's already pushed." : 'Ready to amend the last commit.') : 'Say what the amended commit does.'
     if (!staged.length) return 'Stage what belongs in this commit, then say what it does.'
     if (!summary.trim()) return `${plural(staged.length, 'file')} going in. Now say what the commit does.`
+    if (unchanged) return `${plural(staged.length, 'file')} going in. Now fill in the template to say what the commit does.`
     return `${plural(staged.length, 'file')} going in, and ready to go.`
   })
   let commitLabel = $derived.by(() => {
@@ -224,6 +249,7 @@
     if (conflicted.length) return `Resolve ${plural(conflicted.length, 'conflict')} to commit`
     if (!staged.length) return 'Stage a file to commit it'
     if (!summary.trim()) return `Describe it to commit ${plural(staged.length, 'file')}`
+    if (unchanged) return `Fill in the template to commit ${plural(staged.length, 'file')}`
     if (detached) return 'Commit anyway, without a branch'
     return `Commit ${plural(staged.length, 'file')}${branch ? ` to ${branch}` : ''}`
   })
@@ -838,9 +864,11 @@
       const nl = msg.indexOf('\n')
       summary = nl < 0 ? msg : msg.slice(0, nl)
       body = nl < 0 ? '' : msg.slice(nl + 1).trim()
-    } else if (stash) {
-      ;({ summary, body } = stash)
+    } else {
+      if (stash) ({ summary, body } = stash)
       stash = null
+      // Set aside before the template had been read, the box may be empty.
+      startFromTemplate()
     }
   }
 
@@ -914,6 +942,7 @@
         body = ''
         showBody = false
         amend = false
+        startFromTemplate()
       }
       givenBack = false
       undoNext = true
@@ -928,9 +957,10 @@
     }
   }
 
-  /** Puts an undone commit's message back in the box. A message started since stays: it's newer. */
+  /** Puts an undone commit's message back in the box. A message started since stays: it's newer.
+   * The template as it started the box isn't one. */
   function giveBack(c: Committed): boolean {
-    if (summary.trim() || body.trim() || amend) return false
+    if (amend || ((summary.trim() || body.trim()) && !unchanged)) return false
     summary = c.summary
     body = c.body
     showBody ||= c.body !== ''
@@ -987,17 +1017,19 @@
       amend = false
       stash = null
       drafts.delete(path)
+      // The next commit starts from the template again, as git's editor does each time.
+      void loadTemplate()
       if (!ofCommits(current?.mode)) openFile(null)
       onCommitted?.(id)
     }
     await refresh()
   }
 
-  /** Commits, as the button does. With something to commit and nothing said about it yet, the
-   * cursor goes where that's said. */
+  /** Commits, as the button does. With something to commit and nothing said about it yet, nor
+   * anything past the commit template, the cursor goes where that's said. */
   export function commitNow() {
     if (!wt || canCommit) return void commit()
-    if (!summary.trim() && !conflicted.length && (amend ? canAmend : staged.length > 0)) summaryBox?.focus()
+    if ((!summary.trim() || unchanged) && !conflicted.length && (amend ? canAmend : staged.length > 0)) summaryBox?.focus()
   }
 
   /** Commit's keys, which can be changed (#1235). Outside the panel the command answers them;
@@ -1408,6 +1440,17 @@
         >
       {/if}
     </div>
+    {#if !amend && template?.problem && !summary.trim() && !body.trim()}
+      <p class="template-problem" role="note">
+        <span>Your commit template, <code>{template.path}</code>, isn't used. {template.problem}</span>
+        <button type="button" class="btn sm text" onclick={() => gitConfig.showKey(path, 'commit.template', true)}>Git Config</button>
+      </p>
+    {:else if !amend && template?.notes?.length}
+      <details class="template-notes">
+        <summary>Notes from your commit template</summary>
+        <pre>{template.notes.join('\n')}</pre>
+      </details>
+    {/if}
     {#if amend && pushedNote}
       <p class="pushed" role="note" title={pushedTo.length > 2 ? pushedTo.join(', ') : undefined}><Icon name="warning" size={14} /><span>{pushedNote}</span></p>
     {/if}
@@ -2187,6 +2230,43 @@
     flex: none;
     margin-top: 2px;
     color: var(--warning);
+  }
+
+  /* The commit template's comment lines (#1237): guidance for writing the message, never part of
+     it. Kept as written, since templates draw rulers to type against. */
+  .template-notes {
+    font-size: calc(13px * var(--ui-scale));
+    color: var(--ink-mute);
+  }
+
+  .template-notes summary {
+    width: fit-content;
+    cursor: pointer;
+  }
+
+  .template-notes pre {
+    max-height: 12em;
+    margin: 6px 0 0;
+    overflow: auto;
+    font-family: var(--font-mono);
+    font-size: calc(12px * var(--ui-scale));
+    line-height: 1.45;
+    color: var(--ink-soft);
+  }
+
+  .template-problem {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 6px;
+    margin: 0;
+    font-size: calc(13px * var(--ui-scale));
+    line-height: 1.4;
+    color: var(--ink-mute);
+  }
+
+  .template-problem code {
+    overflow-wrap: anywhere;
   }
 
   .commit-row {
