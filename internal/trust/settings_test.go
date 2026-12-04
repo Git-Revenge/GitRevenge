@@ -13,10 +13,10 @@ import (
 )
 
 // whyOf says what the scan makes of one setting in the own config of a repository whose
-// working folder is empty.
+// working folder is empty, by a path with no link on the way, as the scan has it from git.
 func whyOf(t *testing.T, key, value string) string {
 	t.Helper()
-	return whyIn(t, t.TempDir(), key, value)
+	return whyIn(t, physical(t), key, value)
 }
 
 // whyIn says what the scan makes of one setting in the own config of the repository at dir.

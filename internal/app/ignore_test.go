@@ -25,6 +25,18 @@ func changedPaths(t *testing.T, a *App, path string) []string {
 	return out
 }
 
+// excludesFile is a core.excludesFile outside the repository, by a path with no link on the
+// way: macOS's temporary folder is behind one, and opening a repository whose own config names
+// a file through a link asks first.
+func excludesFile(t *testing.T) string {
+	t.Helper()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return filepath.Join(dir, "g")
+}
+
 func TestIgnoreAndUndo(t *testing.T) {
 	t.Parallel()
 	a := newTestApp(t)
@@ -33,7 +45,7 @@ func TestIgnoreAndUndo(t *testing.T) {
 	fx.Commit("base")
 	fx.WriteFile("cache/a.bin", "x\n")
 	fx.WriteFile("notes.txt", "x\n")
-	fx.Git("config", "core.excludesFile", filepath.Join(t.TempDir(), "g"))
+	fx.Git("config", "core.excludesFile", excludesFile(t))
 	tab, _ := a.OpenRepo(fx.Dir)
 
 	pv, err := a.PreviewIgnore(tab.Path, git.IgnoreTarget{Scope: git.IgnoreRoot}, "/cache/")
@@ -73,7 +85,7 @@ func TestStopIgnoring(t *testing.T) {
 	fx.CommitFile(".gitignore", "*.log\n", "base")
 	fx.WriteFile("a.log", "x\n")
 	fx.WriteFile("b.log", "x\n")
-	fx.Git("config", "core.excludesFile", filepath.Join(t.TempDir(), "g"))
+	fx.Git("config", "core.excludesFile", excludesFile(t))
 	tab, _ := a.OpenRepo(fx.Dir)
 
 	ig, err := a.IgnoredFiles(tab.Path)
