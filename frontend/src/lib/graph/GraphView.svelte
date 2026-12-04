@@ -2460,6 +2460,7 @@
       if (p.done || performance.now() - marksAt > 2000) void loadMarks()
       cache.setTotal(p.rows, !p.done, p.paused, p.estimate)
       if (p.refsReady) cache.invalidate() // labels arrived after the first rows
+      if (p.relaid) cache.invalidate() // lanes moved in rows already read (#1225)
       if (p.reset || p.done) {
         widest = 1
         railW = 0

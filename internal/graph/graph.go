@@ -181,6 +181,13 @@ type Graph struct {
 	cfg         layout       // pinned lanes and tip kinds, fixed before the first Add
 	checkpoints []checkpoint // in row order; the first is before row 0
 	nextCP      int          // the row before which the next checkpoint is taken
+
+	// skipped holds each commit a back-merge took in with no line down to it, trusting a Trunk
+	// lane to get there (#1202), with the row of the first merge that did so, until the
+	// commit's own row: see joinBack.
+	skipped map[oid]int32
+	// relaid counts the times joinBack laid rows out again.
+	relaid int
 }
 
 // New returns an empty Graph.
@@ -348,6 +355,15 @@ func (p *pinning) reserved() int {
 	return p.n
 }
 
+// isTip reports whether a Trunk lane starts at the commit.
+func (p *pinning) isTip(id oid) bool {
+	if p == nil {
+		return false
+	}
+	_, ok := p.tips[id]
+	return ok
+}
+
 // ErrOutOfOrder is Add's error for a commit that comes after one of its parents. Git's date
 // order never lists one so, but a history git lists by date alone and git.Log puts in order
 // itself can, past what Log holds back (#1190).
@@ -381,6 +397,14 @@ func (g *Graph) Add(c git.LogCommit) error {
 	// git lists an edge commit with no parents: it has them, on the server.
 	if edge, ok := g.cfg.edge[id]; ok && len(ps) == 0 {
 		ps = edge
+	}
+	// A commit a back-merge took in, which no lane came down to after all: the merge gets its
+	// line to it back (#1225). A Trunk tip is where its own lane starts, as #1202 meant.
+	if at, ok := g.skipped[id]; ok {
+		delete(g.skipped, id)
+		if !g.cur.waiting(id) && !g.cfg.pins.isTip(id) {
+			g.joinBack(at)
+		}
 	}
 	row := len(g.ids)
 	if row == g.nextCP {
@@ -417,7 +441,62 @@ func (g *Graph) Add(c git.LogCommit) error {
 	}
 	g.nodeCol = append(g.nodeCol, uint16(min(col, 0xffff)))
 	g.nodeColor = append(g.nodeColor, uint16(color%0x10000))
+	if merge == mergeBack {
+		// What the ring took in with no lane waiting for it, which a Trunk lane should reach.
+		for _, p := range ps[1:] {
+			if _, ok := g.skipped[p]; !ok && !g.cur.waiting(p) {
+				if g.skipped == nil {
+					g.skipped = map[oid]int32{}
+				}
+				g.skipped[p] = int32(row)
+			}
+		}
+	}
 	return nil
+}
+
+// joinBack gives the back-merge at row at its line to the commit it took in, which arrives
+// with no lane come down to it: no Trunk lane reached it after all. It's someone else's main,
+// or one rewritten since, which only the merge brings in (#1225). The merge is a plain one
+// from now on, and the rows from the last checkpoint at or before it are laid out again,
+// each with the lanes it had, but for those the line changes: a lane in a column of its own
+// from the merge down, and lanes started after it, which may take another column or colour.
+//
+// It's rare, and costs no more than laying those rows out did. The rows were seen already,
+// so Relaid goes up: whoever drew them draws them again.
+func (g *Graph) joinBack(at int32) {
+	delete(g.cfg.merges, at)
+	k := sort.Search(len(g.checkpoints), func(k int) bool { return g.checkpoints[k].row > int(at) }) - 1
+	cp := g.checkpoints[k]
+	g.checkpoints = g.checkpoints[:k+1]
+	g.nextCP = cp.row + checkpointGap(len(cp.lanes))
+	// A lane's colour is given as it starts, so those started from here on are given again.
+	g.laneStart = g.laneStart[:cp.nextColor]
+	st := cp.unpack(g.parents)
+	for i := cp.row; i < len(g.ids); i++ {
+		if i == g.nextCP {
+			g.checkpoints = append(g.checkpoints, st.pack(i))
+			g.nextCP = i + checkpointGap(len(st.lanes))
+		}
+		ps := g.parents[g.parentStart[i]:g.parentStart[i+1]]
+		before := st.nextColor
+		col, color := step(&st, &g.cfg, g.ids[i], ps, g.parentStart[i], nil, false, g.cfg.merges[int32(i)])
+		for range st.nextColor - before {
+			g.laneStart = append(g.laneStart, int32(i))
+		}
+		g.nodeCol[i] = uint16(min(col, 0xffff))
+		g.nodeColor[i] = uint16(color % 0x10000)
+	}
+	g.cur = st
+	g.relaid++
+}
+
+// Relaid counts the times rows already laid out were laid out again, as a back-merge got its
+// line back (#1225). Rows read before it went up may since have changed.
+func (g *Graph) Relaid() int {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+	return g.relaid
 }
 
 // LaneStart returns the row of the commit that started the lane with the given colour (a
@@ -698,6 +777,12 @@ func step(st *state, cfg *layout, id oid, ps []oid, base int32, row *Row, pack b
 				break
 			}
 		}
+		// A back-merge on a Trunk lane, where the Trunk moved up to the branch that took it in:
+		// the lane goes on down the branch's first parents, so no Trunk lane is left to reach
+		// the commit taken in. The merge keeps its line, as a plain one (#1225).
+		if pi > 0 && target < 0 && merge == mergeBack && col < reserved {
+			merge = mergePlain
+		}
 		// A back-merge or a pull takes in a parent that another lane already reaches, so a
 		// line to it would only cross every lane between: the commit is a ring instead. So is
 		// a branch's merge of a commit a Trunk lane waits for, whatever its subject says. A
@@ -794,4 +879,14 @@ func (st *state) newColor() int {
 	c := st.nextColor
 	st.nextColor++
 	return c
+}
+
+// waiting reports whether a lane waits for the commit.
+func (st *state) waiting(id oid) bool {
+	for _, l := range st.lanes {
+		if l.used && l.want == id {
+			return true
+		}
+	}
+	return false
 }

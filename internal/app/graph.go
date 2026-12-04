@@ -45,6 +45,8 @@ type GraphProgress struct {
 	Estimate int `json:"estimate"`
 	// Reset means a reloaded graph replaced the displayed one; cached rows are stale.
 	Reset bool `json:"reset"`
+	// Relaid means rows already read were laid out again (#1225): read them again.
+	Relaid bool `json:"relaid"`
 	// Late is news beside a load under a path focus (labels, the whole history's count, a
 	// rename): read those again, and leave the rest as it was.
 	Late  bool   `json:"late"`
@@ -154,7 +156,7 @@ func (a *App) openRepo(path string) (*session.Repo, error) {
 }
 
 func (a *App) emitGraphProgress(path string, p session.GraphProgress) {
-	ev := GraphProgress{Path: path, Rows: p.Rows, Done: p.Done, RefsReady: p.RefsReady, Paused: p.Paused, Estimate: p.Estimate, Reset: p.Reset, Late: p.Late}
+	ev := GraphProgress{Path: path, Rows: p.Rows, Done: p.Done, RefsReady: p.RefsReady, Paused: p.Paused, Estimate: p.Estimate, Reset: p.Reset, Relaid: p.Relaid, Late: p.Late}
 	if p.Err != nil {
 		ev.Error = p.Err.Error()
 	}
