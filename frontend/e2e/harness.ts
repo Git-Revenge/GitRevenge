@@ -413,13 +413,25 @@ const mounts = {
     if (scenario.current) session.active = '/r'
     const { peopleTab } = await import('../src/lib/people/tab.svelte')
     Object.assign(win, { __peopleTab: () => ({ open: peopleTab.open, repo: peopleTab.repo, ask: peopleTab.ask && JSON.parse(JSON.stringify(peopleTab.ask)) }) })
-    // Runs a command by its id, as picking it in the palette does.
+    // Runs a command by its id, as picking it in the palette does. Lists every command there
+    // is, shown in the palette or not, as Customize keyboard shortcuts does, and gives one keys.
     const { commands } = await import('../src/lib/commands.svelte')
-    Object.assign(win, { __runCommand: (id: string) => commands.all().find((c) => c.id === id)?.run() })
+    Object.assign(win, {
+      __runCommand: (id: string) => commands.all().find((c) => c.id === id)?.run(),
+      __commands: () => commands.all().map((c) => ({ id: c.id, hidden: !!c.hidden, shortcut: c.shortcut ?? '' })),
+      __rebind: (id: string, keys: string | null) => commands.rebind(id, keys),
+    })
+    if (scenario.commandKeys) window.addEventListener('keydown', (e) => commands.dispatch(e))
     // A discard from the diff offers its Undo in a toast (#1234).
     if (scenario.toasts) {
       const { default: Toasts } = await import('../src/lib/ui/Toasts.svelte')
       mount(Toasts, { target: document.body })
+    }
+    // The palette itself, opened as Ctrl+K opens it (#1235).
+    if (scenario.palette) {
+      const { default: CommandPalette } = await import('../src/lib/CommandPalette.svelte')
+      mount(CommandPalette, { target: document.body })
+      Object.assign(win, { __palette: () => (commands.paletteOpen = true) })
     }
   },
   // Patches from a dropped file or the clipboard (#1025): the repository view on screen, with

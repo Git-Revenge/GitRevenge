@@ -6,7 +6,7 @@
   import { menuOut, scrim } from './ui/motion'
 
   /** Sections in the order they're listed when nothing is typed. */
-  const GROUP_ORDER = ['Repository', 'Branch', 'Go to', 'Tabs', 'Recent', 'View', 'App']
+  const GROUP_ORDER = ['Repository', 'Branch', 'Changes', 'Go to', 'Tabs', 'Recent', 'View', 'App']
   /** Rows shown at most; typing narrows the rest. */
   const LIMIT = 80
 

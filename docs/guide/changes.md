@@ -30,7 +30,7 @@ Discarding asks you to confirm first, since it throws your changes away. What it
 
 ## Committing
 
-Write a **Summary** (required) and, if you like, a longer **Description**. Keep the summary under about 72 characters; the app warns you when it's longer. Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to commit.
+Write a **Summary** (required) and, if you like, a longer **Description**. Keep the summary under about 72 characters; the app warns you when it's longer. Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to commit, in the box or anywhere outside a text box. While a merge or rebase waits for its **Continue**, that key outside the box presses Continue instead.
 
 You can also amend the last commit.
 
@@ -46,6 +46,17 @@ If your git config signs commits (`commit.gpgsign`), commits made in Git Revenge
 - With every file ticked, it's a plain `git stash`. Otherwise it's `git stash push` with those files.
 
 After stashing, **Undo** in the message that appears pops the stash straight back. Stashes are listed in the **Stashes** panel of the sidebar. Right-click one to **Apply**, **Pop** or **Drop** it.
+
+## From the command palette
+
+The panel's buttons are in the command palette too, under **Changes**: **Stage all changes**, **Unstage all changes**, **Discard all unstaged changes…**, **Stash changes…**, **Pop the latest stash**, **Apply the latest stash**, **Amend the last commit** and **Commit**. Each one is listed only while it would do something, so **Pop the latest stash** is there while you have a stash. Each brings up the changes panel, where the result shows.
+
+- **Discard all unstaged changes…** asks first, as the button does, with the focus on **No**.
+- **Stash changes…** opens the stash sheet with the cursor in its message.
+- **Amend the last commit** ticks **Amend** and puts the cursor in the summary.
+- **Commit** commits as the button does. With no summary written yet, it puts the cursor in the summary.
+
+Any of them can be given a key in [Customize keyboard shortcuts](settings.md#changing-them). Commit's <kbd>Ctrl</kbd>+<kbd>Enter</kbd> can be changed there too, and the commit box shows the new key beside the commit button.
 
 ## Undo and redo
 

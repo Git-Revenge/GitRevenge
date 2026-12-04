@@ -26,11 +26,10 @@
     { group: 'Sidebar', title: 'Show in the graph', keys: ['Enter'] },
     { group: 'Sidebar', title: 'Check out', keys: ['Space'] },
     { group: 'Sidebar', title: 'Open the menu', keys: ['Menu', 'Shift+F10'] },
-    { group: 'Commit', title: 'Commit the staged changes', keys: ['Mod+Enter'] },
     { group: 'Dialogs and menus', title: 'Close', keys: ['Escape'] },
   ]
 
-  const ORDER = ['App', 'Tabs', 'Repository', 'Branch', 'View', 'Graph', 'Sidebar', 'Commit', 'Dialogs and menus']
+  const ORDER = ['App', 'Tabs', 'Repository', 'Branch', 'Changes', 'View', 'Graph', 'Sidebar', 'Dialogs and menus']
 
   // Read once on open; tab numbers collapse into one line rather than nine.
   const groups = (() => {

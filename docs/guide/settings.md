@@ -337,4 +337,4 @@ In the sidebar's list, the keys are different: see [the commit graph](graph.md#b
 
 ### Changing them
 
-Choose **Customize keyboard shortcuts…** from the command palette, or **Customize…** in [Settings › Keyboard](#keyboard), where it opens over Settings. Every command in the palette is listed, with its keys. Record new keys for any of them, including commands that have none yet. Changes are saved as you make them.
+Choose **Customize keyboard shortcuts…** from the command palette, or **Customize…** in [Settings › Keyboard](#keyboard), where it opens over Settings. Every command in the palette is listed, with its keys, including those the palette lists only while they'd do something, such as **Pop the latest stash**. Record new keys for any of them, including commands that have none yet. Changes are saved as you make them.

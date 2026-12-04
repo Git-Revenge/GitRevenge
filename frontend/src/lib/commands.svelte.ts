@@ -76,6 +76,12 @@ class Commands {
     await SetKeybindings(next)
   }
 
+  /** A command's keys as they stand: the user's own, or else its default. "" when unbound. For
+   * keys a view handles itself on the command's behalf, such as Commit's in the commit box. */
+  keyFor(id: string, fallback: string): string {
+    return id in this.overrides ? this.overrides[id] : fallback
+  }
+
   /** The commands, other than except, whose keys include shortcut. */
   conflicts(shortcut: string, except: string): Command[] {
     const want = parseShortcut(shortcut)
