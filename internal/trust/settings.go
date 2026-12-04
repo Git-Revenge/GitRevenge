@@ -78,7 +78,8 @@ func parseRules(text string) (rules, error) {
 		pattern, why = strings.TrimSpace(pattern), strings.TrimSpace(why)
 		switch kind {
 		case "ok":
-		case "ask", "ask:notbool", "ask:true", "ask:false", "ask:nottrue", "ask:bang", "ask:outsidemodules":
+		case "ask", "ask:notbool", "ask:true", "ask:false", "ask:nottrue", "ask:bang", "ask:outsidemodules",
+			"ask:notplainpath", "ask:notplainkey", "ask:notplainurl":
 			if why == "" {
 				return nil, fmt.Errorf("settings.txt line %d: %s doesn't say why", n+1, pattern)
 			}

@@ -159,7 +159,7 @@ func readTemplate(p string) (text, problem string) {
 	if err != nil {
 		return "", fmt.Sprintf("It can't be read: %v.", err)
 	}
-	if !info.Mode().IsRegular() {
+	if !PlainFile(info) {
 		return "", "It isn't a plain file."
 	}
 	// Something put in its place since it was looked at, such as a link, isn't read either.
@@ -205,18 +205,18 @@ func linkOnTheWay(p string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		if leadsElsewhere(at, info) {
+		if LeadsElsewhere(at, info) {
 			return at, nil
 		}
 	}
 	return "", nil
 }
 
-// leadsElsewhere reports whether the item at p, as Lstat describes it, is a link: a symbolic
+// LeadsElsewhere reports whether the item at p, as Lstat describes it, is a link: a symbolic
 // link, or a junction, a folder Windows makes stand for another. Go calls a junction only
 // irregular, as it does the placeholder cloud storage leaves for a file, which is the file;
 // only a link has somewhere it leads to read.
-func leadsElsewhere(p string, info fs.FileInfo) bool {
+func LeadsElsewhere(p string, info fs.FileInfo) bool {
 	switch {
 	case info.Mode()&fs.ModeSymlink != 0:
 		return true
@@ -225,6 +225,14 @@ func leadsElsewhere(p string, info fs.FileInfo) bool {
 		return err == nil
 	}
 	return false
+}
+
+// PlainFile reports whether info, from Stat or an open file's Stat, is a file whose contents can
+// be read as they are: not a folder, a pipe, a device or a socket. On Windows Go calls a file
+// irregular when another program keeps a mark on it, as cloud storage does on the placeholder it
+// leaves for a file, which still reads as the file.
+func PlainFile(info fs.FileInfo) bool {
+	return info.Mode().IsRegular() || runtime.GOOS == "windows" && info.Mode().Type() == fs.ModeIrregular
 }
 
 // splitTemplate takes a template's text apart: its message, as a summary and a body, and its

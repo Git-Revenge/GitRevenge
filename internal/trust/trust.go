@@ -336,7 +336,9 @@ func remoteFolder(root, remote string) (dir string, network, ok bool) {
 			}
 		}
 	}
-	if runtime.GOOS == "windows" && (strings.HasPrefix(u, `\\`) || strings.HasPrefix(u, "//")) {
+	// \??\ is how Windows names a path it takes as it is, \??\UNC\server\share among them; git
+	// hands it on, and Windows reaches whatever it names.
+	if runtime.GOOS == "windows" && (strings.HasPrefix(u, `\\`) || strings.HasPrefix(u, "//") || strings.HasPrefix(u, `\??\`) || strings.HasPrefix(u, "/??/")) {
 		return "", true, true
 	}
 	p := filepath.FromSlash(u)
@@ -388,7 +390,8 @@ func (s *scanner) worktrees(top place) []Finding {
 			found = append(found, Finding{Kind: "config", Name: "config.worktree", Why: "is a git config file the app couldn't read", Where: where})
 			continue
 		}
-		p := place{where: where, gitDir: filepath.Dir(f), common: top.common}
+		// git reads a relative path in these settings from the working tree they're for.
+		p := place{where: where, gitDir: filepath.Dir(f), common: top.common, workTree: workTreeOf(filepath.Dir(f))}
 		for _, e := range entries {
 			if why := s.why(e[0], e[1], p); why != "" {
 				found = append(found, Finding{Kind: "config", Name: e[0], Value: e[1], Why: why, Where: where})
@@ -459,13 +462,18 @@ func each(n int, fn func(i int)) {
 //
 // The index is read as data: git lists it from an empty git folder of the scan's own, in a
 // folder outside the repository, so none of the repository's settings is in force, whatever
-// they are. A split index keeps part of itself in another file beside it, which git looks for
-// in its git folder: that one isn't listed, and the caller says so.
+// they are. A split index keeps part of itself in another file, which git looks for beside the
+// index when its own git folder hasn't one, so it reads that from the repository too. Neither is
+// read unless it's a plain file: git would wait on a pipe, or read a device forever.
 func (s *scanner) gitlinks(p place) (paths []string, ok bool) {
 	index := filepath.Join(p.gitDir, "index")
-	if _, err := os.Stat(index); err != nil {
+	info, err := os.Stat(index)
+	if err != nil {
 		// Nothing staged yet: nothing recorded.
 		return nil, os.IsNotExist(err)
+	}
+	if !git.PlainFile(info) || !plainSharedIndexes(p.gitDir) {
+		return nil, false
 	}
 	s.mu.Lock()
 	format := s.formats[p.gitDir]
@@ -571,11 +579,8 @@ func gitDirOf(dir string) (string, bool) {
 	if info.IsDir() {
 		return dotGit, true
 	}
-	if info.Size() > 4096 {
-		return "", false
-	}
-	data, err := os.ReadFile(dotGit)
-	if err != nil {
+	data, ok := readSmall(dotGit, 4096)
+	if !ok {
 		return "", false
 	}
 	target, ok := strings.CutPrefix(strings.TrimSpace(string(data)), "gitdir:")
@@ -591,8 +596,8 @@ func gitDirOf(dir string) (string, bool) {
 // commonOf returns the folder a git folder's config and hooks are in: itself, or for a
 // linked worktree's the one its commondir file names.
 func commonOf(gitDir string) string {
-	data, err := os.ReadFile(filepath.Join(gitDir, "commondir"))
-	if err != nil {
+	data, ok := readSmall(filepath.Join(gitDir, "commondir"), 4096)
+	if !ok {
 		return gitDir
 	}
 	target := strings.TrimSpace(string(data))
@@ -669,11 +674,16 @@ func isGitDir(dir string) bool {
 // git reads the file as data, from a folder outside the repository, so the repository's own
 // settings aren't in force while it does. A missing file has none.
 func readConfig(ctx context.Context, runner *git.Runner, file string) ([][2]string, error) {
-	if _, err := os.Stat(file); err != nil {
+	info, err := os.Stat(file)
+	if err != nil {
 		if os.IsNotExist(err) {
 			return nil, nil
 		}
 		return nil, err
+	}
+	// A pipe or a device, which git would wait on, or read forever.
+	if !git.PlainFile(info) {
+		return nil, errors.New(file + " isn't a plain file")
 	}
 	out, err := runner.Run(ctx, git.Cmd{
 		Dir:      os.TempDir(),
@@ -769,6 +779,18 @@ func (s *scanner) why(key, value string, p place) string {
 		if p.workTree != "" && inside(filepath.Join(p.common, "modules"), resolve(p.workTree, value)) {
 			return ""
 		}
+	case "ask:notplainpath":
+		if plainPath(value, p.base()) {
+			return ""
+		}
+	case "ask:notplainkey":
+		if literalKey(value) || plainPath(value, p.base()) {
+			return ""
+		}
+	case "ask:notplainurl":
+		if plainURL(value, p.base()) {
+			return ""
+		}
 	}
 	// git gives every submodule's git folder a core.worktree that points back at where the
 	// submodule is checked out.
@@ -835,12 +857,8 @@ func inside(dir, p string) bool {
 // isLFSHook reports whether a hook file is the one Git LFS installs: a check that git-lfs is
 // there, then "git lfs <name>". Anything else in the file, and it's listed like any other.
 func isLFSHook(file, name string) bool {
-	info, err := os.Stat(file)
-	if err != nil || info.Size() > 4096 {
-		return false
-	}
-	data, err := os.ReadFile(file)
-	if err != nil {
+	data, ok := readSmall(file, 4096)
+	if !ok {
 		return false
 	}
 	ran := false

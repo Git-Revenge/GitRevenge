@@ -131,7 +131,8 @@ func TestAFolderOnAnotherComputerIsAskedAboutUnseen(t *testing.T) {
 	t.Parallel()
 	urls := []string{"file://attacker.invalid/share/x.git"}
 	if runtime.GOOS == "windows" {
-		urls = append(urls, `\\attacker.invalid\share\x.git`, "//attacker.invalid/share/x.git")
+		// \??\ is how Windows names a path it takes as it is: git hands it on.
+		urls = append(urls, `\\attacker.invalid\share\x.git`, "//attacker.invalid/share/x.git", `\??\UNC\attacker.invalid\share\x.git`)
 	}
 	for _, url := range urls {
 		fx := gittest.New(t)

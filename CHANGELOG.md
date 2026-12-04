@@ -51,6 +51,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - When the system asks for reduced motion, nothing in the window moves. Only the parts with a reduced-motion rule of their own were still: the tab bar's underline still slid from tab to tab, and washes still faded in, in Settings, the tab bar and elsewhere. The High Contrast theme, which stills everything itself, was already right. (#1260, #1269)
 - A repository that sets `core.sha1dcBackend`, which git 2.56.1 documents, opens without asking to be trusted for it. The setting picks one of git's own SHA-1 implementations and runs nothing. (#1267, #1270)
 
+### Security
+
+- The question asked before opening a repository whose own settings would run programs now also asks when they name a file git reads, or a place it reaches, that isn't plainly on this computer: one on another computer, a device or a pipe, or one a link leads to. On Windows, reaching another computer makes the system sign in to it as you, and a pipe can keep git waiting. That covers the ignore and attributes files (`core.excludesFile`, `core.attributesFile`), `diff.orderFile`, `mailmap.file`, `blame.ignoreRevsFile`, the fsck skip lists, an SSH signing key (`user.signingKey`), `fetch.bundleURI`, Git LFS's addresses and submodules' URLs, and a remote whose URL names another computer in Windows's `\??\` form. A plain file or folder on this computer, such as the `.git-blame-ignore-revs` many projects suggest, still opens without the question. `gc.repackFilterTo`, a folder git writes some of the repository's contents to, is always asked about. The question's own reading of a repository no longer waits on a pipe, or reads a device, found where it expects a file. (#1279, #1280)
+
 ## [1.2.1] - 2026-11-30
 
 ### Fixed
