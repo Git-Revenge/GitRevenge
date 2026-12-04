@@ -208,6 +208,7 @@ ok core.quotePath
 ok core.repositoryFormatVersion
 ok core.restrictinheritedhandles
 ok core.safecrlf
+ok core.sha1dcBackend
 ok core.sharedRepository
 ok core.sparseCheckout
 ok core.sparseCheckoutCone
