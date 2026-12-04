@@ -9,13 +9,15 @@ Emily meant to look at `feature/offline-cache`, and merged it into `main` instea
 
 Press <kbd>Ctrl</kbd>+<kbd>Z</kbd> to undo the last operation, and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> to redo it. The Undo button in the toolbar, and the command palette, name what will be undone (*Undo: Merge feature/offline-cache*) so you can check before you press.
 
-You can undo commits, checkouts, merges, cherry-picks, rebases, resets, reverts and pulls, and several in a row.
+You can undo commits, checkouts, merges, cherry-picks, rebases, resets, reverts, pulls and discards, and several in a row.
 
 Undoing a commit keeps its changes staged, so you can fix them and commit again.
 
 ### When undo says no
 
 Undo only acts while the repository is exactly where that operation left it. If something has moved since, such as another commit or a checkout in a terminal, it refuses rather than guess, and says so. Nothing is lost when that happens: the reflog still has every earlier state.
+
+A discard only changed files, so only those files count: undoing it puts them back if nothing has changed them since. If something has, it says where the discarded files are kept, so you can take what you need by hand.
 
 ## Finding lost work with the reflog
 
@@ -32,5 +34,5 @@ Git keeps a record of everywhere HEAD and each branch have been, called the *ref
 
 ## Good to know
 
-- **Discarded changes are different.** Changes you discard from the working tree were never committed, so neither undo nor the reflog can bring them back. That's why discarding asks first.
+- **Discarded changes are kept for a while, not for good.** Changes you discard were never committed, so the reflog doesn't have them, but Undo does. It keeps them while the discard can still be undone, and for a day after the repository's tab closes. After that they're gone, which is why discarding still asks first.
 - **Stashes are safer than discarding.** If you're not sure you'll need some changes, **Stash** them instead. They're listed in the sidebar until you apply or drop them.

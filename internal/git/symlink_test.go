@@ -100,7 +100,10 @@ func TestLinkedFolderLeadingOutIsRefused(t *testing.T) {
 	if err := repo.SetWorkTreeContent("vendor/new.txt", "new\n"); err == nil {
 		t.Error("made a file through a folder link that leads out of the repository")
 	}
-	if err := repo.removeUntracked("vendor/secret.txt"); err == nil {
+	untracked := func(p string) []FileStatus {
+		return []FileStatus{{Path: p, Untracked: true, Index: "?", WorkTree: "?"}}
+	}
+	if _, err := repo.Discard(ctx, untracked("vendor/secret.txt"), newAside(t, fx)); err == nil {
 		t.Error("deleted a file through a folder link that leads out of the repository")
 	}
 	if got := mustRead(t, secret); got != "outside\n" {
@@ -111,8 +114,11 @@ func TestLinkedFolderLeadingOutIsRefused(t *testing.T) {
 	}
 
 	// Deleting the link itself is fine: it's in the repository, and only the link goes.
-	if err := repo.removeUntracked("vendor"); err != nil {
+	if _, err := repo.Discard(ctx, untracked("vendor"), newAside(t, fx)); err != nil {
 		t.Errorf("removing the link itself: %v", err)
+	}
+	if _, err := os.Lstat(fx.Path("vendor")); !os.IsNotExist(err) {
+		t.Errorf("the link is still there: %v", err)
 	}
 	if _, err := os.Stat(secret); err != nil {
 		t.Errorf("removing the link took what it pointed at: %v", err)

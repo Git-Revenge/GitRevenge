@@ -28,5 +28,5 @@ You've changed a file, and want to commit some of it now and keep the rest for l
 
 - **Changed your mind?** <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes the commit and leaves its changes staged, so nothing is lost. See [Undo a mistake](undo-a-mistake.md).
 - **Forgot something?** Stage it, tick **Amend**, and commit again. The last commit is replaced, message included, so you can fix that too.
-- **Discarding is permanent.** **Discard hunk** and the discard buttons throw changes away, so each asks you to confirm first.
+- **Discarded by mistake?** **Discard hunk** and the discard buttons throw changes away, so each asks you to confirm first. If you meant No, <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings them back, as long as you haven't changed those files since.
 - **Signed commits.** If your git config signs commits, so does Git Revenge. Nothing to set up.

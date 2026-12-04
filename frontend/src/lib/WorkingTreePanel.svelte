@@ -59,7 +59,7 @@
   import { appendTrailer, asPerson, trailerKeyChoices } from './trailers'
   import { session } from './session.svelte'
   import { canStage, openSubmodule, submoduleNote, submoduleTitle } from './submodule'
-  import { toasts } from './toasts.svelte'
+  import { showDiscarded, toasts } from './toasts.svelte'
   import { diffTools, diffToolItems } from './difftool.svelte'
   import { ignoreRules } from './ignorerules/ignoreRules.svelte'
   import Icon, { type IconName } from './ui/Icon.svelte'
@@ -562,7 +562,12 @@
   async function discard(paths: string[]) {
     confirmDiscard = null
     if (current && paths.includes(current.file)) openFile(null)
-    await act(() => DiscardFiles(path, paths))
+    busy = true
+    // What it throws away is kept for Undo (#1234): its step's label comes back.
+    const label = await session.run(() => DiscardFiles(path, paths))
+    busy = false
+    await refresh()
+    showDiscarded(path, label)
   }
 
   // Ignoring files. Quick picks write a rule straight away; anything that needs a choice,

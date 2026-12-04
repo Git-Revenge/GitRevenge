@@ -399,8 +399,9 @@ func (r *Repo) indexMode(ctx context.Context, path string) (string, error) {
 }
 
 // SetWorkTreeContent overwrites a file on disk, keeping its permissions. Used to discard
-// selected hunks or lines. This cannot be undone. A symbolic link is refused with ErrSymlink:
-// writing to it would change the file it points at, which may be outside the repository.
+// selected hunks or lines: on its own, it can't be undone, so the app keeps a copy first
+// (CopyAside, #1234). A symbolic link is refused with ErrSymlink: writing to it would change
+// the file it points at, which may be outside the repository.
 func (r *Repo) SetWorkTreeContent(path string, content string) error {
 	p, err := r.inside(path)
 	if err != nil {

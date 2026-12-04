@@ -26,7 +26,7 @@ Your changes are in two lists, by filename under their folders, with line counts
 
 After a commit, the panel shows its SHA with an **Undo** button, which brings the changes back staged and restores the message, unless you've started a new one. Undoing the commit with <kbd>Ctrl</kbd>+<kbd>Z</kbd> or the toolbar's **Undo** restores it the same way, and a redo takes it out again. An undone amend comes back with **Amend** ticked. The SHA goes away once something else is done.
 
-Discarding asks you to confirm first, since it throws your changes away. The walkthrough [Stage and commit](../walkthroughs/first-commit.md) goes through it from start to finish.
+Discarding asks you to confirm first, since it throws your changes away. What it throws away is kept, though, and a message in the corner says what went. **Undo** in that message, the toolbar's **Undo** or <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings it back, byte for byte, as long as nothing has changed those files since. Each discard is one step of Undo: a file, **Discard all…**, or a hunk or lines from the diff. The copies are kept in the repository's git folder while their step can still be undone, and for a day after the repository's tab closes. A discard takes files only: a folder that holds a repository of its own is left for you to delete yourself. The walkthrough [Stage and commit](../walkthroughs/first-commit.md) goes through it from start to finish.
 
 ## Committing
 

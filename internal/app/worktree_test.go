@@ -44,7 +44,7 @@ func TestWorkingTreeFlow(t *testing.T) {
 	}
 
 	// Discard decides from fresh status: new.txt is untracked, so it's deleted.
-	if err := a.DiscardFiles(tab.Path, []string{"new.txt"}); err != nil {
+	if _, err := a.DiscardFiles(tab.Path, []string{"new.txt"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(fx.Path("new.txt")); !os.IsNotExist(err) {
