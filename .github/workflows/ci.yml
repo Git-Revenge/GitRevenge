@@ -45,9 +45,10 @@ jobs:
           if echo "$files" | grep -qE '^\.github/workflows/'; then all=true; fi
           go=$all
           frontend=$all
-          # Go code, its modules, the Wails project and packaging; the generated bindings
-          # live under frontend/ and count for both.
-          if echo "$files" | grep -qE '\.go$|^go\.(mod|sum)$|^wails\.json$|^build/|^\.golangci|^frontend/wailsjs/'; then go=true; fi
+          # Go code, and anything under internal/ (what the Go code embeds or reads, as the
+          # trust scan's settings.txt and semdiff's testdata), its modules, the Wails project
+          # and packaging; the generated bindings live under frontend/ and count for both.
+          if echo "$files" | grep -qE '\.go$|^internal/|^go\.(mod|sum)$|^wails\.json$|^build/|^\.golangci|^frontend/wailsjs/'; then go=true; fi
           if echo "$files" | grep -qE '^frontend/'; then frontend=true; fi
           echo "go=$go" >> "$GITHUB_OUTPUT"
           echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
