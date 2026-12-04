@@ -17,11 +17,20 @@ import (
 	"time"
 )
 
-// baseArgs are prepended to every invocation so output is stable and machine-readable.
+// baseArgs are prepended to every invocation, and git passes them on to the git commands it
+// starts itself. They make output stable and machine-readable, and keep git from reading a
+// commit template a repository's config names.
 var baseArgs = []string{
 	"-c", "core.quotepath=off",
 	"-c", "color.ui=false",
 	"-c", "core.pager=cat",
+	// git reads commit.template from any config, the repository's own included, when it commits
+	// without being given the message: with --no-edit, as folding into the last commit and
+	// finishing a merge do. A repository's could name a file on another computer, which reading
+	// connects to, or a pipe that never ends. The app reads the user's own template itself
+	// (CommitTemplate). /dev/null is an empty template on every system, Git for Windows's
+	// included: as if none were set (#1237).
+	"-c", "commit.template=/dev/null",
 }
 
 // Runner executes git commands with a fixed binary and a safe environment.

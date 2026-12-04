@@ -63,6 +63,11 @@ func (a *App) CommitChanges(path, message string, amend bool) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	// As git does: a message still the template's says nothing of this commit (#1237). An
+	// amend starts from the last commit's message, not the template.
+	if !amend && r.Git.CommitTemplate(context.Background()).Untouched(message) {
+		return "", userError("The message is still your commit template's. Change it to say what this commit does.")
+	}
 	summary, _, _ := strings.Cut(strings.TrimSpace(message), "\n")
 	label := "Commit “" + summary + "”"
 	if amend {
@@ -75,6 +80,16 @@ func (a *App) CommitChanges(path, message string, amend bool) (string, error) {
 		return cerr
 	})
 	return sha, commitErr(err)
+}
+
+// CommitTemplate is the message the user's own commit.template starts a commit from, for the
+// commit box to start from; why it isn't used, when it isn't (#1237).
+func (a *App) CommitTemplate(path string) (git.CommitTemplate, error) {
+	r, err := a.openRepo(path)
+	if err != nil {
+		return git.CommitTemplate{}, err
+	}
+	return r.Git.CommitTemplate(context.Background()), nil
 }
 
 // LastCommitMessage returns HEAD's message, to prefill an amend.

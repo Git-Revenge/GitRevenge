@@ -121,6 +121,8 @@ export function CommitRows(arg1:string,arg2:Array<string>):Promise<Array<number>
 
 export function CommitSignatures(arg1:string,arg2:Array<string>):Promise<Array<git.SignatureCheck>>;
 
+export function CommitTemplate(arg1:string):Promise<git.CommitTemplate>;
+
 export function CompareCommits(arg1:string,arg2:string,arg3:string):Promise<app.Comparison>;
 
 export function CompareVersions(arg1:string,arg2:git.RangeSide,arg3:git.RangeSide,arg4:boolean,arg5:boolean):Promise<app.VersionsCompared>;

@@ -37,6 +37,12 @@ You can also amend the last commit. Staged changes that belong in an older commi
 
 If your git config signs commits (`commit.gpgsign`), commits made in Git Revenge are signed too, with GPG or SSH as your config says.
 
+### A commit template
+
+If your git config names a commit template (`commit.template`), an empty box starts from it, as git's editor does: its first line is the summary and the rest the description. Lines that start with the comment character (`#` unless `core.commentChar` says otherwise) are notes for writing the message rather than part of it, so they're kept apart, under **Notes from your commit template**. A message that's still the template's, as it came, can't be committed: say something of your own first, as git asks. **Amend** starts from the last commit's message instead, and a message you've already begun stays as it is.
+
+Only a template your own config names is used: your global or system git config. A repository's config can't name one, since it could name any file on your computer and have its text put in the box. Your template is read only when it's a plain text file on this computer's own drives that no link leads to, neither the file itself nor a folder on the way to it, so a repository can't point a link of its own somewhere else; when yours isn't used, the box says why. Git Revenge only ever reads it: it never runs the file or opens it in another program. git itself reads a repository's template for some commits made without a message, such as amending with `--no-edit`, so the git that Git Revenge runs is told there's none.
+
 ## Stashing
 
 **Stash…** sets uncommitted changes aside, with a message if you want one. It lists every changed file with a tick, so you can stash some files and keep working on the rest. The selected files start ticked, or all of them when none are selected, and a file's own stash button, or **Stash** in its right-click menu, starts with just that file.

@@ -4432,6 +4432,26 @@ export namespace git {
 	        this.merge = source["merge"];
 	    }
 	}
+	export class CommitTemplate {
+	    path: string;
+	    summary: string;
+	    body: string;
+	    notes: string[];
+	    problem: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new CommitTemplate(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.path = source["path"];
+	        this.summary = source["summary"];
+	        this.body = source["body"];
+	        this.notes = source["notes"];
+	        this.problem = source["problem"];
+	    }
+	}
 	export class ConfigEntry {
 	    scope: string;
 	    file: string;
