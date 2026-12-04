@@ -31,7 +31,9 @@ func (r *Repo) CountLines(ctx context.Context, st *Status) {
 	}
 	counts := parseNumstat(out)
 	for i := range st.Files {
-		if c, ok := counts[st.Files[i].Path]; ok {
+		// A submodule has no lines: git counts the "Subproject commit" line it writes for one.
+		// Its row says which way its commit moved instead (#1240).
+		if c, ok := counts[st.Files[i].Path]; ok && !st.Files[i].Submodule {
 			st.Files[i].Added, st.Files[i].Deleted, st.Files[i].Binary = c.added, c.deleted, c.binary
 		}
 	}
@@ -44,7 +46,7 @@ func (r *Repo) CountLines(ctx context.Context, st *Status) {
 func (r *Repo) countParts(ctx context.Context, st *Status) {
 	var both []string
 	for _, f := range st.Files {
-		if f.Staged() && f.WorkTree != "." {
+		if f.Staged() && f.WorkTree != "." && !f.Submodule {
 			both = append(both, f.Path)
 		}
 	}

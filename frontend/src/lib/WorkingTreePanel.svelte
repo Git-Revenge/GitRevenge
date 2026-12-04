@@ -1052,13 +1052,13 @@
     <input type="checkbox" class="tick" aria-label="Select {f.path}, {side}" checked={selected.has(key)} onclick={(e) => tickRow(side, f.path, e.shiftKey)} />
     <button class="name" data-file-row onkeydown={(e) => rowKey(e, side, f.path)} onclick={() => show(f, side)} oncontextmenu={(e) => fileMenu(e, f)} title={f.origPath ? `${f.origPath} → ${f.path}` : f.path}>
       <span class="code s-{st.kind}" title={st.label}><Icon name={st.icon} size={14} /><span class="visually-hidden">{st.label}</span></span>
-      <span class="path">{fileName(f.path)}</span>
+      <span class="path" class:whole={f.submodule}>{fileName(f.path)}</span>
       {#if f.origPath}<span class="from">from {f.origPath}</span>{/if}
       {#if tickOf(f) === 'part'}<span class="partly" title={side === 'staged' ? 'The rest of its changes are unstaged' : 'The rest of its changes are staged'}>{side === 'staged' ? 'part · rest below' : 'part · rest above'}</span>{/if}
       {#if formatOnly.has(f.path)}<span class="fmt-only" title="Only how the code is written changed">formatting only</span>{/if}
       {#if f.caseClash}<span class="partly" title="Another file has the same name in different letter case">case clash</span>{/if}
       {#if f.caseTwin}<span class="partly" title="Another file has the same name in different letter case. Windows and macOS can keep only one.">case twin</span>{/if}
-      {#if f.submodule}<span class="partly" title={submoduleTitle(f, side === 'staged')}>{submoduleNote(f, side === 'staged')}</span>{/if}
+      {#if f.submodule}<span class="partly sub-note" title={submoduleTitle(f, side === 'staged')}>{submoduleNote(f, side === 'staged')}</span>{/if}
       {#if lines.binary}
         <span class="binary">binary</span>
       {:else if lines.added || lines.deleted}
@@ -1627,6 +1627,22 @@
     font-family: var(--font-mono);
     font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
+  }
+
+  /* A submodule's note can run long ("2 new commits · changes inside"): it gives way, and its
+     title says it all, while the name keeps its width up to most of the row (#1240). Any
+     shrink at all, a fraction of a pixel, would put the name's ellipsis in. */
+  .partly.sub-note {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .path.whole {
+    flex-shrink: 0;
+    max-width: 60%;
   }
 
   /* A file whose changes are only formatting, read as code. */

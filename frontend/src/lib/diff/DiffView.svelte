@@ -39,6 +39,7 @@
   import ImageDiff from './ImageDiff.svelte'
   import MoveCompare from './MoveCompare.svelte'
   import NotDownloaded from './NotDownloaded.svelte'
+  import SubmoduleMoves from './SubmoduleMoves.svelte'
   import { openSubmodule, submoduleChange } from '../submodule'
   import { previewerFor } from './previews/registry'
   import SplitDiff from './SplitDiff.svelte'
@@ -172,6 +173,8 @@
   let force = $state(false)
   /** Counts downloads a partial clone finished for this view (#1003), so it loads again. */
   let downloaded = $state(0)
+  /** A submodule's diff found it isn't checked out here (#1240): nothing to open as a tab. */
+  let submoduleNotHere = $state(false)
 
   // Code or lines, and whether formatting hides, start as Settings says; the switches here
   // change this view only.
@@ -589,7 +592,9 @@
         <p><strong>{name}</strong> is a submodule: a repository of its own, recorded here by the commit it’s on.</p>
         <!-- Its hashes in mono, as everywhere else. -->
         <p>{#each submoduleChange(contents).split(/\b([0-9a-f]{7})\b/) as part, i (i)}{#if i % 2}<code>{part}</code>{:else}{part}{/if}{/each}</p>
-        {#if contents.new.exists}
+        <!-- The commits between, read inside it (#1240). -->
+        <SubmoduleMoves {path} file={target.file} {contents} mode={target.mode} bind:notHere={submoduleNotHere} />
+        {#if contents.new.exists && !submoduleNotHere}
           <button class="btn secondary" onclick={() => openSubmodule(path, target.file)}><Icon name="folder-open" size={14} />Open {name} as a tab</button>
         {/if}
       </div>

@@ -3007,18 +3007,18 @@ test.describe('before the first load has answered', () => {
       })
 
       test('whose commit moved: can be staged', async ({ page }) => {
-        await open(page, 'workingTree', scenario([file('lib', '.', 'M', { submodule: true, submoduleCommit: true })]))
+        await open(page, 'workingTree', scenario([file('lib', '.', 'M', { submodule: true, submoduleCommit: true, unstagedMove: { new: 1, back: 0 } })]))
         const row = list(page, 'Unstaged').locator('li', { has: page.locator('button.name', { hasText: 'lib' }) })
-        await expect(row.locator('button.name')).toContainText('submodule · new commit')
+        await expect(row.locator('button.name')).toContainText('submodule · 1 new commit')
         await expect(row.getByRole('button', { name: 'Discard changes to lib' })).toHaveCount(0)
         await row.getByRole('button', { name: 'Stage lib' }).click()
         await expect.poll(() => calls(page, 'StageFiles')).toEqual([['/r', ['lib']]])
       })
 
       test('staged: says a new commit is, and can be unstaged', async ({ page }) => {
-        await open(page, 'workingTree', scenario([file('lib', 'M', '.', { submodule: true })]))
+        await open(page, 'workingTree', scenario([file('lib', 'M', '.', { submodule: true, stagedMove: { new: 1, back: 0 } })]))
         const row = list(page, 'Staged').locator('li', { has: page.locator('button.name', { hasText: 'lib' }) })
-        await expect(row.locator('button.name')).toContainText('submodule · new commit')
+        await expect(row.locator('button.name')).toContainText('submodule · 1 new commit')
         await row.getByRole('button', { name: 'Unstage lib' }).click()
         await expect.poll(() => calls(page, 'UnstageFiles')).toEqual([['/r', ['lib']]])
       })

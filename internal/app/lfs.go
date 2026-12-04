@@ -88,3 +88,23 @@ func (a *App) UpdateSubmodules(path string) error {
 		return r.Git.UpdateSubmodules(ctx, o)
 	})
 }
+
+// UpdateSubmodule initializes the submodule at sub, relative to the repository, and checks out
+// the commit recorded for it (#1240): from the diff of its change, where it isn't checked out
+// or is behind the commit recorded.
+func (a *App) UpdateSubmodule(path, sub string) error {
+	return a.runNetwork(path, "submodules", func(ctx context.Context, r *session.Repo, o git.NetOptions) error {
+		return r.Git.UpdateSubmodule(ctx, o, sub)
+	})
+}
+
+// SubmoduleLog reads what moved in the submodule at sub from commit from to commit to (#1240),
+// for the diff of its change: the commits between, read inside it. With inside, to is the
+// commit checked out in it, and what isn't committed in it is counted too.
+func (a *App) SubmoduleLog(path, sub, from, to string, inside bool) (git.SubmoduleLog, error) {
+	r, err := a.openRepo(path)
+	if err != nil {
+		return git.SubmoduleLog{}, err
+	}
+	return r.Git.SubmoduleLog(context.Background(), sub, from, to, inside)
+}

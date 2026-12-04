@@ -607,6 +607,8 @@ export function StopHistorySearch(arg1:string):Promise<app.TrailerFilterState>;
 
 export function StopIgnoring(arg1:string,arg2:string,arg3:git.IgnoreLine,arg4:boolean):Promise<git.IgnoreLine>;
 
+export function SubmoduleLog(arg1:string,arg2:string,arg3:string,arg4:string,arg5:boolean):Promise<git.SubmoduleLog>;
+
 export function Submodules(arg1:string):Promise<Array<git.Submodule>>;
 
 export function TakeConflictSide(arg1:string,arg2:string,arg3:string):Promise<void>;
@@ -684,6 +686,8 @@ export function UnstageFiles(arg1:string,arg2:Array<string>):Promise<void>;
 export function UpdateChecks():Promise<boolean>;
 
 export function UpdateStack(arg1:string,arg2:Array<string>):Promise<Array<string>>;
+
+export function UpdateSubmodule(arg1:string,arg2:string):Promise<void>;
 
 export function UpdateSubmodules(arg1:string):Promise<void>;
 

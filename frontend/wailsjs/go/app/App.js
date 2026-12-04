@@ -1198,6 +1198,10 @@ export function StopIgnoring(arg1, arg2, arg3, arg4) {
   return window['go']['app']['App']['StopIgnoring'](arg1, arg2, arg3, arg4);
 }
 
+export function SubmoduleLog(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['app']['App']['SubmoduleLog'](arg1, arg2, arg3, arg4, arg5);
+}
+
 export function Submodules(arg1) {
   return window['go']['app']['App']['Submodules'](arg1);
 }
@@ -1352,6 +1356,10 @@ export function UpdateChecks() {
 
 export function UpdateStack(arg1, arg2) {
   return window['go']['app']['App']['UpdateStack'](arg1, arg2);
+}
+
+export function UpdateSubmodule(arg1, arg2) {
+  return window['go']['app']['App']['UpdateSubmodule'](arg1, arg2);
 }
 
 export function UpdateSubmodules(arg1) {
