@@ -640,7 +640,11 @@ const mounts = {
     const target = scenario.diffTarget ?? { mode: 'commit', commit: 'c0ffee'.padEnd(40, '0'), file: 'internal/tides/forecast.go' }
     const { session } = await import('../src/lib/session.svelte')
     win.__changed = (path) => (session.revision[path] = (session.revision[path] ?? 0) + 1)
-    mount(DiffView, { target: host, props: { path: '/r', target, onClose: record('close'), onOpen: record('open') } })
+    // Another file, or the same one in another commit, opened in the same view.
+    const { SvelteMap } = await import('svelte/reactivity')
+    const shown = new SvelteMap<string, unknown>([['target', target]])
+    Object.assign(win, { __target: (t: unknown) => shown.set('target', t) })
+    mount(DiffView, { target: host, props: { path: '/r', onClose: record('close'), onOpen: record('open'), get target() { return shown.get('target') } } as never })
     if (scenario.withSettings) {
       const { default: SettingsDialog } = await import('../src/lib/SettingsDialog.svelte')
       mount(SettingsDialog, { target: document.body, props: { onClose: record('close') } })

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Another file's diff opens at its first change in the split view too. Only the first diff opened did: the next file, or the same file in another commit, opened at the top, with its first change off screen. (#1285, #1286)
+
 ## [1.2.2] - 2026-12-04
 
 ### Added
