@@ -1,11 +1,15 @@
 package trust
 
 import (
+	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/git-revenge/gitrevenge/internal/git"
 	"github.com/git-revenge/gitrevenge/internal/gittest"
 )
 
@@ -105,6 +109,80 @@ func TestAnOrdinarySubmoduleIsntAskedAbout(t *testing.T) {
 	}
 	if found := scan(t, fx); len(found) != 0 {
 		t.Errorf("found %+v", found)
+	}
+}
+
+// scanOpened scans the repository found from dir with the folders git reports for it, as
+// opening it does. With core.worktree set, the top folder git reports is the one it names.
+func scanOpened(t *testing.T, fx *gittest.Repo, dir string) []Finding {
+	t.Helper()
+	bin, err := exec.LookPath("git")
+	if err != nil {
+		t.Skip("git not installed")
+	}
+	out := fx.Git("-C", dir, "rev-parse", "--show-toplevel", "--absolute-git-dir", "--path-format=absolute", "--git-common-dir")
+	lines := strings.Split(out, "\n")
+	if len(lines) != 3 {
+		t.Fatalf("rev-parse said %q", out)
+	}
+	for i := range lines {
+		lines[i] = filepath.Clean(filepath.FromSlash(strings.TrimSpace(lines[i])))
+	}
+	found, err := Scan(context.Background(), git.NewRunner(bin), lines[0], lines[1], lines[2])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return found
+}
+
+// #1245: a submodule opened as a repository of its own has nothing to ask about either. Its git
+// folder is the top one then, and the core.worktree git wrote in it points back at the folder
+// opened, whose .git file names that git folder.
+func TestASubmoduleOpenedOnItsOwnIsntAskedAbout(t *testing.T) {
+	t.Parallel()
+	lib := gittest.New(t)
+	lib.CommitFile("lib.txt", "lib\n", "lib")
+	fx := gittest.New(t)
+	fx.CommitFile("a.txt", "a\n", "one")
+	fx.AddSubmodule(lib, "vendor/lib")
+	config := filepath.Join(fx.Dir, ".git", "modules", "vendor", "lib", "config")
+	if worktree := fx.Git("config", "--file", config, "core.worktree"); worktree == "" {
+		t.Fatal("git wrote no core.worktree for the submodule")
+	}
+	if found := scanOpened(t, fx, filepath.Join(fx.Dir, "vendor", "lib")); len(found) != 0 {
+		t.Errorf("found %+v", found)
+	}
+}
+
+// Only the folder opened, when its .git leads back: a top-level core.worktree anywhere else
+// still asks, a folder inside the one opened included, since git would take that folder for
+// the working files.
+func TestATopLevelCoreWorktreeElsewhereAsks(t *testing.T) {
+	t.Parallel()
+	other := gittest.New(t)
+	other.CommitFile("o.txt", "o\n", "other")
+	for _, c := range []struct {
+		name, value, open string
+		asks              bool
+	}{
+		{"the folder itself, spelled from the git folder", "..", ".", false},
+		{"the folder itself, written whole", "<root>", ".", false},
+		{"a folder inside it", "../docs", "docs", true},
+		{"a folder inside it, written whole", "<root>/docs", "docs", true},
+		{"the folder around it", "../..", ".", true},
+		{"another repository's folder", filepath.ToSlash(other.Dir), ".", true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			fx := gittest.New(t)
+			fx.CommitFile("docs/a.txt", "a\n", "one")
+			value := strings.ReplaceAll(c.value, "<root>", filepath.ToSlash(fx.Dir))
+			fx.Git("config", "core.worktree", value)
+			got := names(scanOpened(t, fx, filepath.Join(fx.Dir, c.open)))
+			if asks := slices.Contains(got, "config:core.worktree"); asks != c.asks {
+				t.Errorf("core.worktree = %s: found %v, want it asked about: %v", value, got, c.asks)
+			}
+		})
 	}
 }
 

@@ -144,6 +144,56 @@ func TestAnOrdinaryRepositoryOpensWithoutAsking(t *testing.T) {
 	}
 }
 
+// #1245: a submodule opened as a repository of its own opens without asking. git wrote a
+// core.worktree into its git folder, and it points back at the folder opened.
+func TestASubmoduleOpensOnItsOwnWithoutAsking(t *testing.T) {
+	t.Parallel()
+	lib := gittest.New(t)
+	lib.CommitFile("lib.txt", "lib\n", "lib")
+	fx := gittest.New(t)
+	fx.CommitFile("a.txt", "a\n", "one")
+	fx.AddSubmodule(lib, "lib")
+	a := newTestApp(t)
+	dir := filepath.Join(fx.Dir, "lib")
+	tab, err := a.OpenRepo(dir)
+	if err != nil {
+		t.Fatalf("OpenRepo: %v, asked %+v", err, a.TakeTrustQuestion())
+	}
+	if !fsutil.SameFolder(tab.Path, dir) {
+		t.Errorf("opened %s, want %s", tab.Path, dir)
+	}
+}
+
+// A core.worktree that moves the working files anywhere but the folder opened is asked
+// about, end to end. git reports whatever core.worktree names as the repository's top folder,
+// so the question can't be settled by comparing the two.
+func TestACoreWorktreeThatMovesTheWorkingFilesAsks(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, value, open string
+	}{
+		// Opening the repository would open the whole folder around it.
+		{"the folder around it", "../..", "."},
+		{"a folder inside it", "../docs", "docs"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			fx := gittest.New(t)
+			fx.CommitFile("docs/a.txt", "a\n", "one")
+			fx.Git("config", "core.worktree", c.value)
+			a := newTestApp(t)
+			_, err := a.OpenRepo(filepath.Join(fx.Dir, c.open))
+			if err == nil || !strings.Contains(err.Error(), "run programs") {
+				t.Fatalf("OpenRepo err = %v, want it refused", err)
+			}
+			q := a.TakeTrustQuestion()
+			if q == nil || len(q.Findings) != 1 || q.Findings[0].Name != "core.worktree" || q.Findings[0].Value != c.value {
+				t.Errorf("question = %+v", q)
+			}
+		})
+	}
+}
+
 // Looking at a repository without opening it as a tab (a group's status, its config) is
 // refused if it would run something, and doesn't count as having opened it.
 func TestOnlyOpeningATabTrustsARepository(t *testing.T) {
