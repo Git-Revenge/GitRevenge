@@ -99,8 +99,10 @@ func TestSettingsThatRunProgramsAreFound(t *testing.T) {
 		}
 		want = append(want, "config:"+name)
 	}
-	// Last, and pointing at the folder itself: once set, git works from wherever it says.
-	fx.Git("config", "core.worktree", filepath.ToSlash(fx.Dir))
+	// Last, since once set git works from wherever it says: here, another folder. (Pointing at
+	// the folder itself changes nothing, and isn't asked about: see
+	// TestATopLevelCoreWorktreeElsewhereAsks.)
+	fx.Git("config", "core.worktree", filepath.ToSlash(t.TempDir()))
 	want = append(want, "config:core.worktree")
 	slices.Sort(want)
 	found := scan(t, fx)

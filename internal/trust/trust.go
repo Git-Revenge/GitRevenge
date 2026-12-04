@@ -771,11 +771,37 @@ func (s *scanner) why(key, value string, p place) string {
 		}
 	}
 	// git gives every submodule's git folder a core.worktree that points back at where the
-	// submodule is checked out, inside the repository opened.
-	if section == "core" && variable == "worktree" && sub == "" && p.where != "" && inside(s.root, resolve(p.gitDir, value)) {
+	// submodule is checked out.
+	if section == "core" && variable == "worktree" && sub == "" && s.pointsBack(p, resolve(p.gitDir, value)) {
 		return ""
 	}
 	return r.why
+}
+
+// pointsBack reports whether a core.worktree in p's config, naming the folder at, is the one
+// git writes for a submodule. For a git folder the scan found nested in the repository opened,
+// that's a folder inside the repository. For the repository opened, it's the folder opened,
+// whose own .git leads back to p's git folder (#1245): git finds the repository from there
+// without the setting, so it changes nothing. That's what a submodule opened as a repository
+// of its own has. The .git is what settles it, since git reports whatever core.worktree names
+// as the top folder: one around the folder opened, or inside it, has no .git of its own that
+// leads back, and is asked about.
+func (s *scanner) pointsBack(p place, at string) bool {
+	if p.where != "" {
+		return inside(s.root, at)
+	}
+	gitDir, ok := gitDirOf(at)
+	return ok && same(s.root, at) && same(gitDir, p.gitDir)
+}
+
+// same reports whether a and b are the same folder, however either is spelled.
+func same(a, b string) bool {
+	ai, err := os.Stat(a)
+	if err != nil {
+		return false
+	}
+	bi, err := os.Stat(b)
+	return err == nil && os.SameFile(ai, bi)
 }
 
 // resolve reads a path from a config value: as written when it's whole, else from base.
