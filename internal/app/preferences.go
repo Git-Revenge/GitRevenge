@@ -33,6 +33,12 @@ type Preferences struct {
 	GitInUse string `json:"gitInUse"`
 	// CloneDir is the folder the clone dialog starts in, or "".
 	CloneDir string `json:"cloneDir"`
+	// EditorCommand opens a file in the user's editor, with {file} and {line}, or "" (#1236).
+	EditorCommand string `json:"editorCommand"`
+	// TerminalCommand opens a terminal in a repository's folder, or "" for TerminalDefault.
+	TerminalCommand string `json:"terminalCommand"`
+	// TerminalDefault is what an empty TerminalCommand opens on this system; read-only.
+	TerminalDefault string `json:"terminalDefault"`
 	// Zoom scales the interface, as a percentage (80 to 150).
 	Zoom int `json:"zoom"`
 	// TextSize is the interface text size, as a percentage: 100, 112 or 125 (#1116).
@@ -153,6 +159,9 @@ func (a *App) Preferences() (Preferences, error) {
 		GitPath:            s.GitPath,
 		GitInUse:           a.Environment().GitPath,
 		CloneDir:           s.CloneDir,
+		EditorCommand:      s.EditorCommand,
+		TerminalCommand:    s.TerminalCommand,
+		TerminalDefault:    terminalSaid(),
 		Zoom:               zoom,
 		TextSize:           textSize,
 		CodeSize:           codeSize,
@@ -171,7 +180,7 @@ func (a *App) Preferences() (Preferences, error) {
 }
 
 // prefFields are the Preferences fields the settings panel saves, by their JSON names.
-var prefFields = []string{"theme", "uiTheme", "graphDensity", "experimentalViews", "updateChecks", "gitPath", "cloneDir", "zoom", "textSize", "codeSize", "uiFont", "codeFont", "codeTheme", "codeGround", "forgeColors", "diffAlgorithm", "diffRibbon", "diffMoves", "diffCode", "diffHideFormatting"}
+var prefFields = []string{"theme", "uiTheme", "graphDensity", "experimentalViews", "updateChecks", "gitPath", "cloneDir", "editorCommand", "terminalCommand", "zoom", "textSize", "codeSize", "uiFont", "codeFont", "codeTheme", "codeGround", "forgeColors", "diffAlgorithm", "diffRibbon", "diffMoves", "diffCode", "diffHideFormatting"}
 
 // SetPreferences checks and saves all of the settings panel's settings.
 func (a *App) SetPreferences(p Preferences) error {
@@ -270,6 +279,15 @@ func (a *App) savePreferences(p Preferences, fields []string) error {
 			return userError("The clone folder " + p.CloneDir + " doesn't exist.")
 		}
 	}
+	p.EditorCommand = strings.TrimSpace(p.EditorCommand)
+	p.TerminalCommand = strings.TrimSpace(p.TerminalCommand)
+	for _, c := range []struct{ field, command string }{{"editorCommand", p.EditorCommand}, {"terminalCommand", p.TerminalCommand}} {
+		if has(c.field) && c.command != "" {
+			if err := checkCommand(c.command); err != nil {
+				return err
+			}
+		}
+	}
 	m, err := a.sessions()
 	if err != nil {
 		return err
@@ -308,6 +326,12 @@ func (a *App) savePreferences(p Preferences, fields []string) error {
 		}
 		if has("cloneDir") {
 			s.CloneDir = p.CloneDir
+		}
+		if has("editorCommand") {
+			s.EditorCommand = p.EditorCommand
+		}
+		if has("terminalCommand") {
+			s.TerminalCommand = p.TerminalCommand
 		}
 		if has("zoom") {
 			s.Zoom = zoom

@@ -12,6 +12,7 @@
   import { formatTime, laneVar } from '../graph/draw'
   import { day } from '../thisClone'
   import { formatShortcut, provideCommands } from '../commands.svelte'
+  import { editorLabel, openInEditor } from '../outside'
   import { session } from '../session.svelte'
   import type { DiffTarget } from './DiffView.svelte'
   import { highlightLines, languageFor, type Token } from './highlight'
@@ -206,6 +207,10 @@
   /** Lines selected in the code, as the bar under it names them. */
   let picked = $state<{ from: number; to: number } | null>(null)
   let body = $state<HTMLElement>()
+  /** Open in editor's line (#1236): the lines picked, or the one opened at, when the version shown
+   * is the one on disk. An older version's lines may be elsewhere now. */
+  let editorLine = $derived(!rev && newest ? (picked?.from ?? line ?? 0) : 0)
+  let editorSaid = $derived(editorLabel(editorLine))
 
   async function rewind(from: number, to: number) {
     const commit = shownCommit
@@ -546,6 +551,8 @@
       ><Icon name="wrap" />Wrap</button
     >
     <button class="btn quiet" onclick={() => onOpen({ mode: 'history', file })}>History</button>
+    <!-- The file on disk in the editor (#1236), at the lines picked when they're its lines. -->
+    <button class="btn quiet icon" aria-label={editorSaid} title={editorSaid} onclick={() => void openInEditor(path, writeAs || file, editorLine)}><Icon name="edit" /></button>
   </header>
   {#if steps.length > 1 && !ask}
     <VersionTrack {steps} {at} onAt={goTo} {renamedFrom} onCarryOn={carryOn} {onReveal} {way} onWay={setWay} onRestore={steps[at]?.id ? askVersion : undefined} />

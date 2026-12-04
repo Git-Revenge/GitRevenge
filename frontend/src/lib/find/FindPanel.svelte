@@ -8,6 +8,7 @@
   import { ClipboardSetText } from '../../../wailsjs/runtime/runtime.js'
   import { provideCommands } from '../commands.svelte'
   import type { MenuItem } from '../ContextMenu.svelte'
+  import { editorItem, fileItems } from '../outside'
   import type { DiffTarget } from '../diff/DiffView.svelte'
   import { errorText } from '../errors'
   import { onBackend } from '../events'
@@ -197,17 +198,23 @@
               ? [{ label: `Commits that add or remove “${searched.text}” here`, icon: 'history' as const, run: () => onHistory(historyFor(searched!, [r.file])) }]
               : []),
             { label: 'Blame', icon: 'blame', run: () => onOpen({ mode: 'blame', file: r.file, commit: at }) },
+            // The file as it is in the working tree, in other apps (#1236).
+            ...fileItems(path, r.file, { separator: true }),
             {
               label: 'Copy the path',
               icon: 'copy',
-              separator: true,
               run: () => {
                 void ClipboardSetText(r.file)
                 toasts.show(`Copied ${r.file}.`)
               },
             },
           ]
-        : [{ label: 'Blame at this line', icon: 'blame', run: () => onOpen({ mode: 'blame', file: r.file, commit: at, line: r.found.line }) }]
+        : [
+            { label: 'Blame at this line', icon: 'blame', run: () => onOpen({ mode: 'blame', file: r.file, commit: at, line: r.found.line }) },
+            // A line found in the working tree is the line the editor has; one found in a commit
+            // may have moved since, so the file opens at its top (#1236).
+            { ...editorItem(path, r.file, commit ? 0 : r.found.line), separator: true },
+          ]
     onMenu(items, e.clientX, e.clientY)
   }
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { calls, events, open } from './support'
+import { calls, events, open, showIn } from './support'
 
 // Find in files (#980): the sidebar's panel, the file it opens at a line, and the search
 // box's row. The backend is stubbed: lines arrive as find:lines events, sent here by hand
@@ -120,9 +120,10 @@ test.describe('the Find panel', () => {
 
     await rows(page).nth(0).click({ button: 'right' })
     // With a history search to start (#982): when this file gained or lost the text.
-    await expect.poll(() => menuLabels(page)).toEqual(['History', 'Commits that add or remove “km/h” here', 'Blame', 'Copy the path'])
+    // And the file in other apps (#1236): no editor is named yet, so Settings asks for one.
+    await expect.poll(() => menuLabels(page)).toEqual(['History', 'Commits that add or remove “km/h” here', 'Blame', 'Open in an editor…', await showIn(page), 'Copy the path'])
     await rows(page).nth(1).click({ button: 'right' })
-    await expect.poll(() => menuLabels(page)).toEqual(['Blame at this line'])
+    await expect.poll(() => menuLabels(page)).toEqual(['Blame at this line', 'Open in an editor…'])
   })
 
   test('Ctrl+Alt+F opens it with the text selected, and Alt+↓ goes to the next file found', async ({ page }) => {

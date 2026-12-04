@@ -7,6 +7,7 @@
   import { prefs } from './prefs.svelte'
   import type { MenuItem } from './ContextMenu.svelte'
   import { focusPathItem } from './focusPathItem'
+  import { fileItems, showItem } from './outside'
   import { commands } from './commands.svelte'
   import { linkTitle, type LinkPart } from './links/links'
   import { linkStore } from './links/links.svelte'
@@ -441,6 +442,9 @@
         ...diffToolItems(path, { mode: 'commit', commit: commitId, file: f.path, oldPath: f.oldPath }),
         // Its blame with the track's handle on this commit (#1083); a deleted file has none.
         ...(f.status === 'D' ? [] : [{ label: 'Blame at this commit', icon: 'blame' as const, run: () => openFile({ mode: 'blame', file: f.path, commit: commitId }) }]),
+        // The file as it is in the working tree, in other apps (#1236). One this commit deleted
+        // has only its folder.
+        ...fileItems(path, f.path, { editor: f.status !== 'D', separator: true }),
         focusPathItem(path, f.path),
         { label: 'Copy path', icon: 'copy', run: () => void ClipboardSetText(f.path).catch(() => false) },
       ],
@@ -453,7 +457,15 @@
   function folderMenu(e: MouseEvent, dir: string) {
     if (!onMenu || !dir) return
     e.preventDefault()
-    onMenu([focusPathItem(path, `${dir}/`), { label: 'Copy path', icon: 'copy', run: () => void ClipboardSetText(dir).catch(() => false) }], e.clientX, e.clientY)
+    onMenu(
+      [
+        focusPathItem(path, `${dir}/`),
+        { label: 'Copy path', icon: 'copy', run: () => void ClipboardSetText(dir).catch(() => false) },
+        showItem(path, dir),
+      ],
+      e.clientX,
+      e.clientY,
+    )
   }
 
   // The files where the history search's text changed in this commit, and by how much.

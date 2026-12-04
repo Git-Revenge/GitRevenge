@@ -315,6 +315,34 @@ func (r *Repo) inside(rel string) (string, error) {
 	return p, nil
 }
 
+// WorkTreeFile is where a work-tree relative path is on disk, refusing one that leads out of the
+// repository as inside does: for handing a file to another program, such as an editor (#1236).
+// The program follows a file that's a link, where the app's own writes replace it, so here the
+// link must lead somewhere in the repository too.
+func (r *Repo) WorkTreeFile(rel string) (string, error) {
+	p, err := r.inside(rel)
+	if err != nil || !isLink(p) {
+		return p, err
+	}
+	to, err := filepath.EvalSymlinks(p)
+	if err != nil {
+		// A link to nothing: there's nothing for a program to follow it to.
+		return p, nil
+	}
+	abs, err := filepath.Abs(r.dir)
+	if err != nil {
+		return "", err
+	}
+	root, err := filepath.EvalSymlinks(abs)
+	if err != nil {
+		return "", err
+	}
+	if !within(root, to) {
+		return "", fmt.Errorf("%q %w: it's a link that leads out of it", rel, ErrOutside)
+	}
+	return p, nil
+}
+
 // within reports whether p is dir or somewhere under it. Both are absolute.
 func within(dir, p string) bool {
 	back, err := filepath.Rel(dir, p)

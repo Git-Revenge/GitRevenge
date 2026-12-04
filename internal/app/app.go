@@ -57,6 +57,9 @@ type App struct {
 	emitHook func(name string, data any)
 	// clipboardHook reads the clipboard in tests (#1025).
 	clipboardHook func() (string, error)
+	// launchHook is told what would start outside the app in tests, instead of starting it:
+	// the file manager, an editor or a terminal (#1236).
+	launchHook func(launch) error
 	// updateURL overrides the GitHub releases endpoint; tests use it.
 	updateURL string
 	latest    latest

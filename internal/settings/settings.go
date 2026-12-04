@@ -81,6 +81,12 @@ type Settings struct {
 	GitPath string `json:"gitPath,omitempty"`
 	// CloneDir is the folder the clone dialog starts in, or empty for the last repo's.
 	CloneDir string `json:"cloneDir,omitempty"`
+	// EditorCommand opens a file in the user's editor (#1236): a command line with {file} and
+	// {line} in it, or empty while none is chosen.
+	EditorCommand string `json:"editorCommand,omitempty"`
+	// TerminalCommand opens a terminal in a repository's folder, with {folder} for its path if
+	// it needs it, or empty for the system's own terminal.
+	TerminalCommand string `json:"terminalCommand,omitempty"`
 	// Zoom scales the whole interface, as a percentage; 0 means 100.
 	Zoom int `json:"zoom,omitempty"`
 	// TextSize is the interface text size, as a percentage (100, 112 or 125); 0 means 100.

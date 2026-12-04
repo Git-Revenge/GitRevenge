@@ -2220,6 +2220,9 @@ export namespace app {
 	    gitPath: string;
 	    gitInUse: string;
 	    cloneDir: string;
+	    editorCommand: string;
+	    terminalCommand: string;
+	    terminalDefault: string;
 	    zoom: number;
 	    textSize: number;
 	    codeSize: number;
@@ -2249,6 +2252,9 @@ export namespace app {
 	        this.gitPath = source["gitPath"];
 	        this.gitInUse = source["gitInUse"];
 	        this.cloneDir = source["cloneDir"];
+	        this.editorCommand = source["editorCommand"];
+	        this.terminalCommand = source["terminalCommand"];
+	        this.terminalDefault = source["terminalDefault"];
 	        this.zoom = source["zoom"];
 	        this.textSize = source["textSize"];
 	        this.codeSize = source["codeSize"];

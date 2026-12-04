@@ -10,6 +10,7 @@
   import { theme as colorTheme } from './theme.svelte'
   import { repoReads } from './repoReads'
   import { provideCommands } from './commands.svelte'
+  import { openTerminal, showInFileManager, SHOW_IN } from './outside'
   import ContextMenu, { type MenuItem } from './ContextMenu.svelte'
   import Dialog, { type DialogSpec } from './Dialog.svelte'
   import Toolbar from './Toolbar.svelte'
@@ -518,6 +519,9 @@
     { id: 'repo.compareVersions', group: 'Repository', title: 'Compare two versions of a branch…', keywords: 'range-diff rebase before after versions what changed', run: () => (comparing = { branch: ctx.current(), oldTip: '' }) },
     { id: 'repo.applyClipboard', group: 'Repository', title: 'Apply the patch on the clipboard', keywords: 'paste am diff git apply clipboard', run: () => void applyClipboard() },
     { id: 'repo.worktrees', group: 'Repository', title: 'Manage worktrees…', keywords: 'worktree checkout folder parallel', run: () => (worktreesOpen = true) },
+    // Its folder in other apps (#1236).
+    { id: 'repo.showFolder', group: 'Repository', title: SHOW_IN, keywords: 'folder directory reveal explorer finder file manager browse', run: () => void showInFileManager(path) },
+    { id: 'repo.terminal', group: 'Repository', title: 'Open a terminal here', keywords: 'shell console command line prompt powershell cmd bash', run: () => void openTerminal(path) },
     {
       id: 'view.rightPanel',
       group: 'View',

@@ -30,6 +30,7 @@ func TestPreferencesRoundTrip(t *testing.T) {
 	}
 	got, _ := a.Preferences()
 	got.GitInUse = ""
+	got.TerminalDefault = ""
 	// The languages read as code come from the app, not from what was saved.
 	want.Languages = semdiff.Languages()
 	if !reflect.DeepEqual(got, want) {

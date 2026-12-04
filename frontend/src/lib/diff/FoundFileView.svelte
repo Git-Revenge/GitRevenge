@@ -6,6 +6,7 @@
   import type { git } from '../../../wailsjs/go/models'
   import { formatShortcut, provideCommands } from '../commands.svelte'
   import { lineAt, lineStarts, matchAtLine, matchesIn } from '../find/find'
+  import { editorLabel, openInEditor } from '../outside'
   import { session } from '../session.svelte'
   import Icon from '../ui/Icon.svelte'
   import Loading from '../ui/Loading.svelte'
@@ -51,6 +52,9 @@
   let stepped = $state.raw<{ for: DiffTarget; text: string; at: number } | null>(null)
   let at = $derived(stepped && stepped.for === target && stepped.text === text ? stepped.at : matchAtLine(marks, starts, target.line ?? 1))
   let atLine = $derived(marks[at] ? lineAt(starts, marks[at].from) : (target.line ?? 1))
+  /** Open in editor's line: the match's, when what's shown is the working tree's. */
+  let editorLine = $derived(target.commit ? 0 : atLine)
+  let editorSaid = $derived(editorLabel(editorLine))
 
   function step(d: 1 | -1) {
     if (!marks.length) return
@@ -77,6 +81,8 @@
     <button class="btn quiet" aria-pressed={wrap.on} onclick={toggleWrap} title="Wrap long lines ({formatShortcut('Alt+Z')})"><Icon name="wrap" />Wrap</button>
     <button class="btn quiet" onclick={() => onOpen({ mode: 'history', file: target.file })}><Icon name="history" />History</button>
     <button class="btn quiet" onclick={() => onOpen({ mode: 'blame', file: target.file, commit: target.commit, line: atLine })}><Icon name="blame" />Blame</button>
+    <!-- The file on disk in the editor (#1236), at the match when that's the version shown. -->
+    <button class="btn quiet icon" aria-label={editorSaid} title={editorSaid} onclick={() => void openInEditor(path, target.file, editorLine)}><Icon name="edit" /></button>
   </header>
 
   <div class="body code-ground">

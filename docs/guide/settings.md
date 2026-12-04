@@ -16,6 +16,7 @@ Its sections run down the left, the ones you're likely to want first, and one sh
 | [Pushing](#pushing) | Where pushes go | In the repository's git config or your global one, as you choose |
 | [Keyboard](#keyboard) | Changing the keyboard shortcuts | On this computer |
 | [Views](#views) | The experimental views | On this computer |
+| [Other apps](#other-apps) | Your editor and terminal | On this computer |
 | [Git and updates](#git-and-updates) | The git executable, where clones go, checking for updates, git config | On this computer |
 
 Under each section's title, a line says where its settings are kept. Settings opens at the section you left it on, until the app restarts.
@@ -275,6 +276,30 @@ A rule is kept in git config, the repository's or your global one, and a reposit
 ## Views
 
 A switch each for [Horizontal and Map](experimental-views.md). A view you switch on joins the graph's view menu, and nothing changes until you pick it there. Switching one off takes the graph back to Timeline or Compact. These can change or go away between versions.
+
+## Other apps
+
+The programs that [Open in editor and Open a terminal here](repositories.md#in-other-apps) start.
+
+| Setting | What it does |
+|---|---|
+| **Editor** | How **Open in editor** opens a file: its program, then what it's given. `{file}` is the file's full path and `{line}` the line, or 1 where there's none. Without `{file}`, the path goes last. Empty, nothing opens in an editor: **Open in an editor…** comes here instead. |
+| **Terminal** | What **Open a terminal here** opens. It starts in the repository's folder, and `{folder}` puts the folder's path in its command too. Empty opens this system's own: Windows Terminal, or PowerShell without it; Terminal on a Mac; on Linux the first of `x-terminal-emulator`, GNOME Terminal, Konsole, Xfce Terminal, kitty, Alacritty and xterm that's installed. |
+
+**Fill in** puts a known editor's command in the box, and **Choose…** picks the program from a file dialog and keeps what follows it. Some commands:
+
+| Editor | Command |
+|---|---|
+| VS Code | `code -g {file}:{line}` |
+| Sublime Text | `subl {file}:{line}` |
+| Zed | `zed {file}:{line}` |
+| IntelliJ IDEA and the other JetBrains IDEs | `idea --line {line} {file}`, with the IDE's own command |
+| Notepad++ | `"C:\Program Files\Notepad++\notepad++.exe" -n{line} {file}` |
+| Vim in its own window | `gvim +{line} {file}` |
+
+The program is a name on your `PATH` or a full path; a path from the current folder isn't taken. On a Mac, an app opened from the Finder has a short `PATH`, so `/opt/homebrew/bin` and `/usr/local/bin` are looked in too, where VS Code's and Homebrew's commands go. The command is checked when it's saved: that its quotes pair up, and that its program is there and is one the system can start. On Windows that's an `.exe`, or a `.cmd` or `.bat` such as VS Code's `code`.
+
+Neither runs through a shell, so nothing in a file's name is read as a command. A batch file is run by `cmd.exe`, which reads `%` as the start of a variable even in quotes, so a file whose path has a `%` in it can't be passed to one: give the editor's `.exe` instead. An editor starts in your home folder, not the repository's, since a program may look in the folder it starts in for what it runs.
 
 ## Git and updates
 

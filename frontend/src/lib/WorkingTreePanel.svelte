@@ -56,6 +56,7 @@
   import PushedUndoDialog from './PushedUndoDialog.svelte'
   import type { MenuItem } from './ContextMenu.svelte'
   import { focusPathItem } from './focusPathItem'
+  import { fileItems, showItem } from './outside'
   import { gitConfig } from './gitconfig/config.svelte'
   import { tick, untrack } from 'svelte'
   import { appendTrailer, asPerson, trailerKeyChoices } from './trailers'
@@ -695,6 +696,8 @@
     // and the rest is done in its own tab. Ignoring it would untrack it with git rm --cached,
     // which leaves .gitmodules naming a submodule that isn't there.
     const sub = f.submodule
+    // Not in the working tree: deleted there, or deleted and staged.
+    const gone = f.workTree === 'D' || (f.index === 'D' && f.workTree === '.')
     const items: MenuItem[] = [
       ...(sub ? [{ label: `Open ${name} as a tab`, icon: 'folder-open' as const, run: () => openSubmodule(path, f.path) }] : []),
       ...(isUnstaged(f) && canStage(f) ? [{ label: `Stage ${name}`, icon: 'plus' as const, run: () => stage([f.path]) }] : []),
@@ -702,6 +705,8 @@
       ...(f.conflicted || sub ? [] : [{ label: `Stash ${name}…`, icon: 'stash' as const, run: () => openStash([f.path]) }]),
       ...(unstaged && !sub ? diffToolItems(path, { mode: 'unstaged', file: f.path }, both ? `Open the unstaged changes in ${tool}` : undefined) : []),
       ...(staged && !sub ? diffToolItems(path, { mode: 'staged', file: f.path, oldPath: f.origPath }, both ? `Open the staged changes in ${tool}` : undefined) : []),
+      // In other apps (#1236): a file that's gone shows the folder it was in.
+      ...fileItems(path, f.path, { editor: !sub && !gone, separator: true }),
       focusPathItem(path, f.path),
       { label: 'Copy path', icon: 'copy', run: () => copyPath(f.path) },
       ...(sub ? [] : [{ label: 'Ignore', icon: 'eye' as const, separator: true, items: ignoreItems(f) }]),
@@ -724,6 +729,7 @@
         { label: 'Edit ignore rules…', run: () => ignoreRules.show(path) },
         { ...focusPathItem(path, `${dir}/`), separator: true },
         { label: 'Copy path', icon: 'copy', run: () => copyPath(dir) },
+        showItem(path, dir),
       ],
       e.clientX,
       e.clientY,

@@ -32,7 +32,7 @@ In the working tree, `km/h` is on two lines: line 6 of `public/map.js`, the map'
 
 The line under the options says what it found and how long it took: "2 lines in 2 files · 46 ms". It stops at the first 10,000 lines, and says so; narrow it with **Files**, **Whole word** or **Match case**. A match is within one line, as git's are. It's quick on big repositories: `git grep` searches the Linux kernel's 97,000 files in under a second.
 
-Right-click a file for its **History**, its **Blame**, **Copy the path**, and the history search for that file alone. Right-click a line for **Blame at this line**.
+Right-click a file for its **History**, its **Blame**, **Open in editor**, **Show in Explorer**, **Copy the path**, and the history search for that file alone. Right-click a line for **Blame at this line**, and **Open in editor** at that line when the search was of the working tree (see [In other apps](repositories.md#in-other-apps)).
 
 ### From the search box
 

@@ -254,6 +254,7 @@ const mounts = {
   async blame() {
     host.style.cssText = 'display:block;height:100vh'
     const { default: BlameView } = await import('../src/lib/diff/BlameView.svelte')
+    if (scenario.loadPrefs) await (await import('../src/lib/prefs.svelte')).prefs.load()
     // [ and ] step along the track (#1078), as the app's own key handler runs them.
     const { commands } = await import('../src/lib/commands.svelte')
     window.addEventListener('keydown', (e) => commands.dispatch(e))
@@ -304,6 +305,7 @@ const mounts = {
       window.addEventListener('keydown', (e) => commands.dispatch(e))
     }
     const { default: FoundFileView } = await import('../src/lib/diff/FoundFileView.svelte')
+    if (scenario.loadPrefs) await (await import('../src/lib/prefs.svelte')).prefs.load()
     mount(FoundFileView, { target: host, props: { path: '/repo', target: scenario.foundTarget as DiffTarget, onClose: record('close'), onOpen: record('open') } })
   },
   async start() {
@@ -405,6 +407,7 @@ const mounts = {
   async repoView() {
     host.style.cssText = 'display:block;height:100vh'
     const { default: RepoView } = await import('../src/lib/RepoView.svelte')
+    if (scenario.loadPrefs) await (await import('../src/lib/prefs.svelte')).prefs.load()
     mount(RepoView, { target: host, props: { path: '/r' } })
     // What an author's card asks the People tab for, which the app shell would then show.
     const { session } = await import('../src/lib/session.svelte')
@@ -565,6 +568,8 @@ const mounts = {
       session.tabs = [{ path: '/r', name: 'tidewater' } as (typeof session.tabs)[number]]
       session.active = '/r'
     }
+    // Sent to a box here, as Open in editor with no editor named sends the user (#1236).
+    if (scenario.settingsAt) (await import('../src/lib/commands.svelte')).commands.openSettings(...scenario.settingsAt)
     mount(SettingsDialog, { target: host, props: { onClose: record('close') } })
   },
   // Opening a repository the app refuses for want of trust, then the dialog that asks.

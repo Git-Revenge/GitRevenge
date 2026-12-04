@@ -311,9 +311,13 @@ export function OpenDiffTool(arg1:string,arg2:git.DiffToolTarget):Promise<void>;
 
 export function OpenGitConfig(arg1:string):Promise<app.ConfigDoc>;
 
+export function OpenInEditor(arg1:string,arg2:string,arg3:number):Promise<void>;
+
 export function OpenMergeTool(arg1:string,arg2:string):Promise<void>;
 
 export function OpenRepo(arg1:string):Promise<app.RepoTab>;
+
+export function OpenTerminal(arg1:string):Promise<void>;
 
 export function OwnMoveAge(arg1:string):Promise<number>;
 
@@ -562,6 +566,8 @@ export function SetWebLinks(arg1:string,arg2:boolean):Promise<void>;
 export function SetWorkTreeContent(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string):Promise<string>;
 
 export function ShowFolder(arg1:string):Promise<void>;
+
+export function ShowInFileManager(arg1:string,arg2:string):Promise<void>;
 
 export function ShowRemoteFolder(arg1:string,arg2:string):Promise<void>;
 
