@@ -45,7 +45,9 @@
   import type { app, git } from '../../wailsjs/go/models'
   import type { DiffTarget } from './diff/DiffView.svelte'
   import { ofCommits } from './diff/target'
-  import { provideCommands } from './commands.svelte'
+  import { commands, formatShortcut, isMac, provideCommands } from './commands.svelte'
+  import { changeSets, COMMIT_COMMAND, COMMIT_KEYS } from './changeCommands'
+  import { isTyping, matchesShortcut, parseShortcut } from './shortcuts'
   import { adjacentFile, FILTER_FROM, fileName, fileRows, moveOnFrom, readTreeChoice, type FileRow } from './fileList'
   import FileListTools from './FileListTools.svelte'
   import IgnoreDialog, { type IgnoreSubject } from './IgnoreDialog.svelte'
@@ -141,9 +143,12 @@
       })
       .catch(() => {})
   })
-  let conflicted = $derived(files.filter((f) => f.conflicted))
-  let unstaged = $derived(files.filter((f) => !f.conflicted && (f.untracked || f.workTree !== '.')))
-  let staged = $derived(files.filter((f) => !f.untracked && !f.conflicted && f.index !== '.'))
+  /** The files as the lists and their buttons take them, which the palette's commands go by
+   * too (#1235). */
+  let sets = $derived(changeSets(files))
+  let conflicted = $derived(sets.conflicted)
+  let unstaged = $derived(sets.unstaged)
+  let staged = $derived(sets.staged)
   /** Commit was asked for before status had loaded: it runs once status says what's staged. */
   let commitWaiting = $state(false)
   /** There's a commit to amend: before the first, HEAD has none (#1228). */
@@ -229,7 +234,16 @@
     commitWaiting = false
     if (!res) return
     wt = res
+    loaded()
     if (waiting) await commit()
+  }
+
+  let loaded = () => {}
+  const firstRead = new Promise<void>((done) => (loaded = done))
+  /** Resolves once the working tree has been read: a command from the palette waits for it
+   * when it brings the panel up (#1235). */
+  export function ready(): Promise<void> {
+    return firstRead
   }
 
   // Refresh on open and whenever the backend reports a change on disk.
@@ -244,7 +258,7 @@
   const isUnstaged = (f: git.FileStatus) => !f.conflicted && (f.untracked || f.workTree !== '.')
   const tickOf = (f: git.FileStatus): Tick => (!isStaged(f) ? 'none' : isUnstaged(f) ? 'part' : 'all')
 
-  let listed = $derived(files.filter((f) => !f.conflicted))
+  let listed = $derived(sets.listed)
   // svelte-ignore state_referenced_locally
   let caseNoticeHidden = $state(caseNoticeSeen.has(path))
   let clashes = $derived(listed.filter((f) => f.caseClash))
@@ -261,15 +275,9 @@
     twinNoticeSeen.add(path)
     twinNoticeHidden = true
   }
-  /** What Stage all covers. Case clashes aren't real edits, so they stay out unless they're
-   * all there is. A submodule whose commit hasn't moved has nothing to stage (#1222). */
-  let stageable = $derived.by(() => {
-    const can = unstaged.filter(canStage)
-    const real = can.filter((f) => !f.caseClash)
-    return real.length ? real : can
-  })
-  /** What Discard all covers: a submodule's own changes are its own to throw away (#1222). */
-  let discardable = $derived(unstaged.filter((f) => !f.submodule))
+  /** What Stage all and Discard all cover (see changeSets). */
+  let stageable = $derived(sets.stageable)
+  let discardable = $derived(sets.discardable)
 
   /** The two lists: what's going in the commit, and what isn't yet. A partly staged file is in
    * both. Each side is also a diff mode, which opens that side's changes. */
@@ -450,9 +458,51 @@
     if (paths.length) await unstage(paths)
   }
 
-  function stageAll() {
+  // The buttons' own actions, which the palette's commands run through RepoView (#1235). A
+  // key can run one while its button is disabled, so each checks for itself: with nothing
+  // stageable, Stage all's empty list would mean everything, conflicted files included.
+  export function stageAll() {
+    if (!stageable.length || busy) return
     void stage(stageable.length === unstaged.length && !conflicted.length ? [] : stageable.map((f) => f.path))
   }
+
+  export function unstageAll() {
+    if (staged.length && !busy) void unstage([])
+  }
+
+  /** Asks about Discard all over the unstaged list, with the focus on No. */
+  export async function askDiscardAll() {
+    if (!discardable.length || busy) return
+    stashing = false
+    confirmDiscard = { at: 'all', paths: discardable.map((f) => f.path) }
+    await tick()
+    keepAll?.focus()
+  }
+
+  /** Opens the stash sheet, as Stash… does, with the cursor in its message. */
+  export async function startStash() {
+    if (!stashable.length || busy) return
+    if (!stashing) openStash()
+    await tick()
+    stashBox?.focus()
+  }
+
+  /** Ticks Amend, which brings the last commit's message, and puts the cursor in the summary. */
+  export async function startAmend() {
+    if (!canAmend || busy) return
+    if (!amend) {
+      amend = true
+      await toggleAmend()
+    }
+    await tick()
+    summaryBox?.focus()
+  }
+
+  export const amending = () => amend
+
+  let keepAll = $state<HTMLButtonElement>()
+  let stashBox = $state<HTMLInputElement>()
+  let summaryBox = $state<HTMLInputElement>()
 
   // Stashing some files. The sheet starts with the selected files ticked, or all of them.
   function openStash(paths?: string[]) {
@@ -464,9 +514,8 @@
     stashing = true
   }
 
-  /** The files a stash can take. A submodule isn't one: git stash can't set aside what changed
-   * in it, and with nothing else to save it saves nothing at all (#1220). */
-  let stashable = $derived(listed.filter((f) => !f.submodule))
+  /** The files a stash can take (see changeSets). */
+  let stashable = $derived(sets.stashable)
   let stashFiles = $derived(stashable.filter((f) => stashPick.has(f.path)))
   let stashRows = $derived(fileRows(stashable))
   const stashWindow = new ListWindow(() => stashRows, rowHeight)
@@ -938,11 +987,29 @@
     await refresh()
   }
 
+  /** Commits, as the button does. With something to commit and nothing said about it yet, the
+   * cursor goes where that's said. */
+  export function commitNow() {
+    if (!wt || canCommit) return void commit()
+    if (!summary.trim() && !conflicted.length && (amend ? canAmend : staged.length > 0)) summaryBox?.focus()
+  }
+
+  /** Commit's keys, which can be changed (#1235). Outside the panel the command answers them;
+   * in here, and in the boxes where the command stands aside for typing, the panel does. */
+  let commitKeys = $derived(commands.keyFor(COMMIT_COMMAND, COMMIT_KEYS))
+
   function onKey(e: KeyboardEvent) {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-      e.preventDefault()
-      void commit()
-    }
+    const keys = commitKeys
+    // The default takes Ctrl or ⌘ on any system, as it always has.
+    const hit = keys === COMMIT_KEYS ? (e.ctrlKey || e.metaKey) && e.key === 'Enter' : !!keys && matchesShortcut(e, keys, isMac)
+    if (!hit) return
+    // In a box, keys that type something go on typing it.
+    const k = parseShortcut(keys)
+    if (isTyping(e.target) && !k.mod && !k.alt && !/^F\d+$/.test(k.key)) return
+    // The stash sheet is a form of its own, not the commit's.
+    if ((e.target as Element | null)?.closest?.('.sheet')) return
+    e.preventDefault()
+    commitNow()
   }
 
   interface StatusGlyph {
@@ -1120,7 +1187,7 @@
         {#each stashNotes as note (note)}
           <p class="sheet-note">{note}</p>
         {/each}
-        <label class="form-field"><span>Stash message</span><input bind:value={stashMessage} placeholder="Optional" /></label>
+        <label class="form-field"><span>Stash message</span><input bind:this={stashBox} bind:value={stashMessage} placeholder="Optional" /></label>
       </div>
       <div class="sheet-foot">
         <button type="button" class="btn secondary" onclick={() => (stashing = false)}>Cancel</button>
@@ -1226,7 +1293,7 @@
               <span class="confirm">
                 Discard all unstaged changes?
                 <button class="btn sm danger" onclick={() => discard(all)}>Yes</button>
-                <button class="btn sm secondary" onclick={() => (confirmDiscard = null)}>No</button>
+                <button class="btn sm secondary" bind:this={keepAll} onclick={() => (confirmDiscard = null)}>No</button>
               </span>
             {:else}
               <button class="btn sm text" disabled={busy || !stageable.length} onclick={stageAll} title="Stage every file">Stage all</button>
@@ -1313,7 +1380,7 @@
     {/if}
     <label class="what" for="commit-summary">What does this commit do?</label>
     <div class="summary">
-      <input id="commit-summary" bind:value={summary} aria-label="Commit summary" />
+      <input id="commit-summary" bind:this={summaryBox} bind:value={summary} aria-label="Commit summary" />
       <span class="count" class:long={summary.length > 72} title="Keep summaries under about 72 characters"
         >{summary.length}</span
       >
@@ -1354,7 +1421,7 @@
       </p>
     {/if}
     <div class="commit-row">
-      <span class="hint meta">Ctrl+Enter</span>
+      {#if commitKeys}<span class="hint meta">{formatShortcut(commitKeys)}</span>{/if}
       <InkButton type="submit" size="lg" arrow disabled={!canCommit}>
         {commitLabel}
       </InkButton>

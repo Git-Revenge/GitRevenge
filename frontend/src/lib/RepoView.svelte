@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, untrack } from 'svelte'
+  import { onDestroy, tick, untrack } from 'svelte'
   import { CarryOnHistorySearch, ChoosePatchFile, CloneShape, CommitRow, CompareVersions, Reflog, Refs, VersionBase, ReadClipboardPatches, ReadPatches, ReadPatchFiles, SetHistorySearch, SquashOffer, SetTrailerFilter, SetTrailerPin, StopHistorySearch, TrailerFilter, TrailerFilterRows, TrailerFilterStep, TrailerPins } from '../../wailsjs/go/app/App.js'
   import ShallowBand from './ShallowBand.svelte'
   import type { app } from '../../wailsjs/go/models'
@@ -43,7 +43,8 @@
   import { rebaseMarks } from './operation'
   import { SHARED_STEPS, squeezeWithChip } from './barSqueeze'
   import { operations } from './operation.svelte'
-  import { Integrate } from '../../wailsjs/go/app/App.js'
+  import { Integrate, StashAction } from '../../wailsjs/go/app/App.js'
+  import { changeCommands, changeSets } from './changeCommands'
 
   let { path }: { path: string } = $props()
 
@@ -110,6 +111,24 @@
   let view = $state<'wip' | 'commit'>('commit')
   /** Files with uncommitted changes; null until the first answer, so nothing claims "clean". */
   let changes = $state<number | null>(null)
+  /** The working tree as last read, which the palette's changes commands go by (#1235). */
+  let tree = $state<app.WorkingTree | null>(null)
+  /** There's a stash, for the palette's Pop and Apply. Read with the sidebar's refs when the
+   * graph reloads, as a stash made or dropped makes it, so it adds no read of its own. */
+  let stashed = $state(false)
+  const latestStash = (refs: Ref[]) => refs.find((r) => r.kind === 'stash' && r.name === 'stash@{0}')
+  function readStashed() {
+    void repoReads(path)
+      .refs()
+      .then((refs) => (stashed = !!latestStash(refs as Ref[])))
+      .catch(() => {})
+  }
+  $effect(() => {
+    readStashed()
+    return onBackend('graph:progress', (p) => {
+      if (p.path === path && (p.done || p.reset)) readStashed()
+    })
+  })
   /** Their paths, for a timeline focused on a folder or file (#1059), and that folder or file. */
   let changedFiles = $state<string[] | null>(null)
   let focusPath = $state('')
@@ -458,6 +477,36 @@
     pickVersions: (branch) => (comparing = { branch, oldTip: '' }),
   }
 
+  /** The changes panel can come on screen: the conflict tool and the rebase editor take its place. */
+  const changesReachable = () => !!tree && !rebaseBase && diff?.mode !== 'conflict'
+
+  /**
+   * Runs one of the changes panel's own actions, for the palette or a key (#1235). The panel
+   * comes on screen first, since that's where the answer shows, and the action waits until the
+   * panel has read the working tree.
+   */
+  async function onChanges(act: (panel: WorkingTreePanel) => unknown) {
+    if (!changesReachable()) return
+    openWip()
+    await tick()
+    const panel = changesPanel
+    if (!panel) return
+    await panel.ready()
+    if (changesPanel === panel) await act(panel)
+  }
+
+  /** Pops or applies the newest stash, read afresh: one made since the last read is newer. */
+  async function latestStashDo(action: 'pop' | 'apply') {
+    if (!changesReachable()) return
+    const latest = latestStash(((await session.run(() => repoReads(path).refs())) ?? []) as Ref[])
+    if (!latest) {
+      toasts.show(`There's no stash to ${action}.`)
+      return
+    }
+    openWip()
+    await session.run(() => StashAction(path, latest.commit, action))
+  }
+
   provideCommands(() => [
     { id: 'branch.new', group: 'Branch', title: 'New branch…', keywords: 'create', shortcut: 'Mod+B', run: () => (dialog = newBranchDialog(ctx)) },
     // The rebase editor is left out: Escape shouldn't throw away a plan being edited.
@@ -489,6 +538,26 @@
         if (ofCommits(diff?.mode)) diff = null
       },
     },
+    ...changeCommands(
+      {
+        sets: tree ? changeSets(tree.status.files) : null,
+        canAmend: !!tree?.status.oid,
+        amending: !!changesPanel?.amending(),
+        stashed,
+        reachable: changesReachable(),
+        operation: !!operations.of(path) && operations.of(path)?.operation !== 'bisect',
+      },
+      {
+        stageAll: () => onChanges((p) => p.stageAll()),
+        unstageAll: () => onChanges((p) => p.unstageAll()),
+        discardAll: () => onChanges((p) => p.askDiscardAll()),
+        stash: () => onChanges((p) => p.startStash()),
+        pop: () => latestStashDo('pop'),
+        apply: () => latestStashDo('apply'),
+        amend: () => onChanges((p) => p.startAmend()),
+        commit: () => onChanges((p) => p.commitNow()),
+      },
+    ),
   ])
 
   /** Where the last menu opened, for what one of its items puts in its place. */
@@ -507,6 +576,7 @@
   async function refreshCount() {
     const wt = await session.run(() => repoReads(path).workingTree())
     if (!wt) return
+    tree = wt
     changes = wt.status.files.length
     changedFiles = wt.status.files.map((f) => f.path)
     // Open on the changes when there are any.

@@ -86,6 +86,8 @@ export interface Scenario {
   wip?: { changes: number | null }
   /** Mounts the toolbar under the error banner, for the commands its actions run. */
   toolbar?: boolean
+  /** For the repoView mount: the command palette, opened by window.__palette(). */
+  palette?: boolean
   /** A repository the backend won't open until it's trusted, and what it would ask (a TrustQuestion). */
   untrusted?: { path: string; name: string; findings: { kind: string; name: string; value: string; why: string; where: string; remote?: string }[] }
 }
