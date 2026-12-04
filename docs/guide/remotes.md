@@ -168,3 +168,13 @@ With [git-lfs](https://git-lfs.com) installed, the **Repository** panel of the s
 ## Submodules
 
 The **Repository** panel of the sidebar lists the repository's submodules, and says in words when one needs attention. Click one to open it as a tab. **Update** initializes and updates all of them.
+
+This repository records each submodule by the commit it's on. When that changes, the [changes panel](changes.md) lists the submodule like a file, and says what changed in it, read inside the submodule:
+
+- **3 new commits**: the commit checked out in it is ahead of the one recorded here. Stage it to record the new one.
+- **2 commits back**: it's behind the one recorded here, as it is after a pull that moved the submodule. Staging it would record the older commit, taking those two back. **Update**, in its diff, checks out the recorded one instead.
+- **1 new, 1 back**: it's on another line from the recorded one.
+- **commit changed**: it moved, but which way can't be read, as when it hasn't got the recorded commit yet. Fetch in its tab.
+- **changes inside** and **new files inside**: its own files changed. Those are committed in the submodule itself: open it as a tab.
+
+Click the row for the commits between, each way, with who made them and when, and a count of what isn't committed inside it. A staged submodule shows what's going into the commit the same way, and so does a submodule in a commit's file list. A submodule that isn't checked out here has nothing to read: its diff says so, and offers **Update**.

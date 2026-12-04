@@ -26,6 +26,14 @@ type FileStatus struct {
 	SubmoduleCommit    bool `json:"submoduleCommit,omitempty"`
 	SubmoduleChanges   bool `json:"submoduleChanges,omitempty"`
 	SubmoduleUntracked bool `json:"submoduleUntracked,omitempty"`
+	// For a submodule whose commit moved, which way (#1240): StagedMove from the commit HEAD
+	// records to the one staged, UnstagedMove from that one to the one checked out in it. Nil
+	// where it didn't move, or wasn't counted (see CountSubmoduleMoves).
+	StagedMove   *SubmoduleMove `json:"stagedMove,omitempty"`
+	UnstagedMove *SubmoduleMove `json:"unstagedMove,omitempty"`
+	// headID and indexID are a submodule's commits as HEAD and the index record them, from
+	// git status, for CountSubmoduleMoves.
+	headID, indexID string
 	// Added and Deleted count changed lines against HEAD, staged or not (see CountLines).
 	Added   int  `json:"added"`
 	Deleted int  `json:"deleted"`
@@ -94,14 +102,14 @@ func parseStatus(out []byte) (Status, error) {
 			if len(f) != 9 {
 				return st, fmt.Errorf("bad status record %q", rec)
 			}
-			st.Files = append(st.Files, entry(f[1], f[2], f[8]))
+			st.Files = append(st.Files, entry(f[1], f[2], f[8], f[6], f[7]))
 		case '2':
 			// 2 XY sub mH mI mW hH hI Xscore path NUL origPath
 			f := strings.SplitN(rec, " ", 10)
 			if len(f) != 10 || i+1 >= len(recs) {
 				return st, fmt.Errorf("bad status record %q", rec)
 			}
-			e := entry(f[1], f[2], f[9])
+			e := entry(f[1], f[2], f[9], f[6], f[7])
 			i++
 			e.OrigPath = string(recs[i])
 			st.Files = append(st.Files, e)
@@ -111,7 +119,7 @@ func parseStatus(out []byte) (Status, error) {
 			if len(f) != 11 {
 				return st, fmt.Errorf("bad status record %q", rec)
 			}
-			e := entry(f[1], f[2], f[10])
+			e := entry(f[1], f[2], f[10], "", "")
 			e.Conflicted = true
 			st.Files = append(st.Files, e)
 		case '?':
@@ -123,11 +131,15 @@ func parseStatus(out []byte) (Status, error) {
 
 // entry reads a record's XY and sub fields. sub is "N..." for a file, and "S<c><m><u>" for a
 // submodule: c is "C" when the commit checked out in it isn't the one the index records, m is
-// "M" when files it tracks changed, and u is "U" when it has untracked files.
-func entry(xy, sub, path string) FileStatus {
+// "M" when files it tracks changed, and u is "U" when it has untracked files. A submodule keeps
+// the commits HEAD and the index record for it, hH and hI.
+func entry(xy, sub, path, hH, hI string) FileStatus {
 	e := FileStatus{Path: path, Index: xy[:1], WorkTree: xy[1:2], Submodule: sub[0] == 'S'}
 	if e.Submodule && len(sub) == 4 {
 		e.SubmoduleCommit, e.SubmoduleChanges, e.SubmoduleUntracked = sub[1] == 'C', sub[2] == 'M', sub[3] == 'U'
+	}
+	if e.Submodule {
+		e.headID, e.indexID = hH, hI
 	}
 	return e
 }

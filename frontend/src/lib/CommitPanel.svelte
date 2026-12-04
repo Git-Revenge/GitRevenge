@@ -24,6 +24,7 @@
   import RefChip from './graph/RefChip.svelte'
   import type { DiffTarget } from './diff/DiffView.svelte'
   import { session } from './session.svelte'
+  import { commitSubmoduleNote, openSubmodule } from './submodule'
   import { reflow } from './text'
   import { asPerson, groupTrailers, lineKey, valueParts } from './trailers'
   import { keyId, pinLabel } from './filters/filters'
@@ -433,18 +434,23 @@
     openFile({ mode: 'commit', commit: commitId, file: f.path, oldPath: f.oldPath, find: historyFind })
   }
 
-  /** A changed file's menu (#939): its change in the diff tool, when one is set, and its path. */
+  /** A changed file's menu (#939): its change in the diff tool, when one is set, and its path. A
+   * submodule's change has no file to diff or blame (#1240): it opens as a tab instead. */
   function fileMenu(e: MouseEvent, f: git.FileChange) {
     if (!onMenu) return
     e.preventDefault()
+    const sub = !!f.submodule
+    // One that isn't checked out here has no repository to open.
+    const here = f.status !== 'D' && f.move?.unknown !== 'not-checked-out'
     onMenu(
       [
-        ...diffToolItems(path, { mode: 'commit', commit: commitId, file: f.path, oldPath: f.oldPath }),
+        ...(sub && here ? [{ label: `Open ${fileName(f.path)} as a tab`, icon: 'folder-open' as const, run: () => openSubmodule(path, f.path) }] : []),
+        ...(sub ? [] : diffToolItems(path, { mode: 'commit', commit: commitId, file: f.path, oldPath: f.oldPath })),
         // Its blame with the track's handle on this commit (#1083); a deleted file has none.
-        ...(f.status === 'D' ? [] : [{ label: 'Blame at this commit', icon: 'blame' as const, run: () => openFile({ mode: 'blame', file: f.path, commit: commitId }) }]),
+        ...(f.status === 'D' || sub ? [] : [{ label: 'Blame at this commit', icon: 'blame' as const, run: () => openFile({ mode: 'blame', file: f.path, commit: commitId }) }]),
         // The file as it is in the working tree, in other apps (#1236). One this commit deleted
         // has only its folder.
-        ...fileItems(path, f.path, { editor: f.status !== 'D', separator: true }),
+        ...fileItems(path, f.path, { editor: f.status !== 'D' && !sub, separator: true }),
         focusPathItem(path, f.path),
         { label: 'Copy path', icon: 'copy', run: () => void ClipboardSetText(f.path).catch(() => false) },
       ],
@@ -497,7 +503,7 @@
   let formatOnly = $state(new Set<string>())
   $effect(() => {
     const id = commitId
-    const changed = (info?.files ?? []).filter((f) => f.status === 'M' && !f.binary).map((f) => f.path)
+    const changed = (info?.files ?? []).filter((f) => f.status === 'M' && !f.binary && !f.submodule).map((f) => f.path)
     formatOnly = new Set()
     if (!changed.length || !prefs.diffCode) return
     void FormattingOnly(path, 'commit', id, changed)
@@ -619,7 +625,10 @@
                   >{prefs.diffHideFormatting ? 'nothing once formatting is hidden' : 'formatting only'}</span
                 >
               {/if}
-              {#if f.binary}
+              {#if f.submodule}
+                <!-- A commit that moved, not lines (#1240). -->
+                <span class="binary">{commitSubmoduleNote(f)}</span>
+              {:else if f.binary}
                 <span class="binary">binary</span>
               {:else if f.added || f.deleted}
                 <span class="added">+{f.added}</span>

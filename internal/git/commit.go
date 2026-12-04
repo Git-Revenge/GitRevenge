@@ -105,6 +105,10 @@ type FileChange struct {
 	Deleted int `json:"deleted"`
 	// Binary means the file has no lines to count.
 	Binary bool `json:"binary,omitempty"`
+	// Submodule marks a submodule's change, mode 160000 on either side (#1240): it has no
+	// lines. Move says which way its commit moved, when it did and could be counted.
+	Submodule bool           `json:"submodule,omitempty"`
+	Move      *SubmoduleMove `json:"move,omitempty"`
 }
 
 // ChangedFiles lists the files a commit changed relative to its first parent (or, for a
@@ -148,20 +152,77 @@ func (r *Repo) changesOf(ctx context.Context, commits []string) (changes []FileC
 	if len(missing) > 0 {
 		renames = "--no-renames"
 	}
-	args := append([]string{"diff-tree", "-r", "-z", "--name-status", renames, "--no-commit-id"}, commits...)
+	// --raw, for the modes: a submodule's change is a commit that moved, not lines (#1240).
+	args := append([]string{"diff-tree", "-r", "-z", "--raw", "--no-abbrev", renames, "--no-commit-id"}, commits...)
 	out, err := r.readCmd(ctx, Cmd{Args: args, Env: noLazyFetch})
 	if err != nil {
 		return nil, nil, err
 	}
-	changes = parseNameStatus(out)
+	changes, links := parseRaw(out)
+	r.countLinkMoves(ctx, changes, links)
 	if len(missing) > 0 {
 		return changes, missing, nil
 	}
-	args[slices.Index(args, "--name-status")] = "--numstat"
+	args[slices.Index(args, "--raw")] = "--numstat"
 	if counts, err := r.readCmd(ctx, Cmd{Args: args, Env: noLazyFetch}); err == nil {
 		applyNumstat(changes, counts)
 	}
 	return changes, nil, nil
+}
+
+// parseRaw parses `diff-tree --raw -z` output: ":old-mode new-mode old-id new-id status" NUL
+// path NUL, or for renames and copies the same with NUL old NUL new NUL. Changes with mode
+// 160000 on either side are submodules'; links has, by index in changes, the two commits of
+// each that stayed one.
+func parseRaw(out []byte) (changes []FileChange, links map[int][2]string) {
+	f := strings.Split(strings.TrimSuffix(string(out), "\x00"), "\x00")
+	changes = []FileChange{}
+	for i := 0; i < len(f); {
+		meta := strings.Fields(f[i])
+		if len(meta) != 5 || !strings.HasPrefix(meta[0], ":") || meta[4] == "" {
+			i++
+			continue
+		}
+		c := FileChange{Status: meta[4][:1]} // R100 → R
+		switch {
+		case (c.Status == "R" || c.Status == "C") && i+2 < len(f):
+			c.OldPath, c.Path = f[i+1], f[i+2]
+			i += 3
+		case i+1 < len(f):
+			c.Path = f[i+1]
+			i += 2
+		default:
+			i = len(f)
+			continue
+		}
+		oldMode, newMode := strings.TrimPrefix(meta[0], ":"), meta[1]
+		if oldMode == "160000" || newMode == "160000" {
+			c.Submodule = true
+			if oldMode == newMode {
+				if links == nil {
+					links = map[int][2]string{}
+				}
+				links[len(changes)] = [2]string{meta[2], meta[3]}
+			}
+		}
+		changes = append(changes, c)
+	}
+	return changes, links
+}
+
+// countLinkMoves counts, inside each submodule, how far the commit it records moved (#1240),
+// for the first maxMovesCounted of them.
+func (r *Repo) countLinkMoves(ctx context.Context, changes []FileChange, links map[int][2]string) {
+	counted := 0
+	for i := range changes {
+		ids, ok := links[i]
+		if !ok || counted >= maxMovesCounted || !IsCommitID(ids[0]) || !IsCommitID(ids[1]) {
+			continue
+		}
+		counted++
+		m := r.moveOf(ctx, changes[i].Path, ids[0], ids[1])
+		changes[i].Move = &m
+	}
 }
 
 // changeContentsMissing lists the versions a commit's changes need that a partial clone
@@ -191,10 +252,14 @@ func (r *Repo) changeContentsMissing(ctx context.Context, commits []string) ([]s
 	return r.MissingObjects(ctx, slices.Compact(ids))
 }
 
-// applyNumstat fills in line counts from `--numstat -z` output.
+// applyNumstat fills in line counts from `--numstat -z` output. A submodule's change has none:
+// git counts the "Subproject commit" line it writes for one.
 func applyNumstat(changes []FileChange, out []byte) {
 	counts := parseNumstat(out)
 	for i := range changes {
+		if changes[i].Submodule {
+			continue
+		}
 		if c, ok := counts[changes[i].Path]; ok {
 			changes[i].Added, changes[i].Deleted, changes[i].Binary = c.added, c.deleted, c.binary
 		}
