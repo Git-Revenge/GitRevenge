@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -35,6 +36,9 @@ type GraphProgress struct {
 	Estimate int
 	// Reset means a reloaded graph replaced the displayed one, so cached rows are stale.
 	Reset bool
+	// Relaid means rows already read were laid out again, as a back-merge got its line back
+	// (#1225): the rows are the same commits, but their lanes may have moved.
+	Relaid bool
 	// RefsReady is set on the update sent when refs finish loading during a first load,
 	// so the UI can re-fetch rows to pick up their labels.
 	RefsReady bool
@@ -469,6 +473,28 @@ func (l *graphLoader) focusedRefs(ctx context.Context, focus Focus, rules branch
 	return found, nil
 }
 
+// reachedPins keeps the Trunk tips, of those given, that a focused ref's history holds: the
+// ones a load under the focus lists.
+func reachedPins(ctx context.Context, repo *git.Repo, pins []string, focused map[string]bool) []string {
+	refs := slices.Sorted(maps.Keys(focused))
+	var kept []string
+	for _, pin := range pins {
+		// A pattern also matches what's under it, so only the focused refs themselves count.
+		out, err := repo.ReadString(ctx, append([]string{"for-each-ref", "--format=%(refname)", "--contains=" + pin}, refs...)...)
+		if err != nil {
+			kept = append(kept, pin) // pinned, as before this asked
+			continue
+		}
+		for ref := range strings.Lines(out) {
+			if focused[strings.TrimSpace(ref)] {
+				kept = append(kept, pin)
+				break
+			}
+		}
+	}
+	return kept
+}
+
 // refResult is a load's refs, or the error reading them.
 type refResult struct {
 	idx *RefIndex
@@ -843,6 +869,12 @@ func (l *graphLoader) loadLocked() {
 		// nothing is pinned either.
 		if filter == nil && focus.Path == "" {
 			pins, kinds := KindTips(ctx, l.repo, rules, remotes, show)
+			if len(focused) > 0 {
+				// Only what the focus reaches is listed. A Trunk whose tip isn't in it would hold
+				// an empty column, and its back-merges would wait for a lane that never starts.
+				// With no Trunk left, they're plain merges and keep their lines (#1225).
+				pins = reachedPins(ctx, l.repo, pins, focused)
+			}
 			g.Pin(pins)
 			g.SetTipKinds(kinds)
 			// A merge of a Trunk branch into another is a ring, with no lane down to it (#1202):
@@ -942,6 +974,16 @@ func (l *graphLoader) loadLocked() {
 
 		const every = 100 * time.Millisecond
 		last := time.Now()
+		// relaidNews says whether rows already read were laid out again since it last said
+		// (graph.Relaid, #1225), for the next update to carry. A graph that isn't shown yet is
+		// read afresh when it's swapped in, so news from before then needs no telling.
+		seenRelaid := 0
+		relaidNews := func() bool {
+			r := g.Relaid()
+			news := r != seenRelaid
+			seenRelaid = r
+			return news
+		}
 		// Under a filter a kept commit is added once the next one is known, as its child:
 		// held is the one waiting.
 		var held *git.LogCommit
@@ -1009,6 +1051,7 @@ func (l *graphLoader) loadLocked() {
 			n := g.Len()
 			if time.Since(last) >= every {
 				last = time.Now()
+				relaid := relaidNews()
 				l.mu.Lock()
 				shown := l.current == g
 				if shown {
@@ -1017,11 +1060,11 @@ func (l *graphLoader) loadLocked() {
 				est := l.estimate
 				l.mu.Unlock()
 				if shown {
-					l.report(GraphProgress{Rows: n, Estimate: est})
+					l.report(GraphProgress{Rows: n, Estimate: est, Relaid: relaid})
 				}
 			}
 			l.showEarly(ctx, g, n, awaitRefs, swapLocked)
-			if err := l.pauseIfAhead(ctx, g, n, awaitRefs, swapLocked); err != nil || !reachedUntil {
+			if err := l.pauseIfAhead(ctx, g, n, awaitRefs, swapLocked, relaidNews); err != nil || !reachedUntil {
 				return err
 			}
 			return errUntil
@@ -1127,7 +1170,9 @@ func (l *graphLoader) showEarly(ctx context.Context, g *graph.Graph, n int, awai
 
 // pauseIfAhead blocks the reader while g has n rows and is far enough ahead of what the
 // UI and any waiters need. An off-screen reload that gets this far is swapped in first.
-func (l *graphLoader) pauseIfAhead(ctx context.Context, g *graph.Graph, n int, awaitRefs func() refResult, swapLocked func(refResult)) error {
+// relaid says whether rows were laid out again since the last update, which the pause's
+// update carries: nothing else would until the reader goes on.
+func (l *graphLoader) pauseIfAhead(ctx context.Context, g *graph.Graph, n int, awaitRefs func() refResult, swapLocked func(refResult), relaid func() bool) error {
 	for {
 		l.mu.Lock()
 		if l.unbounded > 0 || n < l.want+l.ahead {
@@ -1146,7 +1191,7 @@ func (l *graphLoader) pauseIfAhead(ctx context.Context, g *graph.Graph, n int, a
 		l.notifyLocked()
 		est := l.estimate
 		l.mu.Unlock()
-		l.report(GraphProgress{Rows: n, Paused: true, Estimate: est, Reset: reset})
+		l.report(GraphProgress{Rows: n, Paused: true, Estimate: est, Reset: reset, Relaid: relaid()})
 		select {
 		case <-l.wake:
 		case <-ctx.Done():
