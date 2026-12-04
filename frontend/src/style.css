@@ -2085,14 +2085,14 @@ html.busy * {
   mix-blend-mode: normal;
 }
 
-/* Reduced motion: every token goes to zero, so nothing moves, blurs or lingers. Loops
-   (spinners, busy dots) switch themselves off where they're defined. */
-/* Less motion: the system asks for it, or the theme is High Contrast (data-less-motion, #1163). */
+/* Less motion: the system asks for it, or the theme is High Contrast (data-less-motion, #1163).
+   Every token goes to zero, so nothing moves, blurs or lingers (#1260). Loops (spinners, busy
+   dots) switch themselves off where they're defined. */
 :root[data-less-motion] .cascade > * {
   animation: none;
 }
 
-:root[data-less-motion] :root {
+:root[data-less-motion] {
   --dur-quick: 0ms;
   --dur-base: 0ms;
   --dur-move: 0ms;
