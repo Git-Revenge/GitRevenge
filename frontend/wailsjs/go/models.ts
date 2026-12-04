@@ -4459,6 +4459,8 @@ export namespace git {
 	    size: number;
 	    submodule?: boolean;
 	    commit?: string;
+	    eol?: string;
+	    charset?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Side(source);
@@ -4472,6 +4474,8 @@ export namespace git {
 	        this.size = source["size"];
 	        this.submodule = source["submodule"];
 	        this.commit = source["commit"];
+	        this.eol = source["eol"];
+	        this.charset = source["charset"];
 	    }
 	}
 	export class ConflictFile {
@@ -4671,6 +4675,8 @@ export namespace git {
 	    missing?: string[];
 	    encoding: string;
 	    endings?: string;
+	    onlyEndings?: boolean;
+	    storedEndings?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new FileContents(source);
@@ -4686,6 +4692,8 @@ export namespace git {
 	        this.missing = source["missing"];
 	        this.encoding = source["encoding"];
 	        this.endings = source["endings"];
+	        this.onlyEndings = source["onlyEndings"];
+	        this.storedEndings = source["storedEndings"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

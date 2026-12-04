@@ -111,3 +111,18 @@ Some files can't be read as code in good time, and show the line diff with one q
 A file that takes longer than 150 ms to read shows its line diff at once and **Reading as Go** in the chip; the view switches to the code when a longer read finishes, within 3 seconds. If that misses too, **Read it as code anyway** gives it up to a minute. A file with a small parse error is still read as code, and a line says part of it didn't parse.
 
 Conflicts read the code too: see [Resolving conflicts](conflicts.md#suggestions).
+
+## Line endings and encodings
+
+Some diffs are about how a file is stored, not what it says. That's common on Windows. When it's worth saying, the diff's header says it beside the chip that says how the file is read:
+
+- **Line endings:** `CRLF → LF` when the two versions' lines end differently, or **Mixed line endings** when some lines end in CRLF and others in LF. For changes you haven't staged, the first version is the file as git checks it out, so this also says when your editor saved the file with other endings.
+- **Encoding:** **UTF-8 with BOM** for a file that starts with a byte-order mark, **Not UTF-8** for one saved in an encoding such as Windows-1252, and **UTF-16 LE** or **UTF-16 BE**. When the encoding changed, both are named: `UTF-8 → UTF-8 with BOM`.
+
+Hover over either for what it means. A UTF-8 file whose line endings didn't change says nothing.
+
+A file that isn't UTF-8 is shown as Windows-1252, a character for each byte, so it can still be staged by hunk or line and keeps its bytes. A UTF-16 file is compared as binary, as git does, unless its `working-tree-encoding` attribute has git store it as UTF-8.
+
+When two versions differ only in their line endings, the diff says **Only the line endings changed: CRLF to LF**. It doesn't show every line as removed and added again. **Show every line** shows them anyway. A file that was renormalized (`git add --renormalize`) may read the same on both sides as checked out. The diff then says the change is in what git stores.
+
+When your file's lines end differently from how git checks it out, and git sets that aside when it compares, the diff sets it aside too and shows only the lines whose content changed. Git does that under `core.autocrlf`, or the `text` and `eol` attributes. A line under the header says so.

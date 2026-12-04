@@ -28,6 +28,7 @@
   import type { app } from '../../../wailsjs/go/models'
   import { prefs } from '../prefs.svelte'
   import { stops as stopsOf } from './blocks'
+  import { charsetChip, endingsChip, onlyEndingsDetail, onlyEndingsNote } from './textForm'
   import { formatShortcut, provideCommands } from '../commands.svelte'
   import { session } from '../session.svelte'
   import { showDiscarded } from '../toasts.svelte'
@@ -248,8 +249,15 @@
   let stages = $derived(!ofCommits(target.mode))
   let hiding = $derived(hide && !stages && diff?.engine === 'code')
 
+  /** How the file is stored, as the header says it (#1239): its line endings and encoding. */
+  let form = $derived(contents ? { endings: endingsChip(contents, target.mode), charset: charsetChip(contents, target.mode) } : null)
+  /** "Show every line" was pressed where only the line endings changed. */
+  let everyLine = $state(false)
+  /** Only the line endings changed: one line says so, in place of a diff of every line. */
+  let endingsOnly = $derived(contents?.kind === 'text' && !!contents.onlyEndings && !everyLine)
+
   // The changes to step through. Opening another file starts again from none.
-  let stops = $derived(diff ? stopsOf(diff, hiding) : [])
+  let stops = $derived(diff && !endingsOnly ? stopsOf(diff, hiding) : [])
   let current = $state(-1)
   let jump = $state(0)
   /** The line Open in editor opens at (#1236): the change in view, or the first, when the new side
@@ -332,6 +340,7 @@
     void target
     force = false
     anyway = false
+    everyLine = false
   })
 
   /** What the summary says, read as code: changes, renames, moves and formatting. */
@@ -453,6 +462,8 @@
           ></span>{/if}{engine.label}</span
       >
     {/if}
+    {#if form?.endings && layout !== 'file'}<span class="form-chip" title={form.endings.title}>{form.endings.label}</span>{/if}
+    {#if form?.charset}<span class="form-chip" title={form.charset.title}>{form.charset.label}</span>{/if}
     <span class="spacer"></span>
     {#if onOpen}
       <button class="btn quiet" onclick={() => onOpen({ mode: 'history', file: target.file })}>History</button>
@@ -529,7 +540,7 @@
       {/if}
     </p>
   {/if}
-  {#if contents?.kind === 'text' && diff && layout !== 'file'}
+  {#if contents?.kind === 'text' && diff && layout !== 'file' && !endingsOnly}
     <div class="summary" role="group" aria-label="What changed">
       {#if code}
         {#if code.changes}<span class="sum"><span class="swatch change" aria-hidden="true"></span>{count(code.changes, 'change', 'changes')}</span>{/if}
@@ -599,9 +610,21 @@
         <previewer.component path={target.file} text="" {loadImage} openFile={openRelated} {loadData} />
       {/key}
     {:else if contents.kind === 'binary'}
-      <p class="muted">Binary file. Sizes: {contents.old.exists ? contents.old.size : '—'} → {contents.new.exists ? contents.new.size : '—'} bytes.</p>
+      {@const utf16 = [contents.old.charset, contents.new.charset].some((c) => c?.startsWith('utf-16'))}
+      <p class="muted">
+        {utf16 ? 'Text in UTF-16, which git compares as binary' : 'Binary file'}. Sizes: {contents.old.exists ? contents.old.size : '—'} → {contents.new.exists ? contents.new.size : '—'} bytes.
+      </p>
     {:else if contents.kind === 'image'}
       <ImageDiff {contents} />
+    {:else if endingsOnly && layout !== 'file'}
+      <!-- Every line would show as removed and added again, for an ending (#1239). -->
+      <div class="notice endings" role="status">
+        <p><strong>{onlyEndingsNote(contents)}</strong></p>
+        <p>{onlyEndingsDetail(contents)}</p>
+        {#if !contents.storedEndings}
+          <button class="btn secondary" onclick={() => (everyLine = true)}>Show every line</button>
+        {/if}
+      </div>
     {:else if layout === 'file'}
       {#if !contents.new.exists}
         <p class="muted hint">Deleted here. Showing the file as it was before.</p>
@@ -906,9 +929,23 @@
     padding: 16px;
   }
 
-  .notice.submodule p {
+  .notice.submodule p,
+  .notice.endings p {
     margin: 0 0 10px;
     max-width: 60ch;
+  }
+
+  /* How the file is stored (#1239): its line endings and encoding, when they're worth a word. */
+  .form-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--paper-warm);
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: calc(12px * var(--ui-scale));
+    white-space: nowrap;
   }
 
   .notice.submodule code {
