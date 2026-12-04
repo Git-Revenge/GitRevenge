@@ -25,6 +25,8 @@ class Prefs {
   codeTheme = $state('')
   codeGround = $state<CodeGround>('')
   cloneDir = $state('')
+  /** The command that opens a file in the user's editor, or '' while none is named (#1236). */
+  editorCommand = $state('')
   forgeColors = $state(false)
   /** The split view joins its sides with the ribbon rather than padding them. */
   diffRibbon = $state(true)
@@ -51,6 +53,7 @@ class Prefs {
       this.codeTheme = p.codeTheme ?? ''
       this.codeGround = (p.codeGround ?? '') as CodeGround
       this.cloneDir = p.cloneDir
+      this.editorCommand = p.editorCommand ?? ''
       this.forgeColors = p.forgeColors
       this.diffRibbon = p.diffRibbon
       this.diffAlgorithm = p.diffAlgorithm

@@ -6,6 +6,7 @@
   import { ignoreRules } from './ignorerules/ignoreRules.svelte'
   import { peopleTab } from './people/tab.svelte'
   import { bisect } from './bisect.svelte'
+  import { openTerminal, showItem } from './outside'
   import { session } from './session.svelte'
   import { theme } from './theme.svelte'
   import Icon from './ui/Icon.svelte'
@@ -26,6 +27,9 @@
       items: [
         { label: 'Edit git config…', icon: 'gear', run: () => gitConfig.show(path) },
         { label: 'Insights', icon: 'timeline', run: () => insights.show({ kind: 'repo', id: path }) },
+        // Its folder in other apps (#1236).
+        { ...showItem(path), separator: true },
+        { label: 'Open a terminal here', icon: 'terminal', run: () => void openTerminal(path) },
         { label: 'Close tab', icon: 'close', separator: true, run: () => session.close(path) },
       ],
     }

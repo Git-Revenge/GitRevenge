@@ -45,6 +45,20 @@ Every repository opens in its own tab, and the tabs come back when you restart t
 | Close the current tab | <kbd>Ctrl</kbd>+<kbd>W</kbd> |
 | Back to the start page | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> |
 
+## In other apps
+
+To go from the app to the same place in your file manager, your editor or a terminal:
+
+| | Where |
+|---|---|
+| **Show in Explorer** (Finder on a Mac, the file manager on Linux) | A tab's right-click menu and the command palette, for the repository's folder. A file's menu in the changes panel, a commit's file list and Find in files, and the button beside a diff's name, for the file, selected in its folder. A folder heading's menu, for that folder. A file that's gone shows the folder it was in. |
+| **Open in editor** | A file's menu in the changes panel, a commit's file list and Find in files, and the buttons beside a diff's, a blame's or a found file's name. |
+| **Open a terminal here** | A tab's right-click menu and the command palette. It opens in the repository's folder. |
+
+**Open in editor** opens the file as it is in the working tree, with the editor you name in [Settings › Other apps](settings.md#other-apps); until you name one, it's **Open in an editor…** and takes you there. It opens at a line where the line is the working tree's: the change you're on in a diff of unstaged changes, the line Find in files found when it searched the working tree, the lines you picked in a blame of the newest version. Anywhere else the line may have moved since, so the file opens at its top. A file deleted in the working tree, or a submodule, has no **Open in editor**.
+
+None of these hands a file to the program your system opens its kind with, which would run a script or follow a shortcut, and none reads git's `core.editor`, which a repository's own config can set. The terminal is the one in [Settings › Other apps](settings.md#other-apps), or your system's own. A path that leads out of the repository, through `..` or a link, isn't opened.
+
 ## Groups and the dashboard
 
 If you work across several related repositories, put them in a group. On the start page, choose **New group**, then **Add…** to add repositories to it.

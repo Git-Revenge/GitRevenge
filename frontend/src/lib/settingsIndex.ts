@@ -12,6 +12,7 @@ export const SECTIONS = [
   { id: 'pushing', label: 'Pushing' },
   { id: 'keyboard', label: 'Keyboard' },
   { id: 'views', label: 'Views' },
+  { id: 'apps', label: 'Other apps' },
   { id: 'git', label: 'Git and updates' },
 ] as const
 export type SectionId = (typeof SECTIONS)[number]['id']
@@ -61,6 +62,9 @@ export const SETTINGS: Setting[] = [
   { id: 'shortcuts', section: 'keyboard', name: 'Keyboard shortcuts', hint: 'Every command in the palette, with its keys.', words: 'keys keybindings hotkeys' },
 
   ...EXPERIMENTS.map((x) => ({ id: `view-${x.id}`, section: 'views' as const, name: x.label, hint: x.about, words: 'experimental graph view' })),
+
+  { id: 'editorCommand', section: 'apps', name: 'Editor', hint: 'How Open in editor opens a file: a command with {file} and {line} in it.', words: 'editor ide open file line code vscode visual studio sublime vim neovim emacs notepad jetbrains idea zed program external' },
+  { id: 'terminalCommand', section: 'apps', name: 'Terminal', hint: 'What Open a terminal here opens, in the repository’s folder.', words: 'terminal shell console command prompt cmd powershell wt windows terminal iterm konsole gnome program external' },
 
   { id: 'gitPath', section: 'git', name: 'Git executable', hint: 'A change takes effect after restarting Git Revenge.', words: 'path binary program' },
   { id: 'cloneDir', section: 'git', name: 'Clone into', hint: 'Where new clones go.', words: 'folder directory clone' },

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { branch, calls, events, open } from './support'
+import { branch, calls, events, open, showIn } from './support'
 
 // The history search on the graph (#982): the commits that add or remove a text, as a chip on
 // the smart filter's strip. The backend (#981) is stubbed: its state comes back from each call
@@ -276,6 +276,7 @@ test.describe('from Find in files', () => {
     const found = { file: 'public/map.js', line: 6, text: 'pin.title = km/h', cutStart: false, cutEnd: false, matches: [{ from: 12, to: 16 }] }
     await page.evaluate((b) => (window as unknown as { __emit: (n: string, d: unknown) => void }).__emit('find:lines', b), { path: '/repo', token, commit: '', lines: [found] })
     await page.getByRole('listbox', { name: 'Lines found' }).getByRole('option').first().click({ button: 'right' })
-    await expect.poll(async () => ((await events(page, 'menu')).at(-1)?.[0] as { label: string }[] | undefined)?.map((i) => i.label)).toEqual(['History', 'Commits that add or remove “km/h” here', 'Blame', 'Copy the path'])
+    const show = await showIn(page)
+    await expect.poll(async () => ((await events(page, 'menu')).at(-1)?.[0] as { label: string }[] | undefined)?.map((i) => i.label)).toEqual(['History', 'Commits that add or remove “km/h” here', 'Blame', 'Open in an editor…', show, 'Copy the path'])
   })
 })

@@ -43,7 +43,7 @@ test.describe('the settings sections', () => {
 
   test('are listed most used first, and open at Look', async ({ page }) => {
     await open(page, 'settings', { responses: { Preferences: prefs } })
-    await expect(nav(page).getByRole('button')).toHaveText(['Look', 'Diffs', 'This repository', 'Links', 'Pushing', 'Keyboard', 'Views', 'Git and updates'])
+    await expect(nav(page).getByRole('button')).toHaveText(['Look', 'Diffs', 'This repository', 'Links', 'Pushing', 'Keyboard', 'Views', 'Other apps', 'Git and updates'])
     await expect(nav(page).getByRole('button', { name: 'Look' })).toHaveAttribute('aria-current', 'page')
     await expect(page.getByRole('heading', { name: 'Look', level: 3 })).toBeVisible()
     await expect(page.getByRole('group', { name: 'Light or dark' })).toBeVisible()
@@ -60,6 +60,7 @@ test.describe('the settings sections', () => {
       Pushing: 'Kept in tidewater’s git config or your global one, as you choose',
       Keyboard: 'Kept on this computer',
       Views: 'Kept on this computer · experimental',
+      'Other apps': 'Kept on this computer',
       'Git and updates': 'Kept on this computer',
     }
     for (const [name, line] of Object.entries(kept)) {

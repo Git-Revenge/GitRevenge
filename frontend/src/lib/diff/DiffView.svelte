@@ -33,6 +33,7 @@
   import { showDiscarded } from '../toasts.svelte'
   import Icon from '../ui/Icon.svelte'
   import { diffTools, openInDiffTool, toolTarget } from '../difftool.svelte'
+  import { editorLabel, openInEditor, showInFileManager, SHOW_IN } from '../outside'
   import FileView from './FileView.svelte'
   import ImageDiff from './ImageDiff.svelte'
   import MoveCompare from './MoveCompare.svelte'
@@ -251,6 +252,13 @@
   let stops = $derived(diff ? stopsOf(diff, hiding) : [])
   let current = $state(-1)
   let jump = $state(0)
+  /** The line Open in editor opens at (#1236): the change in view, or the first, when the new side
+   * is the file on disk, as it is for unstaged changes. Other versions' lines may not be there. */
+  let editorLine = $derived.by(() => {
+    if (target.mode !== 'unstaged') return 0
+    const s = stops[current] ?? stops[0]
+    return s ? s.newStart + 1 : 0
+  })
   // A diff opens at its first change, the one F7 goes to, not at line 1 (#1172). The split
   // view shows the whole file, so the change can be far down. That happens once for each file
   // opened, the first time it has a change to go to. A reload, such as a save in the working
@@ -462,6 +470,12 @@
         ><Icon name="external" />Open in {tool.name}</button
       >
     {/if}
+    <!-- The file as it is in the working tree, in other apps (#1236). -->
+    {#if contents && contents.kind !== 'submodule' && contents.new?.exists !== false}
+      {@const said = editorLabel(editorLine)}
+      <button class="btn quiet icon" aria-label={said} title={said} onclick={() => void openInEditor(path, target.file, editorLine)}><Icon name="edit" /></button>
+    {/if}
+    <button class="btn quiet icon" aria-label={SHOW_IN} title={SHOW_IN} onclick={() => void showInFileManager(path, target.file)}><Icon name="folder-open" /></button>
     {#if contents?.kind === 'text'}
       <button class="btn quiet" aria-pressed={wrap.on} onclick={toggleWrap} title="Wrap long lines ({formatShortcut('Alt+Z')})"
       ><Icon name="wrap" />Wrap</button

@@ -88,6 +88,12 @@ export interface Scenario {
   toolbar?: boolean
   /** For the repoView mount: the command palette, opened by window.__palette(). */
   palette?: boolean
+  /** For the repoView, foundFile and blame mounts: the settings read first, as the app reads them
+   * when it starts. */
+  loadPrefs?: boolean
+  /** For the settings mount: opened as something sends the user to a box there (#1236): the
+   * section, the box and the line saying why. */
+  settingsAt?: [string, string, string]
   /** A repository the backend won't open until it's trusted, and what it would ask (a TrustQuestion). */
   untrusted?: { path: string; name: string; findings: { kind: string; name: string; value: string; why: string; where: string; remote?: string }[] }
 }
@@ -100,6 +106,12 @@ export async function open(page: Page, component: string, scenario: Scenario = {
   await page.addInitScript((s) => Object.assign(window, { __scenario: s }), scenario)
   await page.goto(`/e2e/harness.html?mount=${component}`)
   await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready === true)
+}
+
+/** What the app calls Show in the file manager on the system the browser says it's on (#1236). */
+export async function showIn(page: Page): Promise<string> {
+  const platform = await page.evaluate(() => navigator.platform)
+  return /^Win/.test(platform) ? 'Show in Explorer' : /Mac|iPhone|iPad/.test(platform) ? 'Show in Finder' : 'Show in the file manager'
 }
 
 export const calls = (page: Page, method: string) =>

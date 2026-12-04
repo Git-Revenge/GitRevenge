@@ -606,12 +606,20 @@ export function OpenGitConfig(arg1) {
   return window['go']['app']['App']['OpenGitConfig'](arg1);
 }
 
+export function OpenInEditor(arg1, arg2, arg3) {
+  return window['go']['app']['App']['OpenInEditor'](arg1, arg2, arg3);
+}
+
 export function OpenMergeTool(arg1, arg2) {
   return window['go']['app']['App']['OpenMergeTool'](arg1, arg2);
 }
 
 export function OpenRepo(arg1) {
   return window['go']['app']['App']['OpenRepo'](arg1);
+}
+
+export function OpenTerminal(arg1) {
+  return window['go']['app']['App']['OpenTerminal'](arg1);
 }
 
 export function OwnMoveAge(arg1) {
@@ -1108,6 +1116,10 @@ export function SetWorkTreeContent(arg1, arg2, arg3, arg4, arg5) {
 
 export function ShowFolder(arg1) {
   return window['go']['app']['App']['ShowFolder'](arg1);
+}
+
+export function ShowInFileManager(arg1, arg2) {
+  return window['go']['app']['App']['ShowInFileManager'](arg1, arg2);
 }
 
 export function ShowRemoteFolder(arg1, arg2) {

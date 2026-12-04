@@ -112,6 +112,11 @@
     return `${repo.kinds.length} kinds, ${changed.length ? `${listAnd(changed)} changed` : 'none changed'}`
   })
 
+  // Something can send the user to a box here, such as Open in editor with no editor named
+  // (#1236): Settings opens at its section, with the cursor in it and a line saying why.
+  const sentTo = commands.settingsAt
+  commands.settingsAt = null
+  if (sentTo && SECTIONS.some((s) => s.id === sentTo.section)) remembered = sentTo.section as SectionId
   let section = $state<SectionId>(remembered)
   function show(id: SectionId) {
     section = id
@@ -129,9 +134,14 @@
   const shows = (id: string) => !searching || found.some((f) => f.id === id)
   /** The sections on the right: the one chosen, or every one a search finds something in. */
   const paneSections = $derived<SectionId[]>(searching ? SECTIONS.filter((s) => foundIn(s.id) > 0).map((s) => s.id) : [section])
-  // The box has the focus when the panel opens, after the panel takes it.
+  // The box has the focus when the panel opens, after the panel takes it: the search, or the box
+  // the user was sent to.
+  let focusFirst = sentTo?.box ?? ''
   $effect(() => {
-    searchBox?.focus()
+    if (!searchBox) return
+    const box = focusFirst ? document.getElementById(focusFirst) : null
+    focusFirst = ''
+    ;(box ?? searchBox).focus()
   })
 
   /** Escape clears a search; with none, it goes on to close the panel. */
@@ -219,9 +229,28 @@
     if (d) setApp('cloneDir', d, 'Clone into')
   }
 
+  // Other apps (#1236): the editor and terminal, each a command line that names its program.
+  type CommandField = 'editorCommand' | 'terminalCommand'
+  const COMMAND_LABEL: Record<CommandField, string> = { editorCommand: 'Editor', terminalCommand: 'Terminal' }
+  /** Editors whose command lines are known, to fill the box with. */
+  const EDITORS = [
+    { name: 'VS Code', command: 'code -g {file}:{line}' },
+    { name: 'Sublime Text', command: 'subl {file}:{line}' },
+    { name: 'Zed', command: 'zed {file}:{line}' },
+    { name: 'IntelliJ IDEA', command: 'idea --line {line} {file}' },
+  ]
+  /** Puts a program chosen in a file dialog at the head of a command, keeping what follows it. */
+  async function chooseProgram(field: CommandField) {
+    const f = await ChooseFile(field === 'editorCommand' ? 'Choose your editor' : 'Choose your terminal')
+    if (!f || !p) return
+    const rest = (p[field] ?? '').trim().replace(/^("[^"]*"|'[^']*'|\S+)\s*/, '')
+    const args = rest || (field === 'editorCommand' ? '{file}' : '')
+    setApp(field, args ? `"${f}" ${args}` : `"${f}"`, COMMAND_LABEL[field])
+  }
+
   // Saved as you go (#1096): each change saves its own setting, and only that one, since other
   // parts of the app change settings while the panel is open. Saves go one after another.
-  type AppField = 'theme' | 'uiTheme' | 'graphDensity' | 'experimentalViews' | 'updateChecks' | 'gitPath' | 'cloneDir' | 'zoom' | 'textSize' | 'codeSize' | 'uiFont' | 'codeFont' | 'codeTheme' | 'codeGround' | 'forgeColors' | 'diffAlgorithm' | 'diffRibbon' | 'diffMoves' | 'diffCode' | 'diffHideFormatting'
+  type AppField = 'theme' | 'uiTheme' | 'graphDensity' | 'experimentalViews' | 'updateChecks' | 'gitPath' | 'cloneDir' | 'editorCommand' | 'terminalCommand' | 'zoom' | 'textSize' | 'codeSize' | 'uiFont' | 'codeFont' | 'codeTheme' | 'codeGround' | 'forgeColors' | 'diffAlgorithm' | 'diffRibbon' | 'diffMoves' | 'diffCode' | 'diffHideFormatting'
   const REPO_FIELDS = ['kinds', 'hide', 'botAuthors', 'cleanupOnPull', 'syncNotes'] as const
   type RepoField = (typeof REPO_FIELDS)[number]
 
@@ -232,7 +261,7 @@
   let saved: app.Preferences | null = null
   let savedRepo: Record<RepoField, unknown> | null = null
   /** The line at the foot: what was saved last, and how to undo it. */
-  let status = $state<{ text: string; undo?: () => void } | null>(null)
+  let status = $state<{ text: string; undo?: () => void } | null>(sentTo?.note ? { text: sentTo.note } : null)
   /** Why a setting didn't save, by its field ("repo." before a repository's). */
   let rowError = $state<Record<string, string>>({})
   let queue: Promise<unknown> = Promise.resolve()
@@ -249,6 +278,8 @@
   const BOXES: Record<string, { label: string; section: SectionId; box: () => string }> = {
     gitPath: { label: 'Git executable', section: 'git', box: () => 'git-path' },
     cloneDir: { label: 'Clone into', section: 'git', box: () => 'clone-dir' },
+    editorCommand: { label: 'Editor', section: 'apps', box: () => 'editor-command' },
+    terminalCommand: { label: 'Terminal', section: 'apps', box: () => 'terminal-command' },
     uiFont: { label: 'Interface font', section: 'look', box: () => 'uiFont-name' },
     codeFont: { label: 'Code font', section: 'look', box: () => 'codeFont-name' },
     'repo.hide': { label: 'Hidden branches', section: 'repo', box: () => 'hidden-box' },
@@ -477,6 +508,7 @@
     prefs.codeTheme = s.codeTheme ?? ''
     prefs.codeGround = (s.codeGround ?? '') as CodeGround
     prefs.cloneDir = s.cloneDir
+    prefs.editorCommand = s.editorCommand ?? ''
     prefs.forgeColors = s.forgeColors
     prefs.diffRibbon = s.diffRibbon
     prefs.diffAlgorithm = s.diffAlgorithm
@@ -541,6 +573,8 @@
   async function close(): Promise<boolean> {
     void saveApp('gitPath', 'Git executable')
     void saveApp('cloneDir', 'Clone into')
+    void saveApp('editorCommand', 'Editor')
+    void saveApp('terminalCommand', 'Terminal')
     if (fontPick('uiFont') === 'other') nameFont('uiFont')
     if (fontPick('codeFont') === 'other') nameFont('codeFont')
     for (const [f, label] of [
@@ -968,6 +1002,68 @@
             {/each}
             {#if !searching}
             <p class="hint">Off until you ask. A view you switch on joins the graph’s view menu; the graph still opens in Timeline. These can change or go away between versions.</p>
+            {/if}
+          {:else if sec === 'apps'}
+            {#if shows('editorCommand')}
+            <div class="setting stack">
+              <label class="what" for="editor-command"
+                ><span class="name">Editor</span><span class="hint" id="editor-command-hint"
+                  >How <b>Open in editor</b> opens a file: its program, then what it’s given, with <code>{'{file}'}</code> for the file and <code>{'{line}'}</code> for the line. Without <code>{'{file}'}</code>, the file goes last. Empty, files don’t open in an editor.</span
+                ></label
+              >
+              <span class="row">
+                <input
+                  class="text-box"
+                  id="editor-command"
+                  aria-label="Editor"
+                  aria-invalid={!!rowError.editorCommand}
+                  aria-describedby="editor-command-hint"
+                  bind:value={p.editorCommand}
+                  onchange={() => saveApp('editorCommand', 'Editor')}
+                  placeholder={'code -g {file}:{line}'}
+                  spellcheck="false"
+                  autocomplete="off"
+                />
+                <button type="button" class="btn quiet" onclick={() => chooseProgram('editorCommand')}><Icon name="folder" size={14} />Choose…</button>
+              </span>
+              <span class="examples" role="group" aria-label="Fill in the command for">
+                <span class="meta">Fill in:</span>
+                {#each EDITORS as e (e.name)}
+                  <button type="button" class="btn sm text" title={e.command} onclick={() => setApp('editorCommand', e.command, 'Editor')}>{e.name}</button>
+                {/each}
+              </span>
+              {@render problem('editorCommand')}
+            </div>
+            {/if}
+            {#if shows('terminalCommand')}
+            <div class="setting stack">
+              <label class="what" for="terminal-command"
+                ><span class="name">Terminal</span><span class="hint" id="terminal-command-hint"
+                  >What <b>Open a terminal here</b> opens. It starts in the repository’s folder; add <code>{'{folder}'}</code> where a terminal wants the folder named.
+                  <!-- Windows Terminal's own ends in a full stop, the folder it's given. -->
+                  {#if p.terminalDefault}Empty is this system’s own: <code>{p.terminalDefault}</code>{p.terminalDefault.endsWith('.') ? '' : '.'}{:else}No terminal was found on this system, so name one.{/if}</span
+                ></label
+              >
+              <span class="row">
+                <input
+                  class="text-box"
+                  id="terminal-command"
+                  aria-label="Terminal"
+                  aria-invalid={!!rowError.terminalCommand}
+                  aria-describedby="terminal-command-hint"
+                  bind:value={p.terminalCommand}
+                  onchange={() => saveApp('terminalCommand', 'Terminal')}
+                  placeholder={p.terminalDefault}
+                  spellcheck="false"
+                  autocomplete="off"
+                />
+                <button type="button" class="btn quiet" onclick={() => chooseProgram('terminalCommand')}><Icon name="folder" size={14} />Choose…</button>
+              </span>
+              {@render problem('terminalCommand')}
+            </div>
+            {/if}
+            {#if !searching}
+            <p class="hint">Neither runs through a shell, and a file never opens in the program your system picks for its kind, which would run a script. The program is the one named here, found on your PATH or by its full path.</p>
             {/if}
           {:else if sec === 'git'}
             {#if shows('gitPath')}
@@ -1540,6 +1636,14 @@
   .row input {
     flex: 1;
     min-width: 0;
+  }
+
+  /* Known editors' commands, to fill the Editor box with (#1236). */
+  .examples {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
   }
 
   .hint {

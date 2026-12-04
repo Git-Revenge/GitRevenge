@@ -53,6 +53,9 @@ class Commands {
   /** The clone dialog lives at the top level so the palette can open it from anywhere. */
   cloneOpen = $state(false)
   settingsOpen = $state(false)
+  /** Where Settings opens next when something sends the user there (#1236): a section, the box
+   * to put the cursor in, and a line for its foot saying why. Settings takes them as it opens. */
+  settingsAt: { section: string; box: string; note: string } | null = null
   aboutOpen = $state(false)
   keybindingsOpen = $state(false)
   /** The user's shortcut changes, by command id; "" unbinds the command. */
@@ -80,6 +83,12 @@ class Commands {
    * keys a view handles itself on the command's behalf, such as Commit's in the commit box. */
   keyFor(id: string, fallback: string): string {
     return id in this.overrides ? this.overrides[id] : fallback
+  }
+
+  /** Opens Settings at a section, with the cursor in one of its boxes and a note at its foot. */
+  openSettings(section: string, box = '', note = '') {
+    this.settingsAt = { section, box, note }
+    this.settingsOpen = true
   }
 
   /** The commands, other than except, whose keys include shortcut. */
