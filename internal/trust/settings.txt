@@ -11,6 +11,11 @@
 #   ask:nottrue         unless it is true
 #   ask:bang            when the value starts with "!"
 #   ask:outsidemodules  unless it names a folder under the repository's own .git/modules
+#   ask:notplainpath    unless the path, as git reads it, leads to a file or folder on this
+#                       computer through no link, or to nothing yet: not to another
+#                       computer, a device or a pipe (trust/paths.go)
+#   ask:notplainkey     the same, but a key written out in full is fine too
+#   ask:notplainurl     the same for a path or a file:// URL; a server's address is fine
 #
 # In a setting, <name> stands for any subsection or name, and * for any setting. The most
 # exact line wins. A setting in a section listed here that no line matches is asked about:
@@ -98,6 +103,26 @@ ask lfs.customtransfer.<name>.* = is a program Git LFS runs to move files
 ask lfs.standalonetransferagent = picks the program Git LFS moves files with
 ask lfs.<url>.standalonetransferagent = picks the program Git LFS moves files with
 ask lfs.storage = moves where Git LFS keeps files on your computer
+ask gc.repackFilterTo = is a folder git writes some of the repository's contents to when it tidies the repository
+
+# Files git reads, and places it reaches, as it works: asked about when they aren't plainly
+# on this computer. Reaching another computer signs in to it, on Windows, and a device or a
+# pipe can keep git waiting.
+ask:notplainpath core.excludesFile = names a file of ignore rules git reads whenever it looks for changes, and it isn't a plain file on this computer
+ask:notplainpath core.attributesFile = names a file of attributes git reads whenever it looks at files, and it isn't a plain file on this computer
+ask:notplainpath diff.orderFile = names a file git reads whenever it compares files, and it isn't a plain file on this computer
+ask:notplainpath mailmap.file = names a file git reads to show authors' names, and it isn't a plain file on this computer
+ask:notplainpath blame.ignoreRevsFile = names a file git reads whenever it shows who changed each line, and it isn't a plain file on this computer
+ask:notplainpath fsck.skipList = names a file git reads whenever it checks the repository, and it isn't a plain file on this computer
+ask:notplainpath fetch.fsck.skipList = names a file git reads whenever it checks what it fetches, and it isn't a plain file on this computer
+ask:notplainpath receive.fsck.skipList = names a file git reads whenever it checks what is pushed to it, and it isn't a plain file on this computer
+ask:notplainkey user.signingKey = names the key file read whenever you sign a commit or tag, and it isn't a plain file on this computer
+ask:notplainurl fetch.bundleURI = names a file git reads before every fetch, and it isn't a plain file on this computer
+ask:notplainurl submodule.<name>.url = is where updating a submodule downloads from, and it isn't a plain folder on this computer
+ask:notplainurl lfs.url = is where Git LFS downloads and uploads files, and it isn't a plain folder on this computer
+ask:notplainurl lfs.pushurl = is where Git LFS uploads files, and it isn't a plain folder on this computer
+ask:notplainurl remote.<name>.lfsurl = is where Git LFS downloads and uploads the remote's files, and it isn't a plain folder on this computer
+ask:notplainurl remote.<name>.lfspushurl = is where Git LFS uploads the remote's files, and it isn't a plain folder on this computer
 
 # Harmless.
 ok add.ignoreErrors
@@ -120,7 +145,6 @@ ok bitmapPseudoMerge.<name>.threshold
 ok blame.blankBoundary
 ok blame.coloring
 ok blame.date
-ok blame.ignoreRevsFile
 ok blame.markIgnoredLines
 ok blame.markUnblamableLines
 ok blame.showEmail
@@ -154,6 +178,9 @@ ok column.*
 ok commit.cleanup
 ok commit.gpgSign
 ok commit.status
+# git reads a commit template on its own only for a commit made without being given the
+# message, and the app always runs git with an empty one of its own (baseArgs in
+# internal/git/runner.go): a repository's is never read.
 ok commit.template
 ok commit.verbose
 ok commitGraph.changedPaths
@@ -166,7 +193,6 @@ ok committer.name
 ok completion.commands
 ok core.abbrev
 ok core.alternateRefsPrefixes
-ok core.attributesFile
 ok core.autocrlf
 ok core.bare
 ok core.bigFileThreshold
@@ -180,7 +206,6 @@ ok core.configLockTimeout
 ok core.createObject
 ok core.deltaBaseCacheLimit
 ok core.eol
-ok core.excludesFile
 ok core.fileMode
 ok core.filesRefLockTimeout
 ok core.fscache
@@ -250,7 +275,6 @@ ok diff.indentHeuristic
 ok diff.interHunkContext
 ok diff.mnemonicPrefix
 ok diff.noPrefix
-ok diff.orderFile
 ok diff.relative
 ok diff.renameLimit
 ok diff.renames
@@ -277,7 +301,6 @@ ok feature.experimental
 ok feature.manyFiles
 ok fetch.all
 ok fetch.bundleCreationToken
-ok fetch.bundleURI
 ok fetch.followRemoteHEAD
 ok fetch.fsck.<msg-id>
 ok fetch.fsckObjects
@@ -305,6 +328,7 @@ ok format.mboxrd
 ok format.noprefix
 ok format.notes
 ok format.numbered
+# The app's format-patch always names its own folder, or writes to its own output.
 ok format.outputDirectory
 ok format.pretty
 ok format.signature
@@ -332,7 +356,6 @@ ok gc.pruneExpire
 ok gc.reflogExpire
 ok gc.reflogExpireUnreachable
 ok gc.repackFilter
-ok gc.repackFilterTo
 ok gc.rerereResolved
 ok gc.rerereUnresolved
 ok gc.worktreePruneExpire
@@ -438,7 +461,6 @@ ok lfs.pruneoffsetdays
 ok lfs.pruneremotetocheck
 ok lfs.pruneverifyremotealways
 ok lfs.pruneverifyunreachablealways
-ok lfs.pushurl
 ok lfs.remote.autodetect
 ok lfs.remote.searchall
 ok lfs.repositoryformatversion
@@ -457,7 +479,6 @@ ok lfs.transfer.maxretrydelay
 ok lfs.transfer.maxRetryTime
 ok lfs.transfer.maxverifies
 ok lfs.tustransfers
-ok lfs.url
 ok log.abbrevCommit
 ok log.date
 ok log.decorate
@@ -472,7 +493,6 @@ ok log.showRoot
 ok lsrefs.unborn
 ok mailinfo.scissors
 ok mailmap.blob
-ok mailmap.file
 ok maintenance.<task>.enabled
 ok maintenance.<task>.schedule
 ok maintenance.auto
@@ -603,8 +623,6 @@ ok remote.<name>.advertisedAs
 ok remote.<name>.fetch
 ok remote.<name>.followRemoteHEAD
 ok remote.<name>.gh-resolved
-ok remote.<name>.lfspushurl
-ok remote.<name>.lfsurl
 ok remote.<name>.mirror
 ok remote.<name>.negotiationInclude
 ok remote.<name>.negotiationRestrict
@@ -669,7 +687,6 @@ ok submodule.<name>.active
 ok submodule.<name>.branch
 ok submodule.<name>.fetchRecurseSubmodules
 ok submodule.<name>.ignore
-ok submodule.<name>.url
 ok submodule.active
 ok submodule.alternateErrorStrategy
 ok submodule.alternateLocation
@@ -710,7 +727,6 @@ ok uploadpackfilter.allow
 ok uploadpackfilter.tree.maxDepth
 ok user.email
 ok user.name
-ok user.signingKey
 ok user.useConfigOnly
 ok versionsort.suffix
 ok web.browser

@@ -3,6 +3,7 @@ package trust
 import (
 	"context"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -11,15 +12,23 @@ import (
 	"github.com/git-revenge/gitrevenge/internal/gittest"
 )
 
-// whyOf says what the scan makes of one setting in a repository's own config.
+// whyOf says what the scan makes of one setting in the own config of a repository whose
+// working folder is empty, by a path with no link on the way, as the scan has it from git.
 func whyOf(t *testing.T, key, value string) string {
+	t.Helper()
+	return whyIn(t, physical(t), key, value)
+}
+
+// whyIn says what the scan makes of one setting in the own config of the repository at dir.
+func whyIn(t *testing.T, dir, key, value string) string {
 	t.Helper()
 	bin, err := exec.LookPath("git")
 	if err != nil {
 		t.Skip("git not installed")
 	}
 	s := &scanner{ctx: context.Background(), runner: git.NewRunner(bin)}
-	return s.why(key, value, place{})
+	gitDir := filepath.Join(dir, ".git")
+	return s.why(key, value, place{workTree: dir, gitDir: gitDir, common: gitDir})
 }
 
 func TestTheSettingsFileReads(t *testing.T) {
@@ -72,6 +81,28 @@ func TestWhichSettingsAreAskedAbout(t *testing.T) {
 		{"fetch.fsck.badtimezone", "ignore", false},
 		{"receive.fsck.nullsha1", "warn", false},
 		{"blame.ignorerevsfile", ".git-blame-ignore-revs", false},
+		// Files git reads, and places it reaches, when they're plainly on this computer or a
+		// server's: paths in the repository, nothing there yet, a key written out in full.
+		{"core.excludesfile", ".myignore", false},
+		{"core.excludesfile", ":(optional).myignore", false},
+		{"core.excludesfile", "/dev/null", false},
+		{"core.excludesfile", "", false},
+		{"core.attributesfile", "attributes/extra", false},
+		{"diff.orderfile", "order.txt", false},
+		{"mailmap.file", ".mailmap-extra", false},
+		{"fsck.skiplist", "skip.txt", false},
+		{"fetch.fsck.skiplist", "skip.txt", false},
+		{"receive.fsck.skiplist", "skip.txt", false},
+		{"user.signingkey", "key::ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOx", false},
+		{"user.signingkey", "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOx me@example.com", false},
+		{"user.signingkey", "0123456789ABCDEF", false},
+		{"fetch.bundleuri", "https://example.com/bundles/list", false},
+		{"submodule.lib.url", "../lib.git", false},
+		{"submodule.lib.url", "git@example.com:o/lib.git", false},
+		{"lfs.url", "https://example.com/o/r.git/info/lfs", false},
+		{"lfs.pushurl", "https://example.com/o/r.git/info/lfs", false},
+		{"remote.origin.lfsurl", "https://example.com/o/r.git/info/lfs", false},
+		{"remote.origin.lfspushurl", "https://example.com/o/r.git/info/lfs", false},
 		// Another tool's own section: git does nothing with it.
 		{"gitflow.branch.master", "main", false},
 		{"svn-remote.svn.url", "https://example.com/svn", false},
@@ -109,6 +140,17 @@ func TestWhichSettingsAreAskedAbout(t *testing.T) {
 		{"log.showsignature", "true", true},
 		{"core.protectntfs", "false", true},
 		{"branch.main.mergeoptions", "-s ours", true},
+		// Files git reads, and places it reaches, that aren't plainly on this computer, or
+		// that the check doesn't follow; and where git writes the repository's contents.
+		{"core.excludesfile", "~someone/.gitignore", true},
+		{"core.excludesfile", "%(prefix)/etc/gitignore", true},
+		{"lfs.url", "file://attacker.invalid/share/r.git", true},
+		{"lfs.pushurl", "file://attacker.invalid/share/r.git", true},
+		{"remote.origin.lfsurl", "file://attacker.invalid/share/r.git", true},
+		{"remote.origin.lfspushurl", "file://attacker.invalid/share/r.git", true},
+		{"fetch.bundleuri", "file://attacker.invalid/share/b.bundle", true},
+		{"submodule.lib.url", "file://attacker.invalid/share/lib.git", true},
+		{"gc.repackfilterto", "filtered/pack", true},
 		// A setting in a section git reads, that the file has no line for.
 		{"core.somethinganewergitadded", "x", true},
 		{"lfs.somethingnew", "x", true},

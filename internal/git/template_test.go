@@ -2,6 +2,7 @@ package git
 
 import (
 	"context"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -9,6 +10,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/git-revenge/gitrevenge/internal/gittest"
 )
@@ -221,6 +223,36 @@ func TestCommitTemplateOnlyPlainTextFiles(t *testing.T) {
 	at := writeTemplate(t, filepath.Join(dir, "at-limit.txt"), strings.Repeat("x", templateLimit))
 	if text, problem := readTemplate(at); problem != "" || len(text) != templateLimit {
 		t.Errorf("at the limit: %d bytes, %q", len(text), problem)
+	}
+}
+
+// modeOnly is a file as Stat describes it, by its mode alone.
+type modeOnly fs.FileMode
+
+func (m modeOnly) Name() string       { return "x" }
+func (m modeOnly) Size() int64        { return 0 }
+func (m modeOnly) Mode() fs.FileMode  { return fs.FileMode(m) }
+func (m modeOnly) ModTime() time.Time { return time.Time{} }
+func (m modeOnly) IsDir() bool        { return fs.FileMode(m).IsDir() }
+func (m modeOnly) Sys() any           { return nil }
+
+// The placeholder cloud storage leaves for a file, which Go calls irregular on Windows, is read
+// as the file; a folder, a pipe, a device or a socket isn't a file to read.
+func TestWhatCountsAsAPlainFile(t *testing.T) {
+	t.Parallel()
+	for mode, want := range map[fs.FileMode]bool{
+		0o644:                             true,
+		fs.ModeIrregular:                  runtime.GOOS == "windows",
+		fs.ModeDir | fs.ModeIrregular:     false,
+		fs.ModeDir:                        false,
+		fs.ModeSymlink:                    false,
+		fs.ModeNamedPipe:                  false,
+		fs.ModeDevice | fs.ModeCharDevice: false,
+		fs.ModeSocket:                     false,
+	} {
+		if got := PlainFile(modeOnly(mode)); got != want {
+			t.Errorf("%v: %v, want %v", mode, got, want)
+		}
 	}
 }
 

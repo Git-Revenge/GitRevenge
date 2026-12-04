@@ -289,10 +289,16 @@ func (r *Repo) AddRemote(name string, other *Repo) {
 	r.Git("remote", "add", name, other.Dir)
 }
 
-// AddSubmodule adds sub as a submodule at path and commits it.
+// AddSubmodule adds sub as a submodule at path and commits it. Its URL is sub's folder by a
+// path with no link on the way: macOS's temporary folders are behind one, and opening a
+// repository asks about a submodule URL that a link is on the way to.
 func (r *Repo) AddSubmodule(sub *Repo, path string) string {
 	r.t.Helper()
-	r.Git("submodule", "add", "-q", sub.Dir, path)
+	url := sub.Dir
+	if resolved, err := filepath.EvalSymlinks(url); err == nil {
+		url = resolved
+	}
+	r.Git("submodule", "add", "-q", url, path)
 	return r.Commit("add submodule " + path)
 }
 
