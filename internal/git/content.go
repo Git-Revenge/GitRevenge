@@ -41,6 +41,13 @@ type Side struct {
 	// commit: the one recorded, or in the work tree the one checked out, "" when there's none.
 	Submodule bool   `json:"submodule,omitempty"`
 	Commit    string `json:"commit,omitempty"`
+	// EOL is how this version's lines end, as read (#1239): EOLLF, EOLCRLF or EOLMixed, "" when
+	// it has no line breaks or isn't text. It's before Contents gives the other side in the
+	// file's endings (FileContents.Endings), so it says how the version really ends.
+	EOL string `json:"eol,omitempty"`
+	// Charset is what this version is encoded in, when that isn't plain UTF-8 (#1239): UTF-8 or
+	// UTF-16 by a byte-order mark, or bytes that aren't UTF-8 (CharsetNotUTF8).
+	Charset string `json:"charset,omitempty"`
 }
 
 // FileContents is both versions of a file, ready for the diff viewer.
@@ -65,6 +72,12 @@ type FileContents struct {
 	// the file's own line ending, "\n" or "\r\n", which the other side is given in too, so
 	// that only lines whose content changed differ, as git counts them (#1223).
 	Endings string `json:"endings,omitempty"`
+	// OnlyEndings is set when the two versions differ only in how their lines end (#1239):
+	// they're the same with every line ending in LF. With StoredEndings, that's in what git
+	// stores, and both versions read the same as checked out: Old.EOL and New.EOL are then the
+	// stored files' endings.
+	OnlyEndings   bool `json:"onlyEndings,omitempty"`
+	StoredEndings bool `json:"storedEndings,omitempty"`
 }
 
 // FileRef names one version of a file being compared.
@@ -125,10 +138,24 @@ func (r *Repo) Contents(ctx context.Context, display string, from, to FileRef, f
 		fc.Kind, fc.Mime = "image", mime
 		fc.Old.Image = base64.StdEncoding.EncodeToString(olds)
 		fc.New.Image = base64.StdEncoding.EncodeToString(news)
-	case isBinary(olds) || isBinary(news):
+	case isBinary(olds) || isBinary(news) || utf16Of(olds) != "" || utf16Of(news) != "":
+		// UTF-16 is compared as binary, as git does without a working-tree-encoding: its text
+		// would read a character for each byte. The diff says what it is (#1239).
 		fc.Kind = "binary"
+		fc.Old.Charset, fc.New.Charset = utf16Of(olds), utf16Of(news)
 	default:
+		fc.Old.EOL, fc.Old.Charset = eolOf(olds), charsetOf(olds)
+		fc.New.EOL, fc.New.Charset = eolOf(news), charsetOf(news)
+		raw := olds
 		olds, fc.Endings = r.endingsAsOnDisk(ctx, from, to, olds, news)
+		// Where git sets the endings aside, so does the diff (#1223), and the view says so.
+		if fc.Old.Exists && fc.New.Exists && fc.Endings == "" {
+			var oldEOL, newEOL string
+			fc.OnlyEndings, fc.StoredEndings, oldEOL, newEOL = r.onlyEndings(ctx, from, to, raw, news)
+			if fc.StoredEndings {
+				fc.Old.EOL, fc.New.EOL = oldEOL, newEOL
+			}
+		}
 		fc.Encoding = textEncoding(olds, news)
 		fc.Old.Text, fc.New.Text = decode(olds, fc.Encoding), decode(news, fc.Encoding)
 	}
@@ -228,10 +255,7 @@ func (r *Repo) readSide(ctx context.Context, v FileRef, limit int64) (Side, []by
 		return s, b, err
 	}
 
-	spec := v.Rev + v.Path
-	if v.Rev != ":" {
-		spec = v.Rev + ":" + v.Path
-	}
+	spec := v.spec()
 	// Downloads are off: in a partial clone, a version never fetched is reported, not fetched
 	// behind the view's back.
 	sizeOut, err := r.readCmd(ctx, Cmd{Args: []string{"cat-file", "-s", spec}, Env: noLazyFetch})
