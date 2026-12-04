@@ -248,14 +248,34 @@ jobs:
           function MachinePath { PathIn 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment' }
           function UserPath { PathIn 'HKCU:\Environment' }
           function SamePath($a, $b) { $a.Value -ceq $b.Value -and $a.Kind -eq $b.Kind }
-          # Runs a command in a shell of its own and waits for the installed app to appear.
+          # Every gitrevenge process running, with what started it and when.
+          function AppProcesses { @(Get-CimInstance Win32_Process -Filter "Name = 'gitrevenge.exe'") }
+          function ShowAppProcesses($when) {
+            $all = AppProcesses
+            Write-Host "$when, $($all.Count) gitrevenge process(es)"
+            foreach ($p in $all) {
+              $at = if ($p.CreationDate) { $p.CreationDate.ToString('HH:mm:ss.fff') } else { '?' }
+              Write-Host "  $($p.ProcessId), started by $($p.ParentProcessId) at ${at}: $($p.CommandLine)"
+            }
+          }
+          # Runs a command in a shell of its own and waits for the installed app to appear: a
+          # process from the installed folder that started after the shell did. A process of the
+          # same name left from an earlier launch, or not yet far enough along for Windows to give
+          # its path, can't pass for it (#1283).
           function StartsApp($shell, $arguments, $what) {
+            for ($i = 0; $i -lt 30 -and (AppProcesses).Count; $i++) { Start-Sleep 1 }
+            ShowAppProcesses "Before: $what"
+            $since = Get-Date
             Start-Process $shell -ArgumentList $arguments -WindowStyle Hidden
-            for ($i = 0; $i -lt 30 -and -not (Get-Process gitrevenge -ErrorAction Ignore); $i++) { Start-Sleep 1 }
-            $app = Get-Process gitrevenge -ErrorAction Ignore
-            Check ($app -and $app.Path -eq "$newDir\gitrevenge.exe") $what
-            $app | Stop-Process -Force
-            $app | Wait-Process -Timeout 30
+            $app = @()
+            for ($i = 0; $i -lt 60 -and -not $app; $i++) {
+              Start-Sleep -Milliseconds 500
+              $app = @(AppProcesses | Where-Object { $_.CreationDate -ge $since -and $_.ExecutablePath -eq "$newDir\gitrevenge.exe" })
+            }
+            ShowAppProcesses "After: $what"
+            Check ($app.Count -gt 0) $what
+            Stop-Process -Id $app.ProcessId -Force
+            Wait-Process -Id $app.ProcessId -Timeout 30 -ErrorAction Ignore
           }
           $machineBefore = MachinePath
           $pathBefore = UserPath
@@ -268,6 +288,7 @@ jobs:
 
           $new = Get-ChildItem dist\*-windows-amd64-installer.exe | Select-Object -First 1
           Start-Process $new.FullName -ArgumentList '/S' -Wait
+          ShowAppProcesses 'After the install'
           Check (Test-Path "$newDir\gitrevenge.exe") 'installed in Program Files\Git Revenge'
           # The app the installer put on disk is the one the build step made (see "Record the
           # app that was built"): nothing swapped it on the way through signing and packing.
