@@ -145,4 +145,56 @@ test.describe('less motion', () => {
     await expect.poll(() => less(page)).toBe(true)
     expect(await moving(page)).toBe('none')
   })
+
+  // #1260: the motion tokens themselves go to zero, so what has no less-motion rule of its own
+  // stops too. The tab bar's underline is one: it jumps to the tab picked instead of sliding.
+  const tokens = (page: Page) => page.evaluate(() => ['--dur-quick', '--dur-base', '--dur-move', '--dur-enter'].map((t) => getComputedStyle(document.documentElement).getPropertyValue(t).trim()))
+  const twoTabs = {
+    responses: {
+      Environment: { gitVersion: '2.50.0', gitPath: 'git', lfsVersion: '', minVersion: '2.30.0', problem: '' },
+      Version: '1.2.3',
+      RestoreSession: {
+        tabs: [
+          { path: '/r', name: 'tidewater', head: 'main' },
+          { path: '/s', name: 'saltmarsh', head: 'main' },
+        ],
+        active: '/r',
+        failed: [],
+        configTabId: 'gitrevenge:gitconfig',
+        configTab: '',
+        insightsTabId: 'gitrevenge:insights',
+        insightsTab: '',
+        ignoreTabId: 'gitrevenge:ignore',
+        ignoreTab: '',
+        peopleTabId: 'gitrevenge:people',
+        peopleTab: '',
+      },
+      Refs: [],
+      CommitSignatures: [],
+    },
+  }
+  const underline = (page: Page) => page.locator('.ink-bar.ready')
+  const slides = (page: Page) => underline(page).evaluate((el) => getComputedStyle(el).transitionDuration)
+
+  test('the system’s reduced motion takes every motion token to zero, and the tab bar’s underline jumps', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await open(page, 'app', twoTabs)
+    await expect.poll(() => less(page)).toBe(true)
+    expect(await tokens(page)).toEqual(['0ms', '0ms', '0ms', '0ms'])
+    await expect(underline(page)).toHaveCount(1)
+    expect(await slides(page)).toBe('0s, 0s')
+    const from = await underline(page).evaluate((el) => el.style.transform)
+    await page.getByRole('navigation', { name: 'Open repositories' }).getByText('saltmarsh').click()
+    await expect.poll(() => underline(page).evaluate((el) => el.style.transform)).not.toBe(from)
+    expect(await underline(page).evaluate((el) => el.getAnimations().length)).toBe(0)
+  })
+
+  test('without less motion the tokens keep their lengths, and the underline slides', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await open(page, 'app', twoTabs)
+    expect(await less(page)).toBe(false)
+    expect(await tokens(page)).toEqual(['120ms', '200ms', '280ms', '420ms'])
+    await expect(underline(page)).toHaveCount(1)
+    expect(await slides(page)).toBe('0.28s, 0.28s')
+  })
 })

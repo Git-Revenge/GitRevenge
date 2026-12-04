@@ -46,6 +46,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Undoing a commit with <kbd>Ctrl</kbd>+<kbd>Z</kbd> or the toolbar's **Undo** brings its message back to the box, as the **Undo** by "Committed abc1234" did, and a redo takes it out again. An undone amend comes back with **Amend** ticked. "Committed abc1234" now goes once something else is done; it stayed until the next commit, and its **Undo** did nothing. (#1230, #1254)
 - A side of the split view no longer stays blank where it should show the change. When it was scrolled straight after being drawn, as it is to open at the first change, to come back to its place after a reload, or to follow the other side, CodeMirror could miss the scroll and keep only the lines it had drawn at the top of the file. (#1257)
 - The bar under the lists when files are selected keeps its buttons legible under the pointer. Pointing at **Stage**, **Unstage**, **Stash…**, **Discard…** or **No** turned the label to ink, on the bar's own ink. (#1258, #1259)
+- When the system asks for reduced motion, nothing in the window moves. Only the parts with a reduced-motion rule of their own were still: the tab bar's underline still slid from tab to tab, and washes still faded in, in Settings, the tab bar and elsewhere. The High Contrast theme, which stills everything itself, was already right. (#1260, #1269)
 
 ## [1.2.1] - 2026-11-30
 
