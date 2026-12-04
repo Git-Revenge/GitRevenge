@@ -90,6 +90,24 @@ Once a rebase has run, **What changed?** on its message pairs each commit from b
 
 The walkthrough [Tidy a branch before you share it](../walkthroughs/tidy-a-branch.md) shows a full clean-up.
 
+## Folding changes into an earlier commit
+
+When the change you've staged belongs in a commit further back on your branch, right-click that commit in the graph and choose **Fold the staged changes into this commit…**. It's offered while something is staged, for a commit on the branch you have checked out.
+
+A preview says what will happen first. The commit takes the staged changes and keeps its message, and the commits after it are written again on top. The preview names any staged file that won't apply to the commit as it is, and the first later commit that would stop on a conflict. Your unstaged changes are set aside while it runs and put back after. If the branch is already pushed, it warns that it will need a force push. Folding into the branch's newest commit simply amends it.
+
+It commits the staged changes as a `fixup!` commit, so your hooks and signing run as for any commit, then rebases the branch from the commit's parent with the fixup placed under it. One **Undo** puts the branch back where it was, with the changes staged again.
+
+If it stops on a conflict, the strip says *Folding the staged changes into* the commit. Resolve it and continue as for any rebase. **Abort** puts the branch back where it was, with the changes staged again.
+
+The item is there but off, and says why, for a commit it can't fold into:
+
+- a merge, or a commit with a merge after it, which rebasing the commits after it would flatten;
+- the repository's first commit, which has nothing before it to rebase from;
+- a commit that's also on the branch yours is stacked on, or on the remote's default branch, whose history folding into it would rewrite.
+
+**Commit the staged changes as a fixup for it** makes the `fixup!` commit and nothing more, to fold in later: a rebase's preview offers to fold it in, and so does **Fold it in for me** in the [interactive rebase editor](#interactive-rebase).
+
 ## Conflicts
 
 When a merge, rebase or cherry-pick stops on conflicts, a strip at the top says where things stand, and the conflict tool helps you settle each file place by place. Where both sides changed different parts of the same line, it reads the code and suggests the two combined. See [Resolving conflicts](conflicts.md).

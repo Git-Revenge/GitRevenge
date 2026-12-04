@@ -1,7 +1,7 @@
 import { FetchBranch, SetBranchPushRemote, DeleteBranchAndWorktree, DeleteStack, PushStack, RebaseStack, RestoreStack, StackDeletePlan, StackPushPlan, Unstack, UpdateStack, BranchAction, BranchCaseTwin, BranchMergeState, HideBranch, Integrate, MarkBranchKind, Pull, PullBranch, PushBranch, PushRef, Refs, Restack, SetGraphFocus, SetStackParent, StashAction, Worktrees } from '../../wailsjs/go/app/App.js'
 import { CONFIRM_DELETE, CONFIRM_FORCE_PUSH, KINDS, kindWarning } from './branchKinds'
 import type { MenuItem } from './ContextMenu.svelte'
-import type { git } from '../../wailsjs/go/models'
+import type { app, git } from '../../wailsjs/go/models'
 import type { DialogSpec } from './Dialog.svelte'
 import type { Ref, Row } from './graph/rowCache'
 import { errorText } from './errors'
@@ -42,6 +42,37 @@ export interface MenuContext {
   compareVersions?: (branch: string, oldTip: string, oldLabel: string) => void
   /** Opens Compare two versions, starting on branch. */
   pickVersions?: (branch: string) => void
+  /** Opens the preview of folding the staged changes into commit (#1238), named label; absent
+   * where there's no dialog to open. */
+  openFold?: (commit: string, label: string) => void
+  /** Commits the staged changes as a fixup! for commit (#1238). */
+  commitFixup?: (commit: string) => void
+}
+
+/**
+ * Fold the staged changes into this commit… and Commit them as a fixup for it (#1238): on the
+ * checked-out branch's commits, while something is staged. fold says what the backend found
+ * (FoldTarget); without it, or off the branch, neither is offered. A fold that can't be done
+ * there, or a commit that can't be made now, is offered off with the reason.
+ */
+export function foldItems(row: Row, ctx: MenuContext, fold?: app.FoldTarget | null): MenuItem[] {
+  if (!fold?.on || !ctx.openFold || row.parents > 1) return []
+  const why = fold.why || fold.foldWhy
+  return [
+    {
+      label: 'Fold the staged changes into this commit…',
+      icon: 'rebase',
+      separator: true,
+      ...(why ? { disabled: true, hint: why } : { hint: fold.head ? 'Amends it, keeping its message' : undefined }),
+      run: () => ctx.openFold?.(row.id, row.id.slice(0, 7)),
+    },
+    {
+      label: 'Commit the staged changes as a fixup for it',
+      icon: 'commit',
+      ...(fold.why ? { disabled: true, hint: fold.why } : {}),
+      run: () => ctx.commitFixup?.(row.id),
+    },
+  ]
 }
 
 /** Compare with an earlier version ▸, for a local branch (#1040): its tips from before a
@@ -534,8 +565,9 @@ export function refItems(ref: Ref, ctx: MenuContext, extras?: RefExtras): MenuIt
   }
 }
 
-/** Menu items for a commit row, before the items for refs pointing at it. */
-export function commitItems(row: Row, refs: Ref[], ctx: MenuContext): MenuItem[] {
+/** Menu items for a commit row, before the items for refs pointing at it. fold is what the
+ * backend says about folding the staged changes into it, when anything is staged. */
+export function commitItems(row: Row, refs: Ref[], ctx: MenuContext, fold?: app.FoldTarget | null): MenuItem[] {
   const { path, openDialog } = ctx
   if (refs.some((r) => r.kind === 'stash')) return []
   const short = row.id.slice(0, 7)
@@ -571,6 +603,7 @@ export function commitItems(row: Row, refs: Ref[], ctx: MenuContext): MenuItem[]
     ...(ctx.current() && !refs.some((r) => r.head)
       ? [{ label: `Interactive rebase ${ctx.current()} from here…`, icon: 'rebase' as const, run: () => ctx.openRebase(row.id) }]
       : []),
+    ...foldItems(row, ctx, fold),
     ...(ctx.openBisect ? [{ label: 'Find what broke it, up to here…', icon: 'search' as const, run: () => ctx.openBisect?.(row.id) }] : []),
     ...patchItems(row, ctx),
     ...archiveItems(row.id, short, 'Save as an archive…', ctx),
@@ -635,8 +668,8 @@ const REF_ICONS = { local: 'branch', remote: 'remote', tag: 'tag', stash: 'stash
  * items, since a commit can carry several refs and a flat list runs to 30 items. A stash has no
  * commit items, so its own go straight in the menu.
  */
-export function commitMenuItems(row: Row, refs: Ref[], ctx: MenuContext, extras?: Map<string, RefExtras>): MenuItem[] {
-  const own = commitItems(row, refs, ctx)
+export function commitMenuItems(row: Row, refs: Ref[], ctx: MenuContext, extras?: Map<string, RefExtras>, fold?: app.FoldTarget | null): MenuItem[] {
+  const own = commitItems(row, refs, ctx, fold)
   if (own.length === 0) return groups(...refs.map((r) => refItems(r, ctx, extras?.get(r.short))))
   return groups(
     own,

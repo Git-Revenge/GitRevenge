@@ -1375,6 +1375,24 @@ export namespace app {
 	        this.superseded = source["superseded"];
 	    }
 	}
+	export class FoldTarget {
+	    on: boolean;
+	    head: boolean;
+	    why: string;
+	    foldWhy: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new FoldTarget(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.on = source["on"];
+	        this.head = source["head"];
+	        this.why = source["why"];
+	        this.foldWhy = source["foldWhy"];
+	    }
+	}
 	export class ForecastCommit {
 	    id: string;
 	    subject: string;
@@ -2459,6 +2477,9 @@ export namespace app {
 	    pushed: boolean;
 	    upstream: string;
 	    pastEdge?: boolean;
+	    staged?: number;
+	    unstaged?: boolean;
+	    stopsOnStaged?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new RebasePreview(source);
@@ -2480,6 +2501,9 @@ export namespace app {
 	        this.pushed = source["pushed"];
 	        this.upstream = source["upstream"];
 	        this.pastEdge = source["pastEdge"];
+	        this.staged = source["staged"];
+	        this.unstaged = source["unstaged"];
+	        this.stopsOnStaged = source["stopsOnStaged"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -2688,6 +2712,8 @@ export namespace app {
 	    stuck: boolean;
 	    stuckReason: string;
 	    madeBranch: string;
+	    foldInto: string;
+	    foldFrom: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new RepoState(source);
@@ -2711,6 +2737,8 @@ export namespace app {
 	        this.stuck = source["stuck"];
 	        this.stuckReason = source["stuckReason"];
 	        this.madeBranch = source["madeBranch"];
+	        this.foldInto = source["foldInto"];
+	        this.foldFrom = source["foldFrom"];
 	    }
 	}
 	export class RepoStorage {

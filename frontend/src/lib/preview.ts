@@ -56,6 +56,14 @@ export function rebaseVerb(p: Pick<app.RebasePreview, 'commitCount'>, edit: bool
   return edit ? 'Choose what to do with each commit' : `Rebase ${plural(p.commitCount, 'commit', 'commits')}`
 }
 
+/** The heading over a fold's commits (#1238): the one folded into amended, and those after it
+ * written again on top. */
+export function foldHeading(p: Pick<app.RebasePreview, 'commitCount'>): string {
+  if (p.commitCount <= 1) return 'Amended, keeping its message'
+  const after = p.commitCount - 1
+  return `Amended, keeping its message, and the ${after === 1 ? 'commit' : `${after} commits`} after it written again`
+}
+
 /** What a forecast says about one conflicted file: its places, and how many of them read as
  * code with each side changing different things, which the conflict tool will suggest. */
 export function placesNote(c: { places: number; combinable?: number }): string {

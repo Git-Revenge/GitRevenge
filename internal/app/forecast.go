@@ -81,6 +81,12 @@ type RebasePreview struct {
 	Upstream string `json:"upstream"`
 	// PastEdge is as for MergePreview: a rebase would write again every commit the clone has.
 	PastEdge bool `json:"pastEdge,omitempty"`
+	// For folding the staged changes into a commit (#1238): how many files are staged, whether
+	// unstaged changes are set aside while it runs, and whether it's the staged changes that
+	// wouldn't apply to the commit, rather than a commit after it.
+	Staged        int  `json:"staged,omitempty"`
+	Unstaged      bool `json:"unstaged,omitempty"`
+	StopsOnStaged bool `json:"stopsOnStaged,omitempty"`
 }
 
 func forecastConflicts(ctx context.Context, g *git.Repo, in []git.ForecastConflict) []ForecastConflict {

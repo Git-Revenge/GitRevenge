@@ -69,6 +69,9 @@ const (
 	// kindDiscard is a discard of files or of some of their lines (#1234). It moves no branch:
 	// what it threw away is set aside, and undo swaps it back in.
 	kindDiscard undoKind = "discard"
+	// kindFold is staged changes folded into an earlier commit (#1238). Undo is a commit's: the
+	// branch goes back and the changes are staged again; redo puts the branch on the result.
+	kindFold undoKind = "fold"
 )
 
 // undoStacks holds undo and redo history per repository.
@@ -376,7 +379,7 @@ func apply(ctx context.Context, g *git.Repo, e *undoEntry, undo bool) error {
 			ref = target.Commit
 		}
 		err = g.Checkout(ctx, ref)
-	case kindCommit:
+	case kindCommit, kindFold:
 		// Undo keeps the commit's changes staged; redo re-points the branch at the commit,
 		// whose tree is exactly what is staged.
 		err = g.Reset(ctx, target.Commit, git.ResetSoft)

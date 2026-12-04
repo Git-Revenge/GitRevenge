@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { abortedMessage, abortEffect, beads, blockedBy, continueLabel, finishedMessage, opNote, opTitle, rebaseMarks, skippedAtEnd, skipLabel, stopTally, stuckNote, type OpState } from './operation'
+import { abortedMessage, abortEffect, beads, blockedBy, continueLabel, finishedMessage, opNote, opNoun, opTitle, rebaseMarks, skippedAtEnd, skipLabel, stopTally, stuckNote, type OpState } from './operation'
 
 const id = (c: string) => c.repeat(40)
 const state = (over: Partial<OpState> = {}): OpState => ({ operation: 'rebase', step: 3, total: 5, conflicts: ['src/feed.js'], ours: 'feature/offline-cache', theirs: 'main', commit: id('c'), subject: 'Fall back to the cached reading', origHead: id('d'), written: [id('b'), id('a')], ...over })
@@ -161,5 +161,26 @@ describe('git am (#1023)', () => {
     expect(finishedMessage(am({ total: 1, step: 1, applied: 0 }), 1)).toBe('No patches were applied; the one was skipped.')
     expect(finishedMessage(am({ total: 2, step: 2, applied: 0 }), 2)).toBe('No patches were applied; all 2 were skipped.')
     expect(skippedAtEnd(state(), 'skip')).toBe(0)
+  })
+})
+
+describe('a fold under way (#1238)', () => {
+  const fold = (over: Partial<OpState> = {}) => state({ ours: 'main', theirs: id('e'), foldInto: id('f'), foldFrom: id('d'), origHead: id('9'), written: [], ...over })
+
+  it('says it is folding, not rebasing, and names the commit', () => {
+    expect(opTitle(fold())).toEqual({ verb: 'Folding the staged changes into', a: 'fffffff', join: 'on', b: 'main' })
+    expect(opNoun(fold())).toBe('fold')
+    expect(opNoun(state())).toBe('rebase')
+    expect(continueLabel(fold({ step: 5, conflicts: [] }))).toBe('Finish the fold')
+    expect(finishedMessage(fold())).toBe('Folded the staged changes into fffffff.')
+  })
+
+  it('says aborting goes back to before the fold, with the changes staged again', () => {
+    expect(abortEffect(fold(), 0)).toBe('main goes back to ddddddd, where it was, with the changes staged again.')
+    expect(abortEffect(fold(), 1)).toBe('main goes back to ddddddd, where it was, with the changes staged again. Your work on the conflicts is thrown away.')
+    // The commits it wrote again hold nothing that doesn't come back staged.
+    expect(abortEffect(fold({ written: [id('b')] }), 0)).toBe('main goes back to ddddddd, where it was, with the changes staged again.')
+    expect(abortEffect(fold({ written: [id('b'), id('c')] }), 1)).toBe('main goes back to ddddddd, where it was, with the changes staged again. Your work on the conflicts is thrown away.')
+    expect(abortedMessage(fold())).toBe('Fold aborted. main is back at ddddddd, with the changes staged again.')
   })
 })

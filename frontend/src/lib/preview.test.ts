@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mergeChoices, mergeSummary, mergeVerb, placesNote, plural, rebaseVerb } from './preview'
+import { foldHeading, mergeChoices, mergeSummary, mergeVerb, placesNote, plural, rebaseVerb } from './preview'
 
 const merge = (over: object = {}) => ({ fastForward: false, conflicts: [] as { path: string; places: number; combinable: number }[], unknown: false, intoOnly: 2, commitCount: 3, ...over })
 const conflicted = merge({ conflicts: [{ path: 'a', places: 2, combinable: 0 }, { path: 'b', places: 1, combinable: 0 }] })
@@ -66,5 +66,13 @@ describe('placesNote', () => {
     expect(placesNote({ places: 2, combinable: 2 })).toBe('2 places, both look combinable')
     expect(placesNote({ places: 3, combinable: 3 })).toBe('3 places, all look combinable')
     expect(placesNote({ places: 3, combinable: 1 })).toBe('3 places, 1 looks combinable')
+  })
+})
+
+describe('foldHeading', () => {
+  it('says the commit is amended and how many after it are written again', () => {
+    expect(foldHeading({ commitCount: 1 })).toBe('Amended, keeping its message')
+    expect(foldHeading({ commitCount: 2 })).toBe('Amended, keeping its message, and the commit after it written again')
+    expect(foldHeading({ commitCount: 4 })).toBe('Amended, keeping its message, and the 3 commits after it written again')
   })
 })

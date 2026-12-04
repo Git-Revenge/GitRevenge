@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/git-revenge/gitrevenge/internal/git"
 )
@@ -39,6 +40,11 @@ type RepoState struct {
 	// MadeBranch names the branch the apply preview made for the series (#1022), which
 	// aborting removes too, when nothing else is on it.
 	MadeBranch string `json:"madeBranch"`
+	// FoldInto, when the rebase is folding the staged changes into a commit (#1238), is that
+	// commit, and FoldFrom where the branch was before: aborting goes back there with the
+	// changes staged again.
+	FoldInto string `json:"foldInto"`
+	FoldFrom string `json:"foldFrom"`
 }
 
 // RepoState returns the operation in progress in the repository at path, if any.
@@ -74,6 +80,9 @@ func (a *App) RepoState(path string) (RepoState, error) {
 			out.MadeBranch = b.name
 		}
 	}
+	if n, ok := foldUnderWay(r.GitDir, st); ok {
+		out.FoldInto, out.FoldFrom = n.target, n.before
+	}
 	return out, nil
 }
 
@@ -106,6 +115,8 @@ func (a *App) RunOperationAction(path, action string) error {
 	}
 	ctx := context.Background()
 	before, _ := r.Git.OperationState(ctx, r.GitDir)
+	// A fold of the staged changes into an earlier commit, stopped on a conflict (#1238).
+	fold, folding := foldUnderWay(r.GitDir, before)
 	err = r.Git.RunAction(ctx, r.GitDir, git.Action(action))
 	var notAllowed *git.ErrActionNotAllowed
 	if errors.As(err, &notAllowed) {
@@ -113,6 +124,19 @@ func (a *App) RunOperationAction(path, action string) error {
 	}
 	if before.Op == git.Am && git.Action(action) == git.Abort && err == nil {
 		dropSeriesBranch(ctx, r.Git, r.GitDir)
+	}
+	if folding && git.Action(action) == git.Abort && err == nil {
+		// Aborting put the branch back on the fixup the fold made: its changes go back to
+		// being staged, as they were before the fold.
+		clearFoldNote(r.GitDir)
+		if uerr := unfold(ctx, r.Git, fold); uerr != nil {
+			why := uerr.Error()
+			var gerr *git.Error
+			if errors.As(uerr, &gerr) && gerr.Stderr != "" {
+				why = gerr.Stderr
+			}
+			return userError("The fold was aborted, but its changes are still in the fixup! commit at the branch's tip. To have them staged again, reset to " + shortRef(fold.before) + " with Soft, from that commit's menu.\n\n" + strings.TrimSpace(why))
+		}
 	}
 	if git.Action(action) == git.Abort || before.Op == git.Bisect {
 		return err
@@ -132,9 +156,20 @@ func (a *App) RunOperationAction(path, action string) error {
 		}
 		return err
 	}
+	if folding {
+		clearFoldNote(r.GitDir)
+	}
 	if err == nil && before.OrigHead != "" {
-		if head := r.Git.Head(ctx); head.Commit != before.OrigHead {
-			a.undo.push(r.Path, undoEntry{Label: operationLabel(before), Kind: kindMove, Before: git.HeadState{Branch: head.Branch, Commit: before.OrigHead}, After: head})
+		head := r.Git.Head(ctx)
+		e := undoEntry{Label: operationLabel(before), Kind: kindMove, Before: git.HeadState{Branch: head.Branch, Commit: before.OrigHead}, After: head}
+		if folding {
+			// The fold undoes as one step, as it does when nothing stops it: back to where the
+			// branch was, with the changes staged again.
+			subject, _ := r.Git.ReadString(ctx, "log", "-1", "--format=%s", fold.target, "--")
+			e = undoEntry{Label: foldLabel(subject), Kind: kindFold, Before: git.HeadState{Branch: head.Branch, Commit: fold.before}, After: head}
+		}
+		if head.Commit != e.Before.Commit {
+			a.undo.push(r.Path, e)
 			a.undoChanged(r.Path)
 		}
 	}

@@ -1,34 +1,38 @@
 <script lang="ts">
-  import { CloneShape, Integrate, PreviewMerge, PreviewRebase, RepoState } from '../../wailsjs/go/app/App.js'
+  import { CloneShape, FoldStaged, Integrate, PreviewFold, PreviewMerge, PreviewRebase, RepoState } from '../../wailsjs/go/app/App.js'
   import NotDownloaded from './diff/NotDownloaded.svelte'
   import ShallowBand from './ShallowBand.svelte'
   import type { app } from '../../wailsjs/go/models'
   import { errorText } from './errors'
-  import { mergeChoices, mergeSummary, mergeVerb, placesNote, plural, rebaseVerb, type MergeHow } from './preview'
+  import { foldHeading, mergeChoices, mergeSummary, mergeVerb, placesNote, plural, rebaseVerb, type MergeHow } from './preview'
   import { session } from './session.svelte'
   import { toasts } from './toasts.svelte'
   import { versionsAsk } from './versionsAsk.svelte'
   import Icon from './ui/Icon.svelte'
   import Modal from './ui/Modal.svelte'
 
-  /** What a merge or a rebase would do, shown before it runs (issue #595). */
+  /** What a merge or a rebase would do, shown before it runs (issue #595), or a fold of the
+   * staged changes into an earlier commit, which is a rebase from it (#1238). */
   let {
     path,
     kind,
     target,
     label,
     current,
+    stackParent = '',
     onClose,
     onEdit,
   }: {
     path: string
-    kind: 'merge' | 'rebase'
-    /** The ref or commit to merge in, or to rebase onto. */
+    kind: 'merge' | 'rebase' | 'fold'
+    /** The ref or commit to merge in, or to rebase onto, or the commit to fold into. */
     target: string
     /** How the target is named to the user. */
     label: string
     /** The checked-out branch. */
     current: string
+    /** For a fold, the checked-out branch's stack parent, as the graph knows it. */
+    stackParent?: string
     onClose: () => void
     /** Opens the rebase editor for the commits after base. */
     onEdit: (base: string) => void
@@ -57,6 +61,9 @@
   let stopped = $state(false)
   let missing = $derived((kind === 'merge' ? merge?.missing : rebase?.missing) ?? [])
   let blind = $derived(!!failed || stopped)
+  // A fold the backend won't do here (nothing staged now, an operation under way): it says why,
+  // and there's nothing to offer. A merge or a rebase goes on without its forecast.
+  let refused = $derived(kind === 'fold' && !!failed)
 
   // The dialog is useful without a forecast: it says so and still offers the operation.
   $effect(() => {
@@ -65,6 +72,10 @@
     if (kind === 'merge') {
       void PreviewMerge(path, target)
         .then((p) => (merge = p))
+        .catch((e) => (failed = errorText(e)))
+    } else if (kind === 'fold') {
+      void PreviewFold(path, target, stackParent)
+        .then((p) => (rebase = p))
         .catch((e) => (failed = errorText(e)))
     } else {
       void PreviewRebase(path, target)
@@ -97,8 +108,22 @@
     }
     const args = action === 'merge' ? [onto, chosen] : fold && fixups > 0 ? [onto, 'autosquash'] : [onto]
     const expected = showConflicts
-    const [branch, name] = [current, label]
+    const [branch, name, parent] = [current, label, stackParent]
     onClose()
+    if (action === 'fold') {
+      // The old version is where the branch was: its reflog's last tip before the rebase is the
+      // fixup! commit's.
+      void FoldStaged(repo, onto, parent)
+        .then((before) =>
+          toasts.show(`Folded the staged changes into ${name}.`, { label: 'What changed?', run: () => versionsAsk.show({ path: repo, branch, oldTip: before, oldLabel: 'Before the fold' }) }),
+        )
+        .catch(async (e: unknown) => {
+          // As for a rebase: stopping on the conflicts it named is for the operation strip.
+          const state = expected ? await RepoState(repo).catch(() => null) : null
+          if (!state?.conflicts?.length) session.error = errorText(e)
+        })
+      return
+    }
     void Integrate(repo, action, args)
       .then(() => {
         // A rebase that ran to the end: what became of the branch's commits (#1040).
@@ -113,12 +138,17 @@
   }
 </script>
 
-<Modal title={kind === 'merge' ? `Merge ${label} into ${current}` : `Rebase ${current} onto ${label}`} eyebrow="before it happens" width={620} {onClose}>
+<Modal
+  title={kind === 'merge' ? `Merge ${label} into ${current}` : kind === 'fold' ? `Fold the staged changes into ${label}` : `Rebase ${current} onto ${label}`}
+  eyebrow="before it happens"
+  width={620}
+  {onClose}
+>
   <form
     class="preview"
     onsubmit={(e) => {
       e.preventDefault()
-      if (loaded && !nothing && !pastEdge) run()
+      if (loaded && !nothing && !pastEdge && !refused) run()
     }}
   >
     {#if missing.length && !failed}
@@ -138,6 +168,9 @@
     {/if}
     {#if !loaded}
       {#if known}<p class="form-note" role="status">Working out what this would do…</p>{/if}
+    {:else if refused}
+      <!-- A fold that can't be done here, as things stand now: the backend says why. -->
+      <p class="form-note" role="alert">{failed}</p>
     {:else if pastEdge}
       <ShallowBand
         {path}
@@ -182,7 +215,8 @@
           <div class="head">
             <span class="ic warn"><Icon name="warning" size={20} /></span>
             <strong>
-              {#if rebase}It will stop at commit {rebase.stopsAtNumber || ''}: {plural(conflicts.length, 'file conflicts', 'files conflict')}{:else}{plural(conflicts.length, 'file', 'files')} will conflict{/if}
+              {#if rebase?.stopsOnStaged}The staged changes won’t apply to {label} as it is: {plural(conflicts.length, 'file conflicts', 'files conflict')}{:else if rebase}It will stop at commit
+                {rebase.stopsAtNumber || ''}: {plural(conflicts.length, 'file conflicts', 'files conflict')}{:else}{plural(conflicts.length, 'file', 'files')} will conflict{/if}
             </strong>
             <span class="form-note">checked without touching your files</span>
           </div>
@@ -198,7 +232,9 @@
             {/each}
           </ul>
           <p class="form-note">
-            {#if merge && chosen === 'squash'}You'll resolve them in your files before you commit.{:else}You'll resolve them in the conflict tool, then continue. Nothing is committed until you do.{/if}
+            {#if kind === 'fold'}{rebase?.stopsOnStaged ? 'A commit after it changed the same lines. ' : ''}You'll resolve them in the conflict tool, then continue, or abort to have the
+              changes staged again.{:else if merge && chosen === 'squash'}You'll resolve them in your files before you commit.{:else}You'll resolve them in the conflict tool, then continue.
+              Nothing is committed until you do.{/if}
             {#if rebase}Later commits may conflict too: they can't be tried until this one is settled.{/if}
           </p>
         </div>
@@ -227,25 +263,38 @@
         <p class="form-note">{mergeSummary(merge, chosen, current, label)}</p>
       {:else if rebase}
         <section>
-          <h3 class="meta">{rebase.upToDate ? `${plural(rebase.commitCount, 'commit', 'commits')} already on top of ${label}` : `${plural(rebase.commitCount, 'commit', 'commits')} will be written again, oldest first`}</h3>
+          <h3 class="meta">
+            {#if kind === 'fold'}{foldHeading(rebase)}{:else}{rebase.upToDate
+                ? `${plural(rebase.commitCount, 'commit', 'commits')} already on top of ${label}`
+                : `${plural(rebase.commitCount, 'commit', 'commits')} will be written again, oldest first`}{/if}
+          </h3>
           <ol class="rows scroll">
             {#each rebase.commits as c, i (c.id)}
-              <li class:stops={c.id === rebase.stopsAt}>
+              <li class:stops={c.id === rebase.stopsAt || (rebase.stopsOnStaged && i === 0)}>
                 <span class="meta n">{i + 1}</span><span class="mono sha">{short(c.id)}</span><span class="subject">{c.subject}</span>
+                {#if kind === 'fold' && i === 0}<span class="tag plum">gets {plural(rebase.staged ?? 0, 'staged file', 'staged files')}</span>{/if}
                 {#if c.fixupOf}<span class="tag plum">fixup</span>{/if}
-                {#if c.id === rebase.stopsAt}<span class="tag stop">stops here</span>{/if}
+                {#if c.id === rebase.stopsAt || (rebase.stopsOnStaged && i === 0)}<span class="tag stop">stops here</span>{/if}
               </li>
             {/each}
             {#if rebase.commitCount > rebase.commits.length}<li class="form-note">and {(rebase.commitCount - rebase.commits.length).toLocaleString()} more</li>{/if}
           </ol>
         </section>
 
-        <div class="card warm">
-          {#if fixups > 0}
-            <label class="form-check"><input type="checkbox" bind:checked={fold} disabled={edit} /> Fold the {plural(fixups, 'fixup', 'fixups')} into the {fixups === 1 ? 'commit it names' : 'commits they name'}</label>
+        {#if kind === 'fold'}
+          {#if rebase.unstaged}
+            <p class="form-note">Your unstaged changes are set aside while it runs, and put back after.</p>
           {/if}
-          <label class="form-check"><input type="checkbox" bind:checked={edit} /> Let me reorder, reword or drop commits first</label>
-        </div>
+        {:else}
+          <div class="card warm">
+            {#if fixups > 0}
+              <label class="form-check"
+                ><input type="checkbox" bind:checked={fold} disabled={edit} /> Fold the {plural(fixups, 'fixup', 'fixups')} into the {fixups === 1 ? 'commit it names' : 'commits they name'}</label
+              >
+            {/if}
+            <label class="form-check"><input type="checkbox" bind:checked={edit} /> Let me reorder, reword or drop commits first</label>
+          </div>
+        {/if}
 
         {#if rebase.pushed}
           <div class="card danger">
@@ -262,10 +311,13 @@
     {/if}
 
     <div class="form-actions">
-      <button type="button" class="btn quiet" onclick={onClose}>{nothing ? 'Close' : 'Cancel'}</button>
-      {#if !nothing}
+      <button type="button" class="btn quiet" onclick={onClose}>{nothing || refused ? 'Close' : 'Cancel'}</button>
+      {#if !nothing && !refused}
         <button type="submit" class="btn lg primary" disabled={!loaded || pastEdge}>
-          {#if !loaded || blind || pastEdge}{kind === 'merge' ? 'Merge' : 'Rebase'}{:else if merge}{mergeVerb(merge, chosen, current)}{:else if rebase}{rebaseVerb(rebase, edit)}{/if}
+          {#if kind === 'fold'}Fold into {label}{:else if !loaded || blind || pastEdge}{kind === 'merge' ? 'Merge' : 'Rebase'}{:else if merge}{mergeVerb(merge, chosen, current)}{:else if rebase}{rebaseVerb(
+              rebase,
+              edit,
+            )}{/if}
           <span class="arrow" aria-hidden="true">→</span>
         </button>
       {/if}
