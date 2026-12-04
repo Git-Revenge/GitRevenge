@@ -111,6 +111,8 @@ export function CommitChanges(arg1:string,arg2:string,arg3:boolean):Promise<stri
 
 export function CommitDetail(arg1:string,arg2:string):Promise<app.CommitInfo>;
 
+export function CommitFixup(arg1:string,arg2:string,arg3:string):Promise<string>;
+
 export function CommitNotes(arg1:string,arg2:string):Promise<Array<git.Note>>;
 
 export function CommitRow(arg1:string,arg2:string):Promise<number>;
@@ -184,6 +186,10 @@ export function FindCount(arg1:string,arg2:git.GrepOptions):Promise<app.FindCoun
 export function FindInFiles(arg1:string,arg2:string,arg3:git.GrepOptions):Promise<app.FindResult>;
 
 export function FocusSuggestions(arg1:string,arg2:string):Promise<Array<string>>;
+
+export function FoldStaged(arg1:string,arg2:string,arg3:string):Promise<string>;
+
+export function FoldTarget(arg1:string,arg2:string,arg3:string):Promise<app.FoldTarget>;
 
 export function ForcePushLoss(arg1:string):Promise<app.SharedCommits>;
 
@@ -336,6 +342,8 @@ export function PlanSamePerson(arg1:string,arg2:app.MailmapText,arg3:app.SamePer
 export function PlanTakeApart(arg1:string,arg2:app.MailmapText,arg3:git.Identity):Promise<git.ApartPlan>;
 
 export function Preferences():Promise<app.Preferences>;
+
+export function PreviewFold(arg1:string,arg2:string,arg3:string):Promise<app.RebasePreview>;
 
 export function PreviewIgnore(arg1:string,arg2:git.IgnoreTarget,arg3:string):Promise<git.IgnorePreview>;
 

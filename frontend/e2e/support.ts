@@ -47,7 +47,12 @@ export interface Scenario {
   head?: string
   menuX?: number
   /** Which preview the preview dialog shows; a merge unless said. */
-  previewKind?: 'merge' | 'rebase'
+  previewKind?: 'merge' | 'rebase' | 'fold'
+  /** What it's of, and how it's named: feature/metric-units unless said. */
+  previewTarget?: string
+  previewLabel?: string
+  /** What the commit menu's mount says about folding the staged changes into its commit (#1238). */
+  fold?: { on: boolean; head: boolean; why: string; foldWhy: string }
   theme?: 'light' | 'dark'
   /** The code's ground held dark or light, as Always dark or Always light set it; unset, it follows the theme. */
   codeGround?: 'dark' | 'light'

@@ -56,6 +56,11 @@ func (r *Repo) RebasePlan(ctx context.Context, base string) ([]RebaseItem, error
 // "exec git commit --amend -F <file>" line after the commit, so commit signing still applies.
 // If it stops with conflicts it returns ErrConflicts and the rebase stays in progress.
 func (r *Repo) InteractiveRebase(ctx context.Context, base string, items []RebaseItem) error {
+	return r.interactiveRebase(ctx, base, items)
+}
+
+// interactiveRebase is InteractiveRebase with options for git rebase, such as --autostash.
+func (r *Repo) interactiveRebase(ctx context.Context, base string, items []RebaseItem, options ...string) error {
 	if len(items) == 0 {
 		return errors.New("nothing to rebase")
 	}
@@ -115,7 +120,7 @@ func (r *Repo) InteractiveRebase(ctx context.Context, base string, items []Rebas
 		return err
 	}
 	return r.conflictAware(ctx, Cmd{
-		Args: []string{"rebase", "-i", base},
+		Args: append(append([]string{"rebase", "-i"}, options...), base),
 		Env: []string{
 			// git runs this through sh (bundled with Git for Windows) as: <cmd> <todo-path>.
 			"GIT_SEQUENCE_EDITOR=cp -- " + shellQuote(todoFile),

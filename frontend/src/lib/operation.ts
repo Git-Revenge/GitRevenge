@@ -5,7 +5,7 @@ import type { BisectMarks } from './bisect.svelte'
 // kept apart from the strip so they can be tested as plain functions.
 
 export type OpState = Pick<app.RepoState, 'operation' | 'step' | 'total' | 'conflicts' | 'ours' | 'theirs' | 'commit' | 'subject' | 'origHead' | 'written'> &
-  Partial<Pick<app.RepoState, 'author' | 'applied' | 'stuck' | 'stuckReason' | 'madeBranch'>>
+  Partial<Pick<app.RepoState, 'author' | 'applied' | 'stuck' | 'stuckReason' | 'madeBranch' | 'foldInto' | 'foldFrom'>>
 
 const short = (id: string) => id.slice(0, 7)
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
@@ -14,10 +14,17 @@ const DETACHED = 'a detached HEAD'
 /** The operation as a noun, for "Abort the rebase". */
 export const OP_NOUN: Record<string, string> = { merge: 'merge', rebase: 'rebase', 'cherry-pick': 'cherry-pick', revert: 'revert', am: 'patches' }
 
+/** A rebase that folds the staged changes into an earlier commit (#1238). */
+const folding = (s: OpState) => s.operation === 'rebase' && !!s.foldInto
+
+/** The operation in progress as a noun: "fold" for a rebase that's folding staged changes in. */
+export const opNoun = (s: OpState) => (folding(s) ? 'fold' : (OP_NOUN[s.operation] ?? s.operation))
+
 /** The strip's heading in parts, so the names can be set in the code face: "Rebasing" topic
  * "onto" main. A part is "" when there's nothing to say for it. */
 export function opTitle(s: OpState): { verb: string; a: string; join: string; b: string } {
   const ours = s.ours || DETACHED
+  if (folding(s)) return { verb: 'Folding the staged changes into', a: short(s.foldInto ?? ''), join: 'on', b: ours }
   switch (s.operation) {
     case 'rebase':
       return { verb: 'Rebasing', a: ours, join: s.theirs ? 'onto' : '', b: s.theirs }
@@ -75,7 +82,7 @@ export function continueLabel(s: OpState): string {
   if (s.operation === 'merge') return 'Commit the merge'
   if ((s.operation === 'rebase' || s.operation === 'am') && s.total > 0) {
     const left = s.total - s.step
-    return left > 0 ? `Continue with ${left} more` : s.operation === 'am' ? 'Finish applying' : 'Finish the rebase'
+    return left > 0 ? `Continue with ${left} more` : s.operation === 'am' ? 'Finish applying' : `Finish the ${opNoun(s)}`
   }
   if (s.operation === 'cherry-pick') return 'Finish the cherry-pick'
   if (s.operation === 'revert') return 'Finish the revert'
@@ -98,11 +105,14 @@ export function abortEffect(s: OpState, seen: number): string {
       ? s.madeBranch
         ? `${s.madeBranch} goes, as it was made for them, and you’re back where you were.`
         : `${ours} goes back to ${at}, where it was before the first patch.`
-      : s.operation === 'rebase'
+      : folding(s)
+        ? `${ours} goes back to ${short(s.foldFrom ?? '')}, where it was, with the changes staged again.`
+        : s.operation === 'rebase'
         ? `${ours} goes back to ${at}, where it was before.`
         : `${ours} stays at ${at}, as it was before the ${OP_NOUN[s.operation] ?? s.operation}.`
   const lost: string[] = []
-  if (s.written.length) lost.push(`the ${count(s.written.length, 'commit', 'commits')} already written again`)
+  // A fold's commits written so far are nothing to lose: the staged changes they hold come back.
+  if (s.written.length && !folding(s)) lost.push(`the ${count(s.written.length, 'commit', 'commits')} already written again`)
   if (s.operation === 'am' && s.step > 1) lost.push(`the ${count(s.step - 1, 'patch', 'patches')} already applied`)
   if (seen > 0) lost.push('your work on the conflicts')
   if (!lost.length) return back
@@ -117,6 +127,7 @@ export function abortedMessage(s: OpState): string {
     if (s.madeBranch) return `Applying the patches stopped, and ${s.madeBranch}, made for them, is gone.`
     return `Applying the patches stopped.${s.origHead ? ` ${s.ours || 'HEAD'} is back at ${short(s.origHead)}.` : ''}`
   }
+  if (folding(s)) return `Fold aborted. ${s.ours || 'HEAD'} is back at ${short(s.foldFrom ?? '')}, with the changes staged again.`
   const noun = OP_NOUN[s.operation] ?? s.operation
   const at = s.origHead ? ` ${s.ours || 'HEAD'} is back at ${short(s.origHead)}.` : ''
   return `${noun[0].toUpperCase()}${noun.slice(1)} aborted.${at}`
@@ -143,6 +154,7 @@ export function finishedMessage(s: OpState, skipped = 0): string {
       return `Applied ${count(applied, 'patch', 'patches')} onto ${t.b}${skipped ? `; skipped ${skipped}` : ''}.`
     }
     case 'rebase':
+      if (folding(s)) return `Folded the staged changes into ${t.a}.`
       return `Rebased ${t.a}${t.b ? ` onto ${t.b}` : ''}.`
     case 'merge':
       return `Merged ${t.a} into ${t.b}.`

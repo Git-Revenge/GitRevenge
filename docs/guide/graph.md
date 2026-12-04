@@ -272,7 +272,7 @@ The graph's commit count, **Kinds**, the view menu and the search share that bar
 
 ## Right-click menus
 
-Right-click a commit, branch or tag for what you can do with it: check it out, create a branch or tag there, merge, rebase, cherry-pick, revert, reset, or see its reflog. [Branches, merges and rebases](branches.md) covers these.
+Right-click a commit, branch or tag for what you can do with it: check it out, create a branch or tag there, merge, rebase, cherry-pick, revert, reset, fold your staged changes into it, or see its reflog. [Branches, merges and rebases](branches.md) covers these.
 
 You don't have to right-click. Rest the pointer on a commit, or select one from the keyboard, and two small buttons appear at the right of its row: one copies its SHA, the other opens the same menu. <kbd>Tab</kbd> reaches them after the graph.
 

@@ -4,7 +4,7 @@
   import { ClipboardSetText } from '../../wailsjs/runtime/runtime.js'
   import { bisect, expectedSteps } from './bisect.svelte'
   import { commands, formatShortcut, provideCommands } from './commands.svelte'
-  import { abortEffect, abortedMessage, beads as stepBeads, blockedBy, continueLabel, finishedMessage, OP_NOUN, opNote, opTitle, skippedAtEnd, skipLabel, stopTally, stuckNote } from './operation'
+  import { abortEffect, abortedMessage, beads as stepBeads, blockedBy, continueLabel, finishedMessage, opNote, opNoun, opTitle, skippedAtEnd, skipLabel, stopTally, stuckNote } from './operation'
   import { operations } from './operation.svelte'
   import PatchView from './PatchView.svelte'
   import { toasts } from './toasts.svelte'
@@ -87,9 +87,13 @@
             },
           }
         : undefined,
-      // A rebase of a branch: what became of each of its commits (#1040).
+      // A rebase of a branch: what became of each of its commits (#1040). A fold began from
+      // the fixup it made, so its branch's old tip is the one before that (#1238).
       was.operation === 'rebase' && was.ours && was.origHead
-        ? { label: 'What changed?', run: () => versionsAsk.show({ path: repo, branch: was.ours, oldTip: was.origHead, oldLabel: 'Before the rebase' }) }
+        ? {
+            label: 'What changed?',
+            run: () => versionsAsk.show({ path: repo, branch: was.ours, oldTip: was.foldFrom || was.origHead, oldLabel: `Before the ${opNoun(was)}` }),
+          }
         : undefined,
     )
     if (was.operation !== 'rebase') return
@@ -160,7 +164,7 @@
           ...(conflicts.length ? [{ id: 'op.resolve', group: 'Operation', title: 'Resolve the next conflicted file', keywords: 'conflict', run: resolveNext }] : []),
           ...(stuck ? [{ id: 'op.show-patch', group: 'Operation', title: "Show the patch that didn't apply", keywords: 'am diff', run: showPatch }] : []),
           ...(can.has('skip') ? [{ id: 'op.skip', group: 'Operation', title: skipLabel(opState), run: () => act('skip') }] : []),
-          { id: 'op.abort', group: 'Operation', title: `Abort the ${OP_NOUN[opState.operation] ?? opState.operation}…`, keywords: 'stop cancel', run: () => (aborting = true) },
+          { id: 'op.abort', group: 'Operation', title: `Abort the ${opNoun(opState)}…`, keywords: 'stop cancel', run: () => (aborting = true) },
         ]
       : run && !done
       ? [
@@ -228,7 +232,7 @@
     <span class="actions">
       {#if aborting}
         <span class="ask wide">{abortEffect(opState, seen)}</span>
-        <button class="btn sm danger" disabled={busy} onclick={() => act('abort')}>Abort the {OP_NOUN[opState.operation] ?? opState.operation}</button>
+        <button class="btn sm danger" disabled={busy} onclick={() => act('abort')}>Abort the {opNoun(opState)}</button>
         <button class="btn sm secondary" onclick={() => (aborting = false)}>Keep going</button>
       {:else}
         {#if conflicts.length}

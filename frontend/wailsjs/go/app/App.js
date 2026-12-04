@@ -206,6 +206,10 @@ export function CommitDetail(arg1, arg2) {
   return window['go']['app']['App']['CommitDetail'](arg1, arg2);
 }
 
+export function CommitFixup(arg1, arg2, arg3) {
+  return window['go']['app']['App']['CommitFixup'](arg1, arg2, arg3);
+}
+
 export function CommitNotes(arg1, arg2) {
   return window['go']['app']['App']['CommitNotes'](arg1, arg2);
 }
@@ -352,6 +356,14 @@ export function FindInFiles(arg1, arg2, arg3) {
 
 export function FocusSuggestions(arg1, arg2) {
   return window['go']['app']['App']['FocusSuggestions'](arg1, arg2);
+}
+
+export function FoldStaged(arg1, arg2, arg3) {
+  return window['go']['app']['App']['FoldStaged'](arg1, arg2, arg3);
+}
+
+export function FoldTarget(arg1, arg2, arg3) {
+  return window['go']['app']['App']['FoldTarget'](arg1, arg2, arg3);
 }
 
 export function ForcePushLoss(arg1) {
@@ -656,6 +668,10 @@ export function PlanTakeApart(arg1, arg2, arg3) {
 
 export function Preferences() {
   return window['go']['app']['App']['Preferences']();
+}
+
+export function PreviewFold(arg1, arg2, arg3) {
+  return window['go']['app']['App']['PreviewFold'](arg1, arg2, arg3);
 }
 
 export function PreviewIgnore(arg1, arg2, arg3) {

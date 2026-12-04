@@ -33,7 +33,7 @@ Discarding asks you to confirm first, since it throws your changes away. What it
 
 Write a **Summary** (required) and, if you like, a longer **Description**. Keep the summary under about 72 characters; the app warns you when it's longer. Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to commit, in the box or anywhere outside a text box. While a merge or rebase waits for its **Continue**, that key outside the box presses Continue instead.
 
-You can also amend the last commit.
+You can also amend the last commit. Staged changes that belong in an older commit on your branch can be folded into it from the graph: see [Folding changes into an earlier commit](branches.md#folding-changes-into-an-earlier-commit).
 
 If your git config signs commits (`commit.gpgsign`), commits made in Git Revenge are signed too, with GPG or SSH as your config says.
 

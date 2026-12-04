@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy, tick, untrack } from 'svelte'
-  import { CarryOnHistorySearch, ChoosePatchFile, CloneShape, CommitRow, CompareVersions, Reflog, Refs, VersionBase, ReadClipboardPatches, ReadPatches, ReadPatchFiles, SetHistorySearch, SquashOffer, SetTrailerFilter, SetTrailerPin, StopHistorySearch, TrailerFilter, TrailerFilterRows, TrailerFilterStep, TrailerPins } from '../../wailsjs/go/app/App.js'
+  import { CarryOnHistorySearch, ChoosePatchFile, CloneShape, CommitFixup, CommitRow, CompareVersions, FoldTarget, Reflog, Refs, VersionBase, ReadClipboardPatches, ReadPatches, ReadPatchFiles, SetHistorySearch, SquashOffer, SetTrailerFilter, SetTrailerPin, StopHistorySearch, TrailerFilter, TrailerFilterRows, TrailerFilterStep, TrailerPins } from '../../wailsjs/go/app/App.js'
   import ShallowBand from './ShallowBand.svelte'
   import type { app } from '../../wailsjs/go/models'
   import { onBackend } from './events'
@@ -343,7 +343,7 @@
   let rebaseBase = $state('')
   /** Commits the editor starts with squashed into the oldest of them (#1020). */
   let rebaseSquash = $state<string[]>([])
-  let preview = $state<{ kind: 'merge' | 'rebase'; target: string; label: string } | null>(null)
+  let preview = $state<{ kind: 'merge' | 'rebase' | 'fold'; target: string; label: string; stackParent?: string } | null>(null)
   /** The ref whose reflog is open, or "" when closed. */
   let reflogRef = $state('')
   /** Where Save as patches starts, while it's open (#1021). */
@@ -476,6 +476,30 @@
     openArchive: (rev, label) => (archiving = { rev, label }),
     compareVersions: (branch, oldTip, oldLabel) => versionsAsk.show({ path, branch, oldTip, oldLabel }),
     pickVersions: (branch) => (comparing = { branch, oldTip: '' }),
+    openFold: (target, label) => void headStackParent().then((stackParent) => (preview = { kind: 'fold', target, label, stackParent })),
+    commitFixup: (target) =>
+      void session.run(async () => CommitFixup(path, target, await headStackParent())).then((sha) => {
+        if (sha) toasts.show(`Committed the staged changes as a fixup for ${target.slice(0, 7)}. A rebase’s preview offers to fold it in.`)
+      }),
+  }
+
+  /** The checked-out branch's stack parent, as the graph's refs have it, or "". */
+  async function headStackParent(): Promise<string> {
+    const refs = ((await repoReads(path).refs().catch(() => [])) ?? []) as Ref[]
+    return refs.find((r) => r.kind === 'local' && r.head)?.stackParent ?? ''
+  }
+
+  /** What a commit's menu needs for folding the staged changes into it (#1238): asked only while
+   * something is staged, on a branch, for a commit that isn't a merge. */
+  async function foldFor(row: Row): Promise<app.FoldTarget | null> {
+    const staged = tree?.status.files.some((f) => !f.untracked && !f.conflicted && f.index !== '.')
+    if (!staged || !ctx.current() || row.parents > 1) return null
+    return FoldTarget(path, row.id, await headStackParent()).catch(() => null)
+  }
+
+  /** Opens a commit's menu: its own items, then its refs', with what folding into it needs. */
+  function commitMenu(row: Row, refs: Ref[], x: number, y: number) {
+    void whileBusy(Promise.all([loadRefExtras(path, refs), foldFor(row)])).then(([e, fold]) => openMenu(commitMenuItems(row, refs, ctx, e, fold), x, y))
   }
 
   /** The changes panel can come on screen: the conflict tool and the rebase editor take its place. */
@@ -747,8 +771,7 @@
       <ShallowBand {path} since={shallowSince} />
     {/snippet}
     <div class="graph" class:hidden={diff || rebaseBase}>
-      <GraphView bind:this={graph} {path} {toolsHost} onFocusPath={(p: string) => (focusPath = p)} onChipWidth={(w: number) => (chipWidth = w)} tail={shallowSince ? shallowTail : undefined} historySince={shallowSince} wip={{ changes, active: view === 'wip', open: openWip }} squeeze={barSqueeze} bisect={bisectMarks} {onSelect} onNote={() => (noteAsk += 1)} sparse={only && filterOn} {highlight} {trailersUnread} {pins} filterPicks={filter.picks} onFilterPick={(key, value) => setFilter(togglePick(filter.picks, key, value))} onFilterAdd={addPick} onFindInFiles={(text) => findAsk.show(path, text)} onHistorySearch={(text) => setHistory(inFocus(historyOptions(text), focusPath))} onFileHistory={(file: string) => (diff = { mode: 'history', file })} history={historyOn} onFilterDrop={dropLastFilter} onAuthor={(row, x, y, above) => (authorCard = { sha: row.id, name: row.author, x, y, above })} onSelectedRefs={(r) => (selectedRefs = r)} onSelection={(s) => (several = s)} onSelectionMenu={(x, y) => openMenu(selectionMenu(several?.count ?? 0, several?.info ?? null, ctx, squashState), x, y)} onContext={(row, refs, x, y) =>
-          void whileBusy(loadRefExtras(path, refs)).then((e) => openMenu(commitMenuItems(row, refs, ctx, e), x, y))}
+      <GraphView bind:this={graph} {path} {toolsHost} onFocusPath={(p: string) => (focusPath = p)} onChipWidth={(w: number) => (chipWidth = w)} tail={shallowSince ? shallowTail : undefined} historySince={shallowSince} wip={{ changes, active: view === 'wip', open: openWip }} squeeze={barSqueeze} bisect={bisectMarks} {onSelect} onNote={() => (noteAsk += 1)} sparse={only && filterOn} {highlight} {trailersUnread} {pins} filterPicks={filter.picks} onFilterPick={(key, value) => setFilter(togglePick(filter.picks, key, value))} onFilterAdd={addPick} onFindInFiles={(text) => findAsk.show(path, text)} onHistorySearch={(text) => setHistory(inFocus(historyOptions(text), focusPath))} onFileHistory={(file: string) => (diff = { mode: 'history', file })} history={historyOn} onFilterDrop={dropLastFilter} onAuthor={(row, x, y, above) => (authorCard = { sha: row.id, name: row.author, x, y, above })} onSelectedRefs={(r) => (selectedRefs = r)} onSelection={(s) => (several = s)} onSelectionMenu={(x, y) => openMenu(selectionMenu(several?.count ?? 0, several?.info ?? null, ctx, squashState), x, y)} onContext={(row, refs, x, y) => commitMenu(row, refs, x, y)}
         onDrop={(source, sourceRefs, target, targetRefs, x, y) => {
           const items = dropItems(source, sourceRefs, target, targetRefs, ctx)
           if (items.length) openMenu(items, x, y)
@@ -879,8 +902,7 @@
       }} onReveal={revealCommit} onActions={(x, y) => {
         if (!selected) return
         const row = selected
-        const refs = graph.refsOf(row.id)
-        void whileBusy(loadRefExtras(path, refs)).then((e) => openMenu(commitMenuItems(row, refs, ctx, e), x, y))
+        commitMenu(row, graph.refsOf(row.id), x, y)
       }} />
   {/if}
     </div>

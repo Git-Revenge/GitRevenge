@@ -327,9 +327,9 @@ const mounts = {
     const { default: ContextMenu } = await import('../src/lib/ContextMenu.svelte')
     const { commitMenuItems } = await import('../src/lib/menus')
     const refs = (scenario.responses?.Refs ?? []) as never[]
-    const ctx = { path: '/r', current: () => scenario.current ?? 'main', openDialog: record('dialog'), openRebase: record('rebase'), openPreview: record('preview'), openReflog: record('reflog') }
+    const ctx = { path: '/r', current: () => scenario.current ?? 'main', openDialog: record('dialog'), openRebase: record('rebase'), openPreview: record('preview'), openReflog: record('reflog'), openFold: record('fold'), commitFixup: record('fixup') }
     const row = { ...graphRow(0), id: 'a'.repeat(40) } as never
-    const items = commitMenuItems(row, refs, ctx)
+    const items = commitMenuItems(row, refs, ctx, undefined, scenario.fold)
     const { session } = await import('../src/lib/session.svelte')
     Object.assign(win, { __sessionError: () => session.error })
     mount(ContextMenu, { target: host, props: { x: scenario.menuX ?? 200, y: 100, items, onClose: record('close') } })
@@ -523,8 +523,8 @@ const mounts = {
     const props = {
       get path() { return until('/r') },
       get kind() { return until(scenario.previewKind ?? 'merge') },
-      get target() { return until('feature/metric-units') },
-      get label() { return until('feature/metric-units') },
+      get target() { return until(scenario.previewTarget ?? 'feature/metric-units') },
+      get label() { return until(scenario.previewLabel ?? 'feature/metric-units') },
       get current() { return until('main') },
       onClose: () => { closed = true; close() },
       onEdit: record('edit'),

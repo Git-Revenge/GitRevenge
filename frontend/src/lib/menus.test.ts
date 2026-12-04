@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Ref, Row } from './graph/rowCache'
+import type { app } from '../../wailsjs/go/models'
 import { BranchCaseTwin, Pull, PullBranch, PushBranch } from '../../wailsjs/go/app/App.js'
 import { session } from './session.svelte'
-import { stackItems, commitItems, commitMenuItems, deleteBranchDialog, deleteWorktreeBranchDialog, dropItems, groups, newBranchDialog, refItems, upstreamDialog, type MenuContext } from './menus'
+import { stackItems, commitItems, commitMenuItems, foldItems, deleteBranchDialog, deleteWorktreeBranchDialog, dropItems, groups, newBranchDialog, refItems, upstreamDialog, type MenuContext } from './menus'
 
 vi.mock('../../wailsjs/go/app/App.js', async (original) => ({
   ...(await original<typeof import('../../wailsjs/go/app/App.js')>()),
@@ -506,5 +507,51 @@ describe('Always push … to', () => {
     expect(labels(refItems(local, ctx('main'), extras({ remote: 'fork', ref: 'feature', ask: false, refusal: '' })))).toContain('Push feature to fork')
     expect(labels(refItems(local, ctx('main'), extras({ remote: 'origin', ref: 'topic', ask: false, refusal: '' })))).toContain('Push feature to origin/topic')
     expect(labels(refItems(local, ctx('main')))).toContain('Push feature to origin')
+  })
+})
+
+describe('foldItems', () => {
+  const fold = (over: Partial<app.FoldTarget> = {}): app.FoldTarget => ({ on: true, head: false, why: '', foldWhy: '', ...over })
+  const calls: string[][] = []
+  const withFold = (current = 'main'): MenuContext => ({ ...ctx(current), openFold: (c, l) => calls.push(['fold', c, l]), commitFixup: (c) => calls.push(['fixup', c]) })
+  const id = 'b'.repeat(40)
+
+  it('offers both on the branch, and opens the preview or commits the fixup', () => {
+    calls.length = 0
+    const items = foldItems(row(id), withFold(), fold())
+    expect(labels(items)).toEqual(['Fold the staged changes into this commit…', 'Commit the staged changes as a fixup for it'])
+    expect(items.every((i) => !i.disabled)).toBe(true)
+    items[0].run?.()
+    items[1].run?.()
+    expect(calls).toEqual([
+      ['fold', id, 'bbbbbbb'],
+      ['fixup', id],
+    ])
+    // It comes after the rebase item in the whole menu, with a rule before it.
+    const menu = labels(commitItems(row(id), [], withFold(), fold()))
+    expect(menu.indexOf('Fold the staged changes into this commit…')).toBe(menu.indexOf('Interactive rebase main from here…') + 1)
+  })
+
+  it('says folding into the newest commit amends it', () => {
+    expect(foldItems(row(id), withFold(), fold({ head: true }))[0].hint).toBe('Amends it, keeping its message')
+  })
+
+  it('is off with the reason where it can’t be done, and the fixup only for what stops any commit', () => {
+    const [into, fixup] = foldItems(row(id), withFold(), fold({ foldWhy: 'There’s a merge after it, which rebasing the commits after it would flatten.' }))
+    expect(into).toMatchObject({ disabled: true, hint: 'There’s a merge after it, which rebasing the commits after it would flatten.' })
+    expect(fixup.disabled).toBeFalsy()
+    const off = foldItems(row(id), withFold(), fold({ why: 'Finish the rebase in progress first.' }))
+    expect(off.map((i) => [i.disabled, i.hint])).toEqual([
+      [true, 'Finish the rebase in progress first.'],
+      [true, 'Finish the rebase in progress first.'],
+    ])
+  })
+
+  it('isn’t offered off the branch, for a merge, without what it needs, or with nothing staged', () => {
+    expect(foldItems(row(id), withFold(), fold({ on: false }))).toEqual([])
+    expect(foldItems({ ...row(id), parents: 2 }, withFold(), fold())).toEqual([])
+    expect(foldItems(row(id), ctx('main'), fold())).toEqual([])
+    expect(foldItems(row(id), withFold(), null)).toEqual([])
+    expect(labels(commitItems(row(id), [], withFold()))).not.toContain('Fold the staged changes into this commit…')
   })
 })
