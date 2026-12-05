@@ -47,8 +47,15 @@ type Finding struct {
 	// names it.
 	Where string `json:"where"`
 	// Remote names the remote whose folder, on this computer, the finding is in: pushing to it
-	// runs git there, and its hooks.
-	Remote string `json:"remote,omitempty"`
+	// runs git there, and its hooks. When RemoteSetting is set, it's instead the setting that
+	// names the folder itself, as branch.main.pushRemote = ../server.git does.
+	Remote        string `json:"remote,omitempty"`
+	RemoteSetting bool   `json:"remoteSetting,omitempty"`
+	// RemoteOf says whose remote it is, as Where says it for a finding in that repository: ""
+	// for the repository opened, or a nested repository, a submodule's git folder or a linked
+	// worktree's own settings. A push pushes submodules to their own remotes first when
+	// push.recurseSubmodules says so.
+	RemoteOf string `json:"remoteOf,omitempty"`
 }
 
 // lfsFilter is what `git lfs install --local` writes: Git LFS's own filter, not a stranger's.
@@ -118,13 +125,23 @@ type place struct {
 	gitDir, common string
 	// workTree is its working folder, or "" for a submodule's git folder that has none yet.
 	workTree string
-	// remote names the remote whose folder this is, for a repository a remote points at.
-	remote string
+	// remote names the remote whose folder this is, for a repository a remote points at, and
+	// remoteSetting and remoteOf are as a Finding has them.
+	remote        string
+	remoteSetting bool
+	remoteOf      string
 }
 
-// remoteURL is a remote's URL, from the opened repository's own config.
+// remoteURL is somewhere a repository's own settings or files would send a push: a remote's
+// URL, or a setting that names a folder in place of a remote.
 type remoteURL struct {
+	// key is the setting or file that names it, name the remote it's for, or the setting's
+	// key when setting is true, and url what git reads as the URL.
 	key, name, url string
+	setting        bool
+	// of is where the repository it's from is, as place.where says it, and base the folder a
+	// relative path in url is read from: that repository's top.
+	of, base string
 }
 
 // scanner is one run of Scan.
@@ -143,8 +160,12 @@ type scanner struct {
 	formats map[string]string
 	// empty holds the empty git folders the indexes are listed from, by object format.
 	empty map[string]string
-	// remotes are the opened repository's remote URLs, as its config lists them.
+	// remotes are where the repositories read would push: the one opened, those nested in it,
+	// its submodules' git folders and its linked worktrees.
 	remotes []remoteURL
+	// remoteNames are the remotes the opened repository's config and files give a URL, which
+	// a linked worktree's own settings may name.
+	remoteNames map[string]bool
 }
 
 // Scan lists what the repository at root, whose git folders are gitDir and commonDir, would
@@ -170,14 +191,18 @@ func Scan(ctx context.Context, runner *git.Runner, root, gitDir, commonDir strin
 	// A linked worktree's own settings are in force once it's opened, and opening it later
 	// isn't asked about: its repository is trusted by then.
 	found = append(found, s.worktrees(top)...)
-	// A remote that's a folder on this computer: pushing to it runs its hooks.
-	found = append(found, s.remoteFolders()...)
 	// The repositories nested inside it, whatever its own settings say: a finding in the
 	// repository itself mustn't keep one in a nested repository out of sight.
 	rest := s.nested([]place{top}, 0)
 	// The git folders of submodules, checked out or not: `git submodule update` checks one
 	// out, and runs its hooks.
 	rest = append(rest, s.modules(commonDir)...)
+	// A remote that's a folder on this computer: pushing to it runs its hooks. A push pushes
+	// submodules to their own remotes first when push.recurseSubmodules says so, so theirs
+	// count as the repository's own do.
+	own, others := s.remotesFrom()
+	found = append(found, s.remoteFolders(own)...)
+	rest = append(rest, s.remoteFolders(others)...)
 	slices.SortStableFunc(rest, func(a, b Finding) int { return strings.Compare(a.Where, b.Where) })
 	found = append(found, rest...)
 	if s.over {
@@ -214,6 +239,7 @@ func (s *scanner) read(p place) (found []Finding, err error) {
 	if wt := filepath.Join(p.gitDir, "config.worktree"); !slices.Contains(files, wt) {
 		files = append(files, wt)
 	}
+	var all [][2]string
 	for _, f := range files {
 		entries, rerr := readConfig(s.ctx, s.runner, f)
 		if rerr != nil {
@@ -222,21 +248,29 @@ func (s *scanner) read(p place) (found []Finding, err error) {
 			}
 			return []Finding{{Kind: "config", Name: filepath.Base(f), Why: "is a git config file the app couldn't read", Where: p.where}}, nil
 		}
+		all = append(all, entries...)
 		for _, e := range entries {
-			if p.where == "" && p.remote == "" {
-				if name, ok := remoteURLKey(e[0]); ok {
-					s.remotes = append(s.remotes, remoteURL{key: e[0], name: name, url: e[1]})
-				}
-			}
 			if e[0] == "extensions.objectformat" {
 				s.mu.Lock()
 				s.formats[p.gitDir] = strings.ToLower(strings.TrimSpace(e[1]))
 				s.mu.Unlock()
 			}
 			if why := s.why(e[0], e[1], p); why != "" {
-				found = append(found, Finding{Kind: "config", Name: e[0], Value: e[1], Why: why, Where: p.where, Remote: p.remote})
+				found = append(found, Finding{Kind: "config", Name: e[0], Value: e[1], Why: why, Where: p.where, Remote: p.remote, RemoteSetting: p.remoteSetting, RemoteOf: p.remoteOf})
 			}
 		}
+	}
+	// Where it would push. The folder a remote points at is only read for what a push to it
+	// runs: it doesn't push on from there.
+	if p.remote == "" {
+		rms, names, unread := s.remotesOf(p, all, nil, true)
+		found = append(found, unread...)
+		s.mu.Lock()
+		s.remotes = append(s.remotes, rms...)
+		if p.where == "" {
+			s.remoteNames = names
+		}
+		s.mu.Unlock()
 	}
 	hooks, herr := os.ReadDir(filepath.Join(p.common, "hooks"))
 	if herr != nil && !os.IsNotExist(herr) {
@@ -265,40 +299,157 @@ func (s *scanner) read(p place) (found []Finding, err error) {
 				why = "is a hook script git may run"
 			}
 		}
-		found = append(found, Finding{Kind: "hook", Name: name, Why: why, Where: p.where, Remote: p.remote})
+		found = append(found, Finding{Kind: "hook", Name: name, Why: why, Where: p.where, Remote: p.remote, RemoteSetting: p.remoteSetting, RemoteOf: p.remoteOf})
 	}
 	return found, nil
 }
 
-// remoteURLKey reports whether key is a remote's URL or push URL, and names the remote.
-func remoteURLKey(key string) (name string, ok bool) {
-	section, sub, variable, ok := splitKey(key)
-	if !ok || section != "remote" || sub == "" || (variable != "url" && variable != "pushurl") {
-		return "", false
+// maxOldRemotes is how many files the scan reads from each of a git folder's remotes and
+// branches folders.
+const maxOldRemotes = 200
+
+// remotesOf lists where a repository's own config entries and files would send a push, as git
+// reads them:
+//   - each remote's URLs and push URLs;
+//   - a remote with no URL, whose name git takes as its URL;
+//   - the remotes the older files .git/remotes/<name> and .git/branches/<name> define, which git
+//     still reads for a remote its config gives no URL (and `git remote` doesn't list);
+//   - a push target or upstream (branch.<name>.pushRemote, remote.pushDefault,
+//     branch.<name>.remote) that names none of those, which git takes as a URL:
+//     branch.main.pushRemote = ../server.git pushes there.
+//
+// known are remotes another config gives a URL, as a linked worktree's settings may name the
+// remotes its repository's config has. names are the remotes found here with a URL, and
+// unread the files git would read that the scan couldn't. files says to read the older
+// files: a linked worktree has its repository's.
+func (s *scanner) remotesOf(p place, entries [][2]string, known map[string]bool, files bool) (rms []remoteURL, names map[string]bool, unread []Finding) {
+	base := p.workTree
+	if base == "" {
+		base = p.gitDir
 	}
-	return sub, true
+	names = map[string]bool{}
+	bare := map[string]bool{}
+	var targets [][2]string
+	for _, e := range entries {
+		section, sub, variable, ok := splitKey(e[0])
+		switch {
+		case !ok || section != "remote" && section != "branch":
+		case section == "remote" && sub != "":
+			if variable != "url" && variable != "pushurl" {
+				bare[sub] = true
+				continue
+			}
+			names[sub] = true
+			rms = append(rms, remoteURL{key: e[0], name: sub, url: e[1], of: p.where, base: base})
+		case section == "remote" && variable == "pushdefault", section == "branch" && sub != "" && (variable == "pushremote" || variable == "remote"):
+			targets = append(targets, e)
+		}
+	}
+	has := func(name string) bool { return names[name] || known[name] }
+	var old []remoteURL
+	if files {
+		old, unread = s.oldRemotes(p)
+	}
+	for _, o := range old {
+		if !has(o.name) {
+			o.of, o.base = p.where, base
+			rms = append(rms, o)
+			names[o.name] = true
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(bare)) {
+		if !has(name) {
+			rms = append(rms, remoteURL{key: "remote." + name, name: name, url: name, of: p.where, base: base})
+			names[name] = true
+		}
+	}
+	for _, t := range targets {
+		if v := strings.TrimSpace(t[1]); v != "" && v != "." && !has(v) {
+			rms = append(rms, remoteURL{key: t[0], name: t[0], url: v, setting: true, of: p.where, base: base})
+		}
+	}
+	return rms, names, unread
 }
 
-// remoteFolders lists what the folders the opened repository's remotes point at would run,
-// for each remote that's a folder on this computer: pushing to one runs git there, which runs
-// its hooks (pre-receive, post-update and the like) and follows its settings, and a remote's
-// URL is an ordinary setting that isn't asked about. Only a folder's own config and the hooks
-// a push runs are read: fetching from a folder runs nothing of its. A folder on another
-// computer is asked about without being looked into.
-func (s *scanner) remoteFolders() []Finding {
-	var found []Finding
+// oldRemotes reads the remotes a git folder defines in the files git kept them in before they
+// were settings: a "URL:" line for each URL in remotes/<name>, and the URL before any "#" in
+// branches/<name>. git only looks for a name with no slash in it, so subfolders don't count.
+func (s *scanner) oldRemotes(p place) (rms []remoteURL, unread []Finding) {
+	for _, folder := range []string{"remotes", "branches"} {
+		entries, err := os.ReadDir(filepath.Join(p.common, folder))
+		if err != nil {
+			continue
+		}
+		if len(entries) > maxOldRemotes {
+			s.mu.Lock()
+			s.over = true
+			s.mu.Unlock()
+			entries = entries[:maxOldRemotes]
+		}
+		for _, e := range entries {
+			if e.IsDir() {
+				continue
+			}
+			key := ".git/" + folder + "/" + e.Name()
+			data, ok := readSmall(filepath.Join(p.common, folder, e.Name()), 64<<10)
+			if !ok {
+				unread = append(unread, Finding{Kind: "config", Name: key, Why: "is a file naming a remote that the app couldn't read", Where: p.where})
+				continue
+			}
+			for i, line := range strings.Split(string(data), "\n") {
+				line = strings.TrimRight(line, " \t\r")
+				switch {
+				case folder == "branches" && i == 0:
+					if url, _, _ := strings.Cut(strings.TrimSpace(line), "#"); url != "" {
+						rms = append(rms, remoteURL{key: key, name: e.Name(), url: url})
+					}
+				case folder == "remotes" && strings.HasPrefix(line, "URL:"):
+					if url := strings.TrimLeft(line[len("URL:"):], " \t"); url != "" {
+						rms = append(rms, remoteURL{key: key, name: e.Name(), url: url})
+					}
+				}
+			}
+		}
+	}
+	return rms, unread
+}
+
+// remotesFrom splits where the repositories read would push into the opened repository's own
+// and the others', each in a steady order.
+func (s *scanner) remotesFrom() (own, others []remoteURL) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	for _, rm := range s.remotes {
-		dir, network, ok := remoteFolder(s.root, rm.url)
+		if rm.of == "" {
+			own = append(own, rm)
+		} else {
+			others = append(others, rm)
+		}
+	}
+	slices.SortStableFunc(others, func(a, b remoteURL) int { return strings.Compare(a.of, b.of) })
+	return own, others
+}
+
+// remoteFolders lists what the folders rms point at would run, for each that's a folder on
+// this computer: pushing to one runs git there, which runs its hooks (pre-receive, post-update
+// and the like) and follows its settings, and a remote's URL is an ordinary setting that isn't
+// asked about. Only a folder's own config and the hooks a push runs are read: fetching from a
+// folder runs nothing of its. A folder on another computer is asked about without being looked
+// into: fetching from it connects there too.
+func (s *scanner) remoteFolders(rms []remoteURL) []Finding {
+	var found []Finding
+	for _, rm := range rms {
+		dir, network, ok := remoteFolder(rm.base, rm.url)
 		switch {
 		case !ok:
 		case network:
-			found = append(found, Finding{Kind: "config", Name: rm.key, Value: rm.url, Why: "points at a folder on another computer, and pushing there runs programs from that folder on this one"})
+			found = append(found, Finding{Kind: "config", Name: rm.key, Value: rm.url, Why: "points at a folder on another computer, and pushing there runs programs from that folder on this one", Where: rm.of})
 		default:
 			gitDir, ok := repoAt(dir)
 			if !ok {
 				continue
 			}
-			p := place{where: rm.url, gitDir: gitDir, common: commonOf(gitDir), remote: rm.name}
+			p := place{where: rm.url, gitDir: gitDir, common: commonOf(gitDir), remote: rm.name, remoteSetting: rm.setting, remoteOf: rm.of}
 			if !s.claim(p) {
 				continue
 			}
@@ -316,7 +467,10 @@ func (s *scanner) remoteFolders() []Finding {
 // even a look makes the system connect to that computer and sign in to it as the user.
 func remoteFolder(root, remote string) (dir string, network, ok bool) {
 	u := strings.TrimSpace(remote)
-	if u == "" || git.ParseLocation(u).Place != git.PlaceLocal && !strings.HasPrefix(strings.ToLower(u), "file://") {
+	// Git for Windows reads D:repos\x as a path on drive D, where host:path elsewhere names
+	// a server.
+	local := git.ParseLocation(u).Place == git.PlaceLocal || runtime.GOOS == "windows" && driveLetter(u)
+	if u == "" || !local && !strings.HasPrefix(strings.ToLower(u), "file://") {
 		return "", false, false
 	}
 	if len(u) >= len("file://") && strings.EqualFold(u[:len("file://")], "file://") {
@@ -342,6 +496,23 @@ func remoteFolder(root, remote string) (dir string, network, ok bool) {
 		return "", true, true
 	}
 	p := filepath.FromSlash(u)
+	if runtime.GOOS == "windows" && !filepath.IsAbs(p) {
+		switch vol := filepath.VolumeName(p); {
+		case vol == "" && strings.HasPrefix(p, `\`):
+			// \repos\x is from the root of the drive git is working on: the repository's.
+			p = filepath.VolumeName(root) + p
+		case vol != "" && strings.EqualFold(vol, filepath.VolumeName(root)):
+			// D:repos\x is from the folder git is in on that drive: the repository's top.
+			p = filepath.Join(root, p[len(vol):])
+		case vol != "":
+			// From the folder this process, and so git, last used on another drive.
+			abs, err := filepath.Abs(p)
+			if err != nil {
+				return "", false, false
+			}
+			p = abs
+		}
+	}
 	if !filepath.IsAbs(p) {
 		p = filepath.Join(root, p)
 	}
@@ -397,6 +568,12 @@ func (s *scanner) worktrees(top place) []Finding {
 				found = append(found, Finding{Kind: "config", Name: e[0], Value: e[1], Why: why, Where: where})
 			}
 		}
+		// Where it would push, by the remotes its own settings name or those of the
+		// repository it shares.
+		rms, _, _ := s.remotesOf(p, entries, s.remoteNames, false)
+		s.mu.Lock()
+		s.remotes = append(s.remotes, rms...)
+		s.mu.Unlock()
 	}
 	return found
 }

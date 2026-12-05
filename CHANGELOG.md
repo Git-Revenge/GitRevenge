@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 - Another file's diff opens at its first change in the split view too. Only the first diff opened did: the next file, or the same file in another commit, opened at the top, with its first change off screen. (#1285, #1286)
 
+### Security
+
+- The question asked before opening a repository whose own settings would run programs now finds every folder on this computer a push could go to, and reads it for what a push there would run. It missed a folder that a branch's push target or upstream names in place of a remote (`branch.main.pushRemote = ../server.git`), a remote with no URL, whose name git takes as one, the remotes of submodules, nested repositories and linked working trees, which a push pushes to first when `push.recurseSubmodules` says so, and remotes defined in git's older `.git/remotes` and `.git/branches` files. On Windows, it looked in the wrong place for a path from the root of a drive (`\repos\x.git`, `/repos/x.git`) or from a drive's current folder (`D:repos\x.git`). A submodule's remote on another computer is now asked about too, as the repository's own is, since fetching connects there. (GHSA-m7qr-m22v-r7x3)
+
 ## [1.2.2] - 2026-12-04
 
 ### Added

@@ -17,10 +17,15 @@
   /** Where a finding is, in words: nothing for the repository's own config and hooks. git
    * runs commands in the repositories nested inside one, and in the folder a remote points at
    * when it pushes there, so theirs count too. */
-  function place(f: { where?: string; remote?: string }): string {
+  function place(f: { where?: string; remote?: string; remoteSetting?: boolean; remoteOf?: string }): string {
     const where = f.where
-    // git runs a push's hooks in the folder a remote points at.
-    if (f.remote) return `In ${where}, the folder the remote ${f.remote} points at`
+    // git runs a push's hooks in the folder a remote points at, or that a setting such as
+    // branch.main.pushRemote names in place of a remote, a submodule's remotes among them.
+    if (f.remote) {
+      const what = f.remoteSetting ? f.remote : `the remote ${f.remote}`
+      const of = f.remoteOf ? ` in ${f.remoteOf}` : ''
+      return `In ${where}, the folder ${what}${of} points at`
+    }
     if (!where) return ''
     if (where.endsWith('config.worktree')) return `In a working tree’s own settings, ${where}`
     if (where.startsWith('.git/modules/')) return `In a submodule’s git folder, ${where}`

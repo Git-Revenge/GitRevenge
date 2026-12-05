@@ -26,6 +26,10 @@ const nested = {
     { kind: 'config', name: 'core.newsetting', value: 'x', why: "is a setting this version of Git Revenge doesn't know, so it can't say it's harmless", where: '' },
     { kind: 'hook', name: 'post-checkout', value: '', why: 'runs when you check out a branch', where: '.git/modules/lib' },
     { kind: 'hook', name: 'pre-receive', value: '', why: 'runs when you push to it', where: '../server.git', remote: 'origin' },
+    // GHSA-m7qr-m22v-r7x3: a setting can name the folder a branch pushes to, and a push can
+    // push a submodule to its own remote first.
+    { kind: 'hook', name: 'pre-receive', value: '', why: 'runs when you push to it', where: '../deploy.git', remote: 'branch.main.pushremote', remoteSetting: true },
+    { kind: 'hook', name: 'post-update', value: '', why: 'runs after you push to it', where: '../lib.git', remote: 'origin', remoteOf: 'lib' },
     { kind: 'nested', name: '', value: '', why: 'holds more nested repositories than Git Revenge reads before it opens one', where: '' },
   ],
 }
@@ -71,6 +75,8 @@ test.describe('opening a repository that would run programs', () => {
     await expect(dialog.getByRole('list', { name: 'Hook scripts' }).getByRole('listitem')).toHaveText([
       /In a submodule’s git folder, \.git\/modules\/lib.*post-checkout/s,
       /In \.\.\/server\.git, the folder the remote origin points at.*pre-receive.*This runs when you push to it\./s,
+      /In \.\.\/deploy\.git, the folder branch\.main\.pushremote points at.*pre-receive/s,
+      /In \.\.\/lib\.git, the folder the remote origin in lib points at.*post-update.*This runs after you push to it\./s,
     ])
     await expect(dialog).toContainText('This repository holds more nested repositories than Git Revenge reads before it opens one, so there may be more than is listed here.')
   })
