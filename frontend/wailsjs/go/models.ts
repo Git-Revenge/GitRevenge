@@ -6858,11 +6858,11 @@ export namespace trust {
 	    remote?: string;
 	    remoteSetting?: boolean;
 	    remoteOf?: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new Finding(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.kind = source["kind"];
