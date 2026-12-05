@@ -259,8 +259,13 @@
         const resize = new ResizeObserver(() => schedule())
         if (svg) resize.observe(svg)
         cleanups.push(() => resize.disconnect())
-        showCurrent()
+        // Back where the same file was, unless a change is waiting to be scrolled to, as one
+        // is for a file just opened. stayPut tells by the jump showCurrent hasn't taken yet,
+        // so it goes first. The other way round, it put a diff back at the top: the path
+        // changes before the new file's text arrives, so the views are built at the top for it
+        // once already.
         stayPut(p)
+        showCurrent()
         schedule()
       } else if (!withRibbon && host) {
         const sa = starts(a)
@@ -281,8 +286,8 @@
         const m = merge
         m.dom.addEventListener('scroll', schedule, { passive: true })
         cleanups.push(() => m.dom.removeEventListener('scroll', schedule))
-        showCurrent()
         stayPut(p)
+        showCurrent()
       }
     })
     return () => {

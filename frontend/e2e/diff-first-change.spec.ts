@@ -79,3 +79,40 @@ test('a reload, as a save in the working tree makes, keeps the place', async ({ 
   await expect.poll(async () => (await calls(page, 'FileDiff')).length).toBeGreaterThan(asked)
   await expect(where(page)).toHaveText('2 of 3')
 })
+
+// Another file opened in the same view goes to its own first change, not where the last one
+// was scrolled to. In the split view it went to the top: the views were built for the new path
+// before its text arrived, and that place was kept over the first change.
+const others = {
+  'another file': { mode: 'commit', commit: 'c0ffee'.padEnd(40, '0'), file: 'internal/tides/table.go' },
+  // The harness opens internal/tides/forecast.go first.
+  'the same file in another commit': { mode: 'commit', commit: 'beef'.padEnd(40, '0'), file: 'internal/tides/forecast.go' },
+}
+const layouts = { split: {}, 'split without the ribbon': { diffRibbon: false }, unified: {} }
+for (const [what, other] of Object.entries(others)) {
+  for (const [name, change] of Object.entries(layouts)) {
+    test(`${what} opens at its own first change (${name})`, async ({ page }) => {
+      const layout = name === 'unified' ? 'unified' : 'split'
+      await openDiff(page, layout, { responses: { FileDiff: { contents, diff: lines }, Preferences: { ...prefs, ...change } } })
+      await expect(where(page)).toHaveText('1 of 2')
+      // Without the ribbon, the split view is CodeMirror's MergeView, the new side its b.
+      const current = layout === 'split' ? page.locator('[data-side="new"] .cm-current, .cm-merge-b .cm-current') : page.locator('tr.add.current')
+      await expect(current).toBeInViewport()
+
+      // Changed higher up, at line 151: below the first screen, and above where the last one
+      // was scrolled to.
+      const earlier = oldLines.map((l, i) => (i === 150 ? `${l}, corrected` : l))
+      await page.evaluate(
+        ([r, t]) => {
+          const w = window as unknown as { __respond: (r: object) => void; __target: (t: object) => void }
+          w.__respond(r)
+          w.__target(t)
+        },
+        [{ FileDiff: { contents: { ...contents, path: other.file, new: side(earlier) }, diff: { ...lines, blocks: [block(150)], added: 1, removed: 1 } } }, other] as const,
+      )
+      await expect(where(page)).toHaveText('1 of 1')
+      await expect(current).toHaveText(/tide table 151, corrected/)
+      await expect(current).toBeInViewport()
+    })
+  }
+}
