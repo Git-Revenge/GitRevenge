@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-05
+
 ### Fixed
 
 - Another file's diff opens at its first change in the split view too. Only the first diff opened did: the next file, or the same file in another commit, opened at the top, with its first change off screen. (#1285, #1286)
@@ -597,7 +599,8 @@ The foundation: open a repository and read its history fast.
 - Search commits by message, author or SHA.
 - Works with the `git` you have installed, and checks its version.
 
-[Unreleased]: https://github.com/Git-Revenge/GitRevenge/compare/v1.2.2...HEAD
+[Unreleased]: https://github.com/Git-Revenge/GitRevenge/compare/v1.2.3...HEAD
+[1.2.3]: https://github.com/Git-Revenge/GitRevenge/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/Git-Revenge/GitRevenge/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/Git-Revenge/GitRevenge/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Git-Revenge/GitRevenge/compare/v1.1.0...v1.2.0
