@@ -4896,6 +4896,20 @@ export namespace git {
 	        this.direct = source["direct"];
 	    }
 	}
+	export class Formats {
+	    objects: string;
+	    refs: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Formats(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.objects = source["objects"];
+	        this.refs = source["refs"];
+	    }
+	}
 	export class GrepOptions {
 	    text: string;
 	    matchCase: boolean;

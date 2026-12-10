@@ -485,6 +485,12 @@ const mounts = {
     const { default: TrailerProgress } = await import('../src/lib/TrailerProgress.svelte')
     mount(TrailerProgress, { target: host, props: { path: '/r' } })
   },
+  // The footer's repository format, in a footer-like strip with room above for its panel.
+  async repoFormat() {
+    host.style.cssText = 'display:flex;align-items:center;padding:200px 14px 0'
+    const { default: RepoFormat } = await import('../src/lib/RepoFormat.svelte')
+    mount(RepoFormat, { target: host, props: { path: '/r' } })
+  },
   // The People tab, opened on a repository as the app shell opens it.
   async people() {
     host.style.cssText = 'display:block;height:100vh'
@@ -776,6 +782,9 @@ switch (new URLSearchParams(location.search).get('mount')) {
     break
   case 'trailerProgress':
     await mounts.trailerProgress()
+    break
+  case 'repoFormat':
+    await mounts.repoFormat()
     break
   case 'filterStrip':
     await mounts.filterStrip()

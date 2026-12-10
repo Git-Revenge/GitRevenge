@@ -22,6 +22,7 @@
   import StartPage from './lib/StartPage.svelte'
   import TabBar from './lib/TabBar.svelte'
   import TrailerProgress from './lib/TrailerProgress.svelte'
+  import RepoFormat from './lib/RepoFormat.svelte'
   import { theme } from './lib/theme.svelte'
   import { prefs } from './lib/prefs.svelte'
   import { update } from './lib/update.svelte'
@@ -280,6 +281,7 @@
     </main>
     <footer class="status">
       <span class="meta">git {env.gitVersion}</span>
+      <RepoFormat path={session.activeTab?.path ?? ''} />
       <span class="meta">{env.lfsVersion ? env.lfsVersion.replace(/^git-lfs\/(\S+).*/, 'lfs $1') : 'git-lfs not found'}</span>
       <TrailerProgress path={session.activeTab?.path ?? ''} />
       <span class="spacer"></span>
