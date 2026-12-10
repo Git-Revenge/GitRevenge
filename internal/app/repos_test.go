@@ -105,3 +105,28 @@ func TestRestoreSession(t *testing.T) {
 		t.Fatalf("restored = %+v", st)
 	}
 }
+
+func TestRepoFormatsForTheFooter(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	fx := gittest.New(t)
+	fx.Linear(1)
+	tab, err := a.OpenRepo(fx.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := a.RepoFormats(tab.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "sha1 files"
+	if gittest.Git3() {
+		want = "sha256 reftable"
+	}
+	if got := f.Objects + " " + f.Refs; got != want {
+		t.Errorf("formats = %q, want %q", got, want)
+	}
+	if _, err := a.RepoFormats(filepath.Join(t.TempDir(), "not-open")); err == nil || !strings.Contains(err.Error(), "isn't open") {
+		t.Errorf("a repository that isn't open: %v", err)
+	}
+}

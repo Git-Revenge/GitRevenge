@@ -441,6 +441,8 @@ export function ReplaceGitConfigValue(arg1:string,arg2:string,arg3:string,arg4:s
 
 export function RepoFolders(arg1:string):Promise<Array<git.FolderCount>>;
 
+export function RepoFormats(arg1:string):Promise<git.Formats>;
+
 export function RepoInfo(arg1:string):Promise<app.RepoTab>;
 
 export function RepoPreferences(arg1:string):Promise<app.RepoPreferences>;

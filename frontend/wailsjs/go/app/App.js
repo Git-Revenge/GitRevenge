@@ -866,6 +866,10 @@ export function RepoFolders(arg1) {
   return window['go']['app']['App']['RepoFolders'](arg1);
 }
 
+export function RepoFormats(arg1) {
+  return window['go']['app']['App']['RepoFormats'](arg1);
+}
+
 export function RepoInfo(arg1) {
   return window['go']['app']['App']['RepoInfo'](arg1);
 }

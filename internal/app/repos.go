@@ -153,6 +153,20 @@ func (a *App) RepoInfo(path string) (RepoTab, error) {
 	return tabFor(context.Background(), r), nil
 }
 
+// RepoFormats says how an open repository stores its objects and refs: git 2's sha1 and
+// files, git 3's sha256 and reftable, or a mix. The footer shows it (#1296).
+func (a *App) RepoFormats(path string) (git.Formats, error) {
+	m, err := a.sessions()
+	if err != nil {
+		return git.Formats{}, err
+	}
+	r := m.Get(path)
+	if r == nil {
+		return git.Formats{}, userError("That repository isn't open.")
+	}
+	return r.Git.Formats(context.Background())
+}
+
 // RestoreSession reopens the tabs from the previous run.
 func (a *App) RestoreSession() (SessionState, error) {
 	m, err := a.sessions()
