@@ -1,5 +1,5 @@
-import { LinkRules } from '../../../wailsjs/go/app/App.js'
-import type { links } from '../../../wailsjs/go/models'
+import { LinkRules } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+import type * as links from '../../../bindings/github.com/git-revenge/gitrevenge/internal/links/models.js'
 import { onBackend } from '../events'
 import { makeLinker, webOnly, type Linker } from './links'
 

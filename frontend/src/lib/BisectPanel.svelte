@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { CommitDetail } from '../../wailsjs/go/app/App.js'
-  import type { app } from '../../wailsjs/go/models'
+  import { CommitDetail } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import { bisect, TERM_LABEL } from './bisect.svelte'
   import { formatTime } from './graph/draw'
   import { shownAs } from './people'
@@ -40,20 +40,22 @@
       .catch(() => {})
   })
 
-  let steps = $derived(info.marks.filter((m) => m.step > 0))
-  let starts = $derived(info.marks.filter((m) => m.step === 0))
+  let marks = $derived(info.marks ?? [])
+  let candidates = $derived(info.candidates ?? [])
+  let steps = $derived(marks.filter((m) => m.step > 0))
+  let starts = $derived(marks.filter((m) => m.step === 0))
   const short = (id: string) => id.slice(0, 7)
 </script>
 
 <aside class="panel" aria-label={found ? 'The first bad commit' : 'The commit under test'}>
-  {#if info.candidates.length && !found}
+  {#if candidates.length && !found}
     <header>
       <span class="hand rose">one of these</span>
-      <h2>It broke in one of {info.candidates.length} commits</h2>
+      <h2>It broke in one of {candidates.length} commits</h2>
     </header>
     <p class="say">The commits between them couldn't be tested, so git can't say which one it was.</p>
     <ul class="marks">
-      {#each info.candidates as id (id)}
+      {#each candidates as id (id)}
         <li><button class="btn sm text" onclick={() => onOpenCommit(id)}>{short(id)}</button></li>
       {/each}
     </ul>

@@ -3,7 +3,7 @@
  * staging use, its marks are looked up by line, and its blocks and moves become the stops
  * the views step through and the bands the ribbon draws.
  */
-import type { semdiff } from '../../../wailsjs/go/models'
+import type * as semdiff from '../../../bindings/github.com/git-revenge/gitrevenge/internal/semdiff/models.js'
 import type { Op } from './lineDiff'
 
 export type Result = semdiff.Result

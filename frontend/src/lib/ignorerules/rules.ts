@@ -1,7 +1,7 @@
 /** Reading and editing an ignore file as a list of lines, for the Ignore rules tab. Edits
  * work on the text, so the Rules and Text views always agree. */
 
-import type { git } from '../../../wailsjs/go/models'
+import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 
 export type LineKind = 'blank' | 'comment' | 'rule' | 'negation'
 

@@ -34,19 +34,20 @@ export interface SideActions {
 
 /** One side's model. hideFormatting leaves out formatting, as if it were unchanged. */
 export function sideModel(result: Result, side: Side, hideFormatting = false): SideModel {
+  const blocks = result.blocks ?? []
   const moves = movesByLine(result.moves ?? [])[side]
   const changed = new Map<number, Kind>()
-  for (const b of result.blocks ?? []) {
+  for (const b of blocks) {
     const kind = kindOf(b)
     if (hideFormatting && kind === 'format') continue
     const [s, e] = side === 'old' ? [b.oldStart, b.oldEnd] : [b.newStart, b.newEnd]
     for (let i = s; i < e; i++) if (!moves.has(i)) changed.set(i, kind)
   }
   const notes: SideModel['notes'] = new Map()
-  const blockNotes = notesByLine(result.blocks, hideFormatting)[side]
+  const blockNotes = notesByLine(blocks, hideFormatting)[side]
   for (const [line, text] of blockNotes) notes.set(line, { text, kind: changed.get(line) ?? 'change' })
   ;(result.moves ?? []).forEach((m, k) => notes.set(side === 'old' ? m.oldStart : m.newStart, { text: moveNote(m, side), kind: 'move', move: k, changed: !!m.changed }))
-  return { side, changed, moved: moves, marks: marksByLine(result.blocks, hideFormatting)[side], notes }
+  return { side, changed, moved: moves, marks: marksByLine(blocks, hideFormatting)[side], notes }
 }
 
 /**

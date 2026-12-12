@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 env:
-  WAILS_VERSION: v2.17.1
+  WAILS_VERSION: v3.1.0
 
 jobs:
   # What a change can affect. Pull requests skip jobs for the side they don't touch; pushes to
@@ -48,7 +48,7 @@ jobs:
           # Go code, and anything under internal/ (what the Go code embeds or reads, as the
           # trust scan's settings.txt and semdiff's testdata), its modules, the Wails project
           # and packaging; the generated bindings live under frontend/ and count for both.
-          if echo "$files" | grep -qE '\.go$|^internal/|^go\.(mod|sum)$|^wails\.json$|^build/|^\.golangci|^frontend/wailsjs/'; then go=true; fi
+          if echo "$files" | grep -qE '\.go$|^internal/|^go\.(mod|sum)$|^wails\.json$|^build/|^\.golangci|^frontend/bindings/'; then go=true; fi
           if echo "$files" | grep -qE '^frontend/'; then frontend=true; fi
           echo "go=$go" >> "$GITHUB_OUTPUT"
           echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
@@ -120,6 +120,10 @@ jobs:
       matrix:
         os: [windows-latest, macos-latest, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
+    env:
+      # Wails 3 builds against GTK 4 on Linux unless told gtk3: GTK 3 and WebKitGTK 4.1 are
+      # what the packages depend on. Anything that compiles Wails (vet, tests, lint) needs it.
+      GOFLAGS: ${{ startsWith(matrix.os, 'ubuntu') && '-tags=gtk3' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -161,39 +165,46 @@ jobs:
           version: v2.15.0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: wails
+        if: runner.os == 'Linux'
         with:
-          path: ~/go/bin/wails*
-          key: wails-${{ runner.os }}-${{ runner.arch }}-${{ env.WAILS_VERSION }}
-      - name: Install Wails CLI
-        if: steps.wails.outputs.cache-hit != 'true'
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@${{ env.WAILS_VERSION }}
-      # build/tags picks the grammars the app reads code with, and keeps copyleft grammar
-      # code out of the app (ADR 0015). Every build that ships uses it.
-      - name: Wails build (Windows)
+          path: ~/go/bin/wails3*
+          key: wails3-${{ runner.os }}-${{ runner.arch }}-${{ env.WAILS_VERSION }}
+      - name: Install the Wails CLI
+        if: runner.os == 'Linux' && steps.wails.outputs.cache-hit != 'true'
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
+      # The app as it ships: the production tag leaves out Wails' devtools and dev logging, and
+      # the debugging port and dev runner hooks in devmode.go. build/tags picks the grammars
+      # the app reads code with, and keeps copyleft grammar code out of the app (ADR 0015).
+      - name: Build (Windows)
         if: runner.os == 'Windows'
         shell: bash
-        run: wails build -s -tags "$(cat build/tags)"
+        run: go build -tags "production,$(cat build/tags)" -ldflags "-H windowsgui -s -w" -o build/bin/gitrevenge.exe .
       # The universal app is what ships; on pull requests the runner's own architecture is
       # enough to prove it builds, at half the time.
-      - name: Wails build (macOS universal)
+      - name: Build (macOS universal)
         if: runner.os == 'macOS' && github.event_name != 'pull_request'
-        run: wails build -s -platform darwin/universal -tags "$(cat build/tags)"
-      - name: Wails build (macOS)
+        run: |
+          for arch in amd64 arm64; do
+            CGO_ENABLED=1 GOARCH=$arch go build -tags "production,$(cat build/tags)" -ldflags "-s -w" -o "build/bin/gitrevenge-$arch" .
+          done
+          lipo -create -output build/bin/gitrevenge build/bin/gitrevenge-amd64 build/bin/gitrevenge-arm64
+      - name: Build (macOS)
         if: runner.os == 'macOS' && github.event_name == 'pull_request'
-        run: wails build -s -tags "$(cat build/tags)"
-      - name: Wails build (Linux)
+        run: go build -tags "production,$(cat build/tags)" -ldflags "-s -w" -o build/bin/gitrevenge .
+      - name: Build (Linux)
         if: runner.os == 'Linux'
-        run: wails build -s -platform linux/amd64 -tags "webkit2_41,$(cat build/tags)"
-      # frontend/wailsjs is generated from the Go API, and the build has just written it again.
-      # If that changed it, what's committed is out of date: the frontend would call methods as
-      # they were, and svelte-check, which reads the committed files, wouldn't notice. A pull
-      # request that only touches Go skips the frontend job, so this is where it's caught.
-      # Wails writes the files executable, which isn't a change.
+        run: go build -tags "gtk3,production,$(cat build/tags)" -ldflags "-s -w" -o build/bin/gitrevenge .
+      # frontend/bindings is generated from the Go API. If generating it again changes it, what's
+      # committed is out of date: the frontend would call methods as they were, and
+      # svelte-check, which reads the committed files, wouldn't notice. A pull request that only
+      # touches Go skips the frontend job, so this is where it's caught.
       - name: The generated bindings are the ones committed
         if: runner.os == 'Linux'
         run: |
-          if ! git -c core.fileMode=false diff --exit-code -- frontend/wailsjs; then
-            echo "::error::frontend/wailsjs doesn't match the Go API. Run 'wails generate module' and commit what it writes."
+          wails3 generate bindings -ts -i -names -silent -f "-tags gtk3,$(cat build/tags)" .
+          if [ -n "$(git status --porcelain -- frontend/bindings)" ]; then
+            git status --short -- frontend/bindings
+            echo "::error::frontend/bindings doesn't match the Go API. Run 'wails3 generate bindings -ts -i -names' and commit what it writes."
             exit 1
           fi
 
@@ -206,6 +217,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       GITREVENGE_TEST_GIT3: '1'
+      GOFLAGS: -tags=gtk3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -244,25 +256,13 @@ jobs:
           fi
 
   rhel:
-    # AlmaLinux stands in for RHEL. Each version gets its own package, because RHEL 9 only has
-    # WebKitGTK 4.0, a separate code path in Wails, and RHEL 10 only has 4.1, from EPEL.
-    name: Build (${{ matrix.name }})
+    # AlmaLinux stands in for RHEL 10, whose WebKitGTK 4.1 comes from EPEL. RHEL 9 isn't
+    # built: it only has WebKitGTK 4.0, which Wails 3 doesn't support (#1301).
+    name: Build (EL10)
     needs: changes
     if: needs.changes.outputs.go == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: EL9
-            image: almalinux:9
-            webkit: webkit2gtk3-devel
-            tags: ""
-          - name: EL10
-            image: almalinux:10
-            webkit: webkit2gtk4.1-devel
-            tags: webkit2_41
     runs-on: ubuntu-24.04
-    container: ${{ matrix.image }}
+    container: almalinux:10
     env:
       # The container runs as root, but the checkout belongs to the runner's user, so Go
       # can't read its VCS information.
@@ -275,8 +275,8 @@ jobs:
           printf 'fastestmirror=True\nmax_parallel_downloads=10\ninstall_weak_deps=False\n' >> /etc/dnf/dnf.conf
           dnf install -y dnf-plugins-core
           dnf config-manager --set-enabled crb
-          if [ "${{ matrix.name }}" = "EL10" ]; then dnf install -y epel-release; fi
-          dnf install -y git tar gzip xz gcc pkgconf-pkg-config gtk3-devel ${{ matrix.webkit }}
+          dnf install -y epel-release
+          dnf install -y git tar gzip xz gcc pkgconf-pkg-config gtk3-devel webkit2gtk4.1-devel
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -289,13 +289,8 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: npm ci && npm run build
-      - name: Install Wails CLI
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@${{ env.WAILS_VERSION }}
-      - name: Wails build
-        run: |
-          tags="$(cat build/tags)"
-          if [ -n "${{ matrix.tags }}" ]; then tags="${{ matrix.tags }},$tags"; fi
-          wails build -s -platform linux/amd64 -tags "$tags"
+      - name: Build
+        run: go build -tags "gtk3,production,$(cat build/tags)" -ldflags "-s -w" -o build/bin/gitrevenge .
 
   # One check that says whether the run passed: every job passed or was skipped as
   # unaffected.

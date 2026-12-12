@@ -2,8 +2,8 @@
   // A file Find in files found something in (#980): the whole file, at the working tree or
   // the commit searched, opened at the line, with every match marked. F7 and Shift+F7 step
   // through the matches; the current one is outlined and kept in view.
-  import { FileContents } from '../../../wailsjs/go/app/App.js'
-  import type { git } from '../../../wailsjs/go/models'
+  import { FileContents } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { formatShortcut, provideCommands } from '../commands.svelte'
   import { lineAt, lineStarts, matchAtLine, matchesIn } from '../find/find'
   import { editorLabel, openInEditor } from '../outside'

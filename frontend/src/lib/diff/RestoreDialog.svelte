@@ -2,7 +2,7 @@
   // Restore asks first (#1082): what restoring a version, or a block's lines, writes into the
   // work tree. It's a change to commit or throw away; no commit changes, and Undo brings back
   // what was there.
-  import type { app } from '../../../wailsjs/go/models'
+  import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import InkButton from '../ui/InkButton.svelte'
   import Modal from '../ui/Modal.svelte'
 

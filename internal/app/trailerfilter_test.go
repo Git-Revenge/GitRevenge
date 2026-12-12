@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"strconv"
 	"testing"
 	"time"
@@ -173,7 +172,7 @@ func TestClosingWithAFilterOnDoesNotHang(t *testing.T) {
 	}
 	closed := make(chan struct{})
 	go func() {
-		a.Shutdown(context.Background())
+		a.shutdown()
 		close(closed)
 	}()
 	select {

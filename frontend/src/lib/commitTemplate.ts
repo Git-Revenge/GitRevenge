@@ -1,4 +1,4 @@
-import type { git } from '../../wailsjs/go/models'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 
 /** A message's words, line by line: each line's spacing at the ends, and blank lines, left out. */
 function words(s: string): string {

@@ -6,8 +6,9 @@
   //
   // Nothing here is written to a commit. It's a reading of what's there already, and the
   // name is "Smart filters", never "tags", which means git tags.
-  import { TrailerMore, TrailerPanel } from '../../../wailsjs/go/app/App.js'
-  import type { app, trailerindex } from '../../../wailsjs/go/models'
+  import { TrailerMore, TrailerPanel } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+  import type * as trailerindex from '../../../bindings/github.com/git-revenge/gitrevenge/internal/trailerindex/models.js'
   import { errorText } from '../errors'
   import { onBackend } from '../events'
   import { typeahead } from '../menuKeys'
@@ -56,7 +57,14 @@
 
   const uid = $props.id()
 
-  let panel = $state<app.TrailerPanel | null>(null)
+  // The panel as the backend sends it, with its lists never null.
+  // The panel as the backend sends it, with its lists always lists.
+  type PanelKey = Omit<app.TrailerPanelKey, 'key' | 'top'> & { key: Omit<trailerindex.Key, 'spellings'> & { spellings: trailerindex.Spelling[] }; top: trailerindex.Value[] }
+  type Panel = Omit<app.TrailerPanel, 'keys' | 'held'> & { keys: PanelKey[]; held: trailerindex.Key[] }
+  const panelKeyOf = (k: app.TrailerPanelKey): PanelKey => ({ ...k, key: { ...k.key, spellings: k.key.spellings ?? [] }, top: k.top ?? [] })
+  const panelOf = (p: app.TrailerPanel): Panel => ({ ...p, keys: (p.keys ?? []).map(panelKeyOf), held: p.held ?? [] })
+
+  let panel = $state<Panel | null>(null)
   let error = $state('')
   let showHeld = $state(false)
   /** Numbers each ask, so a slow answer can't replace a newer one. */
@@ -65,7 +73,7 @@
   async function load() {
     const n = ++asks
     try {
-      const p = await TrailerPanel(path, filter, 0)
+      const p = panelOf(await TrailerPanel(path, filter, 0))
       if (n !== asks) return
       panel = p
       error = ''
@@ -105,9 +113,9 @@
   )
 
   /** More of one key's values, asked for with "24 more…". */
-  async function more(k: app.TrailerPanelKey) {
+  async function more(k: PanelKey) {
     try {
-      const longer = await TrailerMore(path, k.key.id, filter, k.top.length + 50)
+      const longer = panelKeyOf(await TrailerMore(path, k.key.id, filter, k.top.length + 50))
       if (!panel) return
       panel.keys = panel.keys.map((have) => (have.key.id === longer.key.id ? longer : have))
     } catch (e) {
@@ -117,9 +125,9 @@
 
   // The rows, as the keyboard walks them: a key, its values while it's open, and "more…".
   type Row =
-    | { type: 'key'; id: string; label: string; k: app.TrailerPanelKey; open: boolean }
-    | { type: 'value'; id: string; label: string; k: app.TrailerPanelKey; v: trailerindex.Value }
-    | { type: 'more'; id: string; label: string; k: app.TrailerPanelKey }
+    | { type: 'key'; id: string; label: string; k: PanelKey; open: boolean }
+    | { type: 'value'; id: string; label: string; k: PanelKey; v: trailerindex.Value }
+    | { type: 'more'; id: string; label: string; k: PanelKey }
   let filtering = $derived(filter.trim().length > 0)
   let rows = $derived.by(() => {
     const out: Row[] = []
@@ -147,7 +155,7 @@
     document.getElementById(rowId(rows.indexOf(row)))?.scrollIntoView({ block: 'nearest' })
   }
 
-  function toggle(k: app.TrailerPanelKey, isOpenNow: boolean) {
+  function toggle(k: PanelKey, isOpenNow: boolean) {
     if (!filtering) open[folderKey(k.key.id)] = !isOpenNow
   }
 
@@ -161,7 +169,7 @@
 
   // A key's menu: the pin. The tree is one Tab stop, so the menu key is how the keyboard
   // reaches what the pin button does for a pointer.
-  function menuFor(k: app.TrailerPanelKey, x: number, y: number) {
+  function menuFor(k: PanelKey, x: number, y: number) {
     if (!onPin || !onMenu) return
     const pinned = pins.includes(k.key.id)
     onMenu([{ label: pinLabel(k.key.label, pinned), icon: 'pin', run: () => onPin(k.key.id, !pinned) }], x, y)

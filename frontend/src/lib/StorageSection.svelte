@@ -3,8 +3,8 @@
   // they're kept, git maintenance on request, and whether git's schedule keeps it tidy. It
   // suggests maintenance only when git's own thresholds say so; otherwise it only offers it.
   // Maintenance runs as a fetch does: progress and Stop in the toolbar.
-  import { RepoStorage, RunMaintenance, ScheduleMaintenance } from '../../wailsjs/go/app/App.js'
-  import type { app } from '../../wailsjs/go/models'
+  import { RepoStorage, RunMaintenance, ScheduleMaintenance } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import type { DialogSpec } from './Dialog.svelte'
   import { errorText } from './errors'
   import { network } from './network.svelte'

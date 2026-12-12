@@ -1,4 +1,4 @@
-import { Preferences } from '../../wailsjs/go/app/App.js'
+import { Preferences } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
 import { CODE_SIZE, codeSizeChanged } from './codeSize'
 import { leading } from './fonts'
 import { applyCodeColours, type CodeGround } from './codeTheme'

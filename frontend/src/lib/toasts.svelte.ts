@@ -1,5 +1,5 @@
 import { onBackend } from './events'
-import { PushToURLs, Undo, UndoState } from '../../wailsjs/go/app/App.js'
+import { PushToURLs, Undo, UndoState } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
 import { pushSummary } from './pushResult'
 import { session } from './session.svelte'
 

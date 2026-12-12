@@ -1,4 +1,4 @@
-import { InstallCommandLineTool } from '../../wailsjs/go/app/App.js'
+import { InstallCommandLineTool } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
 import type { Command } from './commands.svelte'
 import { session } from './session.svelte'
 import { toasts } from './toasts.svelte'

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { CancelNetwork, Fetch, ForcePushLoss, Pull, PushBranchTo, PushCurrent, PushedUndo, PushPlan, Redo, Refs, Undo, UndoState } from '../../wailsjs/go/app/App.js'
-  import type { app, git } from '../../wailsjs/go/models'
+  import { CancelNetwork, Fetch, ForcePushLoss, Pull, PushBranchTo, PushCurrent, PushedUndo, PushPlan, Redo, Refs, Undo, UndoState } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+  import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { pushWords } from './pushPlan'
   import CommitLines from './CommitLines.svelte'
   import PushedUndoDialog from './PushedUndoDialog.svelte'
@@ -103,7 +104,8 @@
   async function push(force: boolean) {
     const p = await PushPlan(path, '').catch(() => null)
     if (p?.ask && !force) {
-      askFirst = { branch: p.branch, remotes: p.remotes, remote: p.remotes.includes('origin') ? 'origin' : (p.remotes[0] ?? '') }
+      const remotes = p.remotes ?? []
+      askFirst = { branch: p.branch, remotes, remote: remotes.includes('origin') ? 'origin' : (remotes[0] ?? '') }
       return
     }
     await run('push', () => PushCurrent(path, force))
@@ -247,7 +249,7 @@
     <p class="confirm-text">{c.warning} Force pushing replaces its history on the remote for everyone, as long as nobody has pushed since you last fetched.</p>
     {#if c.loss}
       <p class="confirm-text loss">{c.loss.upstream} would lose {c.loss.total === 1 ? 'this commit' : `these ${c.loss.total.toLocaleString()} commits`}:</p>
-      <CommitLines commits={c.loss.commits} total={c.loss.total} />
+      <CommitLines commits={c.loss.commits ?? []} total={c.loss.total} />
     {/if}
     <div class="form-actions">
       <InkButton variant="secondary" onclick={() => (confirmForce = null)}>Cancel</InkButton>

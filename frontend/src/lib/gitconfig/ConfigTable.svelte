@@ -2,7 +2,7 @@
   // The Settings view of the Git Config tab (#225): the selected file's keys by section,
   // edited in place, with what other config files set for the same keys.
   import { tick } from 'svelte'
-  import { AddGitConfigValue, GitConfigKeys, ReplaceGitConfigValue, SetGitConfig, UnsetGitConfig } from '../../../wailsjs/go/app/App.js'
+  import { AddGitConfigValue, GitConfigKeys, ReplaceGitConfigValue, SetGitConfig, UnsetGitConfig } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import { commands } from '../commands.svelte'
   import { session } from '../session.svelte'
   import Icon from '../ui/Icon.svelte'
@@ -28,7 +28,8 @@
 
   let scope = $derived(gitConfig.scope)
   let doc = $derived(gitConfig.doc)
-  let sections = $derived(doc ? buildRows(doc.entries, gitConfig.effective, doc.path) : [])
+  let entries = $derived(doc?.entries ?? [])
+  let sections = $derived(doc ? buildRows(entries, gitConfig.effective, doc.path) : [])
   let shown = $derived(filterSections(sections, filter, showInherited))
   let suggestions = $derived([...new Set([...CATALOG.map((c) => c.key), ...known])])
   let newInfo = $derived(keyInfo(newKey))
@@ -45,7 +46,7 @@
     }
     return m
   })
-  let comparable = $derived(!!doc?.exists && (Object.keys(saved).length > 0 || doc.entries.length === 0))
+  let comparable = $derived(!!doc?.exists && (Object.keys(saved).length > 0 || entries.length === 0))
 
   $effect(() => {
     GitConfigKeys()

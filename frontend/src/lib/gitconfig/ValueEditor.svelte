@@ -1,7 +1,7 @@
 <script lang="ts">
   // One config value, edited with the control its type calls for. Text commits on Enter or
   // when focus leaves; Escape puts the value back.
-  import { ChooseFile } from '../../../wailsjs/go/app/App.js'
+  import { ChooseFile } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import Icon from '../ui/Icon.svelte'
   import { parseBool, type KeyInfo } from './catalog'
 

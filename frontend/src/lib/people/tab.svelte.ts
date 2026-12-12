@@ -1,5 +1,5 @@
-import { SetPeopleTab } from '../../../wailsjs/go/app/App.js'
-import type { app } from '../../../wailsjs/go/models'
+import { SetPeopleTab } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
 import { session } from '../session.svelte'
 
 /** Someone to show in the People view: found in the list, or, with `pick`, picked as the

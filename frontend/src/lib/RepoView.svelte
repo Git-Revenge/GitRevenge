@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onDestroy, tick, untrack } from 'svelte'
-  import { CarryOnHistorySearch, ChoosePatchFile, CloneShape, CommitFixup, CommitRow, CompareVersions, FoldTarget, Reflog, Refs, VersionBase, ReadClipboardPatches, ReadPatches, ReadPatchFiles, SetHistorySearch, SquashOffer, SetTrailerFilter, SetTrailerPin, StopHistorySearch, TrailerFilter, TrailerFilterRows, TrailerFilterStep, TrailerPins } from '../../wailsjs/go/app/App.js'
+  import { CarryOnHistorySearch, ChoosePatchFile, CloneShape, CommitFixup, CommitRow, CompareVersions, FoldTarget, Reflog, Refs, VersionBase, ReadClipboardPatches, ReadPatches, ReadPatchFiles, SetHistorySearch, SquashOffer, SetTrailerFilter, SetTrailerPin, StopHistorySearch, TrailerFilter, TrailerFilterRows, TrailerFilterStep, TrailerPins } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import ShallowBand from './ShallowBand.svelte'
-  import type { app } from '../../wailsjs/go/models'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import { onBackend } from './events'
   import FilterStrip from './filters/FilterStrip.svelte'
   import { hasPick, loadOnly, saveOnly, togglePick } from './filters/filters'
@@ -44,7 +44,7 @@
   import { rebaseMarks } from './operation'
   import { SHARED_STEPS, squeezeWithChip } from './barSqueeze'
   import { operations } from './operation.svelte'
-  import { Integrate, StashAction } from '../../wailsjs/go/app/App.js'
+  import { Integrate, StashAction } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import { changeCommands, changeSets } from './changeCommands'
 
   let { path }: { path: string } = $props()
@@ -100,7 +100,8 @@
     squashState = undefined
     if (!info?.line || !info.base || !ctx.current()) return
     squashState = 'checking'
-    void SquashOffer(path, info.ids[0], info.ids[info.ids.length - 1])
+    const ids = info.ids ?? []
+    void SquashOffer(path, ids[0], ids[ids.length - 1])
       .then((o) => {
         if (several?.info === info) squashState = o
       })
@@ -113,7 +114,8 @@
   /** Files with uncommitted changes; null until the first answer, so nothing claims "clean". */
   let changes = $state<number | null>(null)
   /** The working tree as last read, which the palette's changes commands go by (#1235). */
-  let tree = $state<app.WorkingTree | null>(null)
+  type Tree = app.WorkingTree & { status: { files: NonNullable<app.WorkingTree['status']['files']> } }
+  let tree = $state<Tree | null>(null)
   /** There's a stash, for the palette's Pop and Apply. Read with the sidebar's refs when the
    * graph reloads, as a stash made or dropped makes it, so it adds no read of its own. */
   let stashed = $state(false)
@@ -162,8 +164,10 @@
   // The smart filter: the values picked in the sidebar's panel, which narrow the graph. It
   // lasts until it's cleared or the tab closes, and the backend holds it; which of its two
   // modes this repository last used is remembered here.
-  const noFilter = { picks: [], only: true, kept: 0, total: 0 } as unknown as app.TrailerFilterState
-  let filter = $state<app.TrailerFilterState>(noFilter)
+  type Filter = app.TrailerFilterState & { picks: app.FilterPick[] }
+  const noFilter = { picks: [], only: true, kept: 0, total: 0 } as unknown as Filter
+  const withPicks = (f: app.TrailerFilterState): Filter => ({ ...f, picks: f.picks ?? [] })
+  let filter = $state<Filter>(noFilter)
   let filterOnly = $state(loadOnly(untrack(() => path), localStorage))
   // Taking commits out would break the Horizontal view's lanes: there a filter highlights.
   let onlyOffered = $derived(colorTheme.view !== 'horizontal')
@@ -182,7 +186,7 @@
     if (n !== filterAsk || !next) return
     // Under Only these the graph is other commits now: where it was scrolled to means nothing.
     if (only || filter.only) graph?.top()
-    filter = next
+    filter = withPicks(next)
     await loadHighlight(n)
   }
 
@@ -194,11 +198,11 @@
     if (n !== filterAsk || !next) return
     // A search with no filter on starts as Only these: the mode chosen here goes with it.
     if (next.history && next.only !== only) {
-      next = await session.run(() => SetTrailerFilter(path, next!.picks.map((p) => ({ key: p.key, value: p.value })) as never, only))
+      next = await session.run(() => SetTrailerFilter(path, (next!.picks ?? []).map((p) => ({ key: p.key, value: p.value })) as never, only))
       if (n !== filterAsk || !next) return
     }
     if (only || filter.only) graph?.top()
-    filter = next
+    filter = withPicks(next)
     await loadHighlight(n)
   }
 
@@ -207,7 +211,7 @@
     const n = ++filterAsk
     const next = await session.run(() => (stop ? StopHistorySearch(path) : CarryOnHistorySearch(path)))
     if (n !== filterAsk || !next) return
-    filter = next
+    filter = withPicks(next)
     await loadHighlight(n)
   }
 
@@ -298,7 +302,7 @@
     void TrailerFilter(repo)
       .then((f) => {
         if (repo !== path) return
-        filter = f ?? noFilter
+        filter = f ? withPicks(f) : noFilter
         void loadHighlight()
       })
       .catch(() => {})
@@ -310,7 +314,7 @@
       if (p.path !== path || !p.done || !filterOn) return
       void TrailerFilter(path)
         .then((f) => {
-          filter = f ?? noFilter
+          filter = f ? withPicks(f) : noFilter
           void loadHighlight()
         })
         .catch(() => {})
@@ -320,7 +324,7 @@
   $effect(() =>
     onBackend('history:progress', (p) => {
       if (p.path !== path) return
-      filter = p.filter ?? noFilter
+      filter = p.filter ? withPicks(p.filter) : noFilter
       // Without taking a turn of its own: a click still waiting on the backend keeps its answer.
       void loadHighlight(filterAsk)
     }),
@@ -602,8 +606,9 @@
   let checkedInitial = false
 
   async function refreshCount() {
-    const wt = await session.run(() => repoReads(path).workingTree())
-    if (!wt) return
+    const read = await session.run(() => repoReads(path).workingTree())
+    if (!read) return
+    const wt: Tree = { ...read, status: { ...read.status, files: read.status.files ?? [] } }
     tree = wt
     changes = wt.status.files.length
     changedFiles = wt.status.files.map((f) => f.path)
@@ -636,7 +641,7 @@
   $effect(() => {
     const state = operations.state[path]
     if (diff?.mode !== 'conflict' || !state) return
-    if (state.conflicts.includes(diff.file)) wasConflicted = diff.file
+    if (state.conflicts?.includes(diff.file)) wasConflicted = diff.file
     else if (wasConflicted === diff.file) {
       wasConflicted = ''
       diff = null
@@ -864,7 +869,7 @@
       ></div>
   {#if view === 'wip'}
     <WorkingTreePanel bind:this={changesPanel} {path} current={diff} openFile={(t) => (diff = t)} onNewBranch={() => (dialog = newBranchDialog(ctx))} onMenu={openMenu} />
-  {:else if running && !bisectAside && (!selected || selected.id === bisectSubject || running.candidates.length > 0)}
+  {:else if running && !bisectAside && (!selected || selected.id === bisectSubject || !!running.candidates?.length)}
     <!-- Loaded when a bisect first runs: most sessions never need it. -->
     <Lazy
       load={() => import('./BisectPanel.svelte')}

@@ -8,8 +8,8 @@
   // reads the whole history the first time, which on a long one takes seconds, so the card
   // shows what it has and says it's counting.
   import { onMount } from 'svelte'
-  import { AuthorCard, PersonCard } from '../../../wailsjs/go/app/App.js'
-  import type { app } from '../../../wailsjs/go/models'
+  import { AuthorCard, PersonCard } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import { errorText } from '../errors'
   import { initials } from '../graph/draw'
   import Icon from '../ui/Icon.svelte'
@@ -156,7 +156,7 @@
     <div class="says">
       <span class="label">This commit says</span>
       <span class="as">{says}</span>
-      <span class="by">Read as {card.shown.name || card.shown.email} by {linesIn(card.lines)}.</span>
+      <span class="by">Read as {card.shown.name || card.shown.email} by {linesIn(card.lines ?? [])}.</span>
     </div>
   {/if}
 

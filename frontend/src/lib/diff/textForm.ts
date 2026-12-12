@@ -1,4 +1,4 @@
-import type { git } from '../../../wailsjs/go/models'
+import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 
 // How a file is stored, beyond what it says (#1239): how its lines end and what it's encoded
 // in, as the diff's header says them. Quiet by default: a UTF-8 file whose lines end the same

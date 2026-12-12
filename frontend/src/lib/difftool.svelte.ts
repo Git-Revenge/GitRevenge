@@ -1,5 +1,5 @@
-import { DiffTool, OpenDiffTool } from '../../wailsjs/go/app/App.js'
-import type { git } from '../../wailsjs/go/models'
+import { DiffTool, OpenDiffTool } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 import type { MenuItem } from './ContextMenu.svelte'
 import type { DiffTarget } from './diff/DiffView.svelte'
 import { errorText } from './errors'

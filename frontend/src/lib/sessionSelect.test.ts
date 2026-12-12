@@ -19,8 +19,8 @@ const { api } = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('../../wailsjs/go/app/App.js', () => api)
-vi.mock('../../wailsjs/runtime/runtime.js', () => ({ EventsOn: () => () => {} }))
+vi.mock('../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js', () => api)
+vi.mock('./native', () => ({ listen: () => () => {} }))
 
 const tab = (path: string, head = 'main') => ({ path, name: path.slice(1), head })
 /** Lets everything that's ready to run, run. */

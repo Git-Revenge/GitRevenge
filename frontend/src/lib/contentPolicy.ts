@@ -23,7 +23,7 @@ const OWN = "'self' wails: http://wails.localhost"
 
 export function contentPolicy(dev = false): string {
   // In development Vite's hot reload talks to its own server over a WebSocket, which under
-  // `wails dev` is another port than the page's.
+  // scripts/dev.mjs is another port than the page's.
   const reload = dev ? ' ws://localhost:* ws://127.0.0.1:* http://localhost:* http://127.0.0.1:*' : ''
   return [
     "default-src 'none'",

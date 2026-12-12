@@ -20,9 +20,9 @@ const { api, listeners } = vi.hoisted(() => ({
   listeners: new Map<string, ((data: unknown) => void)[]>(),
 }))
 
-vi.mock('../../wailsjs/go/app/App.js', () => api)
-vi.mock('../../wailsjs/runtime/runtime.js', () => ({
-  EventsOn: (name: string, listen: (data: unknown) => void) => {
+vi.mock('../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js', () => api)
+vi.mock('./native', () => ({
+  listen: (name: string, listen: (data: unknown) => void) => {
     listeners.set(name, [...(listeners.get(name) ?? []), listen])
     return () => {}
   },

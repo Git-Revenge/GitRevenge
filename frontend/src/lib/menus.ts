@@ -1,13 +1,14 @@
-import { FetchBranch, SetBranchPushRemote, DeleteBranchAndWorktree, DeleteStack, PushStack, RebaseStack, RestoreStack, StackDeletePlan, StackPushPlan, Unstack, UpdateStack, BranchAction, BranchCaseTwin, BranchMergeState, HideBranch, Integrate, MarkBranchKind, Pull, PullBranch, PushBranch, PushRef, Refs, Restack, SetGraphFocus, SetStackParent, StashAction, Worktrees } from '../../wailsjs/go/app/App.js'
+import { FetchBranch, SetBranchPushRemote, DeleteBranchAndWorktree, DeleteStack, PushStack, RebaseStack, RestoreStack, StackDeletePlan, StackPushPlan, Unstack, UpdateStack, BranchAction, BranchCaseTwin, BranchMergeState, HideBranch, Integrate, MarkBranchKind, Pull, PullBranch, PushBranch, PushRef, Refs, Restack, SetGraphFocus, SetStackParent, StashAction, Worktrees } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
 import { CONFIRM_DELETE, CONFIRM_FORCE_PUSH, KINDS, kindWarning } from './branchKinds'
 import type { MenuItem } from './ContextMenu.svelte'
-import type { app, git } from '../../wailsjs/go/models'
+import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 import type { DialogSpec } from './Dialog.svelte'
 import type { Ref, Row } from './graph/rowCache'
 import { errorText } from './errors'
 import { session } from './session.svelte'
 import { toasts } from './toasts.svelte'
-import { BrowserOpenURL, ClipboardSetText } from '../../wailsjs/runtime/runtime.js'
+import { openInBrowser, copyText } from './native'
 import { remoteBranchHint, type RefExtras } from './branchWeb'
 import { ago, earlierTips } from './versions'
 import { linkStore } from './links/links.svelte'
@@ -353,7 +354,7 @@ export function linkItems(path: string, name: string): MenuItem[] {
     .linker(path)
     .find(name, 'branches')
     .filter((m) => m.rule)
-    .map((m) => ({ label: `Open ${m.text} in ${m.rule}`, icon: 'external' as const, run: () => BrowserOpenURL(m.href) }))
+    .map((m) => ({ label: `Open ${m.text} in ${m.rule}`, icon: 'external' as const, run: () => openInBrowser(m.href) }))
 }
 
 /** A remote branch's pages on its forge (#922), under the host's name so it's clear they leave
@@ -364,19 +365,19 @@ export function webItems(short: string, e: RefExtras | undefined): MenuItem[] {
   if (!e || !web?.branch) return []
   const items: MenuItem[] = [
     { label: `${short} on ${e.host}`, heading: true, disabled: true },
-    { label: `Open ${short}`, icon: 'external', run: () => BrowserOpenURL(web.branch) },
+    { label: `Open ${short}`, icon: 'external', run: () => openInBrowser(web.branch) },
   ]
   for (const b of web.bases ?? []) {
     if (!b.compare) continue
     const compare = b.compare
-    items.push({ label: `Compare ${short} with ${b.remote}/${b.branch}`, icon: 'external', run: () => BrowserOpenURL(compare) })
+    items.push({ label: `Compare ${short} with ${b.remote}/${b.branch}`, icon: 'external', run: () => openInBrowser(compare) })
   }
   items.push({
     label: `Copy ${short}'s web link`,
     icon: 'copy',
     hint: web.branch,
     run: () => {
-      void ClipboardSetText(web.branch)
+      void copyText(web.branch)
       toasts.show(`Copied the link to ${short}.`)
     },
   })
@@ -485,7 +486,7 @@ export function refItems(ref: Ref, ctx: MenuContext, extras?: RefExtras): MenuIt
               // Not knowing just means asking, as if the branch weren't merged.
               const merge = await BranchMergeState(path, ref.short).catch(() => null)
               // Asked again, since the worktree may have changed since the refs were read.
-              const tree = ref.worktree ? (await Worktrees(path).catch(() => [])).find((w) => w.branch === ref.short) : undefined
+              const tree = ref.worktree ? ((await Worktrees(path).catch(() => [])) ?? []).find((w) => w.branch === ref.short) : undefined
               openDialog(tree ? deleteWorktreeBranchDialog(path, ref, tree, merge) : deleteBranchDialog(path, ref, merge))
             },
           },
@@ -793,8 +794,9 @@ async function rebaseStackDialog(ctx: MenuContext, names: string[]) {
  * or a branch is one that asks anyway. */
 async function pushStack(ctx: MenuContext, members: Ref[]) {
   const { path } = ctx
-  const plan = await session.run(() => StackPushPlan(path, members.map((r) => r.short)))
-  if (!plan) return
+  const got = await session.run(() => StackPushPlan(path, members.map((r) => r.short)))
+  if (!got) return
+  const plan = { ...got, push: got.push ?? [], losses: (got.losses ?? []).map((l) => ({ ...l, commits: l.commits ?? [] })) }
   if (plan.push.length === 0) {
     toasts.show('Everything in this stack is merged, so there’s nothing to push.')
     return
@@ -848,8 +850,9 @@ async function unstack(path: string, bottom: string, names: string[]) {
  * isn't gets a dialog naming it. */
 async function deleteStack(ctx: MenuContext, bottom: string, names: string[]) {
   const { path } = ctx
-  const plan = await session.run(() => StackDeletePlan(path, names))
-  if (!plan) return
+  const got = await session.run(() => StackDeletePlan(path, names))
+  if (!got) return
+  const plan = { ...got, keep: got.keep ?? [], delete: got.delete ?? [], unmerged: got.unmerged ?? [] }
   const kept = plan.keep.length
     ? `${plan.keep.join(', ')} ${plan.keep.length === 1 ? 'stays because it is' : 'stay because they are'} checked out, in a worktree, hidden, protected, or built on by another branch.`
     : ''

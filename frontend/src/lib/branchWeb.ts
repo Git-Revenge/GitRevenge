@@ -2,8 +2,9 @@
  * remote branch is from its remote's default branch, and which local branches track it. It's
  * read from the backend as the menu opens, so the menus themselves stay plain functions. */
 
-import { BranchWebLinks, PushPlan, Reflog, RemoteBranchStatus, Remotes } from '../../wailsjs/go/app/App.js'
-import type { app, git } from '../../wailsjs/go/models'
+import { BranchWebLinks, PushPlan, Reflog, RemoteBranchStatus, Remotes } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 import type { Ref } from './graph/rowCache'
 import { repoReads } from './repoReads'
 

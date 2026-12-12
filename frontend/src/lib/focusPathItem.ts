@@ -1,6 +1,6 @@
 // "Focus the timeline on src/alerts/" (#1060), for a folder's or file's menu: in a commit's
 // files and in Changes.
-import { SetGraphPath } from '../../wailsjs/go/app/App.js'
+import { SetGraphPath } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
 import type { MenuItem } from './ContextMenu.svelte'
 import { isRows } from './graph/views'
 import { session } from './session.svelte'

@@ -1,7 +1,7 @@
 <script lang="ts">
   // "Focus the timeline on a folder or file…" from the palette (#1060): a box that suggests the
   // repository's folders and files as you type, read from the checked-out commit's listing.
-  import { FocusSuggestions, SetGraphPath } from '../../wailsjs/go/app/App.js'
+  import { FocusSuggestions, SetGraphPath } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import { errorText } from './errors'
   import { showTimeline } from './focusPathItem'
   import InkButton from './ui/InkButton.svelte'

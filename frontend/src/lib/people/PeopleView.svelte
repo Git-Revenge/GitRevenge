@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { app } from '../../../wailsjs/go/models'
+  import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import { provideCommands } from '../commands.svelte'
   import { errorText } from '../errors'
   import { initials } from '../graph/draw'
@@ -73,7 +73,7 @@
 
   // Who is this? Asked of the text as it stands, saved or not.
   let probe = $state('')
-  let answers = $state<app.WhoAnswer[] | null>(null)
+  let answers = $state<(app.WhoAnswer & { lines: NonNullable<app.WhoAnswer['lines']> })[] | null>(null)
   let probeError = $state('')
   let asked = 0
   $effect(() => {
@@ -88,7 +88,7 @@
     const timer = setTimeout(async () => {
       try {
         const res = await t.who(q)
-        if (n === asked) [answers, probeError] = [res, '']
+        if (n === asked) [answers, probeError] = [(res ?? []).map((a) => ({ ...a, lines: a.lines ?? [] })), '']
       } catch (e) {
         if (n === asked) [answers, probeError] = [null, errorText(e)]
       }
@@ -221,6 +221,7 @@
           {/if}
           {#if asking && t.suggestions}
             {@const sg = t.suggestions}
+            {@const offers = sg.offers ?? []}
             <section class="suggest" aria-label="Likely the same person">
               {#if sg.offered}
                 <div class="shead">
@@ -228,8 +229,8 @@
                   <span class="count">{sg.offered.toLocaleString()}</span>
                   <span class="mute">Offers only. Nothing is joined unless you say so.</span>
                 </div>
-                {#each sg.offers as s (s.key)}{@render suggestion(s, 'offer')}{/each}
-                {#if sg.offered > sg.offers.length}<p class="rest">and {(sg.offered - sg.offers.length).toLocaleString()} more, which show as these are answered</p>{/if}
+                {#each offers as s (s.key)}{@render suggestion(s, 'offer')}{/each}
+                {#if sg.offered > offers.length}<p class="rest">and {(sg.offered - offers.length).toLocaleString()} more, which show as these are answered</p>{/if}
               {/if}
               {#if sg.sharedCount}
                 <button class="fold" aria-expanded={openShared} onclick={() => (openShared = !openShared)}>
@@ -287,9 +288,9 @@
                         <span class="lead">also</span>
                         <span>{id.name || '(no name)'}</span>
                         <span class="mail">{id.email}</span>
-                        <span class="why">· {wrote(id.commits, id.coAuthored)}{id.lines.length ? `, ${linesText(id.lines)}` : ''}</span>
+                        <span class="why">· {wrote(id.commits, id.coAuthored)}{id.lines?.length ? `, ${linesText(id.lines)}` : ''}</span>
                         {#if canTakeApart(id)}
-                          <button class="btn sm text" title="Removes {linesText(id.lines)} of .mailmap, and keeps anyone else it joins. Nothing is saved until you save." onclick={() => t.takeApart(id)}>Take apart</button>
+                          <button class="btn sm text" title="Removes {linesText(id.lines ?? [])} of .mailmap, and keeps anyone else it joins. Nothing is saved until you save." onclick={() => t.takeApart(id)}>Take apart</button>
                         {/if}
                       </div>
                     {/each}

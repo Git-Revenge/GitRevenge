@@ -3,7 +3,8 @@
  * hides its branches, and renames, repoints or removes it. Nothing here starts or reads a pull
  * request (#916). */
 
-import type { app, git } from '../../wailsjs/go/models'
+import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 import type { MenuItem } from './ContextMenu.svelte'
 import type { DialogSpec } from './Dialog.svelte'
 import { fetchAge, type URLPlace } from './remoteHeader'

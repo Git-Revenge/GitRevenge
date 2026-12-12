@@ -1,5 +1,6 @@
-import { Refs, WorkingTree } from '../../wailsjs/go/app/App.js'
-import type { app, git } from '../../wailsjs/go/models'
+import { Refs, WorkingTree } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 import { sharedRead } from './sharedRead'
 
 /**
@@ -23,7 +24,7 @@ const byPath = new Map<string, RepoReads>()
 export function repoReads(path: string): RepoReads {
   let reads = byPath.get(path)
   if (!reads) {
-    reads = { workingTree: sharedRead(() => WorkingTree(path)), refs: sharedRead(() => Refs(path)) }
+    reads = { workingTree: sharedRead(() => WorkingTree(path)), refs: sharedRead(() => Refs(path).then((r) => r ?? [])) }
     byPath.set(path, reads)
   }
   return reads

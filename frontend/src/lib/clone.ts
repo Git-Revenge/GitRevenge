@@ -1,4 +1,4 @@
-import type { git } from '../../wailsjs/go/models'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 import { dayText, sinceOfDay } from './filters/history'
 
 // The clone dialog's Options (#1002): what each choice sends to git clone, and the line that

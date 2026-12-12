@@ -2,7 +2,7 @@
  * with the forge's mark only where Open on the web works, how long since it was fetched, and
  * a tooltip with its addresses and the local branches that track it. */
 
-import type { git } from '../../wailsjs/go/models'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 import type { IconName } from './ui/Icon.svelte'
 import { FORGE_NAMES, forgeMark, type ForgeMark } from './ui/forgeMarks'
 

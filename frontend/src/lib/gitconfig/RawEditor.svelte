@@ -9,7 +9,7 @@
   import { followCodeSize } from '../codeSize'
   import { codeHighlighter } from '../codeHighlight'
   import { onDestroy } from 'svelte'
-  import { SetGitConfigText } from '../../../wailsjs/go/app/App.js'
+  import { SetGitConfigText } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import { gitConfig } from './config.svelte'
   import { gitConfigSyntax } from './syntax'
 

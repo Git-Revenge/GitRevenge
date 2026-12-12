@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { git } from '../../wailsjs/go/models'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 import { fetchAge, fetchAgeShort, onRemotesTooltip, placeLook, remoteHeader, trackersByRemote, type URLPlace } from './remoteHeader'
 
 const place = (p: Partial<URLPlace>) => ({ place: 'web', host: '', forge: '', web: '', ...p }) as URLPlace

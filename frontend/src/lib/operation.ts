@@ -1,4 +1,4 @@
-import type { app } from '../../wailsjs/go/models'
+import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
 import type { BisectMarks } from './bisect.svelte'
 
 // The words of the strip for a merge, rebase, cherry-pick or revert in progress (issue #593),
@@ -60,7 +60,7 @@ export function stuckNote(s: OpState, seen: number): string {
 /** The line under the heading: where it stopped, or that it's ready to go on. seen is the most
  * files that have been in conflict at this stop, so a merge can count them down. */
 export function opNote(s: OpState, seen: number): string {
-  const n = s.conflicts.length
+  const n = (s.conflicts ?? []).length
   const steps = s.total > 0
   if (s.operation === 'merge') {
     if (n > 0) return seen > n ? `${seen - n} of ${count(seen, 'file', 'files')} resolved.` : `${count(n, 'file needs', 'files need')} resolving before the merge can be committed.`
@@ -91,7 +91,7 @@ export function continueLabel(s: OpState): string {
 
 /** Why Continue is off, for its tooltip: the files still in conflict. "" when it's on. */
 export function blockedBy(s: OpState): string {
-  const [first, ...rest] = s.conflicts
+  const [first, ...rest] = s.conflicts ?? []
   if (!first) return ''
   return `Resolve ${first}${rest.length ? ` and ${count(rest.length, 'other', 'others')}` : ''} first`
 }
@@ -110,14 +110,15 @@ export function abortEffect(s: OpState, seen: number): string {
         : s.operation === 'rebase'
         ? `${ours} goes back to ${at}, where it was before.`
         : `${ours} stays at ${at}, as it was before the ${OP_NOUN[s.operation] ?? s.operation}.`
+  const written = s.written ?? []
   const lost: string[] = []
   // A fold's commits written so far are nothing to lose: the staged changes they hold come back.
-  if (s.written.length && !folding(s)) lost.push(`the ${count(s.written.length, 'commit', 'commits')} already written again`)
+  if (written.length && !folding(s)) lost.push(`the ${count(written.length, 'commit', 'commits')} already written again`)
   if (s.operation === 'am' && s.step > 1) lost.push(`the ${count(s.step - 1, 'patch', 'patches')} already applied`)
   if (seen > 0) lost.push('your work on the conflicts')
   if (!lost.length) return back
   const what = lost.join(' and ')
-  const one = lost.length === 1 && (seen > 0 || s.written.length === 1 || (s.operation === 'am' && s.step === 2))
+  const one = lost.length === 1 && (seen > 0 || written.length === 1 || (s.operation === 'am' && s.step === 2))
   return `${back} ${what[0].toUpperCase()}${what.slice(1)} ${one ? 'is' : 'are'} thrown away.`
 }
 
@@ -169,7 +170,7 @@ export function finishedMessage(s: OpState, skipped = 0): string {
 /** A bead per step of a rebase, up to a dozen: done, the one in hand, and those to come. */
 export function beads(s: OpState): ('done' | 'bad' | 'now' | '')[] {
   if ((s.operation !== 'rebase' && s.operation !== 'am') || s.total < 1 || s.total > 12) return []
-  return Array.from({ length: s.total }, (_, i) => (i + 1 < s.step ? 'done' : i + 1 === s.step ? (s.conflicts.length || s.stuck ? 'bad' : 'now') : ''))
+  return Array.from({ length: s.total }, (_, i) => (i + 1 < s.step ? 'done' : i + 1 === s.step ? (s.conflicts?.length || s.stuck ? 'bad' : 'now') : ''))
 }
 
 /** A rebase in progress as the graph marks it: the commits written so far, and the one in hand
@@ -177,8 +178,8 @@ export function beads(s: OpState): ('done' | 'bad' | 'now' | '')[] {
 export function rebaseMarks(s: OpState | null | undefined): BisectMarks | null {
   if (s?.operation !== 'rebase') return null
   const terms: BisectMarks['terms'] = {}
-  for (const id of s.written) terms[id] = 'good'
-  const note = s.total > 0 ? `${s.step} of ${s.total}, ${s.conflicts.length ? 'stopped here' : 'in hand'}` : 'in hand'
+  for (const id of s.written ?? []) terms[id] = 'good'
+  const note = s.total > 0 ? `${s.step} of ${s.total}, ${s.conflicts?.length ? 'stopped here' : 'in hand'}` : 'in hand'
   // One digit fits the mark; past nine the note beside it still says which.
   const glyph = s.step > 0 && s.step < 10 ? String(s.step) : '…'
   return { terms, inQuestion: null, current: s.commit, found: '', currentNote: note, currentGlyph: glyph }
@@ -187,17 +188,18 @@ export function rebaseMarks(s: OpState | null | undefined): BisectMarks | null {
 /** What a stop holds beyond its files (#946): places the conflict tool will suggest combined,
  * the places left undecided beside them, and files a merge driver settled. "" when there's
  * nothing more to say. */
-export function stopTally(t: { files: { places: number; suggested: number }[]; settled: { driver: string }[] } | null | undefined): string {
+export function stopTally(t: { files: { places: number; suggested: number }[] | null; settled: { driver: string }[] | null } | null | undefined): string {
   if (!t) return ''
+  const files = t.files ?? []
   const parts: string[] = []
-  const suggested = t.files.reduce((n, f) => n + f.suggested, 0)
-  const open = t.files.reduce((n, f) => n + f.places - f.suggested, 0)
+  const suggested = files.reduce((n, f) => n + f.suggested, 0)
+  const open = files.reduce((n, f) => n + f.places - f.suggested, 0)
   if (suggested) {
     parts.push(count(suggested, 'suggestion', 'suggestions'))
     if (open) parts.push(`${open} undecided`)
   }
   const by = new Map<string, number>()
-  for (const s of t.settled) by.set(s.driver, (by.get(s.driver) ?? 0) + 1)
+  for (const s of t.settled ?? []) by.set(s.driver, (by.get(s.driver) ?? 0) + 1)
   for (const [driver, n] of by) parts.push(`${n} settled by ${driver}`)
   return parts.join(' · ')
 }

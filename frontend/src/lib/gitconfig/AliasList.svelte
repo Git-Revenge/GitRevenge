@@ -1,7 +1,7 @@
 <script lang="ts">
   // The Aliases view of the Git Config tab (#227): the selected file's aliases and the ones
   // it inherits, edited in place. Aliases are shown, never run: a shell alias is code.
-  import { GitCommands, OpenGitConfig, RenameGitConfigKey, SetGitConfig, UnsetGitConfig } from '../../../wailsjs/go/app/App.js'
+  import { GitCommands, OpenGitConfig, RenameGitConfigKey, SetGitConfig, UnsetGitConfig } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import Icon from '../ui/Icon.svelte'
   import InkButton from '../ui/InkButton.svelte'
   import { buildAliases, NAME, type Alias } from './aliases'
@@ -19,7 +19,7 @@
 
   let doc = $derived(gitConfig.doc)
   let scope = $derived(gitConfig.scope)
-  let aliases = $derived(doc ? buildAliases(doc.entries, gitConfig.effective, doc.path, builtins) : [])
+  let aliases = $derived(doc ? buildAliases(doc.entries ?? [], gitConfig.effective, doc.path, builtins) : [])
   /** The other files an alias can be copied to. */
   let targets = $derived(gitConfig.scopes.filter((s) => s.path !== scope?.path && s.kind !== 'file'))
 

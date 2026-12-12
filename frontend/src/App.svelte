@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { Environment, Version } from '../wailsjs/go/app/App.js'
-  import type { app } from '../wailsjs/go/models'
-  import { BrowserOpenURL } from '../wailsjs/runtime/runtime.js'
+  import { Environment, Version } from '../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+  import { openInBrowser } from './lib/native'
   import CommandPalette from './lib/CommandPalette.svelte'
   import DropOverlay from './lib/DropOverlay.svelte'
   import { cliCommands } from './lib/cli'
@@ -231,7 +231,7 @@
           Install git {env.minVersion} or newer, then restart Git Revenge.
           {#if env.gitPath}Found: <code>{env.gitPath}</code>{/if}
         </p>
-        <InkButton size="lg" arrow onclick={() => BrowserOpenURL('https://git-scm.com/downloads')}>Download git</InkButton>
+        <InkButton size="lg" arrow onclick={() => openInBrowser('https://git-scm.com/downloads')}>Download git</InkButton>
       </div>
     </main>
   {:else if env}
@@ -246,7 +246,7 @@
         <Icon name="update" />
         {#if update.available}
           <span class="message">Git Revenge {update.available.latest} is available. You have {update.available.current}.</span>
-          <button class="btn sm secondary" onclick={() => BrowserOpenURL(update.available!.url)}><Icon name="external" />Download</button>
+          <button class="btn sm secondary" onclick={() => openInBrowser(update.available!.url)}><Icon name="external" />Download</button>
         {:else}
           <span class="message">{update.upToDate}</span>
         {/if}

@@ -6,7 +6,9 @@ import '../src/style.css'
 import type { Scenario } from './support'
 import type { DiffTarget } from '../src/lib/diff/DiffView.svelte'
 import { guardLinks } from '../src/lib/linkGuard'
-import * as bindings from '../wailsjs/go/app/App.js'
+import { openInBrowser } from '../src/lib/native'
+import { objectNames, setTransport } from '@wailsio/runtime'
+import * as bindings from '../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
 
 type Harness = Window &
   typeof globalThis & {
@@ -22,8 +24,8 @@ type Harness = Window &
     __graph: (commits: number[]) => void
     /** Tells the app the repository changed on disk, as the watcher would. */
     __changed: (path: string) => void
-    go: unknown
-    runtime: unknown
+    /** Where Wails' runtime delivers the backend's events. */
+    _wails: { dispatchWailsEvent: (event: { name: string; data: unknown }) => void }
   }
 
 const win = window as Harness
@@ -48,7 +50,7 @@ const scenario = win.__scenario ?? {}
 const SCENARIO_DATA = new Set(['File', 'Images', 'lazy'])
 function checkMethods(what: string, names: string[]) {
   const unknown = names.filter((n) => !(n in bindings) && !SCENARIO_DATA.has(n))
-  if (unknown.length) throw new Error(`The test's ${what} include ${unknown.join(', ')}, which the Go API (wailsjs/go/app/App) doesn't have.`)
+  if (unknown.length) throw new Error(`The test's ${what} include ${unknown.join(', ')}, which the Go API (frontend/bindings) doesn't have.`)
 }
 checkMethods('responses', Object.keys(scenario.responses ?? {}))
 checkMethods('failures', Object.keys(scenario.failures ?? {}))
@@ -191,41 +193,33 @@ const behaviours: Record<string, (...args: never[]) => unknown> = {
   },
 }
 
-win.go = {
-  app: {
-    App: new Proxy(
-      {},
-      {
-        get:
-          (_, method: string) =>
-          async (...args: unknown[]) => {
-            win.__calls.push([method, ...args])
-            const delay = scenario.delays?.[method]
-            if (delay) await new Promise((resolve) => setTimeout(resolve, delay))
-            const failure = scenario.failures?.[method]
-            if (failure) throw new Error(failure)
-            if (behaviours[method]) return (behaviours[method] as (...a: unknown[]) => unknown)(...args)
-            const by = scenario.byArg?.[method]
-            const key = by ? String(args[by.index]) : ''
-            if (by && key in by.answers) return structuredClone(by.answers[key])
-            // A copy, as the real backend would send, so a component can't edit the stub's state.
-            return method in responses ? structuredClone(responses[method]) : null
-          },
-      },
-    ),
+// The Go API, stubbed: every call the bindings make goes through Wails' runtime transport,
+// which answers here from the scenario instead of from Go. Bindings call by name (-names).
+async function answer(method: string, args: unknown[]): Promise<unknown> {
+  win.__calls.push([method, ...args])
+  const delay = scenario.delays?.[method]
+  if (delay) await new Promise((resolve) => setTimeout(resolve, delay))
+  const failure = scenario.failures?.[method]
+  if (failure) throw new Error(failure)
+  if (behaviours[method]) return (behaviours[method] as (...a: unknown[]) => unknown)(...args)
+  const by = scenario.byArg?.[method]
+  const key = by ? String(args[by.index]) : ''
+  if (by && key in by.answers) return structuredClone(by.answers[key])
+  // A copy, as the real backend would send, so a component can't edit the stub's state.
+  return method in responses ? structuredClone(responses[method]) : null
+}
+setTransport({
+  call: async (object, method, _window, args) => {
+    // Method 0 of each: Call.ByName, Browser.OpenURL, Clipboard.SetText.
+    if (object === objectNames.Call && method === 0) return answer(String(args.methodName).split('.').pop()!, args.args ?? [])
+    if (object === objectNames.Browser && method === 0) return void win.__events.push(['open-url', args.url])
+    if (object === objectNames.Clipboard && method === 0) return (win.__events.push(['copy', args.text]), true)
+    return null
   },
-}
-const listeners = new Map<string, ((data: unknown) => void)[]>()
-win.__emit = (name, data) => listeners.get(name)?.forEach((listen) => listen(data))
-const EventsOnMultiple = (name: string, listen: (data: unknown) => void) => {
-  listeners.set(name, [...(listeners.get(name) ?? []), listen])
-  return () => listeners.set(name, listeners.get(name)!.filter((l) => l !== listen))
-}
-const BrowserOpenURL = (url: string) => void win.__events.push(['open-url', url])
-const ClipboardSetText = async (text: string) => (win.__events.push(['copy', text]), true)
+})
+win.__emit = (name, data) => win._wails.dispatchWailsEvent({ name, data })
 // As main.ts does for the app.
-guardLinks(window, BrowserOpenURL)
-win.runtime = new Proxy({ EventsOnMultiple, BrowserOpenURL, ClipboardSetText } as Record<string, unknown>, { get: (o, k: string) => o[k] ?? (() => {}) })
+guardLinks(window, openInBrowser)
 
 const record =
   (name: string) =>
@@ -610,11 +604,10 @@ const mounts = {
       if (shown) void unmount(shown)
       shown = session.problem ? show(ErrorBanner, { target: banner, props: { problem: session.problem } }) : null
     }, 20)
-    const app = (win.go as { app: { App: Record<string, (...a: unknown[]) => Promise<unknown>> } }).app.App
     Object.assign(win, {
       __sessionError: () => session.error,
       /** Makes a backend call through the session, as a command would, so a failure lands in the banner. */
-      __call: (method: string, ...args: unknown[]) => session.run(() => app[method](...args)),
+      __call: (method: string, ...args: unknown[]) => session.run(() => answer(method, args)),
       __say: (text: string) => void (session.error = text),
     })
   },

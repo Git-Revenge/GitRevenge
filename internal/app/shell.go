@@ -3,11 +3,48 @@ package app
 import (
 	"context"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
-// Every call this package makes to the Wails runtime is in this file, so that moving to
-// another Wails version (#1299) changes this file and not its callers.
+// Every call this package makes to Wails is in this file, so that moving to another Wails
+// version changes this file and not its callers.
+
+// shell is what the app keeps of Wails: the window, to put dialogs over.
+type shell struct {
+	window *application.WebviewWindow
+}
+
+// ServiceStartup is called by Wails when the app starts. The context marks that Wails is
+// running: until it's set (and in tests) nothing here calls Wails.
+func (a *App) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
+	a.ctx = ctx
+	return nil
+}
+
+// ServiceShutdown is called by Wails when the app quits.
+func (a *App) ServiceShutdown() error {
+	a.shutdown()
+	return nil
+}
+
+// AttachWindow passes files dropped on the window to the app (#1025). It's a function, not
+// a method, so that Wails doesn't offer it to the frontend.
+func AttachWindow(a *App, w *application.WebviewWindow) {
+	a.shell.window = w
+	w.OnWindowEvent(events.Common.WindowFilesDropped, func(e *application.WindowEvent) {
+		a.filesDropped(e.Context().DroppedFiles())
+	})
+}
+
+// openDialog starts an open dialog over the app's window, as Wails 2's were.
+func (a *App) openDialog() *application.OpenFileDialogStruct {
+	d := application.Get().Dialog.OpenFile()
+	if a.shell.window != nil {
+		d.AttachToWindow(a.shell.window)
+	}
+	return d
+}
 
 // fileFilter is one entry in an open dialog's list of file types. pattern lists globs
 // separated by semicolons, such as "*.patch;*.diff".
@@ -15,35 +52,38 @@ type fileFilter struct{ name, pattern string }
 
 // openFileDialog asks for one file and returns its path, or "" if cancelled.
 func (a *App) openFileDialog(title string, filters ...fileFilter) (string, error) {
-	opts := runtime.OpenDialogOptions{Title: title}
+	d := a.openDialog().SetTitle(title).CanChooseFiles(true)
 	for _, f := range filters {
-		opts.Filters = append(opts.Filters, runtime.FileFilter{DisplayName: f.name, Pattern: f.pattern})
+		d.AddFilter(f.name, f.pattern)
 	}
-	return runtime.OpenFileDialog(a.ctx, opts)
+	return d.PromptForSingleSelection()
 }
 
 // openDirectoryDialog asks for a folder and returns its path, or "" if cancelled.
 func (a *App) openDirectoryDialog(title string) (string, error) {
-	return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{Title: title})
+	return a.openDialog().SetTitle(title).
+		CanChooseFiles(false).CanChooseDirectories(true).CanCreateDirectories(true).
+		PromptForSingleSelection()
 }
 
 // saveFileDialog asks where to save a file and returns the path, or "" if cancelled.
 func (a *App) saveFileDialog(title, defaultName string) (string, error) {
-	return runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{Title: title, DefaultFilename: defaultName})
+	d := application.Get().Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
+		Title: title, Filename: defaultName, CanCreateDirectories: true,
+	})
+	if a.shell.window != nil {
+		d.AttachToWindow(a.shell.window)
+	}
+	return d.PromptForSingleSelection()
 }
 
-// clipboardGet returns the text on the clipboard.
+// clipboardGet returns the text on the clipboard, or "" when it holds none.
 func (a *App) clipboardGet() (string, error) {
-	return runtime.ClipboardGetText(a.ctx)
+	text, _ := application.Get().Clipboard.Text()
+	return text, nil
 }
 
 // emitEvent sends an event to the frontend. Callers check that Wails has started.
 func (a *App) emitEvent(name string, data any) {
-	runtime.EventsEmit(a.ctx, name, data)
-}
-
-// listenForFileDrops passes files dropped on the window to filesDropped. main.go turns
-// Wails' file drop on.
-func (a *App) listenForFileDrops(ctx context.Context) {
-	runtime.OnFileDrop(ctx, func(_, _ int, paths []string) { a.filesDropped(paths) })
+	application.Get().Event.Emit(name, data)
 }

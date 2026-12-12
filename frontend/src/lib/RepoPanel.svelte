@@ -2,11 +2,12 @@
   // The sidebar's Repository panel: worktrees, submodules and the ways into LFS and the
   // Ignore rules tab. It stays mounted
   // while other panels show, so the rail's badge and filter counts are always right.
-  import { CloneShape, LFS, RemoveWorktree, Submodules, UpdateSubmodules, Worktrees } from '../../wailsjs/go/app/App.js'
+  import { CloneShape, LFS, RemoveWorktree, Submodules, UpdateSubmodules, Worktrees } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import CloneSection from './CloneSection.svelte'
   import StorageSection from './StorageSection.svelte'
   import { isWhole, type Shape } from './thisClone'
-  import type { app, git } from '../../wailsjs/go/models'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+  import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import type { MenuItem } from './ContextMenu.svelte'
   import type { DialogSpec } from './Dialog.svelte'
   import { errorText } from './errors'
@@ -39,6 +40,13 @@
   let lfs = $state<app.LFSInfo | null>(null)
   /** How the clone differs from a whole one (#1005); null until known. */
   let shape = $state<Shape | null>(null)
+  // A part Go leaves nil, as null, is one the clone is whole in: the same as leaving it out.
+  const asShape = (s: git.CloneShape): Shape => ({
+    shallow: s.shallow ?? undefined,
+    partial: s.partial ?? undefined,
+    sparse: s.sparse ? { ...s.sparse, folders: s.sparse.folders ?? [] } : undefined,
+    oneBranch: s.oneBranch ?? undefined,
+  })
   let busy = $state(false)
   let lfsOpen = $state(false)
   /** False until the first answer, so the count doesn't claim 0 worktrees. */
@@ -73,7 +81,7 @@
       CloneShape(path)
         .catch(() => null)
         .then((s) => {
-          if (fresh('shape')) shape = s ?? null
+          if (fresh('shape')) shape = s ? asShape(s) : null
         }),
     ])
   }
@@ -85,8 +93,8 @@
 
   let shownTrees = $derived(trees.filter((w) => matchesFilter(filter, ...worktreeNames(w))))
   let shownSubs = $derived(subs.filter((s) => matchesFilter(filter, s.path)))
-  let lfsFiles = $derived(lfs?.status.files.length ?? 0)
-  let showLfs = $derived(!!lfs?.available && matchesFilter(filter, ...lfsNames(lfs.status.patterns, lfs.status.files)))
+  let lfsFiles = $derived(lfs?.status.files?.length ?? 0)
+  let showLfs = $derived(!!lfs?.available && matchesFilter(filter, ...lfsNames(lfs.status.patterns ?? [], lfs.status.files ?? [])))
   let showIgnore = $derived(matchesFilter(filter, 'Ignore rules', '.gitignore', 'exclude'))
   let showPeople = $derived(matchesFilter(filter, 'People', '.mailmap', 'mailmap', 'authors'))
   let showClone = $derived(!isWhole(shape) && matchesFilter(filter, 'This clone', 'shallow', 'partial', 'sparse', 'one branch', 'history', 'folders'))

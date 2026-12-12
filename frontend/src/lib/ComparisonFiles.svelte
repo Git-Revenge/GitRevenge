@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { CancelDownload, CompareCommits, DownloadFiles } from '../../wailsjs/go/app/App.js'
-  import type { app } from '../../wailsjs/go/models'
+  import { CancelDownload, CompareCommits, DownloadFiles } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import type { DiffTarget } from './diff/DiffView.svelte'
   import { errorText } from './errors'
   import Busy from './ui/Busy.svelte'
@@ -81,17 +81,18 @@
     void CancelDownload(t)
   }
 
-  let files = $derived(comparison ? (all ? comparison.files : comparison.files.slice(0, FIRST_FILES)) : [])
+  let compared = $derived(comparison?.files ?? [])
+  let files = $derived(comparison ? (all ? compared : compared.slice(0, FIRST_FILES)) : [])
   const STATUS: Record<string, string> = { A: 'added', D: 'deleted', R: 'renamed', C: 'copied', T: 'type changed' }
 </script>
 
 <section aria-label={title}>
-  <h3 class="meta">{comparison ? `${title} · ${comparison.files.length.toLocaleString()}` : title}</h3>
+  <h3 class="meta">{comparison ? `${title} · ${compared.length.toLocaleString()}` : title}</h3>
   {#if error}
     <p class="say">{error}</p>
   {:else if !comparison}
     <Loading label="Reading what changed…" />
-  {:else if !comparison.files.length}
+  {:else if !compared.length}
     <p class="say">No files differ.</p>
   {:else}
     {#if counts === 'downloading'}
@@ -113,8 +114,8 @@
         </li>
       {/each}
     </ul>
-    {#if comparison.files.length > FIRST_FILES && !all}
-      <button class="btn sm text" onclick={() => (all = true)}>Show all {comparison.files.length.toLocaleString()}</button>
+    {#if compared.length > FIRST_FILES && !all}
+      <button class="btn sm text" onclick={() => (all = true)}>Show all {compared.length.toLocaleString()}</button>
     {/if}
   {/if}
 </section>

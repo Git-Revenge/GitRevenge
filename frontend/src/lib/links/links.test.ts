@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { links } from '../../../wailsjs/go/models'
+import type * as links from '../../../bindings/github.com/git-revenge/gitrevenge/internal/links/models.js'
 import { expand, makeLinker, patternProblem, webOnly } from './links'
 
 const rule = (o: Partial<links.Rule>): links.Rule => ({ name: 'R', pattern: 'x', url: 'https://x/{0}', in: ['message', 'trailers', 'branches'], shipped: false, enabled: true, scope: 'global', ...o })

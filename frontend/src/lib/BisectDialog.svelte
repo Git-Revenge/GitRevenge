@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { PlanBisect, StartBisect } from '../../wailsjs/go/app/App.js'
-  import type { app } from '../../wailsjs/go/models'
+  import { PlanBisect, StartBisect } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import { bisect } from './bisect.svelte'
   import { errorText } from './errors'
   import Modal from './ui/Modal.svelte'

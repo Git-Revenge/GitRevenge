@@ -3,21 +3,22 @@
   // and written in one scope, this repository's config or the global one. A row is written
   // only when it's changed, straight away, as Links are. Untouched, a row says what's used now:
   // git's setting from another scope, or Git Revenge's own default where git says nothing.
-  import { PushSettingsFor, SetFetchAfterPush, SetPushSetting } from '../../wailsjs/go/app/App.js'
-  import type { app } from '../../wailsjs/go/models'
+  import { PushSettingsFor, SetFetchAfterPush, SetPushSetting } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import { errorText } from './errors'
 
   // bare: inside the Settings panel, whose section title already names it.
   let { repo, bare = false }: { repo: string; bare?: boolean } = $props()
 
   let scope = $state<'local' | 'global'>('local')
-  let data = $state<app.PushSettings | null>(null)
+  let data = $state<(app.PushSettings & { settings: app.PushSetting[]; remotes: string[] }) | null>(null)
   let error = $state('')
 
   async function load() {
     if (!repo) return
     try {
-      data = await PushSettingsFor(repo, scope)
+      const got = await PushSettingsFor(repo, scope)
+      data = { ...got, settings: got.settings ?? [], remotes: got.remotes ?? [] }
       error = ''
     } catch (e) {
       error = errorText(e)

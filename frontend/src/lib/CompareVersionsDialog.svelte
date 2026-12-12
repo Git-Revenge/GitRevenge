@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
-  import { CompareVersions, CountVersion, Reflog, Refs, VersionBase } from '../../wailsjs/go/app/App.js'
-  import type { app } from '../../wailsjs/go/models'
+  import { CompareVersions, CountVersion, Reflog, Refs, VersionBase } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import { errorText } from './errors'
   import Busy from './ui/Busy.svelte'
   import InkButton from './ui/InkButton.svelte'

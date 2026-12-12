@@ -1,7 +1,7 @@
 /** The Push button's words (#927): where a push goes, by git's rules and the Pushing
  * settings, so it never surprises. */
 
-import type { git } from '../../wailsjs/go/models'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 
 export interface PushWords {
   /** The button's label: "Push", "Push → fork" when a setting sends it elsewhere than its

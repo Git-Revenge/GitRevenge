@@ -1,7 +1,7 @@
 <script lang="ts">
   // Says when a shallow clone's history starts (#1006), wherever a view counts that history:
   // an author quiet since then may only be out of reach, not gone. Nothing for a whole clone.
-  import { CloneShape } from '../../wailsjs/go/app/App.js'
+  import { CloneShape } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import { session } from './session.svelte'
   import { day } from './thisClone'
 

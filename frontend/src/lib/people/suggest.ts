@@ -1,4 +1,5 @@
-import type { app, git } from '../../../wailsjs/go/models'
+import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 
 /** What a suggestion is about, in a few words. */
 export function suggestionLabel(s: Pick<app.Suggestion, 'kind'>): string {
@@ -29,7 +30,7 @@ export function asSuggested(p: app.Person): app.SuggestedPerson {
     commits: p.commits,
     coAuthored: p.coAuthored,
     bot: p.bot,
-    identities: p.identities.map((id) => ({ name: id.name, email: id.email })),
+    identities: (p.identities ?? []).map((id) => ({ name: id.name, email: id.email })),
   } as app.SuggestedPerson
 }
 
@@ -40,13 +41,13 @@ export function joinTitle(n: number): string {
 
 /** The heading over a plan's lines. */
 export function planHeading(plan: Pick<git.JoinPlan, 'lines'>): string {
-  const n = plan.lines.length
+  const n = plan.lines?.length ?? 0
   return n === 0 ? 'Nothing to add' : n === 1 ? 'This adds one line' : `This adds ${n} lines`
 }
 
 /** What the button that takes the plan says. */
 export function planAction(plan: Pick<git.JoinPlan, 'lines'> | null): string {
-  return (plan?.lines.length ?? 0) > 1 ? 'Add the lines' : 'Add the line'
+  return (plan?.lines?.length ?? 0) > 1 ? 'Add the lines' : 'Add the line'
 }
 
 /** "Name <address>", or whichever part there is. */
@@ -63,10 +64,12 @@ export function identityText(id: Pick<git.Identity, 'name' | 'email'>): string {
 export function apartNote(plan: Pick<git.ApartPlan, 'kept' | 'lost' | 'added'>): string {
   const out: string[] = []
   const all = (ids: git.Identity[]) => ids.map(identityText).join(', ')
-  if (plan.kept.length) {
-    const one = plan.kept.length === 1
-    out.push(`That line also joined ${all(plan.kept)}. ${one ? "It's" : "They're"} still joined, by ${plan.added.length === 1 ? `a line that names ${one ? 'it' : 'them'}` : 'lines that name them'}.`)
+  const kept = plan.kept ?? []
+  const lost = plan.lost ?? []
+  if (kept.length) {
+    const one = kept.length === 1
+    out.push(`That line also joined ${all(kept)}. ${one ? "It's" : "They're"} still joined, by ${plan.added?.length === 1 ? `a line that names ${one ? 'it' : 'them'}` : 'lines that name them'}.`)
   }
-  if (plan.lost.length) out.push(`${all(plan.lost)} came apart as well: no line could keep ${plan.lost.length === 1 ? 'it' : 'them'} joined.`)
+  if (lost.length) out.push(`${all(lost)} came apart as well: no line could keep ${lost.length === 1 ? 'it' : 'them'} joined.`)
   return out.join(' ')
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { app } from '../../../wailsjs/go/models'
+import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
 import { apartNote, asSuggested, identitiesOf, identityText, joinTitle, planAction, planHeading, suggestionLabel } from './suggest'
 
 const id = (name: string, email: string) => ({ name, email })

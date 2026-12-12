@@ -19,18 +19,20 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md). Re
 
 ## Setting up
 
-You'll need git 2.50+, Go 1.27.4+, Node 24+, and the [Wails v2 CLI](https://wails.io/docs/gettingstarted/installation) at the version pinned in `go.mod`:
+You'll need git 2.50+, Go 1.27.4+, Node 24+, and the Wails 3 CLI at the version pinned in `go.mod`:
 
 ```sh
-go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
+go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
 ```
 
-To run the app with hot reload, or build it to `build/bin/gitrevenge(.exe)`:
+To run the app with hot reload, or build it to `build/bin/gitrevenge(.exe)` as it ships:
 
 ```sh
-wails dev
-wails build -tags "$(cat build/tags)"
+node scripts/dev.mjs
+go build -tags "production,$(cat build/tags)" -o build/bin/ .
 ```
+
+`scripts/dev.mjs` generates the bindings, builds the app with its icons, and serves the frontend from Vite with hot reload. Closing the window, or stopping the script, stops both.
 
 The Go binary embeds `frontend/dist`, so on a fresh clone build the frontend once before running Go tools directly. Then the tests:
 
@@ -44,7 +46,7 @@ Also run `golangci-lint run` and, with `npx playwright install webkit`, `npm run
 
 The browser tests use Edge on Windows. On macOS and Linux they use Playwright's own Chromium: run `npx playwright install chromium` once.
 
-On Linux, the app needs GTK and WebKitGTK to build (on Ubuntu or Debian: `sudo apt install libgtk-3-dev libwebkit2gtk-4.1-dev`), and `wails build` needs `webkit2_41` among its tags: `-tags "webkit2_41,$(cat build/tags)"`.
+On Linux, the app needs GTK and WebKitGTK to build (on Ubuntu or Debian: `sudo apt install libgtk-3-dev libwebkit2gtk-4.1-dev`), and every Go build, test or lint there needs `gtk3` among its tags (Wails 3 builds against GTK 4 otherwise): `-tags "gtk3,$(cat build/tags)"`, or `GOFLAGS=-tags=gtk3` for `go test` and `golangci-lint`.
 
 A build to hand to anyone takes the tags in `build/tags`, which pick the grammars diffs read code with and keep copyleft grammar code out. Adding a language means adding its `grammar_subset_` tag there; a test in `internal/semdiff` checks the two agree.
 
@@ -53,7 +55,7 @@ The user guide at [gitrevenge.com](https://gitrevenge.com) is built from `docs/`
 ## Guidelines
 
 - **Tests.** Go tests build fixture repositories on the fly with real git. Frontend logic is covered with Vitest. Anything about how a screen renders or responds is covered in `frontend/e2e` with Playwright, which mounts the real component in a real browser against a stubbed Go backend, so it doesn't need `wails dev`: add a mount to `harness.ts` if the component needs one, then a test. Add a test with each fix or feature.
-- **Wails bindings.** `frontend/wailsjs` is generated from the Go API. Commit exactly what `wails generate module` writes, and don't reorder it by hand. CI fails if they don't match the Go code.
+- **Wails bindings.** `frontend/bindings` is generated from the Go API. Commit exactly what `wails3 generate bindings -ts -i -names` writes (`scripts/dev.mjs` runs it), and don't edit it by hand. CI fails if they don't match the Go code. Results are plain objects whose Go slices and maps can be `null`: handle that where the data arrives. Wails itself (the browser, the clipboard, events) is reached through `src/lib/native.ts`.
 - **Git calls** go through the git layer in `internal/git`, which runs the system git ([ADR 0002](docs/adr/0002-system-git-cli.md)). Don't shell out elsewhere.
 - **Events.** What the backend sends with `a.emit` isn't a binding, so Wails generates no types for it. What each event carries is declared in `frontend/src/lib/events.ts`: a new event, or a payload that changes, goes there too.
 - **Match the surrounding code**: naming, comment density and idiom.

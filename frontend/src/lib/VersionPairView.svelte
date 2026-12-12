@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { app } from '../../wailsjs/go/models'
-  import { ClipboardSetText } from '../../wailsjs/runtime/runtime.js'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+  import { copyText } from './native'
   import Icon from './ui/Icon.svelte'
   import { aroundBy, differsSaid, markedRows, opens, parsePair, sideRows, type MarkedRow } from './versionPair'
 
@@ -39,17 +39,18 @@
     }
   }
 
-  let pair = $derived(compared.pairs[index])
+  let pairs = $derived(compared.pairs ?? [])
+  let pair = $derived(pairs[index])
   let sections = $derived(pair ? parsePair(pair.text) : [])
-  let by = $derived(aroundBy(compared.pairs, index))
-  let steps = $derived(compared.pairs.map((p, i) => (opens(p) ? i : -1)).filter((i) => i >= 0))
+  let by = $derived(aroundBy(pairs, index))
+  let steps = $derived(pairs.map((p, i) => (opens(p) ? i : -1)).filter((i) => i >= 0))
   let prev = $derived(steps.filter((i) => i < index).at(-1) ?? -1)
   let next = $derived(steps.find((i) => i > index) ?? -1)
   let copied = $state(false)
   const short = (id: string) => id.slice(0, 7)
 
   async function copy() {
-    if (!pair || (await ClipboardSetText(pair.text).catch(() => false)) === false) return
+    if (!pair || (await copyText(pair.text).catch(() => false)) === false) return
     copied = true
     setTimeout(() => (copied = false), 1500)
   }
@@ -60,7 +61,7 @@
   <section class="pair" aria-label="Pair {index + 1}: {pair.subject}">
     <header>
       <div class="titles">
-        <span class="hand">pair {index + 1} of {compared.pairs.length}</span>
+        <span class="hand">pair {index + 1} of {pairs.length}</span>
         <h2>{pair.subject}</h2>
         <p class="said">
           <span class="mono id">{short(pair.oldId)}</span> before → <span class="mono id">{short(pair.newId)}</span> now · {differsSaid(sections)}
@@ -81,7 +82,7 @@
 
     {#if pair.kind === 'around'}
       <p class="around">
-        Its own lines are the same in both. Only lines around it differ{#if by}, because pair {compared.pairs.indexOf(by) + 1} changed them: <button class="link" onclick={() => onStep(compared.pairs.indexOf(by!))}>{by.subject}</button>{:else}, because something before it changed{/if}.
+        Its own lines are the same in both. Only lines around it differ{#if by}, because pair {pairs.indexOf(by) + 1} changed them: <button class="link" onclick={() => onStep(pairs.indexOf(by!))}>{by.subject}</button>{:else}, because something before it changed{/if}.
       </p>
     {/if}
 

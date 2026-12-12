@@ -1,5 +1,5 @@
-import { CheckForUpdate, SetUpdateChecks, UpdateChecks } from '../../wailsjs/go/app/App.js'
-import type { app } from '../../wailsjs/go/models'
+import { CheckForUpdate, SetUpdateChecks, UpdateChecks } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
 
 const DISMISSED_KEY = 'gitrevenge.updateDismissed'
 

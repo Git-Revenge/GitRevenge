@@ -10,6 +10,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 - The footer says how the repository on screen stores its data: **repo git 2** (SHA-1 objects, files refs), **repo git 3** (SHA-256, reftable), or the parts of a mix. Click it for the details. (#1296, #1297)
 
+### Changed
+
+- Git Revenge is built on Wails 3. Settings, layout and open tabs carry over. (#1301, #1305)
+
+### Removed
+
+- The RHEL 9 package (and so AlmaLinux and Rocky Linux 9). Wails 3 needs WebKitGTK 4.1 or newer, and RHEL 9 only has 4.0. RHEL 10 is still built; on RHEL 9, stay on 1.2.x. (#1301, #1305)
+
 ## [1.2.3] - 2026-12-05
 
 ### Fixed

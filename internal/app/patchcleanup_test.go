@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"os"
 	"testing"
 )
@@ -61,7 +60,7 @@ func TestQuittingRemovesPatchPreviews(t *testing.T) {
 	t.Parallel()
 	a := newTestApp(t)
 	_, _, dir := previewed(t, a, mail)
-	a.Shutdown(context.Background())
+	a.shutdown()
 	if _, err := os.Stat(dir); err == nil {
 		t.Error("the preview's folder is still in the temp folder after the app quit")
 	}

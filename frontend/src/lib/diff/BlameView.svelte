@@ -1,12 +1,13 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import Icon from '../ui/Icon.svelte'
-  import { Blame, BlameBlock, BlameDownloading, BlameNeeds, BlameStep, BlameTrack, CancelDownload, DownloadFiles, FileDiff, RestoreBlock, RestorePlan, RestoreVersion, UndoRestore } from '../../../wailsjs/go/app/App.js'
+  import { Blame, BlameBlock, BlameDownloading, BlameNeeds, BlameStep, BlameTrack, CancelDownload, DownloadFiles, FileDiff, RestoreBlock, RestorePlan, RestoreVersion, UndoRestore } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import RestoreDialog from './RestoreDialog.svelte'
   import BlockPanel from './BlockPanel.svelte'
   import VersionTrack from './VersionTrack.svelte'
   import { ageBucket, blameBackward, blameForward, changedLines, changeRows, fillBlame, loadWay, saveWay, stepIndex, textLines, trackSteps, type Blamed, type ReadWay, type Step } from './track'
-  import type { app, git } from '../../../wailsjs/go/models'
+  import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+  import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { errorText } from '../errors'
   import Busy from '../ui/Busy.svelte'
   import { formatTime, laneVar } from '../graph/draw'
@@ -62,7 +63,7 @@
   let failed = $state('')
   let token = ''
 
-  async function show(f: string, res: git.BlameLine[] | undefined) {
+  async function show(f: string, res: git.BlameLine[] | null | undefined) {
     lines = res ?? []
     const text = lines.map((l) => l.line).join('\n')
     tokens = highlightLines(text, null)
@@ -155,7 +156,7 @@
 
   function askLines(v: git.BlockVersion) {
     if (!block) return
-    asking = { commit: v.id, lines: { from: block.from, to: block.to }, at: block.commit, text: v.lines.filter((l) => l.kind !== '-').map((l) => l.text), encoding: v.encoding, plan: null }
+    asking = { commit: v.id, lines: { from: block.from, to: block.to }, at: block.commit, text: (v.lines ?? []).filter((l) => l.kind !== '-').map((l) => l.text), encoding: v.encoding, plan: null }
     restoreProblem = ''
   }
 
@@ -325,7 +326,7 @@
     const known = blocksOf.get(s.id)
     if (known) return known
     const res = await FileDiff(path, s.id ? 'commit' : 'worktree', s.id, file, '', false, 'lines').catch(() => null)
-    if (!res?.diff) return null
+    if (!res?.diff?.blocks) return null
     blocksOf.set(s.id, res.diff.blocks)
     return res.diff.blocks
   }
@@ -346,7 +347,7 @@
       if (!got && s.id && after) {
         const blocks = await blocksAt(i + 1)
         const back = blocks && blameBackward(after, blocks, view.lines.length)
-        if (back && still()) got = back.ranges.length ? fillBlame(back.known, await BlameStep(path, file, s.id, back.ranges)) : fillBlame(back.known, [])
+        if (back && still()) got = back.ranges.length ? fillBlame(back.known, (await BlameStep(path, file, s.id, back.ranges)) ?? []) : fillBlame(back.known, [])
       }
       if (!got && s.id && still()) got = await BlameStep(path, file, s.id, [])
     } catch {
@@ -373,7 +374,7 @@
     trackFailed = ''
     try {
       const needs = await BlameNeeds(path, file, '')
-      if (needs.missing.length) await DownloadFiles(path, `track-${Date.now()}`, needs.missing)
+      if (needs.missing?.length) await DownloadFiles(path, `track-${Date.now()}`, needs.missing)
       if (f !== file) return
       blocksOf.clear()
       older = null
@@ -454,7 +455,7 @@
     void (async () => {
       const needs = await session.run(() => BlameNeeds(path, f, r))
       if (f !== file || r !== rev) return
-      if (needs?.missing.length) {
+      if (needs?.missing?.length) {
         ask = { versions: needs.versions, missing: needs.missing }
         return
       }

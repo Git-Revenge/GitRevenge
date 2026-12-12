@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { CloneShape, FoldStaged, Integrate, PreviewFold, PreviewMerge, PreviewRebase, RepoState } from '../../wailsjs/go/app/App.js'
+  import { CloneShape, FoldStaged, Integrate, PreviewFold, PreviewMerge, PreviewRebase, RepoState } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import NotDownloaded from './diff/NotDownloaded.svelte'
   import ShallowBand from './ShallowBand.svelte'
-  import type { app } from '../../wailsjs/go/models'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import { errorText } from './errors'
   import { foldHeading, mergeChoices, mergeSummary, mergeVerb, placesNote, plural, rebaseVerb, type MergeHow } from './preview'
   import { session } from './session.svelte'
@@ -257,7 +257,7 @@
             {#each merge.commits as c (c.id)}
               <li><span class="mono sha">{short(c.id)}</span><span class="subject">{c.subject}</span><span class="form-note who">{c.author}</span></li>
             {/each}
-            {#if merge.commitCount > merge.commits.length}<li class="form-note">and {(merge.commitCount - merge.commits.length).toLocaleString()} more</li>{/if}
+            {#if merge.commitCount > (merge.commits?.length ?? 0)}<li class="form-note">and {(merge.commitCount - (merge.commits?.length ?? 0)).toLocaleString()} more</li>{/if}
           </ul>
         </section>
         <p class="form-note">{mergeSummary(merge, chosen, current, label)}</p>
@@ -277,7 +277,7 @@
                 {#if c.id === rebase.stopsAt || (rebase.stopsOnStaged && i === 0)}<span class="tag stop">stops here</span>{/if}
               </li>
             {/each}
-            {#if rebase.commitCount > rebase.commits.length}<li class="form-note">and {(rebase.commitCount - rebase.commits.length).toLocaleString()} more</li>{/if}
+            {#if rebase.commitCount > (rebase.commits?.length ?? 0)}<li class="form-note">and {(rebase.commitCount - (rebase.commits?.length ?? 0)).toLocaleString()} more</li>{/if}
           </ol>
         </section>
 

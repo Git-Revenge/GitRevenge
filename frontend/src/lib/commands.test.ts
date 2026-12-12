@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Command } from './commands.svelte'
 
-vi.mock('../../wailsjs/go/app/App.js', () => ({ Keybindings: vi.fn(async () => ({})), SetKeybindings: vi.fn(async () => {}) }))
+vi.mock('../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js', () => ({ Keybindings: vi.fn(async () => ({})), SetKeybindings: vi.fn(async () => {}) }))
 vi.stubGlobal('document', { querySelector: () => null })
 
 const { commands } = await import('./commands.svelte')

@@ -1,8 +1,9 @@
 <script lang="ts">
   // The repository's LFS patterns, files and locks. Tracking edits .gitattributes, which you
   // then commit; locks need the server, so they're only asked for on request.
-  import { LFS, LFSAction, LFSLocks } from '../../wailsjs/go/app/App.js'
-  import type { app, git } from '../../wailsjs/go/models'
+  import { LFS, LFSAction, LFSLocks } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+  import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { errorText } from './errors'
   import { session } from './session.svelte'
   import Icon from './ui/Icon.svelte'
@@ -98,8 +99,8 @@
     <p class="muted hint">Matching files go to LFS from now on. This edits .gitattributes, which you then commit. Lockable files are read-only until locked.</p>
 
     <div class="files-head">
-      <h3>Files <span class="meta">{lfs.status.files.length.toLocaleString()}</span></h3>
-      {#if lfs.status.files.length}
+      <h3>Files <span class="meta">{(lfs.status.files?.length ?? 0).toLocaleString()}</span></h3>
+      {#if lfs.status.files?.length}
         <button class="btn sm quiet" disabled={busy} onclick={checkLocks} title="Ask the LFS server which files are locked">Check locks</button>
       {/if}
     </div>

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte'
-  import type { git } from '../../../wailsjs/go/models'
+  import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { provideCommands } from '../commands.svelte'
   import { errorText } from '../errors'
   import { session } from '../session.svelte'
@@ -281,7 +281,7 @@
       <div class="hits">
         <span class="label">{pickedStats.restores ? 'Brought back' : 'Ignored'} by line {picked}</span>
         {#each pickedStats.paths as p (p)}<code>{p}</code>{/each}
-        {#if pickedStats.paths.length < pickedStats.ignores + pickedStats.restores + pickedStats.tracked}<span class="mute">and more</span>{/if}
+        {#if (pickedStats.paths?.length ?? 0) < pickedStats.ignores + pickedStats.restores + pickedStats.tracked}<span class="mute">and more</span>{/if}
       </div>
     {/if}
   </aside>

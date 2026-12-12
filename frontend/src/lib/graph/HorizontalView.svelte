@@ -7,7 +7,7 @@
   // that tip has scrolled away. Lanes are reused from one branch to the next, so the names
   // are of the lanes at the view's left edge and change as it scrolls.
   import { onMount, untrack } from 'svelte'
-  import { LaneNames } from '../../../wailsjs/go/app/App.js'
+  import { LaneNames } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import Icon from '../ui/Icon.svelte'
   import RefChip from './RefChip.svelte'
   import { dayLineLabel, formatTime, initials, laneVar, refLabels, type RefLabel } from './draw'

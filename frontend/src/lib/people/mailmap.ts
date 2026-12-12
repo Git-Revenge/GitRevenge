@@ -1,4 +1,5 @@
-import type { app, git } from '../../../wailsjs/go/models'
+import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 import { splitLines } from '../ignorerules/rules'
 
 /** The work tree's mailmap: the one file the app writes. */
@@ -27,7 +28,7 @@ export function wrote(commits: number, coAuthored: number): string {
 
 /** The identities joined to a person, leaving out the one they're shown as. */
 export function joined(p: app.Person): app.PersonIdentity[] {
-  return p.identities.filter((id) => id.name !== p.name || id.email !== p.email)
+  return (p.identities ?? []).filter((id) => id.name !== p.name || id.email !== p.email)
 }
 
 /** Where a name comes from: "line 2", "lines 2 and 5", "line 1 of your mailmap file". */
@@ -68,7 +69,7 @@ export function faceColor(name: string): string {
 
 /** Whether an identity can be taken apart here: only lines of the .mailmap can be removed. */
 export function canTakeApart(id: app.PersonIdentity): boolean {
-  return id.lines.length > 0 && id.lines.every((l) => l.source === WORK_TREE)
+  return !!id.lines?.length && id.lines.every((l) => l.source === WORK_TREE)
 }
 
 export type NoteTone = '' | 'joins' | 'idle' | 'bad'

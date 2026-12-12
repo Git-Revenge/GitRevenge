@@ -54,8 +54,9 @@
 </script>
 
 <script lang="ts">
-  import { IssueURL, SaveLinkRule, RemoveLinkRule, TryLinkRule } from '../../../wailsjs/go/app/App.js'
-  import { app, links } from '../../../wailsjs/go/models'
+  import { IssueURL, SaveLinkRule, RemoveLinkRule, TryLinkRule } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+  import * as links from '../../../bindings/github.com/git-revenge/gitrevenge/internal/links/models.js'
   import { errorText } from '../errors'
   import InkButton from '../ui/InkButton.svelte'
   import Modal from '../ui/Modal.svelte'
@@ -86,7 +87,7 @@
   let name = $state(original?.name ?? 'Jira')
   let pattern = $state(original?.pattern ?? '')
   let url = $state(original?.url ?? '')
-  let places = $state<string[]>(original ? [...original.in] : ['message', 'trailers', 'branches'])
+  let places = $state<string[]>(original ? [...(original.in ?? [])] : ['message', 'trailers', 'branches'])
   let shipped = $state(original?.shipped ?? true)
   let scope = $state(original?.scope ?? 'global')
   let sample = $state('feat: retry uploads (ABC-1234)\n\nRefs: OPS-77, #518')
@@ -118,7 +119,7 @@
     url = u.replace('{n}', '{1}')
   }
 
-  let draft = $derived(links.Rule.createFrom({ name: name.trim(), pattern, url: url.trim(), in: places, shipped, enabled: original?.enabled ?? true, scope }))
+  let draft = $derived(({ name: name.trim(), pattern, url: url.trim(), in: places, shipped, enabled: original?.enabled ?? true, scope }))
   let jsProblem = $derived(pattern ? patternProblem(pattern) : '')
   let tried = $state<app.LinkTry | null>(null)
   let asked = 0
@@ -126,7 +127,7 @@
     const r = draft
     const n = ++asked
     const timer = setTimeout(async () => {
-      const res = await TryLinkRule(repo, r).catch((e) => app.LinkTry.createFrom({ scanned: 0, commits: 0, matches: [], problem: errorText(e) }))
+      const res = await TryLinkRule(repo, r).catch((e) => ({ scanned: 0, commits: 0, matches: [], problem: errorText(e) }))
       if (n === asked) tried = res
     }, 250)
     return () => clearTimeout(timer)
@@ -237,7 +238,7 @@
           </p>
           {#each preview.filter((x) => x.href) as part, k (k)}<code class="out">{part.text} → {part.href}</code>{/each}
           {#if tried && !problem && tried.scanned}
-            <span class="hint">{tried.commits} of the last {tried.scanned} commits in {repoName} match{tried.matches.length ? `, such as ${tried.matches.map((m) => m.text).join(', ')}` : ''}.</span>
+            <span class="hint">{tried.commits} of the last {tried.scanned} commits in {repoName} match{tried.matches?.length ? `, such as ${tried.matches.map((m) => m.text).join(', ')}` : ''}.</span>
           {/if}
         </div>
       </div>

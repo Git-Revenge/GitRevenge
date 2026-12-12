@@ -2,8 +2,8 @@
   // Browses the reflog of HEAD or a branch: every place it pointed, newest first, with a way
   // back to each (show it in the graph, or start a branch there). The undo in the toolbar is
   // the action; this is the record.
-  import { Reflog, Refs } from '../../wailsjs/go/app/App.js'
-  import type { git } from '../../wailsjs/go/models'
+  import { Reflog, Refs } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { errorText } from './errors'
   import { relativeTime } from './graph/draw'
   import type { Ref } from './graph/rowCache'

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { AnswerPrompt } from '../../wailsjs/go/app/App.js'
+  import { AnswerPrompt } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import { onBackend } from './events'
   import InkButton from './ui/InkButton.svelte'
   import Modal from './ui/Modal.svelte'

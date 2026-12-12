@@ -4,7 +4,7 @@
  * addresses written out in full come first, when they're on. Links only: nothing here
  * contacts the linked site. */
 
-import type { links } from '../../../wailsjs/go/models'
+import type * as links from '../../../bindings/github.com/git-revenge/gitrevenge/internal/links/models.js'
 
 export type Place = 'message' | 'trailers' | 'branches'
 
@@ -73,7 +73,7 @@ export function makeLinker(cfg: Pick<links.Config, 'web' | 'rules'> | null): Lin
   for (const r of cfg?.rules ?? []) {
     if (!r.enabled || r.shadowed || r.problem) continue
     try {
-      rules.push({ name: r.name, re: new RegExp(r.pattern, 'g'), url: r.url, in: r.in })
+      rules.push({ name: r.name, re: new RegExp(r.pattern, 'g'), url: r.url, in: r.in ?? [] })
     } catch {
       // Go accepted it but JavaScript can't read it: no links from this rule.
     }

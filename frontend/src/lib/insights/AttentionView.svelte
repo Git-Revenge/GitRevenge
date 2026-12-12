@@ -1,7 +1,7 @@
 <script lang="ts">
   // The Needs attention view of the Insights tab (#251): open branches past a threshold, or
   // that would conflict with the target, measured at the as-of point.
-  import type { app } from '../../../wailsjs/go/models'
+  import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import { session } from '../session.svelte'
   import { insights } from './insights.svelte'
   import { attention } from './model'

@@ -14,8 +14,10 @@ import {
   InsightsThresholds,
   SetInsightsTab,
   SetInsightsThresholds,
-} from '../../../wailsjs/go/app/App.js'
-import type { app, git, settings } from '../../../wailsjs/go/models'
+} from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
+import type * as settings from '../../../bindings/github.com/git-revenge/gitrevenge/internal/settings/models.js'
 import { onBackend } from '../events'
 import { errorText } from '../errors'
 import { samePath } from '../gitconfig/rows'
@@ -55,6 +57,12 @@ interface RepoData {
   hotspots?: app.HotspotsResult
   error: string
 }
+
+/** A shipped item, with no references as an empty list. */
+type ShippedItem = git.ShippedItem & { refs: string[] }
+
+/** A measured branch, with no flags as an empty list. */
+type BranchSignal = app.BranchSignal & { flags: string[] }
 
 /** How many repositories compute at once in a group. */
 const PARALLEL = 4
@@ -106,16 +114,16 @@ class InsightsTab {
   })
 
   /** Every shipped item in scope, tagged by repository. */
-  items = $derived.by((): Tagged<git.ShippedItem>[] =>
-    this.repos.flatMap((repo) => (this.data[repo]?.shipped?.items ?? []).map((value) => ({ repo, value }))),
+  items = $derived.by((): Tagged<ShippedItem>[] =>
+    this.repos.flatMap((repo) => (this.data[repo]?.shipped?.items ?? []).map((value) => ({ repo, value: { ...value, refs: value.refs ?? [] } }))),
   )
 
   /** Every measured branch in scope, with its conflict check once known. */
-  branches = $derived.by((): Ranked<app.BranchSignal>[] =>
+  branches = $derived.by((): Ranked<BranchSignal>[] =>
     this.repos.flatMap((repo) => {
       const d = this.data[repo]
       const target = d?.branches?.window.targetSha ?? ''
-      return (d?.branches?.branches ?? []).map((value) => ({ repo, value, conflict: this.conflicts[`${target}:${value.sha}`] }))
+      return (d?.branches?.branches ?? []).map((value) => ({ repo, value: { ...value, flags: value.flags ?? [] }, conflict: this.conflicts[`${target}:${value.sha}`] }))
     }),
   )
 
@@ -203,7 +211,7 @@ class InsightsTab {
       thresholds: this.thresholds,
       windows: this.repos.flatMap((repo) => {
         const w = this.data[repo]?.shipped?.window
-        return w ? [{ ...w, repo, name: this.repoName(repo) }] : []
+        return w ? [{ ...w, repo, name: this.repoName(repo), kinds: w.kinds ? Object.fromEntries(Object.entries(w.kinds).map(([k, v]) => [k, v ?? []])) : undefined, botAuthors: w.botAuthors ?? undefined, references: w.references ?? undefined }] : []
       }),
     }
   }

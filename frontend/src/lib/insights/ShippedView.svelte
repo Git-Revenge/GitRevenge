@@ -1,8 +1,8 @@
 <script lang="ts">
   // The Shipped view of the Insights tab (#250): what landed on the target branch in the
   // window, grouped by ticket reference or by day.
-  import type { git } from '../../../wailsjs/go/models'
-  import { BrowserOpenURL } from '../../../wailsjs/runtime/runtime.js'
+  import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
+  import { openInBrowser } from '../native'
   import { linkTitle } from '../links/links'
   import { linkStore } from '../links/links.svelte'
   import { session } from '../session.svelte'
@@ -13,8 +13,11 @@
   let w = $derived(insights.resolved)
   let multi = $derived(insights.repos.length > 1)
   // Dependency updates a bot opened (ADR 0009) are listed apart, after the work people did.
-  let work = $derived(insights.items.filter((i) => !i.value.bot))
-  let deps = $derived(insights.items.filter((i) => i.value.bot))
+  type Shipped = git.ShippedItem & { refs: string[] }
+  // Go sends an item with no references as null refs.
+  let items = $derived(insights.items.map((i): Tagged<Shipped> => ({ ...i, value: { ...i.value, refs: i.value.refs ?? [] } })))
+  let work = $derived(items.filter((i) => !i.value.bot))
+  let deps = $derived(items.filter((i) => i.value.bot))
   let refGroups = $derived(byReference(work))
   let dayGroups = $derived(byDay(work))
   let refCount = $derived(refGroups.filter((g) => g.ref).length)
@@ -37,7 +40,7 @@
   import Empty from '../ui/Empty.svelte'
 </script>
 
-{#snippet item(i: Tagged<git.ShippedItem>)}
+{#snippet item(i: Tagged<Shipped>)}
   <div class="item">
     <div class="what">
       <span class="title">{i.value.title}</span>
@@ -87,7 +90,7 @@
           {#if g.ref}
             {@const link = refLink(g.ref, g.items.map((i) => i.repo))}
             {#if link}
-              <a class="ref" href={link.href} title={linkTitle(link)} onclick={(e) => (e.preventDefault(), BrowserOpenURL(link.href))}>{g.ref}</a>
+              <a class="ref" href={link.href} title={linkTitle(link)} onclick={(e) => (e.preventDefault(), openInBrowser(link.href))}>{g.ref}</a>
               <span class="src">{link.rule}</span>
             {:else}<code class="ref">{g.ref}</code>{/if}
           {:else}<span class="noref">No reference</span>{/if}

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { app, git } from '../../wailsjs/go/models'
+import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 import type { DialogSpec } from './Dialog.svelte'
 import { remoteMenuItems, type RemoteMenuActions } from './remoteMenu'
 

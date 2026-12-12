@@ -5,7 +5,7 @@
   //
   // Search moves between matches; a filter changes what the graph shows. Only these takes
   // the other commits out. Highlight leaves them and lets the matches stand out.
-  import type { app } from '../../../wailsjs/go/models'
+  import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import Icon from '../ui/Icon.svelte'
   import { chipText, keptText } from './filters'
   import HistoryChip from './HistoryChip.svelte'

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { app, git } from '../../../wailsjs/go/models'
+import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 import { canTakeApart, changedLines, describeNote, faceColor, joined, linesIn, linesText, sourceNote, summary, wrote } from './mailmap'
 
 const note = (over: Partial<git.MailmapNote>) => ({ line: 1, kind: 'map', identities: 0, commits: 0, coAuthored: 0, same: 0, replaced: false, ...over }) as git.MailmapNote

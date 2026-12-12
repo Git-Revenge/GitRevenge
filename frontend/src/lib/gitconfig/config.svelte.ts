@@ -1,5 +1,6 @@
-import { CloseGitConfig, EffectiveGitConfig, GitConfigScopes, OpenGitConfig, ReloadGitConfig, SaveGitConfig, SetGitConfigTab } from '../../../wailsjs/go/app/App.js'
-import type { app, git } from '../../../wailsjs/go/models'
+import { CloseGitConfig, EffectiveGitConfig, GitConfigScopes, OpenGitConfig, ReloadGitConfig, SaveGitConfig, SetGitConfigTab } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 import { onBackend } from '../events'
 import { errorText } from '../errors'
 import { session } from '../session.svelte'

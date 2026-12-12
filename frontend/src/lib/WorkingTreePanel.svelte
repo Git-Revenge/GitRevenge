@@ -39,11 +39,12 @@
     Undo,
     UndoState,
     FormattingOnly,
-  } from '../../wailsjs/go/app/App.js'
+  } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import { prefs } from './prefs.svelte'
   import { repoReads } from './repoReads'
-  import { ClipboardSetText } from '../../wailsjs/runtime/runtime.js'
-  import type { app, git } from '../../wailsjs/go/models'
+  import { copyText } from './native'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+  import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import type { DiffTarget } from './diff/DiffView.svelte'
   import { ofCommits } from './diff/target'
   import { commands, formatShortcut, isMac, provideCommands } from './commands.svelte'
@@ -183,7 +184,7 @@
    * the remote branches that have it (#1228). Read again when HEAD moves, and when the branch
    * moves against its upstream, as a push or a fetch does.
    */
-  let last = $state<{ id: string; info: app.CommitInfo | null; pushedTo: string[] } | null>(null)
+  let last = $state<{ id: string; info: (app.CommitInfo & { files: NonNullable<app.CommitInfo['files']> }) | null; pushedTo: string[] } | null>(null)
   let lastKey = $derived(amend && wt?.status.oid ? [wt.status.oid, wt.status.upstream, wt.status.ahead, wt.status.behind].join(' ') : '')
   $effect(() => {
     const key = lastKey
@@ -198,7 +199,7 @@
     if (untrack(() => last?.id) !== id) last = null
     let stale = false
     void Promise.all([CommitDetail(p, id).catch(() => null), PushedHead(p).catch(() => null)]).then(([info, pushedTo]) => {
-      if (!stale) last = { id, info, pushedTo: pushedTo ?? [] }
+      if (!stale) last = { id, info: info && { ...info, files: info.files ?? [] }, pushedTo: pushedTo ?? [] }
     })
     return () => {
       stale = true
@@ -659,7 +660,8 @@
   function announceIgnore(added: app.IgnoreAdded) {
     const bits = [`${added.rule.pattern} added to ${where(added.rule.source)}.`]
     if (added.hidden) bits.push(`${count(added.hidden, 'file')} hidden.`)
-    if (added.untracked.length) bits.push(`${count(added.untracked.length, 'file')} no longer tracked.`)
+    const untracked = added.untracked ?? []
+    if (untracked.length) bits.push(`${count(untracked.length, 'file')} no longer tracked.`)
     toasts.show(bits.join(' '), {
       label: 'Undo',
       run: async () => {
@@ -667,7 +669,7 @@
         await refresh()
       },
     })
-    if (current && added.untracked.includes(current.file)) openFile(null)
+    if (current && untracked.includes(current.file)) openFile(null)
   }
 
   async function quickIgnore(subject: IgnoreSubject, scope: IgnoreScope, pattern: string, untrack: string[]) {
@@ -677,7 +679,7 @@
     busy = false
     if (!pv) return
     // Other tracked files match: whether to stop tracking them is the person's call.
-    if (pv.tracked.some((p) => !untrack.includes(p))) {
+    if ((pv.tracked ?? []).some((p) => !untrack.includes(p))) {
       ignoring = { subject, initial: { pattern, scope } }
       return
     }
@@ -705,7 +707,7 @@
   }
 
   async function copyPath(p: string) {
-    if (!(await ClipboardSetText(p).catch(() => false))) toasts.show("Couldn't copy to the clipboard.")
+    if (!(await copyText(p).catch(() => false))) toasts.show("Couldn't copy to the clipboard.")
   }
 
   function fileMenu(e: MouseEvent, f: git.FileStatus) {
@@ -766,7 +768,7 @@
   // svelte-ignore state_referenced_locally
   const SHOW_IGNORED_KEY = `gitrevenge.showIgnored:${path}`
   let showIgnored = $state(readShowIgnored())
-  let ignoredList = $state<app.Ignored | null>(null)
+  let ignoredList = $state<(app.Ignored & { files: NonNullable<app.Ignored['files']> }) | null>(null)
 
   function readShowIgnored(): boolean {
     try {
@@ -791,7 +793,7 @@
   async function loadIgnored() {
     const n = ++ignoredAsked
     const res = await IgnoredFiles(path).catch(() => null)
-    if (n === ignoredAsked) ignoredList = res
+    if (n === ignoredAsked) ignoredList = res && { ...res, files: res.files ?? [] }
   }
 
   /** Ignored paths as list rows: a whole folder keeps its trailing slash in its name. */

@@ -24,8 +24,8 @@
 <script lang="ts">
   import Loading from '../ui/Loading.svelte'
   import { newSideCommit, ofCommits } from './target'
-  import { FileData, FileDiff, FileImage, SetStagedContent, SetWorkTreeContent } from '../../../wailsjs/go/app/App.js'
-  import type { app } from '../../../wailsjs/go/models'
+  import { FileData, FileDiff, FileImage, SetStagedContent, SetWorkTreeContent } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import { prefs } from '../prefs.svelte'
   import { stops as stopsOf } from './blocks'
   import { charsetChip, endingsChip, onlyEndingsDetail, onlyEndingsNote } from './textForm'
@@ -681,7 +681,7 @@
         onCompare={(k) => (comparing = k)}
       />
     {/if}
-    {#if comparing >= 0 && diff?.moves[comparing] && contents?.kind === 'text'}
+    {#if comparing >= 0 && diff?.moves?.[comparing] && contents?.kind === 'text'}
       <MoveCompare
         path={target.file}
         move={diff.moves[comparing]}

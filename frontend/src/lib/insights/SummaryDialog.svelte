@@ -1,8 +1,8 @@
 <script lang="ts">
   // Copy summary (#252): the Insights results as Markdown, with the inputs they came from at
   // the top, ready to paste into review notes or save.
-  import { SaveFile } from '../../../wailsjs/go/app/App.js'
-  import { ClipboardSetText } from '../../../wailsjs/runtime/runtime.js'
+  import { SaveFile } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import { copyText } from '../native'
   import { errorText } from '../errors'
   import InkButton from '../ui/InkButton.svelte'
   import Modal from '../ui/Modal.svelte'
@@ -28,7 +28,7 @@
   })
 
   async function copy() {
-    status = (await ClipboardSetText(text).catch(() => false)) ? 'Copied.' : "Couldn't copy to the clipboard."
+    status = (await copyText(text).catch(() => false)) ? 'Copied.' : "Couldn't copy to the clipboard."
   }
 
   async function save() {

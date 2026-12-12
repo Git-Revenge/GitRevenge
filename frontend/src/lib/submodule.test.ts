@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { git } from '../../wailsjs/go/models'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 import { canStage, commitSubmoduleNote, insideSaid, moveWords, submoduleChange, submoduleNote, submoduleTitle } from './submodule'
 
 const status = (over: Partial<git.FileStatus>) => ({ path: 'lib', index: '.', workTree: 'M', untracked: false, conflicted: false, submodule: true, added: 0, deleted: 0, ...over }) as git.FileStatus

@@ -1,6 +1,6 @@
 // What the search box's list of suggestions says and does: the words, with nothing of the
 // window in them, so they can be tested alone.
-import type { app } from '../../../wailsjs/go/models'
+import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
 
 export type Suggestion = app.TrailerSuggestion
 export type Suggestions = app.TrailerSuggestions

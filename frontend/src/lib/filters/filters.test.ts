@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { chipText, commitsText, hasPick, heldText, heldWhy, isOpen, keptText, kindWord, loadOnly, moreText, queryFor, saveOnly, soFar, togglePick, valueName } from './filters'
+import { Kind } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/trailerindex/models.js'
 
-const key = (label: string, kind = 'person') => ({ id: label.toLowerCase(), label, kind })
-const value = (label: string, kind = 'person') => ({ label, kind })
+const key = (label: string, kind = Kind.KindPerson) => ({ id: label.toLowerCase(), label, kind })
+const value = (label: string, kind = Kind.KindPerson) => ({ label, kind })
 
 describe('kindWord', () => {
   it('names what a key holds', () => {
@@ -28,16 +29,16 @@ describe('valueName', () => {
   })
 
   it('leaves anything else as written', () => {
-    expect(valueName(value('#12', 'ticket'))).toBe('#12')
-    expect(valueName(value('a < b', 'text'))).toBe('a < b')
+    expect(valueName(value('#12', Kind.KindTicket))).toBe('#12')
+    expect(valueName(value('a < b', Kind.KindText))).toBe('a < b')
   })
 })
 
 describe('queryFor', () => {
   it('writes the search that finds a value, and the one for a whole key', () => {
     expect(queryFor(key('Reviewed-by'), value('Sam Ortiz <sam@tidewater.example>'))).toBe('Reviewed-by: Sam Ortiz')
-    expect(queryFor(key('Closes', 'ticket'), value('#12', 'ticket'))).toBe('Closes: #12')
-    expect(queryFor(key('Changelog', 'label'))).toBe('Changelog:')
+    expect(queryFor(key('Closes', Kind.KindTicket), value('#12', Kind.KindTicket))).toBe('Closes: #12')
+    expect(queryFor(key('Changelog', Kind.KindLabel))).toBe('Changelog:')
   })
 
 })

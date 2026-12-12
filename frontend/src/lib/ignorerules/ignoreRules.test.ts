@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { git } from '../../../wailsjs/go/models'
+import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 
 // The backend and the session aren't here: the bindings read and write the `disk` below.
 const { api, session } = vi.hoisted(() => ({
@@ -21,7 +21,7 @@ const { api, session } = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('../../../wailsjs/go/app/App.js', () => api)
+vi.mock('../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js', () => api)
 vi.mock('../session.svelte', () => ({ session }))
 
 const ROOT = '.gitignore'

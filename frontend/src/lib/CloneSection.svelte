@@ -3,8 +3,8 @@
   // partial, sparse or one branch, whoever made it. Each row says what the clone has and
   // offers the rest. Every action runs as a fetch does: progress and Stop in the toolbar, and
   // the graph and lists updating when it lands.
-  import { Backfill, BackfillCost, FetchEveryBranch, FetchMoreHistory, RepoFolders, SetSparseFolders, StopBackfillCost } from '../../wailsjs/go/app/App.js'
-  import type { git } from '../../wailsjs/go/models'
+  import { Backfill, BackfillCost, FetchEveryBranch, FetchMoreHistory, RepoFolders, SetSparseFolders, StopBackfillCost } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import type { MenuItem } from './ContextMenu.svelte'
   import type { DialogSpec } from './Dialog.svelte'
   import { errorText } from './errors'

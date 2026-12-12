@@ -22,10 +22,12 @@
 
   let scope = $derived(insights.scope)
   let w = $derived(insights.resolved)
-  let t = $derived(tiles(insights.items, insights.branches))
-  let flagged = $derived(attention(insights.branches))
-  let ships = $derived(latest(insights.items))
-  let days = $derived(w ? perDay(insights.items, w.since, w.until) : [])
+  let items = $derived(insights.items.map((i) => ({ ...i, value: { ...i.value, refs: i.value.refs ?? [] } })))
+  let branches = $derived(insights.branches.map((b) => ({ ...b, value: { ...b.value, flags: b.value.flags ?? [] } })))
+  let t = $derived(tiles(items, branches))
+  let flagged = $derived(attention(branches))
+  let ships = $derived(latest(items))
+  let days = $derived(w ? perDay(items, w.since, w.until) : [])
   let peak = $derived(Math.max(1, ...days.map((d) => d.count)))
   let failed = $derived(insights.repos.filter((r) => insights.data[r]?.error))
   let multi = $derived(insights.repos.length > 1)
@@ -42,7 +44,7 @@
   const scopeTitle = $derived.by(() => {
     if (scope?.kind === 'group') {
       const g = insights.groups.find((x) => x.name === scope.id)
-      return g ? groupLabel(g.name, g.paths.length) : scope.id
+      return g ? groupLabel(g.name, g.paths?.length ?? 0) : scope.id
     }
     return scope ? repoName(scope.id) : ''
   })
@@ -80,7 +82,7 @@
         {/if}
         {#if insights.groups.length}
           <optgroup label="Project groups">
-            {#each insights.groups as g (g.name)}<option value="group:{g.name}">{groupLabel(g.name, g.paths.length)}</option>{/each}
+            {#each insights.groups as g (g.name)}<option value="group:{g.name}">{groupLabel(g.name, g.paths?.length ?? 0)}</option>{/each}
           </optgroup>
         {/if}
       </select>

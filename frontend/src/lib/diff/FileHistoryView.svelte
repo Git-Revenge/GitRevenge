@@ -1,8 +1,8 @@
 <script lang="ts">
   import Icon from '../ui/Icon.svelte'
-  import { CloneShape, FileHistory, IsShallowEdge } from '../../../wailsjs/go/app/App.js'
+  import { CloneShape, FileHistory, IsShallowEdge } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import ShallowBand from '../ShallowBand.svelte'
-  import type { git } from '../../../wailsjs/go/models'
+  import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { formatTime } from '../graph/draw'
   import { session } from '../session.svelte'
   import DiffView, { type DiffTarget } from './DiffView.svelte'
@@ -23,7 +23,7 @@
   let edgeSince = $state(0)
   // In a partial clone the history may stop at a rename it can't follow without downloading
   // (#1010): it says so, and downloads the files that rename compares only when asked.
-  let stop = $state<git.HistoryStop | null>(null)
+  let stop = $state<(git.HistoryStop & { missing: string[] }) | null>(null)
   let following = $state(false)
   let downloaded = $state(0)
 
@@ -38,7 +38,7 @@
     void session.run(() => FileHistory(path, f)).then(async (res) => {
       if (f !== file) return
       commits = res?.commits ?? []
-      stop = res?.stop ?? null
+      stop = res?.stop ? { ...res.stop, missing: res.stop.missing ?? [] } : null
       selected = commits.find((c) => c.id === selected?.id) ?? commits[0] ?? null
       const oldest = commits.at(-1)
       if (!stop && oldest && (await IsShallowEdge(path, oldest.id).catch(() => false)) && f === file) {

@@ -5,7 +5,9 @@
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>Git Revenge</title>
 </head>
-<body>
+<!-- Files dropped anywhere on the window open the patches preview (#1025): Wails 3 passes a drop
+     on only to the element marked data-file-drop-target, or one inside it. -->
+<body data-file-drop-target>
 <div id="app"></div>
 <script src="./src/main.ts" type="module"></script>
 </body>

@@ -5,8 +5,8 @@
   //
   // Nothing here changes a commit. An answer is a rule in the repository's git config, which
   // only says how to read what's already written, and each is written the moment it's given.
-  import { AnswerTrailerQuestion, AnswerTrailerSlips, SetTrailerKind, SetTrailerPlace, TrailerCare, UndoTrailerJoin } from '../../../wailsjs/go/app/App.js'
-  import type { app } from '../../../wailsjs/go/models'
+  import { AnswerTrailerQuestion, AnswerTrailerSlips, SetTrailerKind, SetTrailerPlace, TrailerCare, UndoTrailerJoin } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import { errorText } from '../errors'
   import { onBackend } from '../events'
   import { gitConfig } from '../gitconfig/config.svelte'
@@ -82,7 +82,8 @@
     )
 
   let groups = $derived(groupQuestions(care?.questions ?? []))
-  let listed = $derived(care?.questions.length ?? 0)
+  let listed = $derived(care?.questions?.length ?? 0)
+  let spellings = $derived(care?.joined.spellings ?? [])
 
   // The table of keys: sorted by a column, narrowed by a filter, and shown a hundred at a
   // time. A long history has a couple of thousand keys.
@@ -185,7 +186,7 @@
           <p>{peopleText(care.peopleOpen)} They join once the mailmap says so, which is done in People, not here.</p>
           <ul class="written">
             {#each care.people as p, i (i)}
-              <li>{p.examples.join('  ·  ')}</li>
+              <li>{(p.examples ?? []).join('  ·  ')}</li>
             {/each}
           </ul>
           <button
@@ -209,11 +210,11 @@
         <ul class="joined">
           <li>
             <strong>Letter case and word endings.</strong>
-            {#if care.joined.spellings.length}
-              {care.joined.spellings.length.toLocaleString()}
-              {care.joined.spellings.length === 1 ? 'key is' : 'keys are'} written more than one way and read as one:
-              {#each care.joined.spellings.slice(0, 12) as k (k.id)}<span class="spelled">{k.spellings.map((s) => s.text).join(', ')}</span>{/each}
-              {#if care.joined.spellings.length > 12}<span class="meta">and {(care.joined.spellings.length - 12).toLocaleString()} more</span>{/if}
+            {#if spellings.length}
+              {spellings.length.toLocaleString()}
+              {spellings.length === 1 ? 'key is' : 'keys are'} written more than one way and read as one:
+              {#each spellings.slice(0, 12) as k (k.id)}<span class="spelled">{(k.spellings ?? []).map((s) => s.text).join(', ')}</span>{/each}
+              {#if spellings.length > 12}<span class="meta">and {(spellings.length - 12).toLocaleString()} more</span>{/if}
             {:else}
               No key here is written two ways.
             {/if}
@@ -234,7 +235,7 @@
           <Icon name="search" size={13} />
           <input type="search" bind:value={filter} placeholder="Filter keys" aria-label="Filter keys" />
         </label>
-        <span class="meta" role="status">{keysText(rows.length, care.keys.length)}</span>
+        <span class="meta" role="status">{keysText(rows.length, care.keys?.length ?? 0)}</span>
       </div>
       <div class="table">
         <table>

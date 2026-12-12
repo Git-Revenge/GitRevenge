@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
-  import { ChooseFolder, GroupAction, Groups, Init } from '../../wailsjs/go/app/App.js'
-  import type { settings } from '../../wailsjs/go/models'
+  import { ChooseFolder, GroupAction, Groups, Init } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as settings from '../../bindings/github.com/git-revenge/gitrevenge/internal/settings/models.js'
   import { commands } from './commands.svelte'
   import ContextMenu, { type MenuItem } from './ContextMenu.svelte'
   import Dialog, { type DialogSpec } from './Dialog.svelte'
@@ -12,7 +12,8 @@
   import Icon from './ui/Icon.svelte'
   import InkButton from './ui/InkButton.svelte'
 
-  let groups = $state<settings.Group[]>([])
+  type Group = settings.Group & { paths: string[] }
+  let groups = $state<Group[]>([])
   let dialog = $state<DialogSpec | null>(null)
   let menu = $state<{ x: number; y: number; items: MenuItem[] } | null>(null)
   /** The group whose dashboard is showing, or ''. */
@@ -21,7 +22,7 @@
   const base = (p: string) => p.split(/[\\/]/).pop() ?? p
 
   async function load() {
-    groups = (await session.run(() => Groups())) ?? []
+    groups = ((await session.run(() => Groups())) ?? []).map((g) => ({ ...g, paths: g.paths ?? [] }))
   }
 
   /** Runs a group action from a dialog; an error keeps the dialog open. */
@@ -43,7 +44,7 @@
     }
   }
 
-  function renameGroup(g: settings.Group) {
+  function renameGroup(g: Group) {
     dialog = {
       title: `Rename ${g.name}`,
       fields: [{ key: 'name', label: 'Name', value: g.name }],
@@ -52,7 +53,7 @@
     }
   }
 
-  function deleteGroup(g: settings.Group) {
+  function deleteGroup(g: Group) {
     dialog = {
       title: `Delete group ${g.name}?`,
       message: 'Only the group is removed. The repositories and their files are untouched.',
@@ -62,7 +63,7 @@
     }
   }
 
-  function addRepo(g: settings.Group) {
+  function addRepo(g: Group) {
     const candidates = session.recent.filter((r) => r.exists && !g.paths.includes(r.path))
     dialog = {
       title: `Add a repository to ${g.name}`,
@@ -90,7 +91,7 @@
     }
   }
 
-  async function browseInto(g: settings.Group) {
+  async function browseInto(g: Group) {
     const path = await session.run(() => ChooseFolder(`Add a repository to ${g.name}`))
     if (path) {
       const err = await act('add', g.name, path)
@@ -116,7 +117,7 @@
     }
   }
 
-  async function openAll(g: settings.Group) {
+  async function openAll(g: Group) {
     for (const p of g.paths) await session.open(p)
   }
 
@@ -127,13 +128,13 @@
   type Drag = { group: string; from: number; gap: number | null; items: Element[]; repo: boolean; card?: Element; x: number; y: number }
   let drag = $state<Drag | null>(null)
 
-  async function moveGroup(g: settings.Group, to: number) {
+  async function moveGroup(g: Group, to: number) {
     await session.run(() => GroupAction('move', [g.name, String(to)]))
     await load()
     announcement = `Moved ${g.name} to position ${to + 1} of ${groups.length}.`
   }
 
-  async function moveRepo(g: settings.Group, p: string, to: number) {
+  async function moveRepo(g: Group, p: string, to: number) {
     await session.run(() => GroupAction('move-repo', [g.name, p, String(to)]))
     await load()
     announcement = `Moved ${base(p)} to position ${to + 1} of ${g.paths.length} in ${g.name}.`
@@ -175,7 +176,7 @@
     else void moveGroup(g, to)
   }
 
-  async function repoKey(e: KeyboardEvent, g: settings.Group, i: number) {
+  async function repoKey(e: KeyboardEvent, g: Group, i: number) {
     if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
     e.preventDefault()
     const to = i + (e.key === 'ArrowUp' ? -1 : 1)
@@ -186,7 +187,7 @@
     button.focus()
   }
 
-  function more(e: MouseEvent, g: settings.Group) {
+  function more(e: MouseEvent, g: Group) {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
     const at = groups.indexOf(g)
     menu = {

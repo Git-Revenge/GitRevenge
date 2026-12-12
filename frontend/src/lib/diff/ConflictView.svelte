@@ -13,9 +13,10 @@
   import { EditorView, lineNumbers } from '@codemirror/view'
   import { followCodeSize } from '../codeSize'
   import { codeHighlighter } from '../codeHighlight'
-  import { ConflictContext, ConflictFile, ConflictOrigin, ConflictStop, ConflictSuggestions, DeclineRerere, ForgetResolution, OpenMergeTool, RepoState, ResolveConflict, TakeConflictSide, TurnOnRerere } from '../../../wailsjs/go/app/App.js'
-  import type { app, git } from '../../../wailsjs/go/models'
-  import { BrowserOpenURL } from '../../../wailsjs/runtime/runtime.js'
+  import { ConflictContext, ConflictFile, ConflictOrigin, ConflictStop, ConflictSuggestions, DeclineRerere, ForgetResolution, OpenMergeTool, RepoState, ResolveConflict, TakeConflictSide, TurnOnRerere } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+  import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
+  import { openInBrowser } from '../native'
   import { session } from '../session.svelte'
   import { toasts } from '../toasts.svelte'
   import Icon from '../ui/Icon.svelte'
@@ -82,7 +83,7 @@
     if (!st?.operation) seenIn.delete(path)
     else {
       const seen = seenIn.get(path) ?? new SvelteSet<string>()
-      for (const f of st.conflicts) seen.add(f)
+      for (const f of st.conflicts ?? []) seen.add(f)
       seenIn.set(path, seen)
     }
   }
@@ -114,7 +115,7 @@
     ).catch(() => null)
     if (!r || parsed !== p || file !== want) return
     reading = r
-    suggestions = r.suggestions?.length === p.places.length ? r.suggestions : []
+    suggestions = r.suggestions?.length === p.places.length ? r.suggestions.map((s) => ({ ...s, origins: s.origins ?? [], ours: s.ours ?? [], theirs: s.theirs ?? [] })) : []
     fill()
   }
 
@@ -384,7 +385,7 @@
   })
   let anySuggested = $derived(suggestions.some((s) => s?.ok))
   /** What a file in the list says about itself, from the stop's tally. */
-  const tallyOf = (f: string) => stop?.files.find((t) => t.path === f)
+  const tallyOf = (f: string) => stop?.files?.find((t) => t.path === f)
   const fileNote = (f: string) => {
     const t = tallyOf(f)
     if (!t?.places) return ''
@@ -393,7 +394,7 @@
   }
   const MERGE_DRIVERS = 'https://gitrevenge.com/docs/guide/conflicts#merge-drivers'
   /** Files git merged on its own; those a merge driver settled are listed with the driver. */
-  let clean = $derived((around?.clean ?? []).filter((f) => !stop?.settled.some((d) => d.path === f)))
+  let clean = $derived((around?.clean ?? []).filter((f) => !stop?.settled?.some((d) => d.path === f)))
 </script>
 
 <!-- The keys are heard at the window: on WebKit a clicked button doesn't take focus, so a
@@ -574,7 +575,7 @@
             <strong>{reading.driver} isn't set up</strong>
             <p>.gitattributes sends this file to {reading.driver}, but git config has no <span class="mono">merge.{reading.driver}.driver</span>, so git used its own line merge.</p>
           {:else}
-            <p>git used its own line merge. A merge driver such as mergiraf can merge by syntax in the terminal too; the app works with whatever git runs. <button class="btn sm text link" onclick={() => BrowserOpenURL(MERGE_DRIVERS)}>Using a merge driver</button></p>
+            <p>git used its own line merge. A merge driver such as mergiraf can merge by syntax in the terminal too; the app works with whatever git runs. <button class="btn sm text link" onclick={() => openInBrowser(MERGE_DRIVERS)}>Using a merge driver</button></p>
           {/if}
         </div>
       {/if}
