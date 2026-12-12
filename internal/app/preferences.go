@@ -12,7 +12,6 @@ import (
 	"github.com/git-revenge/gitrevenge/internal/git"
 	"github.com/git-revenge/gitrevenge/internal/semdiff"
 	"github.com/git-revenge/gitrevenge/internal/settings"
-	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // Preferences are the settings the settings panel edits.
@@ -383,7 +382,7 @@ func (a *App) savePreferences(p Preferences, fields []string) error {
 
 // ChooseFile shows a file picker and returns the chosen path, or "" if cancelled.
 func (a *App) ChooseFile(title string) (string, error) {
-	file, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{Title: title})
+	file, err := a.openFileDialog(title)
 	if err == nil {
 		a.chosen.add(file)
 	}

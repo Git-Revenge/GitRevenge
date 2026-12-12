@@ -10,8 +10,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
-
 	"github.com/git-revenge/gitrevenge/internal/fsutil"
 	"github.com/git-revenge/gitrevenge/internal/git"
 	"github.com/git-revenge/gitrevenge/internal/session"
@@ -137,7 +135,7 @@ func (a *App) emit(name string, data any) {
 	if a.ctx == nil {
 		return
 	}
-	runtime.EventsEmit(a.ctx, name, data)
+	a.emitEvent(name, data)
 }
 
 // RepoInfo returns fresh tab details (such as the current branch) for an open repository.
@@ -209,7 +207,7 @@ func (a *App) RestoreSession() (SessionState, error) {
 // ChooseAndOpenRepo shows a folder picker and opens the chosen repository. It returns nil
 // if the user cancels.
 func (a *App) ChooseAndOpenRepo() (*RepoTab, error) {
-	dir, err := runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{Title: "Open repository"})
+	dir, err := a.openDirectoryDialog("Open repository")
 	if err != nil || dir == "" {
 		return nil, err
 	}
@@ -351,5 +349,5 @@ func gitMessage(stderr string) userError {
 
 // ChooseFolder shows a folder picker and returns the chosen path, or "" if cancelled.
 func (a *App) ChooseFolder(title string) (string, error) {
-	return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{Title: title})
+	return a.openDirectoryDialog(title)
 }

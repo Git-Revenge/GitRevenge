@@ -3,8 +3,6 @@ package app
 import (
 	"encoding/base64"
 	"os"
-
-	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // SaveFile asks where to save a file (an export) and writes the base64 content there. It
@@ -14,7 +12,7 @@ func (a *App) SaveFile(title, defaultName, contentBase64 string) (string, error)
 	if err != nil {
 		return "", err
 	}
-	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{Title: title, DefaultFilename: defaultName})
+	path, err := a.saveFileDialog(title, defaultName)
 	if err != nil || path == "" {
 		return "", err
 	}

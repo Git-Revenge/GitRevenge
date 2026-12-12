@@ -9,8 +9,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
-
 	"github.com/git-revenge/gitrevenge/internal/fsutil"
 	"github.com/git-revenge/gitrevenge/internal/git"
 	"github.com/git-revenge/gitrevenge/internal/session"
@@ -132,13 +130,10 @@ type PatchFile struct {
 // ChoosePatchFile shows a file picker for patches or a diff, and returns the file chosen, or
 // "" if cancelled.
 func (a *App) ChoosePatchFile() (string, error) {
-	file, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
-		Title: "Apply patches or a diff",
-		Filters: []runtime.FileFilter{
-			{DisplayName: "Patches and diffs (*.patch, *.diff, *.mbox, *.eml)", Pattern: "*.patch;*.diff;*.mbox;*.eml"},
-			{DisplayName: "Any file", Pattern: "*.*"},
-		},
-	})
+	file, err := a.openFileDialog("Apply patches or a diff",
+		fileFilter{"Patches and diffs (*.patch, *.diff, *.mbox, *.eml)", "*.patch;*.diff;*.mbox;*.eml"},
+		fileFilter{"Any file", "*.*"},
+	)
 	if err == nil {
 		a.chosen.add(file)
 	}
