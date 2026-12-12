@@ -1,6 +1,6 @@
 // Runs Git Revenge in development: the Go API's bindings generated again, the app built with
-// its icons, and Vite serving the frontend with hot reload. Run it from the repository root,
-// after npm ci in frontend/:
+// its icons, and Vite serving the frontend with hot reload. Run it from the repository root
+// (run-dev.sh or run-dev.ps1 there also install the frontend's packages first):
 //
 //   node scripts/dev.mjs
 //
@@ -61,8 +61,15 @@ if (windows) {
   log('writing the Windows icon and version resource')
   windowsResources()
 }
+// The app embeds frontend/dist, so Go won't build without it, even though in development the
+// page comes from Vite. A fresh clone has none: build it once.
+if (!fs.existsSync(path.join(frontend, 'dist', 'index.html'))) {
+  log('building the frontend once, for Go to embed')
+  const r = spawnSync('npm', ['run', 'build'], { cwd: frontend, stdio: 'inherit', shell: windows })
+  if (r.status !== 0) throw new Error(`npm run build failed (${r.status ?? r.error})`)
+}
 log('building the app')
-run('go', ['build', '-tags', tags, '-o', exe, '.'])
+run('go',['build', '-tags', tags, '-o', exe, '.'])
 
 log(`starting Vite on 127.0.0.1:${port}`)
 // 127.0.0.1, not localhost: Wails 3's proxy dials IPv4 only, and localhost can mean [::1]. Hot
