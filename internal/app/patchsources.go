@@ -7,8 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
-
 	"github.com/git-revenge/gitrevenge/internal/git"
 )
 
@@ -108,5 +106,5 @@ func (a *App) clipboardText() (string, error) {
 	if a.clipboardHook != nil {
 		return a.clipboardHook()
 	}
-	return runtime.ClipboardGetText(a.ctx)
+	return a.clipboardGet()
 }
