@@ -5,7 +5,7 @@ import { applyChanges, diffLines, splitLines } from './lineDiff'
 
 const block = (oldStart: number, oldEnd: number, newStart: number, newEnd: number, extra: Partial<Block> = {}): Block =>
   ({ oldStart, oldEnd, newStart, newEnd, ...extra }) as Block
-const result = (blocks: Block[], moves: Move[] = []): Result => ({ blocks, moves, algorithm: 'myers', added: 0, removed: 0 }) as unknown as Result
+const result = (blocks: Block[], moves: Move[] = []) => ({ blocks, moves, algorithm: 'myers', added: 0, removed: 0 }) as unknown as Result & { blocks: Block[]; moves: Move[] }
 
 describe('opsFromBlocks', () => {
   it('makes the ops diffLines makes, so staging rebuilds the same file', () => {

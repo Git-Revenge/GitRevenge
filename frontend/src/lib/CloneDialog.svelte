@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { CancelClone, ChooseFolder, Clone, CloneAbandon, CloneBranches, CloneCheckout, CloneFolders, CloneName, HomeDir } from '../../wailsjs/go/app/App.js'
+  import { CancelClone, ChooseFolder, Clone, CloneAbandon, CloneBranches, CloneCheckout, CloneFolders, CloneName, HomeDir } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import { cloneOptions, cloneSummary, defaultPicks, picksProblem, type ClonePicks, type Folder } from './clone'
   import FolderPicker from './FolderPicker.svelte'
   import { onBackend } from './events'

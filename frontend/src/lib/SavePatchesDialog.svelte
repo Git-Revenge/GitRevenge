@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { BranchPatchBase, CancelDownload, ChooseFolder, DownloadFiles, PatchSeries, SavePatches, ShowFolder } from '../../wailsjs/go/app/App.js'
-  import type { app, git } from '../../wailsjs/go/models'
+  import { BranchPatchBase, CancelDownload, ChooseFolder, DownloadFiles, PatchSeries, SavePatches, ShowFolder } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+  import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { errorText } from './errors'
   import { patchFolder, patchSignoff, rememberPatchChoices, versions, type PatchStart } from './patches'
   import { toasts } from './toasts.svelte'
@@ -59,7 +60,7 @@
           : { since: '', tip, last: Math.max(1, Math.floor(Number(last)) || 1), ids: [] },
   )
 
-  let series = $state<app.PatchSeries | null>(null)
+  let series = $state<(app.PatchSeries & { commits: NonNullable<app.PatchSeries['commits']> }) | null>(null)
   let seriesError = $state('')
   let readTimer: ReturnType<typeof setTimeout> | undefined
   // The list follows the choice of commits, a moment behind the typing.
@@ -72,7 +73,7 @@
     readTimer = setTimeout(() => {
       void PatchSeries(path, r)
         .then((s) => {
-          if (r === revs) series = s
+          if (r === revs) series = { ...s, commits: s.commits ?? [] }
         })
         .catch((e) => {
           if (r === revs) seriesError = errorText(e)
@@ -138,7 +139,8 @@
         return
       }
       rememberPatchChoices(path, folder.trim(), signoff, store)
-      const what = res.files.length === 1 ? res.files[0] : `${res.files.length} files`
+      const saved = res.files ?? []
+      const what = saved.length === 1 ? saved[0] : `${saved.length} files`
       toasts.show(`Saved ${what} to ${res.folder}`, { label: 'Show in folder', run: () => ShowFolder(res.folder) })
       onClose()
     } catch (e) {

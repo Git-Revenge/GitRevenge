@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { BuiltWith } from '../../../wailsjs/go/app/App.js'
-  import { BrowserOpenURL } from '../../../wailsjs/runtime/runtime.js'
+  import { BuiltWith } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import { openInBrowser } from '../native'
   import Icon from '../ui/Icon.svelte'
   import InkButton from '../ui/InkButton.svelte'
   import Mark from '../ui/Mark.svelte'
@@ -47,7 +47,7 @@
   /** Links open in the browser, never in the app's own window. */
   function open(e: MouseEvent, href: string) {
     e.preventDefault()
-    BrowserOpenURL(href)
+    openInBrowser(href)
   }
 </script>
 
@@ -63,7 +63,7 @@
   <section class="sponsor">
     <p>Git Revenge is free and open source. If it's earned a place in your day, you can sponsor the work.</p>
     <div class="ask">
-      <InkButton variant="secondary" onclick={() => BrowserOpenURL(SPONSOR)}><Icon name="external" />Sponsor on GitHub</InkButton>
+      <InkButton variant="secondary" onclick={() => openInBrowser(SPONSOR)}><Icon name="external" />Sponsor on GitHub</InkButton>
       <span class="hand">thank you</span>
     </div>
   </section>

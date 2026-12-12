@@ -4,12 +4,12 @@
   import { errorText } from '../errors'
   import { onMount, tick, untrack, type Snippet } from 'svelte'
   import { ALONE_STEPS, focusChipWidth, searchPlaceholder, SQUEEZE, squeezeWithChip } from '../barSqueeze'
-  import { ArrivedCommits, CommitNotes, CommitRow, CommitRows, SelectedCommits, CommitSignatures, FindCount, ClearGraphFocus, GraphFocus, GraphOutOf, GraphRenamedFrom, HeadCommit, HistoryChanges, OwnMoveAge, GraphRows, NotedCommits, RepoPreferences, RulerMarks, SearchGraph, SetGraphFocus, SetKindView, TrailerFilterDays, TrailerSuggest } from '../../../wailsjs/go/app/App.js'
+  import { ArrivedCommits, CommitNotes, CommitRow, CommitRows, SelectedCommits, CommitSignatures, FindCount, ClearGraphFocus, GraphFocus, GraphOutOf, GraphRenamedFrom, HeadCommit, HistoryChanges, OwnMoveAge, GraphRows, NotedCommits, RepoPreferences, RulerMarks, SearchGraph, SetGraphFocus, SetKindView, TrailerFilterDays, TrailerSuggest } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import { findSummary } from '../find/find'
   import { changeMark, type ChangeMark, type HistoryChange, type HistoryOptions } from '../filters/history'
   import { session } from '../session.svelte'
   import { prefs } from '../prefs.svelte'
-  import { ClipboardSetText } from '../../../wailsjs/runtime/runtime.js'
+  import { copyText } from '../native'
   import { onBackend } from '../events'
   import { repoReads } from '../repoReads'
   import { theme as colorTheme } from '../theme.svelte'
@@ -681,7 +681,7 @@
     if (seq !== suggestSeq || q !== query) return
     // The same text asked about again, as when the box gets the focus back, keeps the row
     // the keys are on.
-    suggestAt = q === suggestedFor ? Math.min(suggestAt, (got?.items.length ?? 0) + extraRows) : 0
+    suggestAt = q === suggestedFor ? Math.min(suggestAt, (got?.items?.length ?? 0) + extraRows) : 0
     suggestedFor = q
     suggested = got
     suggestOpen = true
@@ -1200,8 +1200,8 @@
     const info = await SelectedCommits(path, sent).catch(() => null)
     // A stale answer means a reload is on its way, and it follows the selection.
     if (seq !== pickSeq || !info || info.stale) return
-    pickedIds = info.ids
-    onSelection?.({ count: info.ids.length, info })
+    pickedIds = info.ids ?? []
+    onSelection?.({ count: pickedIds.length, info })
   }
 
   /** After a reload, finds the selection's commits again. Those that are gone (rebased away,
@@ -1413,7 +1413,7 @@
     if (!row) return
     let ok: unknown
     try {
-      ok = await ClipboardSetText(row.id)
+      ok = await copyText(row.id)
     } catch {
       ok = false
     }
@@ -1463,7 +1463,7 @@
   // Search state. matchSet is only used for dimming when every match fits in the result.
   let searchInput: HTMLInputElement
   let query = $state('')
-  let suggestShown = $derived(suggestOpen && !!query.trim() && (!!suggested?.items.length || !!onFindInFiles || !!onHistorySearch))
+  let suggestShown = $derived(suggestOpen && !!query.trim() && (!!suggested?.items?.length || !!onFindInFiles || !!onHistorySearch))
   // Rows after the text search's: Find's, the history search's, then the trailer suggestions.
   let findRows = $derived(onFindInFiles ? 1 : 0)
   let extraRows = $derived(findRows + (onHistorySearch ? 1 : 0))
@@ -1762,7 +1762,7 @@
     // Signature marks are decoration: a failure just means no mark.
     const checks = await CommitSignatures(path, ids).catch(() => [])
     let signed = false
-    for (const c of checks) {
+    for (const c of checks ?? []) {
       sigs.set(c.id, c.status)
       signed ||= c.status !== 'none'
     }
@@ -2285,10 +2285,11 @@
     }
     const res = await session.run(() => SearchGraph(path, q))
     if (!res || seq !== searchSeq) return
-    matches = res.rows
+    const rows = res.rows ?? []
+    matches = rows
     matchTotal = res.total
-    matchSet = res.total === res.rows.length ? new Set(res.rows) : null
-    matchRows = new Set(res.rows)
+    matchSet = res.total === rows.length ? new Set(rows) : null
+    matchRows = new Set(rows)
     schedule()
   }
 

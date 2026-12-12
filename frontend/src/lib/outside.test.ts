@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The backend's calls, as the app would make them (#1236).
 const calls: unknown[][] = []
-vi.mock('../../wailsjs/go/app/App.js', () => ({
+vi.mock('../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js', () => ({
   OpenInEditor: (...a: unknown[]) => Promise.resolve(void calls.push(['OpenInEditor', ...a])),
   OpenTerminal: (...a: unknown[]) => Promise.resolve(void calls.push(['OpenTerminal', ...a])),
   ShowInFileManager: (...a: unknown[]) => Promise.resolve(void calls.push(['ShowInFileManager', ...a])),

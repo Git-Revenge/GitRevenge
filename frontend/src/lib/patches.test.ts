@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../wailsjs/go/app/App.js', () => ({}))
-vi.mock('../../wailsjs/runtime/runtime.js', () => ({}))
+vi.mock('../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js', () => ({}))
+vi.mock('./native', () => ({}))
 vi.mock('./session.svelte', () => ({ session: {} }))
 vi.mock('./toasts.svelte', () => ({ toasts: {} }))
 

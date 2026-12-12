@@ -1,4 +1,5 @@
-import type { app, git } from '../../wailsjs/go/models'
+import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 
 // The words of the plain diff's preview (#1024), kept apart from the dialog so they can be
 // tested as plain functions.
@@ -71,14 +72,15 @@ export function applyLabel(n: number, reverse: boolean): string {
 export function appliedMessage(done: Applied, reverse: boolean): string {
   const files = count(done.files, 'file', 'files')
   const said = reverse ? `Took the diff out of ${files}` : `Applied the diff to ${files}`
-  const n = done.conflicts.length
+  const conflicts = done.conflicts ?? []
+  const n = conflicts.length
   if (!n) return `${said}.`
-  return `${said}; ${n === 1 ? `${done.conflicts[0]} has a conflict` : `${n} have conflicts`} to resolve in Changes.`
+  return `${said}; ${n === 1 ? `${conflicts[0]} has a conflict` : `${n} have conflicts`} to resolve in Changes.`
 }
 
 /** The toast's way back: Undo, or after a conflict, Put these files back. */
 export function undoLabel(done: Applied): string {
-  return done.conflicts.length ? 'Put these files back' : 'Undo'
+  return done.conflicts?.length ? 'Put these files back' : 'Undo'
 }
 
 /** The lead line: the file, and what's in it. */

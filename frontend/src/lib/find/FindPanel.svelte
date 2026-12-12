@@ -3,9 +3,9 @@
   // commit, with git grep (#979). It searches as you type; lines arrive as git finds them,
   // grouped by file, and a line opens its file at that line with every match marked.
   import { onMount, tick } from 'svelte'
-  import { FindInFiles } from '../../../wailsjs/go/app/App.js'
-  import type { app } from '../../../wailsjs/go/models'
-  import { ClipboardSetText } from '../../../wailsjs/runtime/runtime.js'
+  import { FindInFiles } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+  import { copyText } from '../native'
   import { provideCommands } from '../commands.svelte'
   import type { MenuItem } from '../ContextMenu.svelte'
   import { editorItem, fileItems } from '../outside'
@@ -204,7 +204,7 @@
               label: 'Copy the path',
               icon: 'copy',
               run: () => {
-                void ClipboardSetText(r.file)
+                void copyText(r.file)
                 toasts.show(`Copied ${r.file}.`)
               },
             },

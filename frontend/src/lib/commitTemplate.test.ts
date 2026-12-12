@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { untouched } from './commitTemplate'
-import type { git } from '../../wailsjs/go/models'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 
 const template = (summary: string, body = ''): git.CommitTemplate => ({ path: '/home/emily/.gitmessage', summary, body, notes: [], problem: '' })
 

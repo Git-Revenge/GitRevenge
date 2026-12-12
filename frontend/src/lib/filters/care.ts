@@ -1,4 +1,5 @@
-import type { app, trailerindex } from '../../../wailsjs/go/models'
+import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+import type * as trailerindex from '../../../bindings/github.com/git-revenge/gitrevenge/internal/trailerindex/models.js'
 import { commitsText, heldWhy, kindWord } from './filters'
 
 // Words and sums for Trailer care: where a repository says how its trailers are read. It
@@ -39,8 +40,9 @@ export function groupQuestions(questions: Question[]): { slips: SlipGroup[]; sam
 /** What two keys holding the same things have in common, after "Fixes and Closes ". */
 export function sameText(q: Question): string {
   if (!q.shared) return 'both settle tickets, though no ticket is under both.'
-  const shown = q.examples.join(', ')
-  const rest = q.shared - q.examples.length
+  const examples = q.examples ?? []
+  const shown = examples.join(', ')
+  const rest = q.shared - examples.length
   return `hold the same things: ${shown}${rest > 0 ? ` and ${rest.toLocaleString()} more` : ''}.`
 }
 
@@ -94,7 +96,7 @@ export function whyText(k: CareKey): string {
 
 /** The other ways a key is written, after its name: spellings joined without asking. */
 export function alsoWritten(k: CareKey): string[] {
-  return k.key.spellings.map((s) => s.text).filter((text) => text !== k.key.label)
+  return (k.key.spellings ?? []).map((s) => s.text).filter((text) => text !== k.key.label)
 }
 
 export type SortBy = 'key' | 'kind' | 'values' | 'commits' | 'where'
@@ -124,8 +126,8 @@ export function filterKeys(keys: CareKey[], filter: string): CareKey[] {
   return keys.filter(
     (k) =>
       k.key.label.toLowerCase().includes(want) ||
-      k.key.spellings.some((s) => s.text.toLowerCase().includes(want)) ||
-      k.also.some((a) => a.toLowerCase().includes(want)) ||
+      (k.key.spellings ?? []).some((s) => s.text.toLowerCase().includes(want)) ||
+      (k.also ?? []).some((a) => a.toLowerCase().includes(want)) ||
       kindWord(k.key.kind).includes(want) ||
       placeLabel(k.where).toLowerCase().includes(want),
   )

@@ -8,10 +8,11 @@
   import Modal from './ui/Modal.svelte'
 
   let question = $derived(session.trustQuestion)
-  let settings = $derived(question?.findings.filter((f) => f.kind === 'config') ?? [])
-  let hooks = $derived(question?.findings.filter((f) => f.kind === 'hook') ?? [])
+  let findings = $derived(question?.findings ?? [])
+  let settings = $derived(findings.filter((f) => f.kind === 'config'))
+  let hooks = $derived(findings.filter((f) => f.kind === 'hook'))
   // What the scan didn't get to: more nested repositories than it reads.
-  let unread = $derived(question?.findings.filter((f) => f.kind === 'nested') ?? [])
+  let unread = $derived(findings.filter((f) => f.kind === 'nested'))
   let busy = $state(false)
 
   /** Where a finding is, in words: nothing for the repository's own config and hooks. git

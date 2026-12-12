@@ -15,7 +15,8 @@ import (
 
 // App holds application-wide state. Its exported methods are callable from the frontend.
 type App struct {
-	ctx context.Context
+	ctx   context.Context
+	shell shell
 	// settingsPath overrides the settings file location; tests use it.
 	settingsPath string
 
@@ -152,14 +153,9 @@ func New() *App {
 	return &App{}
 }
 
-// Startup is called by Wails when the app starts. The context is kept for runtime calls.
-func (a *App) Startup(ctx context.Context) {
-	a.ctx = ctx
-	a.listenForFileDrops(ctx) // files dropped on the window (#1025)
-}
-
-// Shutdown is called by Wails when the app quits. It stops background git processes.
-func (a *App) Shutdown(context.Context) {
+// shutdown stops background git processes. Wails calls it when the app quits
+// (ServiceShutdown); tests call it to clean up.
+func (a *App) shutdown() {
 	a.backgroundMu.Lock()
 	a.closing = true
 	a.backgroundMu.Unlock()

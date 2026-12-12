@@ -1,4 +1,4 @@
-import type { app } from '../../wailsjs/go/models'
+import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
 
 // The words of the merge and rebase previews (issue #595), kept apart from the dialog so they
 // can be tested as plain functions.
@@ -16,7 +16,7 @@ type Merge = Pick<app.MergePreview, 'fastForward' | 'conflicts' | 'unknown' | 'i
 /** The ways to merge, in the order they're offered, with those that can't apply turned off and
  * why. The first that's on is the default: a fast-forward when one is possible. */
 export function mergeChoices(p: Merge, into: string, from: string): MergeChoice[] {
-  const conflicts = !p.fastForward && p.conflicts.length > 0
+  const conflicts = !p.fastForward && (p.conflicts?.length ?? 0) > 0
   return [
     {
       how: 'ff-only',
@@ -38,7 +38,8 @@ export function mergeChoices(p: Merge, into: string, from: string): MergeChoice[
 export function mergeVerb(p: Merge, how: MergeHow, into: string): string {
   if (how === 'ff-only') return `Fast-forward ${into}`
   if (how === 'squash') return `Squash into ${into}`
-  if (!p.unknown && !p.fastForward && p.conflicts.length > 0) return `Merge, and resolve ${plural(p.conflicts.length, 'conflict', 'conflicts')}`
+  const n = p.conflicts?.length ?? 0
+  if (!p.unknown && !p.fastForward && n > 0) return `Merge, and resolve ${plural(n, 'conflict', 'conflicts')}`
   return 'Merge'
 }
 

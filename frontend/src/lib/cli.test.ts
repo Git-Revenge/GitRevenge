@@ -6,7 +6,7 @@ const { api, shown, problems } = vi.hoisted(() => ({
   problems: [] as unknown[],
 }))
 
-vi.mock('../../wailsjs/go/app/App.js', () => api)
+vi.mock('../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js', () => api)
 vi.mock('./toasts.svelte', () => ({ toasts: { show: (message: string) => shown.push(message) } }))
 // As the real one does: a failure becomes the session's problem, and the call answers undefined.
 vi.mock('./session.svelte', () => ({

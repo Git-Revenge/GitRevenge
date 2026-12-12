@@ -1,4 +1,5 @@
-import type { app, git } from '../../../wailsjs/go/models'
+import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 
 // The blame view's track through a file's versions (#1078): one step for each commit that
 // changed the file, oldest first, and a last one for changes not committed yet.

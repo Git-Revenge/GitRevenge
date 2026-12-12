@@ -1,4 +1,4 @@
-import type { git } from '../../wailsjs/go/models'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 
 // What the commit panel's Details tab says about a commit's place among the tags (#940).
 

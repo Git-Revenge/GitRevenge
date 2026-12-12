@@ -1,7 +1,7 @@
 // Opening a repository's folder and files in other programs (#1236): the file manager, the editor
 // Settings names, and a terminal. The backend starts them; nothing goes through a shell, and a file
 // is never opened with the system's own handler for its kind, which would run a script.
-import { OpenInEditor, OpenTerminal, ShowInFileManager } from '../../wailsjs/go/app/App.js'
+import { OpenInEditor, OpenTerminal, ShowInFileManager } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
 import { commands } from './commands.svelte'
 import type { MenuItem } from './ContextMenu.svelte'
 import { prefs } from './prefs.svelte'

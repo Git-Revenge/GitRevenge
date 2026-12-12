@@ -3,7 +3,7 @@
   // preview). marked only tokenizes; every token becomes a Svelte element, so nothing is ever
   // inserted as HTML: raw HTML shows as its text. Web links open in the system browser.
   import { marked, type Token, type Tokens } from 'marked'
-  import { BrowserOpenURL } from '../../wailsjs/runtime/runtime.js'
+  import { openInBrowser } from './native'
   import MarkdownImage from './MarkdownImage.svelte'
   import MathView from './markdown/MathView.svelte'
   import MermaidDiagram from './markdown/MermaidDiagram.svelte'
@@ -49,7 +49,7 @@
 
   function open(e: Event, href: string) {
     e.preventDefault()
-    if (WEB_LINK.test(href)) BrowserOpenURL(href)
+    if (WEB_LINK.test(href)) openInBrowser(href)
     else if (RELATIVE.test(href)) onLink?.(href)
   }
 

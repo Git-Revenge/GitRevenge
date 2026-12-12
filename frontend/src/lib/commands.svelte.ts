@@ -1,5 +1,5 @@
 import { SvelteMap } from 'svelte/reactivity'
-import { Keybindings, SetKeybindings } from '../../wailsjs/go/app/App.js'
+import { Keybindings, SetKeybindings } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
 import { isTyping, matchesShortcut, parseShortcut } from './shortcuts'
 
 export interface Command {
@@ -64,7 +64,8 @@ class Commands {
   /** Loads the user's shortcut changes. Until then, and if they can't be read, the defaults stand. */
   async loadBindings() {
     try {
-      this.overrides = (await Keybindings()) ?? {}
+      // Go's map values are typed as possibly missing; none are.
+      this.overrides = Object.fromEntries(Object.entries((await Keybindings()) ?? {}).filter((e): e is [string, string] => e[1] !== undefined))
     } catch {
       // Keep the defaults.
     }

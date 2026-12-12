@@ -1,6 +1,6 @@
 <script lang="ts">
   // A short list of commits in a warning, naming what's at stake and who wrote it.
-  import type { git } from '../../wailsjs/go/models'
+  import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 
   let { commits, total }: { commits: git.CommitLine[]; total: number } = $props()
   let more = $derived(total - commits.length)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { git } from '../../wailsjs/go/models'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 import { pushWords } from './pushPlan'
 
 const plan = (p: Partial<git.PushPlan>) => ({ branch: 'feature', remote: 'origin', ref: 'feature', setUpstream: false, why: 'its upstream', appDefaults: [], ask: false, remotes: ['origin', 'fork'], ...p }) as git.PushPlan

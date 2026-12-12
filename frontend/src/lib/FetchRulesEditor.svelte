@@ -2,7 +2,7 @@
   // A remote's fetch rules (#925), edited in the Remotes dialog and written on its Save. Each
   // row names the git config key it writes, so a terminal sees exactly what changed. Nothing
   // here fetches pull requests: a refspec someone wrote for them is listed as it is.
-  import type { git } from '../../wailsjs/go/models'
+  import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 
   let { remote, rules = $bindable() }: { remote: string; rules: git.FetchRules } = $props()
 

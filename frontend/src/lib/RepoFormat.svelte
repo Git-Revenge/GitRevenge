@@ -2,7 +2,7 @@
   // The footer's word on how the repository on screen stores its data (#1296): git 2's sha1
   // objects and files refs, git 3's sha256 and reftable, or the parts of a mix. A click opens
   // the details.
-  import { RepoFormats as ask } from '../../wailsjs/go/app/App.js'
+  import { RepoFormats as ask } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import { formatKind, formatLabel, formatTitle, idLength, type Formats } from './repoFormat'
 
   let { path }: { path: string } = $props()

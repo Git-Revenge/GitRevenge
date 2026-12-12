@@ -2,21 +2,22 @@
   // Settings › Links › Forges: what kind of forge a server of your own is, so its remotes
   // open on the web. Forges known by host (github.com, gitlab.com…) need nothing here, and a
   // host is never guessed from its name. Rules live in git config as gitrevenge-forge.<host>.
-  import { RemoveForgeRule, SaveForgeRule, UnknownHosts } from '../../../wailsjs/go/app/App.js'
-  import { links } from '../../../wailsjs/go/models'
+  import { RemoveForgeRule, SaveForgeRule, UnknownHosts } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import * as links from '../../../bindings/github.com/git-revenge/gitrevenge/internal/links/models.js'
+  import { Forge } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { errorText } from '../errors'
   import Icon from '../ui/Icon.svelte'
   import { forgeAsk } from './forgeAsk.svelte'
 
   let { repo, repoName, rules, onChanged }: { repo: string; repoName: string; rules: links.ForgeRule[]; onChanged: () => void } = $props()
 
-  const KINDS: { id: string; label: string }[] = [
-    { id: 'gitlab', label: 'GitLab' },
-    { id: 'gitea', label: 'Gitea' },
-    { id: 'forgejo', label: 'Forgejo' },
-    { id: 'github', label: 'GitHub Enterprise' },
-    { id: 'bitbucket-server', label: 'Bitbucket Data Center' },
-    { id: 'azure', label: 'Azure DevOps Server' },
+  const KINDS: { id: Forge; label: string }[] = [
+    { id: Forge.ForgeGitLab, label: 'GitLab' },
+    { id: Forge.ForgeGitea, label: 'Gitea' },
+    { id: Forge.ForgeForgejo, label: 'Forgejo' },
+    { id: Forge.ForgeGitHub, label: 'GitHub Enterprise' },
+    { id: Forge.ForgeBitbucketServer, label: 'Bitbucket Data Center' },
+    { id: Forge.ForgeAzure, label: 'Azure DevOps Server' },
   ]
   const kindLabel = (id: string) => KINDS.find((k) => k.id === id)?.label ?? id
 
@@ -29,7 +30,7 @@
   })
 
   /** The rule being written: a new one, or an edit of was (its host and scope). */
-  let draft = $state<{ host: string; forge: string; web: string; scope: string; was: string; wasScope: string } | null>(null)
+  let draft = $state<{ host: string; forge: Forge; web: string; scope: string; was: string; wasScope: string } | null>(null)
   let error = $state('')
   let confirmDelete = $state('')
 
@@ -37,7 +38,7 @@
     error = ''
     draft = r
       ? { host: r.host, forge: r.forge, web: r.web ?? '', scope: r.scope, was: r.host, wasScope: r.scope }
-      : { host, forge: 'gitlab', web: '', scope: repo ? 'local' : 'global', was: '', wasScope: '' }
+      : { host, forge: Forge.ForgeGitLab, web: '', scope: repo ? 'local' : 'global', was: '', wasScope: '' }
   }
 
   async function save(e: SubmitEvent) {
@@ -47,10 +48,10 @@
     try {
       if (d.was && d.wasScope !== d.scope) {
         // Moving to the other config: write it there, then drop the old one.
-        await SaveForgeRule(repo, links.ForgeRule.createFrom({ host: d.host, forge: d.forge, web: d.web, scope: d.scope }), '')
+        await SaveForgeRule(repo, ({ host: d.host, forge: d.forge, web: d.web, scope: d.scope }), '')
         await RemoveForgeRule(repo, d.wasScope, d.was)
       } else {
-        await SaveForgeRule(repo, links.ForgeRule.createFrom({ host: d.host, forge: d.forge, web: d.web, scope: d.scope }), d.was)
+        await SaveForgeRule(repo, ({ host: d.host, forge: d.forge, web: d.web, scope: d.scope }), d.was)
       }
       draft = null
       onChanged()

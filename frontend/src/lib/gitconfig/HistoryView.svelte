@@ -1,8 +1,8 @@
 <script lang="ts">
   // The History view of the Git Config tab (#228): the selected file's backups, one compared
   // with the file as it is now, and restoring it. A restore backs up the current file first.
-  import { GitConfigBackups, GitConfigBackupText, GitConfigFileText, RestoreGitConfig } from '../../../wailsjs/go/app/App.js'
-  import type { gitconfig } from '../../../wailsjs/go/models'
+  import { GitConfigBackups, GitConfigBackupText, GitConfigFileText, RestoreGitConfig } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as gitconfig from '../../../bindings/github.com/git-revenge/gitrevenge/internal/gitconfig/models.js'
   import InkButton from '../ui/InkButton.svelte'
   import Modal from '../ui/Modal.svelte'
   import { gitConfig } from './config.svelte'

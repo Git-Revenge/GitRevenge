@@ -1,4 +1,4 @@
-import { GraphDensity, GraphViews, SetGraphDensity, SetGraphView, SetTheme, Theme } from '../../wailsjs/go/app/App.js'
+import { GraphDensity, GraphViews, SetGraphDensity, SetGraphView, SetTheme, Theme } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
 import type { Density } from './graph/draw'
 import { currentView, savedFor, type GraphView } from './graph/views'
 import { crossFade, lastUITheme } from './uiTheme'

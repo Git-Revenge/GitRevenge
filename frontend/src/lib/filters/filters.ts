@@ -1,10 +1,11 @@
-import type { trailerindex } from '../../../wailsjs/go/models'
+import type * as trailerindex from '../../../bindings/github.com/git-revenge/gitrevenge/internal/trailerindex/models.js'
 
 // Words for the sidebar's Smart filters panel. A filter is a reading of what's written on
 // commits already: the name is "Smart filters", never "tags", which means git tags.
 
 type Key = Pick<trailerindex.Key, 'id' | 'label' | 'kind'>
-type Value = Pick<trailerindex.Value, 'label' | 'kind'>
+// A chip's kind arrives as a plain string, so a value's kind is any string here.
+type Value = Pick<trailerindex.Value, 'label'> & { kind: string }
 
 /** What a key's values are, in a word, for beside its name. */
 export function kindWord(kind: string): string {

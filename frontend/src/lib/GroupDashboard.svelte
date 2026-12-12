@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { GroupBatch, GroupDashboard } from '../../wailsjs/go/app/App.js'
-  import type { app } from '../../wailsjs/go/models'
+  import { GroupBatch, GroupDashboard } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import { onBackend } from './events'
   import { formatTime } from './graph/draw'
   import { session } from './session.svelte'

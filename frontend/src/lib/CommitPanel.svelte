@@ -1,6 +1,6 @@
 <script lang="ts">
   import { errorText } from './errors'
-  import { CancelDownload, CommitDetail, CommitNotes, CommitSignatures, DescribeCommit, DownloadFiles, FormattingOnly, HistoryChanges, SetCommitNote, TrailerFilterLines } from '../../wailsjs/go/app/App.js'
+  import { CancelDownload, CommitDetail, CommitNotes, CommitSignatures, DescribeCommit, DownloadFiles, FormattingOnly, HistoryChanges, SetCommitNote, TrailerFilterLines } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import Busy from './ui/Busy.svelte'
   import { fileMark, type HistoryChange, type HistoryOptions } from './filters/history'
   import type { FindOptions } from './find/find'
@@ -11,8 +11,9 @@
   import { commands } from './commands.svelte'
   import { linkTitle, type LinkPart } from './links/links'
   import { linkStore } from './links/links.svelte'
-  import type { app, git } from '../../wailsjs/go/models'
-  import { BrowserOpenURL, ClipboardSetText } from '../../wailsjs/runtime/runtime.js'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+  import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
+  import { openInBrowser, copyText } from './native'
   import { provideCommands } from './commands.svelte'
   import { adjacentFile, FILTER_FROM, fileName, fileRows, readTreeChoice, type FileRow } from './fileList'
   import FileListTools from './FileListTools.svelte'
@@ -114,7 +115,14 @@
   const keyAsWritten = (key: string) => info?.commit.trailers.find((t) => keyId(t.key) === keyId(key))?.key ?? key
   const PICKED = 'The smart filter picked this'
 
-  let info = $state<app.CommitInfo | null>(null)
+  // Go sends a nil list as null: normalised once here, so the panel can treat lists as lists.
+  type Info = Omit<app.CommitInfo, 'files' | 'commit'> & {
+    files: git.FileChange[]
+    commit: Omit<git.CommitDetail, 'parents' | 'trailers'> & { parents: string[]; trailers: git.Trailer[] }
+  }
+  const asInfo = (res: app.CommitInfo): Info => ({ ...res, files: res.files ?? [], commit: { ...res.commit, parents: res.commit.parents ?? [], trailers: res.commit.trailers ?? [] } })
+
+  let info = $state<Info | null>(null)
 
   // Which tab shows. It stays put as you move between commits, and is remembered across
   // sessions; a commit it can't apply to shows the message instead, without forgetting it.
@@ -209,7 +217,7 @@
   let copiedTimer: ReturnType<typeof setTimeout> | undefined
   async function copySha(id: string) {
     try {
-      copied = (await ClipboardSetText(id)) !== false
+      copied = (await copyText(id)) !== false
     } catch {
       copied = false
     }
@@ -284,8 +292,8 @@
     sig = null
     if (!signed) return
     void CommitSignatures(path, [id])
-      .then(([c]) => {
-        if (id === commitId) sig = c ?? null
+      .then((checks) => {
+        if (id === commitId) sig = checks?.[0] ?? null
       })
       // The signature is decoration: a failure just means no mark.
       .catch(() => {})
@@ -310,7 +318,7 @@
   })
   let copiedTag = $state('')
   async function copyTag(text: string) {
-    copiedTag = (await ClipboardSetText(text).catch(() => false)) === false ? '' : text
+    copiedTag = (await copyText(text).catch(() => false)) === false ? '' : text
     setTimeout(() => {
       if (copiedTag === text) copiedTag = ''
     }, 1500)
@@ -331,10 +339,10 @@
     if (!onMenu || !part.href) return
     e.preventDefault()
     const href = part.href
-    const copy = (text: string) => void ClipboardSetText(text).catch(() => false)
+    const copy = (text: string) => void copyText(text).catch(() => false)
     onMenu(
       [
-        { label: part.rule ? `Open ${part.text} in ${part.rule}` : 'Open in your browser', icon: 'external', run: () => BrowserOpenURL(href) },
+        { label: part.rule ? `Open ${part.text} in ${part.rule}` : 'Open in your browser', icon: 'external', run: () => openInBrowser(href) },
         { label: 'Copy link', icon: 'copy', separator: true, run: () => copy(href) },
         ...(part.rule ? [{ label: `Copy ${part.text}`, run: () => copy(part.text) }] : []),
         ...(part.rule && onSearch ? [{ label: `Find commits mentioning ${part.text}`, icon: 'search' as const, run: () => onSearch?.(part.text) }] : []),
@@ -366,7 +374,7 @@
 
   function openLink(e: MouseEvent, href: string) {
     e.preventDefault()
-    BrowserOpenURL(href)
+    openInBrowser(href)
   }
 
   const statusNames: Record<string, string> = {
@@ -383,7 +391,7 @@
     const id = commitId
     info = null
     void session.run(() => CommitDetail(path, id)).then((res) => {
-      if (res && id === commitId) info = res
+      if (res && id === commitId) info = asInfo(res)
     })
   })
 
@@ -414,7 +422,7 @@
       if (countsToken !== mine) return
       const res = await CommitDetail(path, id)
       if (countsToken !== mine) return
-      if (id === commitId) info = res
+      if (id === commitId) info = asInfo(res)
       countsState = res.countsMissing?.length ? { id, phase: 'failed', error: '' } : null
     } catch (err) {
       if (countsToken !== mine) return
@@ -452,7 +460,7 @@
         // has only its folder.
         ...fileItems(path, f.path, { editor: f.status !== 'D' && !sub, separator: true }),
         focusPathItem(path, f.path),
-        { label: 'Copy path', icon: 'copy', run: () => void ClipboardSetText(f.path).catch(() => false) },
+        { label: 'Copy path', icon: 'copy', run: () => void copyText(f.path).catch(() => false) },
       ],
       e.clientX,
       e.clientY,
@@ -466,7 +474,7 @@
     onMenu(
       [
         focusPathItem(path, `${dir}/`),
-        { label: 'Copy path', icon: 'copy', run: () => void ClipboardSetText(dir).catch(() => false) },
+        { label: 'Copy path', icon: 'copy', run: () => void copyText(dir).catch(() => false) },
         showItem(path, dir),
       ],
       e.clientX,

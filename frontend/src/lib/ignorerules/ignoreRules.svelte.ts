@@ -1,5 +1,5 @@
-import { CheckIgnorePath, IgnoreSources, IgnoreStats, ReadIgnoreFile, SaveIgnoreFile, SetIgnoreTab } from '../../../wailsjs/go/app/App.js'
-import type { git } from '../../../wailsjs/go/models'
+import { CheckIgnorePath, IgnoreSources, IgnoreStats, ReadIgnoreFile, SaveIgnoreFile, SetIgnoreTab } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 import { errorText } from '../errors'
 import { session } from '../session.svelte'
 import { sameSource } from './rules'
@@ -87,7 +87,7 @@ class IgnoreRulesTab {
     try {
       const list = await IgnoreSources(repo)
       if (repo !== this.repo) return
-      this.sources = list
+      this.sources = list ?? []
       if (!this.sources.some((s) => sameSource(s.source, this.selected))) this.selected = this.sources[0]?.source ?? ''
       await this.ensureDoc()
       // Re-read files without edits, so changes made elsewhere show up.

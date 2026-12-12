@@ -1,6 +1,7 @@
-import { Integrate } from '../../wailsjs/go/app/App.js'
-import type { app, git } from '../../wailsjs/go/models'
-import { ClipboardSetText } from '../../wailsjs/runtime/runtime.js'
+import { Integrate } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
+import { copyText } from './native'
 import type { MenuItem } from './ContextMenu.svelte'
 import { errorText } from './errors'
 import type { MenuContext } from './menus'
@@ -30,21 +31,22 @@ function squashItem(sel: app.Selection, ctx: MenuContext, cur: string, squash: S
   if (!sel.base) return off(sel.baseEdge ? 'It starts where this shallow clone’s history stops.' : 'It starts at the history’s first commit.')
   if (!squash || squash === 'checking') return off('Checking…')
   if (!squash.ok) return off(squash.reason ?? `Only for one line on ${cur}.`)
-  return { ...item, run: () => ctx.openRebase(sel.base, sel.ids) }
+  return { ...item, run: () => ctx.openRebase(sel.base, sel.ids ?? []) }
 }
 
 /** What can be done with the selection, as the menu and the panel both offer it. Commits go
  * oldest first, as history has them, whatever order they were clicked in; revert goes newest
  * first, so each undoes cleanly. */
 export function selectionActions(sel: app.Selection, ctx: MenuContext, squash?: SquashState): MenuItem[] {
-  const n = sel.ids.length
+  const ids = sel.ids ?? []
+  const n = ids.length
   const cur = ctx.current()
   const items: MenuItem[] = []
   if (ctx.openPatches) {
     // A line with no merges goes as a range, so any number fits; others are named one by one.
-    const start: PatchStart = sel.line && sel.base && !sel.merges ? { kind: 'range', since: sel.base, tip: sel.ids[n - 1] } : { kind: 'ids', ids: sel.ids }
-    const revs = (start.kind === 'range' ? { since: start.since, tip: start.tip, last: 0, ids: [] } : { since: '', tip: '', last: 0, ids: sel.ids }) as git.PatchRevs
-    const off = sel.commits.some((c) => c.edge) ? { disabled: true, hint: EDGE_REASON } : {}
+    const start: PatchStart = sel.line && sel.base && !sel.merges ? { kind: 'range', since: sel.base, tip: ids[n - 1] } : { kind: 'ids', ids }
+    const revs = (start.kind === 'range' ? { since: start.since, tip: start.tip, last: 0, ids: [] } : { since: '', tip: '', last: 0, ids }) as git.PatchRevs
+    const off = (sel.commits ?? []).some((c) => c.edge) ? { disabled: true, hint: EDGE_REASON } : {}
     items.push(
       { label: 'Copy as patches', icon: 'copy', ...off, run: () => copyAsPatches(ctx.path, revs, commitCount(n), ctx.openDialog) },
       { label: 'Save as patches…', icon: 'file', ...off, run: () => ctx.openPatches?.(start) },
@@ -56,7 +58,7 @@ export function selectionActions(sel: app.Selection, ctx: MenuContext, squash?: 
       icon: 'cherry-pick',
       disabled: sel.head,
       hint: sel.head ? `The checked-out commit is one of them.` : undefined,
-      run: () => askIfMany(ctx, n, `Cherry-pick ${commitCount(n)} onto ${cur}`, 'Each is applied in turn, oldest first. A conflict stops it there, to resolve or skip.', 'Cherry-pick', () => Integrate(ctx.path, 'cherry-pick', sel.ids)),
+      run: () => askIfMany(ctx, n, `Cherry-pick ${commitCount(n)} onto ${cur}`, 'Each is applied in turn, oldest first. A conflict stops it there, to resolve or skip.', 'Cherry-pick', () => Integrate(ctx.path, 'cherry-pick', ids)),
     })
   }
   items.push({
@@ -69,7 +71,7 @@ export function selectionActions(sel: app.Selection, ctx: MenuContext, squash?: 
         title: `Revert ${commitCount(n)}`,
         message: `Each gets a revert commit${cur ? ` on ${cur}` : ''}, newest first, so each undoes cleanly. A conflict stops it there, to resolve or skip.`,
         submit: 'Revert',
-        run: () => attemptRun(() => Integrate(ctx.path, 'revert-all', [...sel.ids].reverse())),
+        run: () => attemptRun(() => Integrate(ctx.path, 'revert-all', [...ids].reverse())),
       }),
   })
   if (cur) items.push(squashItem(sel, ctx, cur, squash))
@@ -78,7 +80,7 @@ export function selectionActions(sel: app.Selection, ctx: MenuContext, squash?: 
     icon: 'copy',
     separator: true,
     run: async () => {
-      if ((await ClipboardSetText(sel.ids.join('\n')).catch(() => false)) !== false) toasts.show(`Copied the ids of ${commitCount(n)}, oldest first.`)
+      if ((await copyText(ids.join('\n')).catch(() => false)) !== false) toasts.show(`Copied the ids of ${commitCount(n)}, oldest first.`)
     },
   })
   return items

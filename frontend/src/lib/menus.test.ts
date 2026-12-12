@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Ref, Row } from './graph/rowCache'
-import type { app } from '../../wailsjs/go/models'
-import { BranchCaseTwin, Pull, PullBranch, PushBranch } from '../../wailsjs/go/app/App.js'
+import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+import { BranchCaseTwin, Pull, PullBranch, PushBranch } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
 import { session } from './session.svelte'
 import { stackItems, commitItems, commitMenuItems, foldItems, deleteBranchDialog, deleteWorktreeBranchDialog, dropItems, groups, newBranchDialog, refItems, upstreamDialog, type MenuContext } from './menus'
 
-vi.mock('../../wailsjs/go/app/App.js', async (original) => ({
-  ...(await original<typeof import('../../wailsjs/go/app/App.js')>()),
+vi.mock('../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js', async (original) => ({
+  ...(await original<typeof import('../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js')>()),
   BranchCaseTwin: vi.fn(async () => ''),
   Pull: vi.fn(async () => {}),
   PullBranch: vi.fn(async () => {}),

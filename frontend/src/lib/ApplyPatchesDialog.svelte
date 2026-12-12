@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte'
-  import { ApplyPatches, CancelDownload, ClosePatches, DownloadFiles, RepoState, TryPatches } from '../../wailsjs/go/app/App.js'
-  import type { app } from '../../wailsjs/go/models'
+  import { ApplyPatches, CancelDownload, ClosePatches, DownloadFiles, RepoState, TryPatches } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import { branchNameOf, fileSummary, seriesOf, titleOf } from './amPlan'
   import { errorText } from './errors'
   import { onBackend } from './events'
@@ -26,7 +26,7 @@
   const f = file
   const signoffKey = `gitrevenge.am.signoff:${untrack(() => path)}`
 
-  const msgs = f.messages
+  const msgs = (f.messages ?? []).map((m) => ({ ...m, files: m.files ?? [] }))
   const series = seriesOf(msgs)
   /** The version shown: the newest, when a file holds more than one. */
   let version = $state(series.versions[series.versions.length - 1]?.version ?? 1)

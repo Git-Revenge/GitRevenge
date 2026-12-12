@@ -1,4 +1,4 @@
-import type { git } from '../../wailsjs/go/models'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 
 // A file of patches as a series to apply (#1022): which version, its cover letter, its patches
 // in order, and what's left out.

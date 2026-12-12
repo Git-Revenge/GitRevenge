@@ -3,8 +3,8 @@
   // that the other hasn't, each way, and what isn't committed in it. A submodule with no
   // repository here has nothing to read: Update brings it. So does one left behind the commit
   // recorded for it, as a pull leaves it, where staging would take that pull's commits back.
-  import { SubmoduleLog, UpdateSubmodule } from '../../../wailsjs/go/app/App.js'
-  import type { git } from '../../../wailsjs/go/models'
+  import { SubmoduleLog, UpdateSubmodule } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { errorText } from '../errors'
   import { session } from '../session.svelte'
   import { insideSaid, sidesOf } from '../submodule'
@@ -26,7 +26,7 @@
     notHere?: boolean
   } = $props()
 
-  let log = $state<git.SubmoduleLog | null>(null)
+  let log = $state<(git.SubmoduleLog & { new: git.SubmoduleCommit[]; back: git.SubmoduleCommit[] }) | null>(null)
   $effect(() => {
     notHere = log?.move.unknown === 'not-checked-out'
   })
@@ -54,7 +54,7 @@
     let live = true
     SubmoduleLog(...args, within)
       .then((l) => {
-        if (live) log = l
+        if (live) log = { ...l, new: l.new ?? [], back: l.back ?? [] }
       })
       .catch((e: unknown) => {
         if (live) error = errorText(e)

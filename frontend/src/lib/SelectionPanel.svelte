@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { SelectionFiles } from '../../wailsjs/go/app/App.js'
-  import type { app } from '../../wailsjs/go/models'
+  import { SelectionFiles } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import type { DiffTarget } from './diff/DiffView.svelte'
   import type { Selected } from './graph/selection'
   import type { MenuContext } from './menus'
@@ -34,19 +34,23 @@
     openFile: (target: DiffTarget) => void
   } = $props()
 
+  type Files = Omit<app.SelectionFiles, 'files'> & { files: { path: string; commits: string[] }[] }
+
   /** How many files show before "Show all". */
   const FIRST_FILES = 12
 
   let info = $derived(selected.info)
+  let ids = $derived(info?.ids ?? [])
+  let commits = $derived(info?.commits ?? [])
   /** Two commits are compared; three or more that are one line show as one change; any
    * others are picked here and there. */
-  let kind = $derived<'two' | 'line' | 'scattered' | null>(info ? (info.ids.length === 2 ? 'two' : info.line ? 'line' : 'scattered') : null)
+  let kind = $derived<'two' | 'line' | 'scattered' | null>(info ? (ids.length === 2 ? 'two' : info.line ? 'line' : 'scattered') : null)
   /** Two commits compared the other way round: from the newer to the older. */
   let swapped = $state(false)
-  let pair = $derived(info && kind === 'two' ? (swapped ? [info.ids[1], info.ids[0]] : [info.ids[0], info.ids[1]]) : ['', ''])
+  let pair = $derived(info && kind === 'two' ? (swapped ? [ids[1], ids[0]] : [ids[0], ids[1]]) : ['', ''])
   let comparison = $state<app.Comparison | null>(null)
-  let newest = $derived(info?.ids[info.ids.length - 1] ?? '')
-  let files = $state<app.SelectionFiles | null>(null)
+  let newest = $derived(ids[ids.length - 1] ?? '')
+  let files = $state<Files | null>(null)
   let filesError = $state('')
   let allFiles = $state(false)
   /** The file whose commits are open under it, or "". */
@@ -64,14 +68,14 @@
     if (!sel || kind !== 'scattered') return
     void SelectionFiles(path, sel.ids)
       .then((f) => {
-        if (sel === info) files = f
+        if (sel === info) files = { ...f, files: (f.files ?? []).map((x) => ({ ...x, commits: x.commits ?? [] })) }
       })
       .catch((e) => {
         if (sel === info) filesError = String(e?.message ?? e)
       })
   })
 
-  let subjects = $derived(new Map((info?.commits ?? []).map((c) => [c.id, c])))
+  let subjects = $derived(new Map(commits.map((c) => [c.id, c])))
   let actions = $derived(info ? selectionActions(info, ctx, squash) : [])
   let shownFiles = $derived(files ? (allFiles ? files.files : files.files.slice(0, FIRST_FILES)) : [])
 
@@ -97,7 +101,7 @@
     {#if kind === 'two'}
       <h2><span class="mono id">{short(pair[0])}</span> to <span class="mono id">{short(pair[1])}</span></h2>
     {:else}
-      <h2>{commitCount(info?.ids.length ?? selected.count)}</h2>
+      <h2>{commitCount(info ? ids.length : selected.count)}</h2>
     {/if}
     {#if info}
       <p class="who">{info.authors === 1 ? info.author : `${info.authors.toLocaleString()} authors`} · {when(info)}{#if info.merges} · {info.merges === 1 ? '1 merge' : `${info.merges.toLocaleString()} merges`}{/if}</p>
@@ -124,7 +128,7 @@
         {:else if !info.base}
           The oldest is the history’s first commit, so its files show as added.
         {:else}
-          One diff, from before {short(info.ids[0])} to {short(newest)}: what squashing them would make.
+          One diff, from before {short(ids[0])} to {short(newest)}: what squashing them would make.
         {/if}
       </p>
     </div>
@@ -169,7 +173,7 @@
         {:else if files.total > files.files.length}
           <p class="more">and {(files.total - files.files.length).toLocaleString()} more</p>
         {/if}
-        {#if files.read < info.ids.length}
+        {#if files.read < ids.length}
           <p class="more">From the oldest {files.read.toLocaleString()} of them.</p>
         {/if}
       {/if}
@@ -179,7 +183,7 @@
     <section aria-label="The commits">
       <h3 class="meta">The commits, oldest first</h3>
       <ol class="commits">
-        {#each info.commits as c (c.id)}
+        {#each commits as c (c.id)}
           <li>
             <button class="show" title="Show {short(c.id)} alone" onclick={() => onShow(c.index)}>
               <span class="mono">{short(c.id)}</span>
@@ -189,8 +193,8 @@
           </li>
         {/each}
       </ol>
-      {#if info.ids.length > info.commits.length}
-        <p class="more">and {(info.ids.length - info.commits.length).toLocaleString()} more</p>
+      {#if ids.length > commits.length}
+        <p class="more">and {(ids.length - commits.length).toLocaleString()} more</p>
       {/if}
     </section>
 

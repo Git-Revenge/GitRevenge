@@ -2,7 +2,7 @@
   // Rewind these lines (#1081): a block's own history beside the code. Only the versions that
   // changed those lines, newest first, each with what it did to them, from git log -L, which
   // follows them as they move down the file.
-  import type { git } from '../../../wailsjs/go/models'
+  import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import Icon from '../ui/Icon.svelte'
   import Loading from '../ui/Loading.svelte'
   import { formatTime } from '../graph/draw'
@@ -60,19 +60,20 @@
   {:else}
     <ol>
       {#each versions as v, i (v.id)}
+        {@const lines = v.lines ?? []}
         <li>
           <span class="meta">{versions.length - i} of {versions.length} · {formatTime(v.time)}{i === versions.length - 1 ? ' · where they began' : ''}</span>
           <span class="what">
             <button class="sha" onclick={() => onReveal?.(v.id)} title="Show in graph">{v.id.slice(0, 7)}</button>
             {v.subject} · {v.author}
           </span>
-          {#if v.lines.length}
-            <pre class="change">{#each v.lines as l, k (k)}<span class="l {l.kind === '+' ? 'add' : l.kind === '-' ? 'del' : ''}"><span class="sign" aria-hidden="true">{l.kind === ' ' ? ' ' : l.kind === '-' ? '−' : '+'}</span>{#if l.kind === '-'}<span class="visually-hidden">Taken out:&nbsp;</span>{:else if l.kind === '+'}<span class="visually-hidden">Added:&nbsp;</span>{/if}{l.text}
+          {#if lines.length}
+            <pre class="change">{#each lines as l, k (k)}<span class="l {l.kind === '+' ? 'add' : l.kind === '-' ? 'del' : ''}"><span class="sign" aria-hidden="true">{l.kind === ' ' ? ' ' : l.kind === '-' ? '−' : '+'}</span>{#if l.kind === '-'}<span class="visually-hidden">Taken out:&nbsp;</span>{:else if l.kind === '+'}<span class="visually-hidden">Added:&nbsp;</span>{/if}{l.text}
 </span>{/each}</pre>
           {/if}
           <span class="acts">
             {#if onShow}<button class="btn sm text" onclick={() => onShow(v.id)}>Show the whole file at {v.id.slice(0, 7)}</button>{/if}
-            {#if onRestore && i > 0 && v.lines.some((l) => l.kind !== '-')}<button class="btn sm text" onclick={() => onRestore(v)}>Restore these lines</button>{/if}
+            {#if onRestore && i > 0 && lines.some((l) => l.kind !== '-')}<button class="btn sm text" onclick={() => onRestore(v)}>Restore these lines</button>{/if}
           </span>
         </li>
       {/each}

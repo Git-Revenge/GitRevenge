@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { CancelDownload, DownloadFiles, FetchMoreHistory } from '../../wailsjs/go/app/App.js'
-  import type { app, git } from '../../wailsjs/go/models'
-  import { ClipboardSetText } from '../../wailsjs/runtime/runtime.js'
+  import { CancelDownload, DownloadFiles, FetchMoreHistory } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+  import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
+  import { copyText } from './native'
   import { errorText } from './errors'
   import { network } from './network.svelte'
   import Busy from './ui/Busy.svelte'
@@ -60,14 +61,16 @@
     await network.run(path, 'history', () => FetchMoreHistory(path, { commits: 1000, since: 0, all: false }))
     onRecompare?.({})
   }
+  let pairs = $derived(compared.pairs ?? [])
+  let withPairs = $derived({ ...compared, pairs })
   let held = $derived(!!compared.tooBig || (compared.missing?.length ?? 0) > 0)
 
   let hideSame = $state(false)
   let clicked = $state(-1)
   let picked = $derived(current >= 0 ? current : clicked)
   let copied = $state(false)
-  let shown = $derived(compared.pairs.map((p, i) => ({ p, i })).filter(({ p }) => !(hideSame && isSame(p))))
-  let hidden = $derived(compared.pairs.length - shown.length)
+  let shown = $derived(pairs.map((p, i) => ({ p, i })).filter(({ p }) => !(hideSame && isSame(p))))
+  let hidden = $derived(pairs.length - shown.length)
   const short = (id: string) => id.slice(0, 7)
 
   /** A pair that changed opens to be read; any other shows its commit in the graph. */
@@ -82,7 +85,7 @@
   }
 
   async function copy() {
-    if ((await ClipboardSetText(compared.text).catch(() => false)) === false) return
+    if ((await copyText(compared.text).catch(() => false)) === false) return
     copied = true
     setTimeout(() => (copied = false), 1500)
   }
@@ -99,7 +102,7 @@
       {oldLabel} <span class="mono id">{short(compared.old.tip)}</span> → now <span class="mono id">{short(compared.new.tip)}</span>
     </p>
     {#if !held}
-      <p class="summary">{nothingChanged(compared) || summaryOf(compared.pairs, compared.oldCount.commits, compared.newCount.commits)}</p>
+      <p class="summary">{nothingChanged(withPairs) || summaryOf(pairs, compared.oldCount.commits, compared.newCount.commits)}</p>
     {/if}
     {#if mergesNote(compared.oldCount.merges, compared.newCount.merges)}
       <p class="summary">{mergesNote(compared.oldCount.merges, compared.newCount.merges)}</p>
@@ -128,9 +131,9 @@
         <button class="btn sm secondary" onclick={fetchMore}>Fetch 1,000 commits more</button>
       </div>
     {/if}
-    {#if looseOffer(compared)}
+    {#if looseOffer(withPairs)}
       <div class="ask" role="status">
-        <p>{looseOffer(compared)}</p>
+        <p>{looseOffer(withPairs)}</p>
         <button class="btn sm secondary" onclick={() => onRecompare?.({ loose: true })}>Match more loosely</button>
       </div>
     {:else if compared.loose}
@@ -148,7 +151,7 @@
 
   {#if held}
     <!-- Nothing compared yet: the list comes once it is. -->
-  {:else if compared.pairs.length}
+  {:else if pairs.length}
     <ol class="rows" aria-label="What became of each commit">
       {#each shown as { p, i } (i)}
         {@const k = kindOf(p)}

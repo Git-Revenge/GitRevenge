@@ -2,7 +2,7 @@
   // The status bar's word on the trailer index: every commit's trailers are read once, in
   // the background, and on a long history that takes a while the first time. This says so
   // for the repository on screen, with how far it has got, and says nothing once it's done.
-  import { TrailerStatus as ask } from '../../wailsjs/go/app/App.js'
+  import { TrailerStatus as ask } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import { onBackend } from './events'
   import { progressPart, progressText, type TrailerStatus } from './trailerProgress'
 

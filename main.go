@@ -6,9 +6,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/wailsapp/wails/v2"
-	"github.com/wailsapp/wails/v2/pkg/options"
-	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/git-revenge/gitrevenge/internal/app"
 	"github.com/git-revenge/gitrevenge/internal/askpass"
@@ -17,6 +15,12 @@ import (
 
 //go:embed all:frontend/dist
 var assets embed.FS
+
+// appIcon is the window and About icon on every OS. On Windows the exe's own icon resource
+// (build/windows/icon.ico, linked in as a .syso) comes first; this is the fallback.
+//
+//go:embed build/appicon.png
+var appIcon []byte
 
 func main() {
 	// Started by git or ssh to ask for a credential: relay it to the running app and exit.
@@ -34,30 +38,35 @@ func main() {
 
 	a := app.New()
 
-	err := wails.Run(&options.App{
+	wapp := application.New(application.Options{
+		Name:     "Git Revenge",
+		Icon:     appIcon,
+		Services: []application.Service{application.NewService(a)},
+		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
+		// Closing the window or Cmd+Q quits the whole app on macOS, as it does elsewhere (#176).
+		Mac:     application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
+		Windows: application.WindowsOptions{AdditionalBrowserArgs: devBrowserArgs()},
+		Linux:   linuxAppOptions(),
+	})
+	win := wapp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:     "Git Revenge",
 		Width:     1280,
 		Height:    800,
 		MinWidth:  800,
 		MinHeight: 500,
-		AssetServer: &assetserver.Options{
-			Assets: assets,
-		},
-		BackgroundColour: &options.RGBA{R: 26, G: 22, B: 20, A: 1},
-		// Files dropped on the window open the patches preview (#1025). Not DisableWebViewDrop:
-		// on Windows it turns WebView2's AllowExternalDrop off, which refuses every file dropped
-		// from outside. The page never navigates to a dropped file anyway (linkGuard.ts, and
-		// Wails' own drop handler).
-		DragAndDrop:   &options.DragAndDrop{EnableFileDrop: true},
-		Linux:         linuxOptions(),
-		OnStartup:     a.Startup,
-		OnBeforeClose: beforeClose,
-		OnShutdown:    a.Shutdown,
-		Bind: []any{
-			a,
-		},
+		// The page's origin is where the web view keeps its local storage (panel sizes, map
+		// pins and the like), so it stays what Wails 2 served (startURL).
+		URL:              startURL,
+		BackgroundColour: application.NewRGB(26, 22, 20),
+		// Files dropped on the window open the patches preview (#1025). The page never
+		// navigates to a dropped file (linkGuard.ts, and Wails' own drop handler).
+		EnableFileDrop: true,
+		Linux:          linuxWindowOptions(),
 	})
-	if err != nil {
+	app.AttachWindow(a, win)
+	quitWhenDevRunnerGoes(wapp)
+
+	if err := wapp.Run(); err != nil {
 		log.Fatal(err)
 	}
 }

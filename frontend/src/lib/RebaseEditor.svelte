@@ -1,7 +1,8 @@
 <script lang="ts">
   import { tick } from 'svelte'
-  import { InteractiveRebase, PreviewRebasePlan, RebasePlan, RepoState } from '../../wailsjs/go/app/App.js'
-  import type { app, git } from '../../wailsjs/go/models'
+  import { InteractiveRebase, PreviewRebasePlan, RebasePlan, RepoState } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+  import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { errorText } from './errors'
   import { placesNote } from './preview'
   import { ACTIONS, actionForKey, isCommitId, actionLabel, changed, foldable, foldIn, foldTarget, move, newPlan, outcome, presetSquash, problem as problemOf, setAction, toRun, type Action, type PlanItem } from './rebasePlan'
@@ -103,7 +104,10 @@
     return () => clearTimeout(timer)
   })
   let droppedBy = $derived(new Map((forecast?.dropped ?? []).map((d) => [d.commit, d])))
-  const filesOf = (d: app.DroppedCommit) => (d.files.length <= 2 ? d.files.join(' and ') : `${d.files[0]} and ${d.fileCount - 1} other files`)
+  const filesOf = (d: app.DroppedCommit) => {
+    const files = d.files ?? []
+    return files.length <= 2 ? files.join(' and ') : `${files[0]} and ${d.fileCount - 1} other files`
+  }
 
   // Rows, focus and the keys that work on the focused commit.
   let list = $state<HTMLOListElement>()

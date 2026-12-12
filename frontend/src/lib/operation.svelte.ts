@@ -1,4 +1,4 @@
-import type { app } from '../../wailsjs/go/models'
+import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
 
 /** Each open repository's operation in progress, as the strip last read it, and the strip's
  * request to open a conflicted file (issue #593). The strip sits above the repository view,

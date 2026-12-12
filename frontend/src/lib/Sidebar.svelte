@@ -1,15 +1,15 @@
 <script lang="ts">
-  import { DeletableBranches, DeleteMergedBranches, Fetch, HideRemote, SetRemotePushURLs, TidyMarks, MergedBranches, RemoteAction, RemotePlaces, Remotes, RemoteSettings, RemoteWebLinks, SetPushDefault, SetShowHidden, ShowingHidden, ShowRemoteFolder } from '../../wailsjs/go/app/App.js'
-  import { BrowserOpenURL, ClipboardSetText } from '../../wailsjs/runtime/runtime.js'
+  import { DeletableBranches, DeleteMergedBranches, Fetch, HideRemote, SetRemotePushURLs, TidyMarks, MergedBranches, RemoteAction, RemotePlaces, Remotes, RemoteSettings, RemoteWebLinks, SetPushDefault, SetShowHidden, ShowingHidden, ShowRemoteFolder } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import { openInBrowser, copyText } from './native'
   import { errorText } from './errors'
   import { forgeAsk } from './links/forgeAsk.svelte'
   import { remoteMenuItems } from './remoteMenu'
   import { addTidyRows, tidyCounts } from './remoteTidy'
   import TidyDialog from './TidyDialog.svelte'
   import { whileBusy } from './busy'
-  import type { app } from '../../wailsjs/go/models'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import { toasts } from './toasts.svelte'
-  import type { git } from '../../wailsjs/go/models'
+  import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { prefs } from './prefs.svelte'
   import { placeLook, remoteHeader, trackersByRemote, type PlaceLook, type RemoteHeader, type URLPlace } from './remoteHeader'
   import { commands } from './commands.svelte'
@@ -207,9 +207,9 @@
     const items = remoteMenuItems(
       { remote, place: places[remote.fetchUrl], web: web.find((w) => w.remote === name), pushDefault, now: Date.now() / 1000, tidyCount: tidyByRemote[name] ?? 0, pushedBy: pushedBy(name) },
       {
-        open: (url) => BrowserOpenURL(url),
+        open: (url) => openInBrowser(url),
         copy: (text, what) => {
-          void ClipboardSetText(text)
+          void copyText(text)
           toasts.show(`Copied ${name}'s ${what}.`)
         },
         fetch: (n) => void session.run(() => Fetch(path, n)),
@@ -266,6 +266,8 @@
   let pushDefault = $state('')
   // Which branches Tidy could delete, by name, for the marks and each remote's foot (#924).
   let tidyMarks = $state<Record<string, string>>({})
+  /** A map from Go, whose values the bindings type as possibly missing, as the plain record it is. */
+  const asRecord = (m: { [_ in string]?: string }): Record<string, string> => Object.fromEntries(Object.entries(m).filter((e): e is [string, string] => e[1] !== undefined))
   let tidyFor = $state('')
   let tidyByRemote = $derived(
     tidyCounts(
@@ -290,7 +292,7 @@
       menus ? RemoteSettings(path).catch(() => null) : null,
       menus ? TidyMarks(path).catch(() => null) : null,
     ])
-    if (marks) tidyMarks = marks
+    if (marks) tidyMarks = asRecord(marks)
     if (rs) remotes = rs
     if (ps) places = ps as Record<string, URLPlace>
     remotesRead = !!rs && !!ps
@@ -547,7 +549,7 @@
     const asked = ++mergedAsked
     const answer = refs.some(needsCare) ? await MergedBranches(path).catch(() => null) : {}
     if (asked !== mergedAsked || !answer) return
-    session.merged[path] = answer
+    session.merged[path] = asRecord(answer)
     const names = Object.keys(answer)
     const safe = names.length ? await DeletableBranches(path, names).catch(() => null) : null
     if (asked === mergedAsked) deletable = safe ?? []

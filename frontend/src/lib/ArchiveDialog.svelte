@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { ArchivePlan, CancelDownload, ChooseFolder, DownloadFiles, SaveArchive, ShowFolder, StopArchive, StopArchivePlan } from '../../wailsjs/go/app/App.js'
-  import type { git } from '../../wailsjs/go/models'
+  import { ArchivePlan, CancelDownload, ChooseFolder, DownloadFiles, SaveArchive, ShowFolder, StopArchive, StopArchivePlan } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { archiveBase, archiveCommand, archiveFile, archiveFolder, archiveFormat, folderOf, FORMATS, planSaid, rememberArchive, type ArchiveFormat } from './archive'
   import { errorText } from './errors'
   import { versions } from './patches'
@@ -46,7 +46,8 @@
   let typedName = $state<string | null>(null)
   let name = $derived(typedName ?? archiveFile(base, format))
 
-  let plan = $state<git.ArchivePlan | null>(null)
+  type Plan = git.ArchivePlan & { missing: NonNullable<git.ArchivePlan['missing']> }
+  let plan = $state<Plan | null>(null)
   let planError = $state('')
   let readTimer: ReturnType<typeof setTimeout> | undefined
   // What goes in follows the folder chosen, a moment behind the typing. On the kernel it reads
@@ -59,7 +60,7 @@
     readTimer = setTimeout(() => {
       void ArchivePlan(path, rev, s)
         .then((p) => {
-          if (s === sub && p.commit) plan = p
+          if (s === sub && p.commit) plan = { ...p, missing: p.missing ?? [] }
         })
         .catch((e) => {
           if (s === sub) planError = errorText(e)

@@ -1,5 +1,5 @@
-import { Bisect, MarkBisect, RunOperationAction, UndoBisect } from '../../wailsjs/go/app/App.js'
-import type { app } from '../../wailsjs/go/models'
+import { Bisect, MarkBisect, RunOperationAction, UndoBisect } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
 import { session } from './session.svelte'
 
 export type BisectTerm = 'good' | 'bad' | 'skip'
@@ -24,7 +24,7 @@ export const TERM_LABEL: Record<string, string> = { good: 'Good', bad: 'Bad', sk
 /** How many answers a bisect is expected to take in all: those given, plus those git says
  * are left. */
 export function expectedSteps(info: Pick<app.BisectInfo, 'steps' | 'stepsLeft' | 'firstBad' | 'candidates'>): number {
-  if (info.firstBad || info.candidates.length) return info.steps
+  if (info.firstBad || info.candidates?.length) return info.steps
   return info.steps + Math.max(info.stepsLeft, 1)
 }
 
@@ -33,7 +33,7 @@ export function marksOf(info: app.BisectInfo | null | undefined): BisectMarks | 
   if (!info?.running) return null
   const terms: Record<string, BisectTerm> = {}
   // A later answer for the same commit replaces an earlier one, as it does for git.
-  for (const m of info.marks) terms[m.commit] = m.term as BisectTerm
+  for (const m of info.marks ?? []) terms[m.commit] = m.term as BisectTerm
   return { terms, inQuestion: info.rangeCapped ? null : info.inQuestion, current: info.current, found: info.firstBad }
 }
 
@@ -77,9 +77,9 @@ class BisectStore {
   log(path: string): string {
     const i = this.of(path)
     if (!i) return ''
-    const lines = i.marks.map((m) => `${TERM_LABEL[m.term] ?? m.term}: ${m.commit.slice(0, 10)} ${m.subject}${m.step ? ` (step ${m.step})` : ' (start)'}`)
+    const lines = (i.marks ?? []).map((m) => `${TERM_LABEL[m.term] ?? m.term}: ${m.commit.slice(0, 10)} ${m.subject}${m.step ? ` (step ${m.step})` : ' (start)'}`)
     if (i.firstBad) lines.push(`First bad commit: ${i.firstBad}`)
-    else if (i.candidates.length) lines.push(`The first bad commit is one of: ${i.candidates.join(', ')}`)
+    else if (i.candidates?.length) lines.push(`The first bad commit is one of: ${i.candidates.join(', ')}`)
     return lines.join('\n')
   }
 }

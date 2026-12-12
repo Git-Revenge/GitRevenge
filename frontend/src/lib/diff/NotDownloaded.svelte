@@ -3,7 +3,7 @@
   // the rule says: this starts it, says so, has Stop, and asks the view to load again when
   // it's in. Nothing else waits for it.
   import { onDestroy } from 'svelte'
-  import { CancelDownload, DownloadFiles } from '../../../wailsjs/go/app/App.js'
+  import { CancelDownload, DownloadFiles } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import { errorText } from '../errors'
   import Busy from '../ui/Busy.svelte'
 

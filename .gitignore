@@ -11,3 +11,6 @@ frontend/package.json.md5
 # Playwright
 frontend/test-results/
 frontend/playwright-report/
+
+# The Windows resource scripts/dev.mjs writes (icon, version info, manifest)
+/rsrc_windows*.syso

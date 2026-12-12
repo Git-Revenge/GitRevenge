@@ -1,7 +1,7 @@
 <script lang="ts">
   // Lists the repository's worktrees, and adds, opens and removes linked ones.
-  import { AddWorktree, ChooseFolder, Refs, RemoveWorktree, Worktrees } from '../../wailsjs/go/app/App.js'
-  import type { git } from '../../wailsjs/go/models'
+  import { AddWorktree, ChooseFolder, Refs, RemoveWorktree, Worktrees } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { errorText } from './errors'
   import type { Ref } from './graph/rowCache'
   import { session } from './session.svelte'

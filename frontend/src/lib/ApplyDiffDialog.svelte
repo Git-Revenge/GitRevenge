@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte'
-  import { ApplyDiff, CancelDownload, ClosePatches, DownloadFiles, TryDiff, UndoDiff } from '../../wailsjs/go/app/App.js'
-  import type { app } from '../../wailsjs/go/models'
+  import { ApplyDiff, CancelDownload, ClosePatches, DownloadFiles, TryDiff, UndoDiff } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import { appliedMessage, applyLabel, blockedBy, diffSummary, MODES, rowStatus, undoLabel, type DiffMode } from './diffPlan'
   import { errorText } from './errors'
   import { versions } from './patches'
@@ -18,7 +18,8 @@
   const uid = $props.id()
   // svelte-ignore state_referenced_locally
   const f = file
-  const info = f.diff as app.DiffInfo
+  const given = f.diff as app.DiffInfo
+  const info = { ...given, files: given.files ?? [], unclean: given.unclean ?? [] }
   const files = info.files
 
   let mode = $state<DiffMode>('files')

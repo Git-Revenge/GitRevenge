@@ -7,8 +7,9 @@
 </script>
 
 <script lang="ts">
-  import { AddIgnore, IgnoreFileNames, PreviewIgnore } from '../../wailsjs/go/app/App.js'
-  import type { app, git } from '../../wailsjs/go/models'
+  import { AddIgnore, IgnoreFileNames, PreviewIgnore } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+  import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { fileFolder, fileName } from './fileList'
   import { fileChoices, folderChoices, patternIn, plural, targetName, type IgnoreScope, type IgnoreTarget } from './ignore'
   import InkButton from './ui/InkButton.svelte'

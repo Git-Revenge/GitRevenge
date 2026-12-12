@@ -1,4 +1,5 @@
-import type { app, git } from '../../../wailsjs/go/models'
+import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 
 // Words for the history search (#982): a chip on the filter strip for the commits where a
 // text appeared or went away (git log -S), or where a line with it changed (-G). The search

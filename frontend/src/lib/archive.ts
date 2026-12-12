@@ -1,4 +1,4 @@
-import type { git } from '../../wailsjs/go/models'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 import { patchFolder } from './patches'
 import { sizeWords } from './thisClone'
 

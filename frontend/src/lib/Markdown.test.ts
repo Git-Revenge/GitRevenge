@@ -2,7 +2,7 @@ import { render } from 'svelte/server'
 import { describe, expect, it, vi } from 'vitest'
 
 // The Wails runtime only exists in the app; links don't need it to render.
-vi.mock('../../wailsjs/runtime/runtime.js', () => ({ BrowserOpenURL: vi.fn() }))
+vi.mock('./native', () => ({ openInBrowser: vi.fn() }))
 // The theme store reads window when it loads; diagrams only need to know light or dark.
 vi.mock('./theme.svelte', () => ({ theme: { resolved: 'light' } }))
 

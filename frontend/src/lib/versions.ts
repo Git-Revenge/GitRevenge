@@ -1,4 +1,4 @@
-import type { git } from '../../wailsjs/go/models'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 
 // The words of two versions of a branch compared (#1038), kept apart from the panel so they
 // can be tested as plain functions.

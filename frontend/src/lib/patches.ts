@@ -1,6 +1,6 @@
-import { CopyPatches, DownloadFiles, PatchSeries } from '../../wailsjs/go/app/App.js'
-import type { git } from '../../wailsjs/go/models'
-import { ClipboardSetText } from '../../wailsjs/runtime/runtime.js'
+import { CopyPatches, DownloadFiles, PatchSeries } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
+import { copyText } from './native'
 import { errorText } from './errors'
 import type { DialogSpec } from './Dialog.svelte'
 import { session } from './session.svelte'
@@ -75,7 +75,7 @@ export async function copyAsPatches(path: string, revs: git.PatchRevs, label: st
   const copy = async () => {
     if (series.missing?.length) await DownloadFiles(path, `copy-${Date.now()}`, series.missing)
     const text = await CopyPatches(path, revs, { prefix: '', version: 0, numbered: true, cover: false, coverSubject: '', coverText: '', signoff: false, base: '' } as git.PatchOptions)
-    if ((await ClipboardSetText(text).catch(() => false)) === false) throw new Error('The clipboard didn’t take it.')
+    if ((await copyText(text).catch(() => false)) === false) throw new Error('The clipboard didn’t take it.')
     toasts.show(series.count === 1 ? `Copied the patch for ${label}.` : `Copied ${series.count.toLocaleString()} patches.`)
   }
   const many = series.count > COPY_ASK_ABOVE

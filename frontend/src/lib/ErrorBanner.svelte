@@ -1,8 +1,8 @@
 <script lang="ts">
   // The error banner under the tabs: one headline, one line on where that leaves you, at most
   // two next steps, and git's own words behind Details (#614).
-  import { BranchAction, Pull, PushBranch, PushCurrent, RemoteAction, StashAndSwitch } from '../../wailsjs/go/app/App.js'
-  import { BrowserOpenURL, ClipboardSetText } from '../../wailsjs/runtime/runtime.js'
+  import { BranchAction, Pull, PushBranch, PushCurrent, RemoteAction, StashAndSwitch } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import { openInBrowser, copyText } from './native'
   import { commands } from './commands.svelte'
   import Dialog, { type DialogSpec } from './Dialog.svelte'
   import { errorText } from './errors'
@@ -36,7 +36,7 @@
     const path = repo()
     switch (a.kind) {
       case 'open-url':
-        if (a.url) BrowserOpenURL(a.url)
+        if (a.url) openInBrowser(a.url)
         return
       case 'retry': {
         const again = problem.retry
@@ -120,7 +120,7 @@
   }
 
   async function copy() {
-    copied = (await ClipboardSetText(problem.full || problem.output).catch(() => false)) !== false
+    copied = (await copyText(problem.full || problem.output).catch(() => false)) !== false
   }
 </script>
 

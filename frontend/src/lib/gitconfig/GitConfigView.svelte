@@ -16,7 +16,7 @@
   let doc = $derived(gitConfig.doc)
   let outside = $derived(scope ? gitConfig.outside[scope.path] : false)
   /** Aliases set in the selected file, for the rail. */
-  let aliasCount = $derived(doc?.entries.filter((e) => /^alias\.[^.]+$/i.test(e.key)).length ?? 0)
+  let aliasCount = $derived(doc?.entries?.filter((e) => /^alias\.[^.]+$/i.test(e.key)).length ?? 0)
 
   /** The handwritten note over the title, saying what the file applies to. */
   function eyebrow(s: Scope): string {

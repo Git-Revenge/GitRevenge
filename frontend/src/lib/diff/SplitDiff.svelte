@@ -69,7 +69,7 @@
   let oldLines = $derived(splitLines(oldText))
   let newLines = $derived(splitLines(newText))
   /** The changes as staging rebuilds the file from them. Only views that stage need them. */
-  let ops = $derived(staging ? viewOps(diff.blocks, oldLines.length, newLines.length, hideFormatting) : [])
+  let ops = $derived(staging ? viewOps(diff.blocks ?? [], oldLines.length, newLines.length, hideFormatting) : [])
   let moved = $derived(movesByLine(diff.moves ?? []))
   /** Each changed line's op, by side. */
   let opAt = $derived.by(() => {
@@ -271,7 +271,7 @@
         const sa = starts(a)
         const sb = starts(b)
         // Hidden formatting still lines the sides up; it just isn't marked.
-        const changes = d.blocks.map((blk) => new Change(sa[blk.oldStart], sa[blk.oldEnd], sb[blk.newStart], sb[blk.newEnd]))
+        const changes = (d.blocks ?? []).map((blk) => new Change(sa[blk.oldStart], sa[blk.oldEnd], sb[blk.newStart], sb[blk.newEnd]))
         merge = new MergeView({
           a: { doc: a, extensions: [...ext, sideMarks(sideModel(d, 'old', hide), act), selecting('old')] },
           b: { doc: b, extensions: [...ext, sideMarks(sideModel(d, 'new', hide), act), selecting('new')] },
@@ -457,7 +457,7 @@
   function follow(from: EditorView, to: EditorView) {
     const anchor = from.scrollDOM.clientHeight / 2
     const line = lineAtY(from, from.scrollDOM.scrollTop + anchor - pad(from))
-    const there = mapLine(diff.blocks, line, from === left ? 'old' : 'new')
+    const there = mapLine(diff.blocks ?? [], line, from === left ? 'old' : 'new')
     scrollTo(to, docY(to, there) + pad(to) - anchor)
   }
 

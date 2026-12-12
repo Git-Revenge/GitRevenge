@@ -10,8 +10,8 @@ import {
   TakeProblem,
   TakeTrustQuestion,
   TrustRepo,
-} from '../../wailsjs/go/app/App.js'
-import type { app } from '../../wailsjs/go/models'
+} from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
 import { errorText } from './errors'
 import { onBackend, type BackendEvents } from './events'
 import { fromText, type Problem } from './problem'
@@ -69,7 +69,7 @@ class Session {
     this.listen()
     const st = await this.run(() => RestoreSession())
     if (!st) return
-    this.tabs = st.tabs
+    this.tabs = st.tabs ?? []
     this.configTabId = st.configTabId
     this.savedConfigTab = st.configTab
     this.insightsTabId = st.insightsTabId
@@ -79,8 +79,9 @@ class Session {
     this.peopleTabId = st.peopleTabId || this.peopleTabId
     this.savedPeopleTab = st.peopleTab ?? ''
     this.active = st.active
-    if (st.failed.length > 0) {
-      this.error = `Couldn't reopen: ${st.failed.map((f) => f.path).join(', ')}`
+    const failed = st.failed ?? []
+    if (failed.length > 0) {
+      this.error = `Couldn't reopen: ${failed.map((f) => f.path).join(', ')}`
     }
     await this.refreshRecent()
   }

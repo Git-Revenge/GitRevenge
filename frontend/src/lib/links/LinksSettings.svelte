@@ -3,8 +3,8 @@
   // ones. Changes are written to git config straight away, not on the dialog's Save. The
   // repository is the active tab's, or, when Settings opens from another tab, one picked
   // from the repositories open, so a link can always go in a repository's own config.
-  import { ChooseFile, ImportLinkRules, LinkRules, RemoveLinkRule, ReorderLinkRules, SaveFile, SaveLinkRule, SetWebLinks } from '../../../wailsjs/go/app/App.js'
-  import { links } from '../../../wailsjs/go/models'
+  import { ChooseFile, ImportLinkRules, LinkRules, RemoveLinkRule, ReorderLinkRules, SaveFile, SaveLinkRule, SetWebLinks } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import * as links from '../../../bindings/github.com/git-revenge/gitrevenge/internal/links/models.js'
   import { errorText } from '../errors'
   import { session } from '../session.svelte'
   import { toasts } from '../toasts.svelte'
@@ -62,14 +62,14 @@
   }
 
   function toggle(r: links.Rule, on: boolean) {
-    void act(() => SaveLinkRule(repo, links.Rule.createFrom({ ...r, enabled: on }), r.name))
+    void act(() => SaveLinkRule(repo, ({ ...r, enabled: on }), r.name))
   }
 
   function copyTo(r: links.Rule) {
     const scope = r.scope === 'local' ? 'global' : 'local'
     const exists = inScope(scope).some((x) => x.name === r.name)
     void act(async () => {
-      await SaveLinkRule(repo, links.Rule.createFrom({ ...r, scope, shadowed: false, problem: '' }), exists ? r.name : '')
+      await SaveLinkRule(repo, ({ ...r, scope, shadowed: false, problem: '' }), exists ? r.name : '')
       toasts.show(`${r.name} copied to ${scope === 'global' ? 'your global config' : `${repoName}'s config`}.`)
     })
   }
@@ -154,7 +154,7 @@
       <button type="button" class="btn" onclick={() => (editing = null)}><Icon name="plus" size={14} />Add a link…</button>
       <span class="spacer"></span>
       {#if repo}<button type="button" class="btn quiet" onclick={() => onShowConfig(repo)} title="Show these links in the Git Config tab">Git Config</button>{/if}
-      <button type="button" class="btn quiet" onclick={exportRules} disabled={!cfg.rules.length}>Export</button>
+      <button type="button" class="btn quiet" onclick={exportRules} disabled={!cfg.rules?.length}>Export</button>
       <button type="button" class="btn quiet" onclick={importRules}>Import…</button>
       {#if repo}
         <select bind:value={importScope} aria-label="Import into">

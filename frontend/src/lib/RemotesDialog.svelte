@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { RemoteAction, RemoteFetchRules, RemotePlaces, Remotes, SetRemoteFetchRules, SetRemotePushURLs } from '../../wailsjs/go/app/App.js'
+  import { RemoteAction, RemoteFetchRules, RemotePlaces, Remotes, SetRemoteFetchRules, SetRemotePushURLs } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import PushURLsEditor from './PushURLsEditor.svelte'
-  import { git } from '../../wailsjs/go/models'
+  import * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import FetchRulesEditor from './FetchRulesEditor.svelte'
   import PlaceGlyph from './PlaceGlyph.svelte'
   import { placeLook, type URLPlace } from './remoteHeader'
@@ -89,7 +89,7 @@
       }
       if (ok && rules && JSON.stringify(rules) !== rulesWere) {
         try {
-          await SetRemoteFetchRules(path, name, git.FetchRules.createFrom($state.snapshot(rules)))
+          await SetRemoteFetchRules(path, name, ($state.snapshot(rules)))
         } catch (err) {
           error = errorText(err)
           ok = false

@@ -2,8 +2,8 @@
   // Where a shallow clone's history stops (#1006): after the graph's last commit, and a file's
   // history's. Its oldest commits aren't where the project began: their lines run on into this
   // band, which offers the rest as This clone does (#1005), each run as a fetch.
-  import { FetchMoreHistory } from '../../wailsjs/go/app/App.js'
-  import type { git } from '../../wailsjs/go/models'
+  import { FetchMoreHistory } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { network } from './network.svelte'
   import { day, moreHistory } from './thisClone'
 

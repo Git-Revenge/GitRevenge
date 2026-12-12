@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { ConflictStop, CurrentPatch, Refs, RepoState, RunOperationAction, Undo, UndoState } from '../../wailsjs/go/app/App.js'
-  import type { app } from '../../wailsjs/go/models'
-  import { ClipboardSetText } from '../../wailsjs/runtime/runtime.js'
+  import { ConflictStop, CurrentPatch, Refs, RepoState, RunOperationAction, Undo, UndoState } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+  import { copyText } from './native'
   import { bisect, expectedSteps } from './bisect.svelte'
   import { commands, formatShortcut, provideCommands } from './commands.svelte'
   import { abortEffect, abortedMessage, beads as stepBeads, blockedBy, continueLabel, finishedMessage, opNote, opNoun, opTitle, skippedAtEnd, skipLabel, stopTally, stuckNote } from './operation'
@@ -45,7 +45,7 @@
   let stopKey = ''
   $effect(() => {
     const key = opState?.operation ? `${path} ${opState.operation} ${opState.commit}` : ''
-    const n = opState?.conflicts.length ?? 0
+    const n = opState?.conflicts?.length ?? 0
     if (key !== stopKey) {
       stopKey = key
       seen = n
@@ -136,7 +136,7 @@
 
   // A bisect has a strip of its own (issue #592): it asks a question at every step.
   let run = $derived(opState?.operation === 'bisect' ? bisect.of(path) : null)
-  let done = $derived(!!run && (!!run.firstBad || run.candidates.length > 0))
+  let done = $derived(!!run && (!!run.firstBad || (run.candidates?.length ?? 0) > 0))
   let total = $derived(run ? expectedSteps(run) : 0)
   let beads = $derived(Array.from({ length: Math.min(total, 12) }, (_, i) => i))
   let stopping = $state(false)
@@ -150,7 +150,7 @@
   }
 
   async function copyLog() {
-    const ok = await ClipboardSetText(bisect.log(path)).catch(() => false)
+    const ok = await copyText(bisect.log(path)).catch(() => false)
     if (ok === false) return
     copied = true
     setTimeout(() => (copied = false), 1500)
@@ -184,7 +184,7 @@
   <div class={['op', 'bisect', done && 'found']} role="status" in:reveal out:reveal={{ out: true }}>
     <Icon name={done ? 'check' : 'search'} />
     <strong>
-      {#if run.firstBad}Found it in {run.steps} {run.steps === 1 ? 'step' : 'steps'}{:else if done}It's one of {run.candidates.length} commits{:else}Bisecting{/if}
+      {#if run.firstBad}Found it in {run.steps} {run.steps === 1 ? 'step' : 'steps'}{:else if done}It's one of {run.candidates?.length ?? 0} commits{:else}Bisecting{/if}
     </strong>
     <span class="beads" aria-hidden="true">
       {#each beads as i (i)}<i class:done={done || i < run.steps} class:now={!done && i === run.steps}></i>{/each}

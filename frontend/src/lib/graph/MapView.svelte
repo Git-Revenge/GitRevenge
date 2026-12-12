@@ -5,7 +5,7 @@
   //
   // It has a second mode, Authors (#816): a node for each person who committed inside the
   // span the rings cover, sized by how many commits and as far out as their last one is old.
-  import { BranchMap, BranchMapGroup, MapAuthorAreas, MapAuthorHistory, MapAuthors } from '../../../wailsjs/go/app/App.js'
+  import { BranchMap, BranchMapGroup, MapAuthorAreas, MapAuthorHistory, MapAuthors } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import { kindInfo } from '../branchKinds'
   import { errorText } from '../errors'
   import Loading from '../ui/Loading.svelte'

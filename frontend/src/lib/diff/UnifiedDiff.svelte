@@ -53,15 +53,17 @@
 
   let oldLines = $derived(splitLines(oldText))
   let newLines = $derived(splitLines(newText))
-  let ops = $derived(viewOps(diff.blocks, oldLines.length, newLines.length, hideFormatting))
+  let blocks = $derived(diff.blocks ?? [])
+  let diffMoves = $derived(diff.moves ?? [])
+  let ops = $derived(viewOps(blocks, oldLines.length, newLines.length, hideFormatting))
   /** A change's block kind; formatting never shares a hunk with a change, so it stages alone. */
   const kindAt = (i: number): Kind | null => {
     const b = ops[i]?.block
-    return b === undefined ? null : kindOf(diff.blocks[b])
+    return b === undefined ? null : kindOf(blocks[b])
   }
   let hunks = $derived(toHunks(ops, 3, (i) => (kindAt(i) === 'format' ? 'format' : 'change')))
-  let marks = $derived(marksByLine(diff.blocks, hideFormatting))
-  let notes = $derived(notesByLine(diff.blocks, hideFormatting))
+  let marks = $derived(marksByLine(blocks, hideFormatting))
+  let notes = $derived(notesByLine(blocks, hideFormatting))
   /** Whether a hunk changes formatting alone. */
   const formattingOnly = (h: Hunk) => {
     for (let i = h.start; i < h.end; i++) if (ops[i].kind !== 'eq' && kindAt(i) !== 'format') return false
@@ -74,7 +76,7 @@
     const text = op.kind === 'add' ? notes.new.get(op.newIndex) : op.kind === 'del' ? notes.old.get(op.oldIndex) : undefined
     return text ? { text, kind: kindAt(i) ?? 'change' } : null
   }
-  let moves = $derived(movesByLine(diff.moves ?? []))
+  let moves = $derived(movesByLine(diffMoves))
 
   /** The move a changed row belongs to, if any, by index, and the note on its first line. */
   function moveOf(i: number): { note?: string; k: number } | null {
@@ -83,7 +85,7 @@
     const line = side === 'old' ? op.oldIndex : op.newIndex
     const k = moves[side].get(line)
     if (k === undefined) return null
-    const m = diff.moves[k]
+    const m = diffMoves[k]
     return { k, note: line === (side === 'old' ? m.oldStart : m.newStart) ? moveNote(m, side) : undefined }
   }
 
@@ -250,7 +252,7 @@
                     op.kind === 'add' ? marks.new.get(op.newIndex) : undefined,
                   )}{/if}{#if note?.move !== undefined}<span class="move-note"
                     >{#if onPick}<button class="note-link" title="Go to this move" onclick={(e) => (e.stopPropagation(), goToMove(note.move!))}>{note.text}</button
-                      >{:else}{note.text}{/if}{#if diff.moves[note.move].changed && onCompare}<button
+                      >{:else}{note.text}{/if}{#if diffMoves[note.move].changed && onCompare}<button
                         class="note-link compare"
                         onclick={(e) => (e.stopPropagation(), onCompare(note.move!))}>Compare with the original</button
                       >{/if}</span

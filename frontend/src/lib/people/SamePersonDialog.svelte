@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte'
-  import type { app, git } from '../../../wailsjs/go/models'
+  import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+  import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { errorText } from '../errors'
   import InkButton from '../ui/InkButton.svelte'
   import Modal from '../ui/Modal.svelte'
@@ -26,7 +27,8 @@
     email = who[i].email
   }
 
-  let plan = $state<git.JoinPlan | null>(null)
+  type Plan = git.JoinPlan & { lines: string[]; named: git.Identity[]; blocked: git.Identity[] }
+  let plan = $state<Plan | null>(null)
   let error = $state('')
   let asked = 0
   $effect(() => {
@@ -36,7 +38,7 @@
     const timer = setTimeout(async () => {
       try {
         const next = await t.plan(members, n, e)
-        if (k === asked) [plan, error] = [next, '']
+        if (k === asked) [plan, error] = [{ ...next, lines: next.lines ?? [], named: next.named ?? [], blocked: next.blocked ?? [] }, '']
       } catch (err) {
         if (k === asked) [plan, error] = [null, errorText(err)]
       }

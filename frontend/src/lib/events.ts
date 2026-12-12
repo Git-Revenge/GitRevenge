@@ -1,5 +1,5 @@
-import type { app } from '../../wailsjs/go/models'
-import { EventsOn } from '../../wailsjs/runtime/runtime.js'
+import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+import { listen as listenFor } from './native'
 import type { FoundLine } from './find/find'
 import type { GraphProgress } from './graph/rowCache'
 import type { ConflictInfo } from './insights/model'
@@ -57,5 +57,5 @@ export interface BackendEvents {
 
 /** Listens for a backend event, and returns the function that stops listening. */
 export function onBackend<K extends keyof BackendEvents>(name: K, listen: (payload: BackendEvents[K]) => void): () => void {
-  return EventsOn(name, listen)
+  return listenFor(name, listen)
 }

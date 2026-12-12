@@ -2,7 +2,7 @@
 // kernel selects 100,000 rows, and a run holds them all in two numbers. Runs are sorted, apart
 // and never touching, so whether a row is selected is a binary search.
 
-import type { app } from '../../../wailsjs/go/models'
+import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
 
 /** Rows lo to hi, both included. */
 export type Run = { lo: number; hi: number }

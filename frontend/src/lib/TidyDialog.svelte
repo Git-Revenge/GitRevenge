@@ -2,8 +2,8 @@
   // Tidy (#924): a remote's branches that are dead, in three kinds, with a line on each saying
   // what deleting it does. Only gone branches start ticked: nothing that deletes for other
   // people is ever ticked for you. Deleting on the remote is a push, one per branch.
-  import { PushRef, RemoteTidy, SetQuietDays, TidyHere } from '../../wailsjs/go/app/App.js'
-  import type { app } from '../../wailsjs/go/models'
+  import { PushRef, RemoteTidy, SetQuietDays, TidyHere } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import { errorText } from './errors'
   import { fetchAge } from './remoteHeader'
   import Empty from './ui/Empty.svelte'
@@ -19,7 +19,7 @@
     { days: 365, label: 'A year' },
   ]
 
-  let report = $state<app.TidyReport | null>(null)
+  let report = $state<(app.TidyReport & { items: NonNullable<app.TidyReport['items']> }) | null>(null)
   let ticked = $state<Record<string, boolean>>({})
   let error = $state('')
   let running = $state(false)
@@ -27,8 +27,10 @@
 
   async function load() {
     try {
-      report = await RemoteTidy(path, remote)
-      ticked = Object.fromEntries(report.items.map((it) => [it.name, it.ticked]))
+      const r = await RemoteTidy(path, remote)
+      const items = r.items ?? []
+      report = { ...r, items }
+      ticked = Object.fromEntries(items.map((it) => [it.name, it.ticked]))
       error = ''
     } catch (e) {
       error = errorText(e)
@@ -73,7 +75,7 @@
       const locals = picked.filter((it) => it.local).map((it) => it.name)
       const stale = picked.filter((it) => it.stale).map((it) => it.name)
       if (locals.length || stale.length) {
-        for (const r of await TidyHere(path, locals, stale)) out.push({ name: r.name, ok: !r.error, says: r.error || (locals.includes(r.name) ? 'Deleted here' : 'Leftover removed') })
+        for (const r of (await TidyHere(path, locals, stale)) ?? []) out.push({ name: r.name, ok: !r.error, says: r.error || (locals.includes(r.name) ? 'Deleted here' : 'Leftover removed') })
       }
       // On the remote: a push each, through the same flow as a branch's own Delete.
       for (const it of picked.filter((x) => !x.local && !x.stale)) {

@@ -7,7 +7,7 @@ import (
 )
 
 // wailsModule is the module path of the Wails version this app is built on.
-const wailsModule = "github.com/wailsapp/wails/v2"
+const wailsModule = "github.com/wailsapp/wails/v3"
 
 // BuiltWith holds the versions of the projects this build was made with, for the About
 // dialog. A version that can't be read is empty.

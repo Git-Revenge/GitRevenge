@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { app, git } from '../../../wailsjs/go/models'
+import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 
 type Handler = (payload: unknown) => void
 
@@ -25,9 +26,9 @@ const { api, handlers, session } = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('../../../wailsjs/go/app/App.js', () => api)
-vi.mock('../../../wailsjs/runtime/runtime.js', () => ({
-  EventsOn: (name: string, fn: Handler) => {
+vi.mock('../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js', () => api)
+vi.mock('../native', () => ({
+  listen: (name: string, fn: Handler) => {
     ;(handlers[name] ??= []).push(fn)
     return () => {}
   },

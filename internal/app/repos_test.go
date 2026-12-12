@@ -16,7 +16,7 @@ func newTestApp(t *testing.T) *App {
 	}
 	a := New()
 	a.settingsPath = filepath.Join(t.TempDir(), "settings.json")
-	t.Cleanup(func() { a.Shutdown(t.Context()) })
+	t.Cleanup(func() { a.shutdown() })
 	return a
 }
 
@@ -92,11 +92,11 @@ func TestRestoreSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := a.settingsPath
-	a.Shutdown(t.Context())
+	a.shutdown()
 
 	b := New()
 	b.settingsPath = path
-	t.Cleanup(func() { b.Shutdown(t.Context()) })
+	t.Cleanup(func() { b.shutdown() })
 	st, err := b.RestoreSession()
 	if err != nil {
 		t.Fatal(err)

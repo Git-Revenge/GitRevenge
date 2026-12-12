@@ -20,12 +20,12 @@ func TestGoVersion(t *testing.T) {
 func TestModuleVersion(t *testing.T) {
 	deps := []*debug.Module{
 		{Path: "example.com/other", Version: "v0.1.0"},
-		{Path: wailsModule, Version: "v2.17.0"},
+		{Path: wailsModule, Version: "v3.1.0"},
 		{Path: "example.com/replaced", Version: "v1.0.0", Replace: &debug.Module{Path: "example.com/fork", Version: "v1.0.1"}},
 		{Path: "example.com/local", Version: "v1.0.0", Replace: &debug.Module{Path: "../local"}},
 	}
 	for path, want := range map[string]string{
-		wailsModule:            "2.17.0",
+		wailsModule:            "3.1.0",
 		"example.com/replaced": "1.0.1",
 		"example.com/local":    "1.0.0",
 		"example.com/missing":  "",

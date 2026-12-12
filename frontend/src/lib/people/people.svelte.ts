@@ -1,5 +1,6 @@
-import { KeepApart, MailmapNotes, MailmapSources, People, PeopleSuggestions, PlanSamePerson, PlanTakeApart, ReadMailmapFile, SaveMailmap, WhoIs } from '../../../wailsjs/go/app/App.js'
-import type { app, git } from '../../../wailsjs/go/models'
+import { KeepApart, MailmapNotes, MailmapSources, People, PeopleSuggestions, PlanSamePerson, PlanTakeApart, ReadMailmapFile, SaveMailmap, WhoIs } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 import { errorText } from '../errors'
 import { WORK_TREE } from './mailmap'
 import { peopleTab } from './tab.svelte'
@@ -100,7 +101,7 @@ class PeopleState {
     if (!repo) return
     this.error = ''
     try {
-      const sources = await MailmapSources(repo)
+      const sources = (await MailmapSources(repo)) ?? []
       if (repo !== this.repo) return
       this.sources = sources
       if (!sources.some((s) => s.source === this.selected)) this.selected = WORK_TREE
@@ -150,8 +151,8 @@ class PeopleState {
       ])
       if (n !== this.#asked || repo !== this.repo) return
       this.list = list
-      this.people = list.people
-      this.notes = notes
+      this.people = list.people ?? []
+      this.notes = notes ?? []
       this.suggestions = suggestions
       this.error = ''
     } catch (e) {
@@ -175,7 +176,7 @@ class PeopleState {
     try {
       const next = await People(repo, { mailmap: this.#mailmap(), query: this.query, offset: this.people.length, limit: PAGE } as app.PeopleRequest)
       // An answer to a question that has since changed would put the wrong people after these.
-      if (n === this.#asked && repo === this.repo) this.people = [...this.people, ...next.people]
+      if (n === this.#asked && repo === this.repo) this.people = [...this.people, ...(next.people ?? [])]
     } catch (e) {
       this.error = errorText(e)
     }
@@ -210,7 +211,7 @@ class PeopleState {
     try {
       const plan = await PlanTakeApart(this.repo, this.#mailmap(), { name: id.name, email: id.email } as git.Identity)
       this.edit(plan.text)
-      if (plan.kept.length || plan.lost.length) this.apart = plan
+      if (plan.kept?.length || plan.lost?.length) this.apart = plan
     } catch (e) {
       this.error = errorText(e)
     }

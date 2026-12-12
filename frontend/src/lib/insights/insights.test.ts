@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { app } from '../../../wailsjs/go/models'
+import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
 import type { Scope } from './insights.svelte'
 
 type Handler = (payload: unknown) => void
@@ -36,9 +36,9 @@ const { api, handlers, session } = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('../../../wailsjs/go/app/App.js', () => api)
-vi.mock('../../../wailsjs/runtime/runtime.js', () => ({
-  EventsOn: (name: string, fn: Handler) => {
+vi.mock('../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js', () => api)
+vi.mock('../native', () => ({
+  listen: (name: string, fn: Handler) => {
     ;(handlers[name] ??= []).push(fn)
     return () => {}
   },
@@ -98,7 +98,7 @@ describe('the scope', () => {
     expect(insights.open).toBe(true)
     expect(insights.scope).toEqual(REPO)
     expect(insights.repos).toEqual(['/a'])
-    expect(insights.items).toEqual([{ repo: '/a', value: { sha: 'shipped-/a' } }])
+    expect(insights.items).toEqual([{ repo: '/a', value: { sha: 'shipped-/a', refs: [] } }])
     expect(insights.loading).toBe(false)
     expect(session.active).toBe(session.insightsTabId)
     expect(api.SetInsightsTab).toHaveBeenLastCalledWith('repo:/a')

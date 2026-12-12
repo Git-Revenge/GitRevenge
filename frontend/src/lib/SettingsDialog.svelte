@@ -8,9 +8,9 @@
 <script lang="ts">
   // The settings panel, in sections down the left. The app's own settings are saved to the local
   // settings file (ADR 0005), a repository's to its git config (ADR 0009).
-  import { ChooseFile, ChooseFolder, GitDiffAlgorithm, Preferences, RepoPreferences, SetPreference, SetRepoPreference } from '../../wailsjs/go/app/App.js'
+  import { ChooseFile, ChooseFolder, GitDiffAlgorithm, Preferences, RepoPreferences, SetPreference, SetRepoPreference } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import { commands } from './commands.svelte'
-  import { app } from '../../wailsjs/go/models'
+  import * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import { errorText } from './errors'
   import { gitConfig } from './gitconfig/config.svelte'
   import { session } from './session.svelte'
@@ -85,7 +85,9 @@
     feature: { label: 'Feature', hint: 'Work in progress' },
     bug: { label: 'Bug', hint: 'Fixes in progress' },
   }
-  let repo = $state<app.RepoPreferences | null>(null)
+  /** The repository's settings, with no kinds as an empty list. */
+  type RepoPrefs = Omit<app.RepoPreferences, 'kinds'> & { kinds: app.KindPatterns[] }
+  let repo = $state<RepoPrefs | null>(null)
   let kindText = $state<Record<string, string>>({})
   let hideText = $state('')
   let botText = $state('')
@@ -108,7 +110,7 @@
   /** "7 kinds, Feature changed": how many, and which no longer match their defaults. */
   const kindsSummary = $derived.by(() => {
     if (!repo) return ''
-    const changed = repo.kinds.filter((k) => !sameList(splitPatterns(kindText[k.kind] ?? ''), k.defaults)).map((k) => KIND_LABELS[k.kind]?.label ?? k.kind)
+    const changed = repo.kinds.filter((k) => !sameList(splitPatterns(kindText[k.kind] ?? ''), k.defaults ?? [])).map((k) => KIND_LABELS[k.kind]?.label ?? k.kind)
     return `${repo.kinds.length} kinds, ${changed.length ? `${listAnd(changed)} changed` : 'none changed'}`
   })
 
@@ -173,21 +175,22 @@
     if (!repoPath) return
     void RepoPreferences(repoPath)
       .then((res) => {
-        repo = res
-        kindText = Object.fromEntries(res.kinds.map((k) => [k.kind, joinPatterns(k.patterns)]))
-        hideText = joinPatterns(res.hide)
+        const kinds = res.kinds ?? []
+        repo = { ...res, kinds }
+        kindText = Object.fromEntries(kinds.map((k) => [k.kind, joinPatterns(k.patterns ?? [])]))
+        hideText = joinPatterns(res.hide ?? [])
         botText = joinPatterns(res.botAuthors ?? [])
         savedRepo = Object.fromEntries(REPO_FIELDS.map((f) => [f, copy(repoValue(f))])) as Record<RepoField, unknown>
       })
       .catch((e) => (error = errorText(e)))
   })
 
-  function repoToSave(r: app.RepoPreferences): app.RepoPreferences {
-    return app.RepoPreferences.createFrom({
+  function repoToSave(r: RepoPrefs): app.RepoPreferences {
+    return ({
       ...r,
       kinds: r.kinds.map((k) => {
         const patterns = splitPatterns(kindText[k.kind] ?? '')
-        return { ...k, patterns, custom: !sameList(patterns, k.defaults) }
+        return { ...k, patterns, custom: !sameList(patterns, k.defaults ?? []) }
       }),
       hide: splitPatterns(hideText),
       botAuthors: splitAuthors(botText),
@@ -869,7 +872,7 @@
                     of characters.
                   </p>
                   {#each repo.kinds as k (k.kind)}
-                    {@const custom = !sameList(splitPatterns(kindText[k.kind] ?? ''), k.defaults)}
+                    {@const custom = !sameList(splitPatterns(kindText[k.kind] ?? ''), k.defaults ?? [])}
                     {@const kindName = KIND_LABELS[k.kind]?.label ?? k.kind}
                     <!-- The label names the box by its for: wrapped round the row, it named the
                          Use defaults button instead, the first control in it. -->
@@ -878,7 +881,7 @@
                         <label for="kind-{k.kind}">{kindName}</label>
                         <span class="kind-hint">{KIND_LABELS[k.kind]?.hint ?? ''}</span>
                         {#if custom}
-                          <button type="button" class="btn sm text" aria-label="Use defaults for {kindName}" onclick={() => setRepo('kinds', { ...kindText, [k.kind]: joinPatterns(k.defaults) }, 'Branch kinds')}
+                          <button type="button" class="btn sm text" aria-label="Use defaults for {kindName}" onclick={() => setRepo('kinds', { ...kindText, [k.kind]: joinPatterns(k.defaults ?? []) }, 'Branch kinds')}
                             >Use defaults</button
                           >
                         {/if}
@@ -889,7 +892,7 @@
                         bind:value={kindText[k.kind]}
                         oninput={() => typed('kinds', 'Branch kinds')}
                         onchange={() => saveRepo('kinds', 'Branch kinds')}
-                        placeholder={k.defaults.length ? '' : 'None by default'}
+                        placeholder={k.defaults?.length ? '' : 'None by default'}
                         spellcheck="false"
                         autocomplete="off"
                       />

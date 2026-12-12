@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { git } from '../../wailsjs/go/models'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 import { changeCommands, changeSets, COMMIT_COMMAND, COMMIT_KEYS, type ChangesState } from './changeCommands'
 
 const file = (path: string, index: string, workTree: string, more: Partial<git.FileStatus> = {}) =>

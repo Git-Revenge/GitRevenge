@@ -1,4 +1,4 @@
-import type { git } from '../../wailsjs/go/models'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 import { session } from './session.svelte'
 
 // A changed submodule is a row in the changes panel like a file, but it is a repository of its
@@ -12,7 +12,7 @@ const count = (n: number, one: string, many: string) => `${n.toLocaleString()} $
 export const canStage = (f: git.FileStatus) => !f.submodule || !!f.submoduleCommit
 
 /** Which way a submodule's commit moved, in a few words: "3 new commits", "2 commits back". */
-export function moveWords(m: git.SubmoduleMove | undefined): string {
+export function moveWords(m: git.SubmoduleMove | null | undefined): string {
   if (!m || m.unknown || (!m.new && !m.back)) return 'commit changed'
   if (!m.back) return count(m.new, 'new commit', 'new commits')
   if (!m.new) return `${count(m.back, 'commit', 'commits')} back`
@@ -20,7 +20,7 @@ export function moveWords(m: git.SubmoduleMove | undefined): string {
 }
 
 /** The same in a sentence, for a row's title: from and to name the two commits. */
-function moveSaid(m: git.SubmoduleMove | undefined, to: string, from: string): string {
+function moveSaid(m: git.SubmoduleMove | null | undefined, to: string, from: string): string {
   if (!m || m.unknown === 'not-checked-out' || (!m.unknown && !m.new && !m.back)) return `${to} isn’t ${from}.`
   if (m.unknown) return `${to} isn’t ${from}, and it hasn’t got that one to compare them: fetch in its tab.`
   if (!m.back) return `${to} is ${count(m.new, 'commit', 'commits')} ahead of ${from}.`
