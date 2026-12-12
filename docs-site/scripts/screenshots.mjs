@@ -1,9 +1,10 @@
 // Takes the docs' screenshots and animations from the running app.
 //
-// The app runs as `wails dev`, which serves the real frontend and Go backend to a browser at
-// http://localhost:34115. This drives Chrome against it with Puppeteer, resets the demo
-// repository before each scene, and writes WebP files to docs/img/:
-// stills in a light and a dark version, and animations as animated WebP.
+// The app runs in development (scripts/dev.mjs) with WebView2's debugging port open. This
+// attaches Puppeteer to its window, resets the demo repository before each scene, and writes
+// WebP files to docs/img/: stills in a light and a dark version, and animations as animated
+// WebP. Wails 3 has no bridge for a separate browser, so the shots are of the app's own window,
+// sized and coloured through the debugging protocol.
 //
 // To run it (Windows; the paths are what the screenshots show):
 //
@@ -15,21 +16,22 @@
 //        curl -fsSL https://github.com/Git-Revenge/demo-repos/releases/download/v3.1.0/demo-repo.sh -o demo-repo.sh
 //        bash demo-repo.sh /t/
 //   3. Point the app's settings at a scratch folder and its global git config at the demo's,
-//      so your own repositories and config stay out of the shots, and start it:
+//      so your own repositories and config stay out of the shots, and start it from the
+//      repository root with its debugging port open:
 //        $env:APPDATA = "C:\some\scratch\appdata"; $env:GIT_CONFIG_GLOBAL = "T:\gitconfig"
-//        wails dev -browser=false
-//      To keep your everyday wails dev running, start this one from a git worktree, with
-//      -devserver localhost:34116, and set APP_URL to match. The Remotes scenes edit the app's
-//      fetch times, which it keeps under LOCALAPPDATA: give the app and this script the same
-//      one (see Remotes below).
+//        $env:GITREVENGE_DEBUG_PORT = 9333; node scripts/dev.mjs
+//      To keep your everyday run-dev going, start this one from a git worktree with another
+//      GITREVENGE_DEV_PORT and GITREVENGE_DEBUG_PORT, and set APP_DEBUG to match. The Remotes
+//      scenes edit the app's fetch times, which it keeps under LOCALAPPDATA: give the app and
+//      this script the same one (see Remotes below).
 //   4. From docs-site/:
 //        node scripts/screenshots.mjs [scene ...]
 //
 // Each scene closes every tab and removes recent repositories, so it would wreck a session you
 // use. It refuses to run unless the app's global config is the demo's, which step 3 sets.
 //
-// It needs Chrome, Git Bash, ffmpeg and ImageMagick (magick). CHROME, BASH_EXE, APP_URL and
-// DEMO override where Chrome and bash are, where the app is served, and the demo folder.
+// It needs Git Bash, ffmpeg and ImageMagick (magick). BASH_EXE, APP_DEBUG and DEMO override
+// where bash is, the app's debugging address (http://127.0.0.1:9333), and the demo folder.
 // DEMO_SCRIPT runs a local demo-repo.sh instead of the pinned one, to try a change to
 // demo-repos before it's tagged.
 import { execFileSync } from 'node:child_process'
@@ -43,9 +45,8 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const out = path.resolve(here, '../../docs/img')
 // Two runs at once, against two instances of the app, need a folder each: set SHOTS_WORK.
 const work = process.env.SHOTS_WORK ?? path.join(tmpdir(), 'gitrevenge-shots')
-const APP = process.env.APP_URL ?? 'http://localhost:34115/'
+const APP_DEBUG = process.env.APP_DEBUG ?? 'http://127.0.0.1:9333'
 const DEMO = process.env.DEMO ?? 'T:\\'
-const CHROME = process.env.CHROME ?? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 // Git's bash, not WSL's, which is also on PATH as bash.exe.
 const BASH = process.env.BASH_EXE ?? 'C:\\Program Files\\Git\\bin\\bash.exe'
 const REPO = path.win32.join(DEMO, 'tidewater')
@@ -1141,7 +1142,7 @@ async function gitConfigTab(p, view, { global = false } = {}) {
   const demo = path.win32.join(DEMO, 'gitconfig').toLowerCase()
   const actual = await p.evaluate(() => window.go.app.App.GitConfigScopes('').then((s) => s.global))
   if (path.win32.resolve(actual).toLowerCase() !== demo) {
-    throw new Error(`the app reads global config from ${actual}; start wails dev with GIT_CONFIG_GLOBAL=${demo}`)
+    throw new Error(`the app reads global config from ${actual}; start the app with GIT_CONFIG_GLOBAL=${demo}`)
   }
   // A tab left from an earlier scene holds that scene's edits: close it without saving.
   await p.evaluate(async () => {
@@ -1590,7 +1591,7 @@ async function searchSettings(p, text) {
 // The app keeps its own fetch times in the cache folder, %LOCALAPPDATA%\GitRevenge\fetched.
 // Start the app and this script with the same LOCALAPPDATA, since fetchTimes edits the file
 // there. A scratch folder keeps them out of your own; then set GOCACHE to your usual one
-// (`go env GOCACHE`), or wails dev builds everything afresh.
+// (`go env GOCACHE`), or scripts/dev.mjs builds everything afresh.
 const MADE_UP = {
   upstream: { url: 'https://github.com/tidewater-weather/tidewater.git', ago: 2 * 3600, branches: { main: 'origin/main~3', 'release/v1.9': 'origin/release/v1.9' } },
   sarah: { url: 'https://github.com/sarah-mitchell/tidewater.git', ago: 5 * 86400, branches: { main: 'origin/main~3', 'feature/offline-cache': 'origin/feature/offline-cache~1' } },
@@ -2443,21 +2444,54 @@ mkdirSync(out, { recursive: true })
 rmSync(work, { recursive: true, force: true })
 mkdirSync(work, { recursive: true })
 
-const browser = await puppeteer.launch({
-  executablePath: CHROME,
-  headless: true,
+// The scenes call the Go API as window.go.app.App.Method(...), as Wails 2 let a browser do.
+// Wails 3's bindings are modules inside the app's bundle, so this stands in for them: a call
+// by name to /wails/runtime, which is what the bindings send.
+function goAPI() {
+  async function call(method, args) {
+    const res = await fetch('/wails/runtime', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-wails-client-id': 'screenshots' },
+      body: JSON.stringify({ object: 0, method: 0, args: { 'call-id': crypto.randomUUID(), methodName: `github.com/git-revenge/gitrevenge/internal/app.App.${method}`, args } }),
+    })
+    const text = await res.text()
+    if (!res.ok) {
+      let message = text
+      try {
+        message = JSON.parse(text).message ?? text
+      } catch {}
+      throw new Error(`${method}: ${message}`)
+    }
+    return text && (res.headers.get('Content-Type') ?? '').includes('application/json') ? JSON.parse(text) : text || undefined
+  }
+  // The demo has git settings that run programs, so since 1.2.2 the app opens it only once
+  // told it may (#1237). The script made the demo itself: trust it whenever it opens it.
+  const openRepo = async (path) => {
+    await call('TrustRepo', [path])
+    return call('OpenRepo', [path])
+  }
+  window.go = { app: { App: new Proxy({}, { get: (_, method) => (method === 'OpenRepo' ? openRepo : (...args) => call(String(method), args)) }) } }
+}
+
+const browser = await puppeteer.connect({
+  browserURL: APP_DEBUG,
   defaultViewport: { width: WIDTH, height: HEIGHT, deviceScaleFactor: 2 },
-  args: ['--hide-scrollbars', '--font-render-hinting=none'],
+}).catch((e) => {
+  throw new Error(`can't reach the app at ${APP_DEBUG} (${e.message}). See the top of this file.`)
 })
 try {
-  const page = await browser.newPage()
+  const page = (await browser.pages()).find((p) => /^https?:\/\/wails\.localhost/.test(p.url()))
+  if (!page) throw new Error(`no Git Revenge window at ${APP_DEBUG}`)
+  await page.evaluateOnNewDocument(goAPI)
+  // What Chrome's --hide-scrollbars did, for the app's own window.
+  await (await page.createCDPSession()).send('Emulation.setScrollbarsHidden', { hidden: true })
   // The demo is dated in UTC: shown in UTC, its times read as written, wherever they're taken.
   await page.emulateTimezone('UTC')
-  await page.goto(APP, { waitUntil: 'networkidle0' })
+  await page.reload({ waitUntil: 'networkidle0' })
   // Scenes close tabs and delete recent repositories: never let them near a session in use.
   const global = await page.evaluate(() => window.go.app.App.GitConfigScopes('').then((s) => s.global))
   if (path.win32.resolve(global).toLowerCase() !== path.win32.join(DEMO, 'gitconfig').toLowerCase()) {
-    throw new Error(`${APP} reads global config from ${global}, so it looks like a session in use. See the top of this file.`)
+    throw new Error(`the app reads global config from ${global}, so it looks like a session in use. See the top of this file.`)
   }
   const wanted = process.argv.slice(2)
   const unknown = wanted.filter((name) => !scenes[name])
@@ -2482,5 +2516,6 @@ try {
     process.exitCode = 1
   }
 } finally {
-  await browser.close()
+  // Leave the app running: it's yours, and closing it would end its dev runner.
+  await browser.disconnect()
 }
