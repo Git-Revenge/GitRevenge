@@ -206,8 +206,9 @@ jobs:
         run: |
           mkdir -p portable/GitRevenge/data
           cp build/bin/gitrevenge.exe build/windows/portable/README.txt portable/GitRevenge/
-          # Windows' tar writes a zip that keeps the empty data folder; Compress-Archive drops it.
-          tar -a -c -f "dist/GitRevenge-${{ steps.version.outputs.version }}-windows-amd64-portable.zip" -C portable GitRevenge
+          # Windows' own tar writes a zip that keeps the empty data folder; Compress-Archive drops
+          # it. Named in full: the tar first on the PATH here is Git's GNU tar, which writes no zips.
+          "$SYSTEMROOT/System32/tar.exe" -a -c -f "dist/GitRevenge-${{ steps.version.outputs.version }}-windows-amd64-portable.zip" -C portable GitRevenge
 
       # Unzip it as someone would, start it, and check that it kept what it writes in its data
       # folder and nothing in the user's: no settings, caches or web view storage elsewhere.
