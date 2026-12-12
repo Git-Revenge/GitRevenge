@@ -87,7 +87,7 @@ jobs:
     # Playwright's own image has the browsers and the system packages they need, so nothing is
     # downloaded or installed with apt. Its version must match @playwright/test.
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
       options: --ipc=host
     defaults:
       run:
