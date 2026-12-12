@@ -103,8 +103,8 @@ jobs:
       - name: Playwright matches the image
         run: |
           v=$(node -p "require('@playwright/test/package.json').version")
-          if [ "$v" != "1.65.1" ]; then
-            echo "::error::@playwright/test is $v but the browser job's image is v1.65.1. Update the image tag in ci.yml."
+          if [ "$v" != "1.65.2" ]; then
+            echo "::error::@playwright/test is $v but the browser job's image is v1.65.2. Update the image tag in ci.yml."
             exit 1
           fi
       - run: npx playwright test --project=${{ matrix.browser }}
