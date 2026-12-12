@@ -5,5 +5,5 @@
   "copyright": "Copyright 2026 Ris Adams. Licensed under Apache-2.0.",
   "comments": "A fast, free, privacy first, desktop git client.",
   "bundleId": "com.gitrevenge.gitrevenge",
-  "macosMinimum": "12.0"
+  "macosMinimum": "13.0"
 }

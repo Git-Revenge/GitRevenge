@@ -68,7 +68,7 @@ if (platform === 'win32') {
   goBuild(path.join(bin, `${info.name}.exe`), { GOARCH: 'amd64' })
   if (flag('--installer')) installer()
 } else if (platform === 'darwin') {
-  // Wails 3 supports macOS 12 and newer; the C parts are built for the same. cgo is off by
+  // Go itself needs macOS 13 (Wails 3 needs 12); the C parts are built for the same. cgo is off by
   // default for the architecture the runner isn't, so it's asked for.
   const target = { CGO_ENABLED: '1', MACOSX_DEPLOYMENT_TARGET: info.macosMinimum, CGO_CFLAGS: `-mmacosx-version-min=${info.macosMinimum}`, CGO_LDFLAGS: `-mmacosx-version-min=${info.macosMinimum}` }
   const parts = []
