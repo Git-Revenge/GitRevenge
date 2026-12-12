@@ -28,11 +28,11 @@ go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
 To run the app with hot reload, or build it to `build/bin/gitrevenge(.exe)` as it ships:
 
 ```sh
-node scripts/dev.mjs
+./run-dev.sh          # or ./run-dev.ps1 in PowerShell
 go build -tags "production,$(cat build/tags)" -o build/bin/ .
 ```
 
-`scripts/dev.mjs` generates the bindings, builds the app with its icons, and serves the frontend from Vite with hot reload. Closing the window, or stopping the script, stops both.
+`run-dev` installs the frontend's packages when they're missing or older than the lock file, then runs `scripts/dev.mjs`, which generates the bindings, builds the app with its icons, and serves the frontend from Vite with hot reload. Closing the window, or stopping the script, stops both. `GITREVENGE_DEV_PORT` picks another port than 5174.
 
 The Go binary embeds `frontend/dist`, so on a fresh clone build the frontend once before running Go tools directly. Then the tests:
 
