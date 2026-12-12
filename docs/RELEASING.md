@@ -19,7 +19,7 @@ Releases are built by [`.github/workflows/release.yml`](../.github/workflows/rel
 
 The workflow then does the following:
 
-1. Stamps the tag's version into the binary (`internal/version.Version`) and into `wails.json`.
+1. Stamps the tag's version into the binary (`internal/version.Version`) and its metadata: the Windows version information and installer, and the macOS bundle (`scripts/build.mjs`, with the details in `build/app.json`).
 2. Builds the Windows NSIS installer. When the Certum secrets are configured, it signs the app, the uninstaller and the installer.
 3. Builds a universal macOS `.dmg`. When the Apple secrets are configured, it also signs, notarizes and staples it.
 4. Attests each file's build provenance: a signed statement that this workflow built it from the tag's commit, which anyone can check with `gh attestation verify <file> --repo Git-Revenge/GitRevenge`. A file that can't be attested stops the release before it's published.

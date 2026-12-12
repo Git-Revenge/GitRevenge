@@ -1,0 +1,9 @@
+{
+  "name": "gitrevenge",
+  "productName": "Git Revenge",
+  "companyName": "Ris Adams",
+  "copyright": "Copyright 2026 Ris Adams. Licensed under Apache-2.0.",
+  "comments": "A fast, free, privacy first, desktop git client.",
+  "bundleId": "com.gitrevenge.gitrevenge",
+  "macosMinimum": "13.0"
+}

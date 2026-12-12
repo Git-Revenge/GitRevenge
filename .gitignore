@@ -14,3 +14,6 @@ frontend/playwright-report/
 
 # The Windows resource scripts/dev.mjs writes (icon, version info, manifest)
 /rsrc_windows*.syso
+
+# The WebView2 bootstrapper scripts/build.mjs puts beside the installer script
+/build/windows/installer/tmp/

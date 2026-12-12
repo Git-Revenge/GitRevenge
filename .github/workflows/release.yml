@@ -5,7 +5,7 @@ on:
     tags: ["v*.*.*"]
   # Dry run: build and package (unsigned) without publishing when this workflow changes.
   pull_request:
-    paths: [.github/workflows/release.yml, build/linux/**, build/windows/**, build/darwin/**]
+    paths: [.github/workflows/release.yml, build/app.json, build/linux/**, build/windows/**, build/darwin/**, scripts/build.mjs, scripts/appinfo.mjs]
   # Build from a branch without publishing, optionally signing the Windows installer, to test
   # signing without a tag.
   workflow_dispatch:
@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 env:
-  WAILS_VERSION: v2.17.1
+  WAILS_VERSION: v3.1.0
   NFPM_VERSION: v2.48.0
   # NSIS builds the Windows installer. The job downloads the NSIS project's own installer for
   # this version from SourceForge, and stops unless its SHA-256 is NSIS_SHA256. That way the
@@ -41,34 +41,18 @@ jobs:
         include:
           - name: Windows
             os: windows-latest
-            platform: windows/amd64
           - name: macOS
             os: macos-latest
-            platform: darwin/universal
           # Each Linux package is built on the oldest system it supports. The .deb's glibc and
-          # WebKitGTK suit newer Ubuntu and Debian too. RHEL 9 only has WebKitGTK 4.0, and RHEL 10 only has
-          # 4.1, from EPEL, so they can't share a package. AlmaLinux stands in for RHEL.
+          # WebKitGTK suit newer Ubuntu and Debian too. RHEL 10 has WebKitGTK 4.1 from EPEL;
+          # RHEL 9, with only 4.0, isn't built since Wails 3 (#1301). AlmaLinux stands in for RHEL.
           - name: deb
             os: ubuntu-24.04
-            platform: linux/amd64
-            tags: webkit2_41
             packager: deb
             package: linux-amd64.deb
-          - name: el9
-            os: ubuntu-24.04
-            container: almalinux:9
-            platform: linux/amd64
-            webkit_devel: webkit2gtk3-devel
-            webkit: webkit2gtk3
-            packager: rpm
-            package: el9.x86_64.rpm
           - name: el10
             os: ubuntu-24.04
             container: almalinux:10
-            platform: linux/amd64
-            tags: webkit2_41
-            webkit_devel: webkit2gtk4.1-devel
-            webkit: webkit2gtk4.1
             packager: rpm
             package: el10.x86_64.rpm
     runs-on: ${{ matrix.os }}
@@ -95,8 +79,8 @@ jobs:
         run: |
           dnf install -y dnf-plugins-core
           dnf config-manager --set-enabled crb
-          if [ "${{ matrix.name }}" = "el10" ]; then dnf install -y epel-release; fi
-          dnf install -y git tar gzip xz gcc pkgconf-pkg-config gtk3-devel ${{ matrix.webkit_devel }}
+          dnf install -y epel-release
+          dnf install -y git tar gzip xz gcc pkgconf-pkg-config gtk3-devel webkit2gtk4.1-devel
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -117,17 +101,11 @@ jobs:
             echo "::error::Tag $GITHUB_REF_NAME is not semver"; exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          # Stamp the version into wails.json so installer and bundle metadata match the tag.
-          # Windows file versions must be numeric, so pre-release suffixes are dropped there.
-          node -e '
-            const fs = require("fs");
-            const c = JSON.parse(fs.readFileSync("wails.json"));
-            c.info.productVersion = process.argv[1].split("-")[0];
-            fs.writeFileSync("wails.json", JSON.stringify(c, null, 2) + "\n");
-          ' "$version"
 
-      - name: Install Wails CLI
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@${{ env.WAILS_VERSION }}
+      # scripts/build.mjs uses it for the Windows resources and installer, and the macOS icon.
+      - name: Install the Wails CLI
+        if: runner.os != 'Linux'
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS_VERSION }}
 
       - name: Install NSIS
         if: runner.os == 'Windows'
@@ -146,22 +124,22 @@ jobs:
           # /D= must come last, unquoted. MSYS_NO_PATHCONV keeps Git Bash from rewriting /S and /D=.
           dir=$(cygpath -w "$tmp/nsis")
           MSYS_NO_PATHCONV=1 "$setup" /S "/D=$dir"
-          # First on PATH for later steps: Wails only warns if makensis is missing.
+          # First on PATH for later steps, ahead of any NSIS already on the runner.
           echo "$dir" >> "$GITHUB_PATH"
           # The installer must be built by the version asked for, not one already on the runner.
           got=$("$tmp/nsis/makensis.exe" -VERSION)
           if [ "$got" != "v$NSIS_VERSION" ]; then echo "::error::makensis is $got, not v$NSIS_VERSION"; exit 1; fi
 
+      # scripts/build.mjs does what `wails build` did under Wails 2: the frontend, the app with
+      # the tags in build/tags (they pick the grammars and keep copyleft grammar code out, ADR
+      # 0015), its icon and version information, the Windows installer, the macOS app bundle.
       - name: Build
         shell: bash
         run: |
-          args=(-clean -platform "${{ matrix.platform }}" -ldflags "-X github.com/git-revenge/gitrevenge/internal/version.Version=${{ steps.version.outputs.version }}")
-          if [ "$RUNNER_OS" = "Windows" ]; then args+=(-nsis); fi
-          # build/tags picks the grammars and keeps copyleft grammar code out (ADR 0015).
-          tags="$(cat build/tags)"
-          if [ -n "${{ matrix.tags }}" ]; then tags="${{ matrix.tags }},$tags"; fi
-          args+=(-tags "$tags")
-          wails build "${args[@]}"
+          (cd frontend && npm ci)
+          args=(--version "${{ steps.version.outputs.version }}")
+          if [ "$RUNNER_OS" = "Windows" ]; then args+=(--installer); fi
+          node scripts/build.mjs "${args[@]}"
 
       # The digest of the app as built, kept to compare with what the installer puts on disk
       # (see "Upgrade a 0.11.0 install"). It's the Authenticode digest, which leaves a
@@ -191,16 +169,15 @@ jobs:
       # so project.nsi signs the app, the uninstaller and the installer (see sign.cmd).
       - name: Sign the app and installer
         if: runner.os == 'Windows' && env.WIN_SIGNING == 'true'
-        working-directory: build/windows/installer
         shell: pwsh
         env:
           GITREVENGE_SIGN_SHA1: ${{ steps.certum.outputs.cert-thumbprint }}
         run: |
           if (-not $env:GITREVENGE_SIGN_SHA1) { throw 'SimplySign gave no certificate thumbprint' }
-          makensis "-DARG_WAILS_AMD64_BINARY=..\..\bin\gitrevenge.exe" project.nsi
-          if ($LASTEXITCODE) { throw "makensis failed with $LASTEXITCODE" }
-          $installer = (Get-ChildItem ..\..\bin\*-installer.exe | Select-Object -First 1).FullName
-          foreach ($file in '..\..\bin\gitrevenge.exe', $installer) {
+          node scripts/build.mjs --version "${{ steps.version.outputs.version }}" --installer-only
+          if ($LASTEXITCODE) { throw "the installer build failed with $LASTEXITCODE" }
+          $installer = (Get-ChildItem build\bin\*-installer.exe | Select-Object -First 1).FullName
+          foreach ($file in 'build\bin\gitrevenge.exe', $installer) {
             signtool verify /pa $file
             if ($LASTEXITCODE) { throw "$file is not signed" }
             $sig = Get-AuthenticodeSignature $file
@@ -333,7 +310,6 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ steps.version.outputs.version }}
-          RPM_WEBKIT: ${{ matrix.webkit }}
         run: |
           go install github.com/goreleaser/nfpm/v2/cmd/nfpm@$NFPM_VERSION
           mkdir -p dist
@@ -419,8 +395,6 @@ jobs:
           # Debian 13 isn't here: its git is 2.47 and the package needs 2.50 (ADR-0010).
           - image: ubuntu:24.04
             artifact: release-deb
-          - image: almalinux:9
-            artifact: release-el9
           - image: almalinux:10
             artifact: release-el10
     runs-on: ubuntu-24.04
@@ -441,14 +415,10 @@ jobs:
             add-apt-repository -y ppa:git-core/ppa
             apt-get install -y ./dist/*.deb xvfb xauth desktop-file-utils
           else
-            if [ "${{ matrix.image }}" = "almalinux:10" ]; then
-              dnf install -y dnf-plugins-core epel-release
-              dnf config-manager --set-enabled crb
-              # RHEL 10 has no X server, so there's no Xvfb. Weston runs headless on Wayland.
-              dnf install -y ./dist/*.rpm weston desktop-file-utils
-            else
-              dnf install -y ./dist/*.rpm xorg-x11-server-Xvfb xorg-x11-xauth which desktop-file-utils
-            fi
+            dnf install -y dnf-plugins-core epel-release
+            dnf config-manager --set-enabled crb
+            # RHEL 10 has no X server, so there's no Xvfb. Weston runs headless on Wayland.
+            dnf install -y ./dist/*.rpm weston desktop-file-utils
           fi
       - name: Check what was installed
         run: |
