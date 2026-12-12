@@ -30,9 +30,13 @@
   import { asPerson, groupTrailers, lineKey, valueParts } from './trailers'
   import { keyId, pinLabel } from './filters/filters'
   import { shownAs, writtenAs } from './people'
-  import Markdown from './Markdown.svelte'
+  import Lazy from './ui/Lazy.svelte'
   import Icon, { type IconName } from './ui/Icon.svelte'
   import Loading from './ui/Loading.svelte'
+
+  // Markdown brings marked, the app's biggest library: load it the first time a message is shown,
+  // to keep it out of the startup chunk.
+  const markdown = () => import('./Markdown.svelte')
 
   let {
     path,
@@ -718,7 +722,7 @@
               <button class="btn sm quiet raw-toggle" aria-pressed={raw} onclick={toggleRaw} title={raw ? 'Show the message rendered as markdown' : 'Show the message as plain text'}>{raw ? 'Raw' : 'Markdown'}</button>
             </div>
             <div class="message">
-              {#if raw}<p class="body">{reflow(c.body)}</p>{:else}<Markdown text={c.body} {linker} onLinkMenu={linkMenu} />{/if}
+              {#if raw}<p class="body">{reflow(c.body)}</p>{:else}<Lazy load={markdown} text={c.body} {linker} onLinkMenu={linkMenu} />{/if}
             </div>
           {:else}
             <p class="muted">No description.</p>
@@ -828,7 +832,7 @@
                     {#if raw}
                       <p class="as-written">{#each linker.parts(n.text, 'message') as part, k (k)}{#if part.href}<a href={part.href} title={linkTitle(part)} class:smart={!!part.rule} onclick={(e) => openLink(e, part.href!)} oncontextmenu={(e) => linkMenu(e, part)}>{part.text}</a>{:else}{part.text}{/if}{/each}</p>
                     {:else}
-                      <div class="rendered"><Markdown text={n.text} {linker} onLinkMenu={linkMenu} breaks /></div>
+                      <div class="rendered"><Lazy load={markdown} text={n.text} {linker} onLinkMenu={linkMenu} breaks /></div>
                     {/if}
                   </div>
                 {/if}
