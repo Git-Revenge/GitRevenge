@@ -256,25 +256,13 @@ jobs:
           fi
 
   rhel:
-    # AlmaLinux stands in for RHEL. Each version gets its own package, because RHEL 9 only has
-    # WebKitGTK 4.0, a separate code path in Wails, and RHEL 10 only has 4.1, from EPEL.
-    name: Build (${{ matrix.name }})
+    # AlmaLinux stands in for RHEL 10, whose WebKitGTK 4.1 comes from EPEL. RHEL 9 isn't
+    # built: it only has WebKitGTK 4.0, which Wails 3 doesn't support (#1301).
+    name: Build (EL10)
     needs: changes
     if: needs.changes.outputs.go == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: EL9
-            image: almalinux:9
-            webkit: webkit2gtk3-devel
-            tags: ""
-          - name: EL10
-            image: almalinux:10
-            webkit: webkit2gtk4.1-devel
-            tags: webkit2_41
     runs-on: ubuntu-24.04
-    container: ${{ matrix.image }}
+    container: almalinux:10
     env:
       # The container runs as root, but the checkout belongs to the runner's user, so Go
       # can't read its VCS information.
@@ -287,8 +275,8 @@ jobs:
           printf 'fastestmirror=True\nmax_parallel_downloads=10\ninstall_weak_deps=False\n' >> /etc/dnf/dnf.conf
           dnf install -y dnf-plugins-core
           dnf config-manager --set-enabled crb
-          if [ "${{ matrix.name }}" = "EL10" ]; then dnf install -y epel-release; fi
-          dnf install -y git tar gzip xz gcc pkgconf-pkg-config gtk3-devel ${{ matrix.webkit }}
+          dnf install -y epel-release
+          dnf install -y git tar gzip xz gcc pkgconf-pkg-config gtk3-devel webkit2gtk4.1-devel
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
