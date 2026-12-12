@@ -34,6 +34,8 @@ node scripts/build.mjs   # add --installer on Windows for the NSIS installer (ne
 
 `run-dev` installs the frontend's packages when they're missing or older than the lock file, then runs `scripts/dev.mjs`, which generates the bindings, builds the app with its icons, and serves the frontend from Vite with hot reload. Closing the window, or stopping the script, stops both. `GITREVENGE_DEV_PORT` picks another port than 5174.
 
+To drive the running app from a script, such as to check a change against a real repository, set `GITREVENGE_DEBUG_PORT` (Windows). It opens WebView2's debugging port, so Playwright or Puppeteer can attach to the window: `chromium.connectOverCDP('http://127.0.0.1:9333')`. A production build leaves the port out. To keep your own settings and repositories out of it, give that run its own `APPDATA` and `LOCALAPPDATA`. From the page, a script can call the Go API the way the bindings do: POST to `/wails/runtime` with `{ object: 0, method: 0, args: { 'call-id': '1', methodName: 'github.com/git-revenge/gitrevenge/internal/app.App.OpenRepo', args: [path] } }`.
+
 The Go binary embeds `frontend/dist`, so on a fresh clone build the frontend once before running Go tools directly. Then the tests:
 
 ```sh

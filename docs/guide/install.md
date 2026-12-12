@@ -10,7 +10,7 @@ Git Revenge is free, and there's nothing to sign up for. Download the Windows in
 
   The installer on the release, and the app in it, are signed by the project too. If you download it, SmartScreen may still warn you about a new release while its signature builds up a reputation: choose **More info**, then **Run anyway**. winget doesn't trigger that warning.
 
-- **macOS:** the disk image is signed and notarized, so it opens like any other app. With [Homebrew](https://brew.sh), install and update it from the project's tap instead:
+- **macOS:** macOS 13 (Ventura) or newer. The disk image is signed and notarized, so it opens like any other app. With [Homebrew](https://brew.sh), install and update it from the project's tap instead:
 
   ```sh
   brew install --cask git-revenge/tap/gitrevenge
@@ -47,7 +47,7 @@ git --version
 
 ## Linux
 
-Git Revenge supports Ubuntu 24.04, RHEL 9, and RHEL 10 with EPEL, or newer, on x86-64. RHEL 9 and 10 ship git 2.52. Ubuntu 24.04 ships 2.43, so it needs a newer git from the Git maintainers' PPA (below). Debian 13 ships 2.47 and no newer git is packaged for it, so Git Revenge 1.2 and later need Debian's next release.
+Git Revenge supports Ubuntu 24.04 and RHEL 10 with EPEL, or newer, on x86-64. RHEL 10 ships git 2.52. Ubuntu 24.04 ships 2.43, so it needs a newer git from the Git maintainers' PPA (below). Debian 13 ships 2.47 and no newer git is packaged for it, so Git Revenge 1.2 and later need Debian's next release. RHEL 9 only has WebKitGTK 4.0, which Git Revenge 1.3 and later can't use: on RHEL 9, AlmaLinux 9 or Rocky Linux 9, stay on 1.2.x, which the dnf repository keeps.
 
 The project keeps signed apt and dnf repositories at [packages.gitrevenge.com](https://packages.gitrevenge.com). Add one once, and Git Revenge updates along with the rest of your system. Installing also brings in what the app needs, including `git`.
 
@@ -75,9 +75,9 @@ EOF
 sudo apt update && sudo apt install gitrevenge
 ```
 
-### RHEL 9 and 10
+### RHEL 10
 
-On RHEL 10, [turn on EPEL](#rhel-10) first. Then:
+[Turn on EPEL](#epel-on-rhel-10) first. Then:
 
 ```sh
 sudo curl -fsSLo /etc/yum.repos.d/gitrevenge.repo \
@@ -102,10 +102,10 @@ Each release also has the packages as downloads. Install one with `sudo apt inst
 | System | Package |
 |---|---|
 | Ubuntu, Debian | `GitRevenge-<version>-linux-amd64.deb` |
-| RHEL 9 | `GitRevenge-<version>-el9.x86_64.rpm` |
+| RHEL 9 (1.2.x only) | `GitRevenge-<version>-el9.x86_64.rpm` |
 | RHEL 10 | `GitRevenge-<version>-el10.x86_64.rpm` |
 
-### RHEL 10
+### EPEL on RHEL 10
 
 Red Hat removed WebKitGTK from RHEL 10, so it has to come from [EPEL](https://docs.fedoraproject.org/en-US/epel/). Turn EPEL on before installing Git Revenge. On RHEL:
 
