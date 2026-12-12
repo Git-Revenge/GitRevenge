@@ -17,19 +17,21 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/git-revenge/gitrevenge/internal/appdirs"
 )
 
 // mu serialises writes, so two fetches finishing together don't lose one's times.
 var mu sync.Mutex
 
-// Dir returns the folder the files are kept in: GitRevenge/fetched under the operating
-// system's cache folder, or "" when there's no such folder, and then nothing is kept.
+// Dir returns the folder the files are kept in: fetched in the app's cache folder
+// (appdirs.Cache), or "" when there's no such folder, and then nothing is kept.
 func Dir() string {
-	base, err := os.UserCacheDir()
+	base, err := appdirs.Cache()
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(base, "GitRevenge", "fetched")
+	return filepath.Join(base, "fetched")
 }
 
 // fileFor names the file of the repository whose shared git directory is commonDir.

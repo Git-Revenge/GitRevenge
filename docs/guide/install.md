@@ -10,6 +10,8 @@ Git Revenge is free, and there's nothing to sign up for. Download the Windows in
 
   The installer on the release, and the app in it, are signed by the project too. If you download it, SmartScreen may still warn you about a new release while its signature builds up a reputation: choose **More info**, then **Run anyway**. winget doesn't trigger that warning.
 
+  To run it without installing, such as from a USB drive, download `GitRevenge-<version>-windows-amd64-portable.zip` instead. See [Portable on Windows](#portable-on-windows).
+
 - **macOS:** macOS 13 (Ventura) or newer. The disk image is signed and notarized, so it opens like any other app. With [Homebrew](https://brew.sh), install and update it from the project's tap instead:
 
   ```sh
@@ -169,7 +171,22 @@ Each file holds one repository's commit IDs and trailer text. Nothing is written
 
 The window remembers its layout, such as which panel a repository had open and the mode of its smart filter, in its web view's own storage, which names a repository by its path: `%APPDATA%\gitrevenge.exe` on Windows (the uninstaller removes it), `~/Library/WebKit/com.gitrevenge.gitrevenge` on macOS, and WebKitGTK's folder for the app, usually `~/.local/share/gitrevenge`, on Linux.
 
+The portable download keeps all of this in its own `data` folder instead; see below.
+
 Nothing else about your repositories is stored anywhere, and nothing is sent anywhere; see [what leaves your machine](#what-leaves-your-machine). If the file is ever damaged, the app moves it aside as `settings.json.corrupt-<timestamp>` and starts with defaults.
+
+
+## Portable on Windows
+
+Each release has a portable download for Windows, `GitRevenge-<version>-windows-amd64-portable.zip`. Unzip it anywhere, such as on a USB drive, and run `gitrevenge.exe`. Nothing is installed, and nothing is written to the computer it runs on: the empty `data` folder beside the app turns on portable mode, and settings, caches and the window's layout all go in it (`data\settings.json`, `data\cache`, `data\webview`). Delete the `data` folder and the app uses the computer's own folders, like an installed copy.
+
+The download doesn't include git. The app uses the git on the PATH, or the one that `gitPath` in `data\settings.json` names. A relative `gitPath` is taken from the app's folder, so a [PortableGit](https://git-scm.com/downloads/win) beside it is found wherever the drive is mounted:
+
+```json
+"gitPath": "PortableGit\\cmd\\git.exe"
+```
+
+It still needs WebView2, which comes with Windows 10 and 11, and git still reads its own global settings, such as your name and email, from your user folder. To update, replace `gitrevenge.exe` with the one from a newer download and keep `data`.
 
 ## What leaves your machine
 

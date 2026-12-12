@@ -19,6 +19,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/git-revenge/gitrevenge/internal/appdirs"
 )
 
 // keep is the most fingerprints kept for a repository; the oldest go first.
@@ -27,14 +29,14 @@ const keep = 500
 // mu serialises writes, so two resolutions saved together don't lose one.
 var mu sync.Mutex
 
-// Dir returns the folder the files are kept in: GitRevenge/conflicts under the operating
-// system's cache folder, or "" when there's no such folder, and then nothing is kept.
+// Dir returns the folder the files are kept in: conflicts in the app's cache folder
+// (appdirs.Cache), or "" when there's no such folder, and then nothing is kept.
 func Dir() string {
-	base, err := os.UserCacheDir()
+	base, err := appdirs.Cache()
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(base, "GitRevenge", "conflicts")
+	return filepath.Join(base, "conflicts")
 }
 
 // record is a repository's file.

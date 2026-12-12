@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/git-revenge/gitrevenge/internal/appdirs"
 	"github.com/git-revenge/gitrevenge/internal/askpass"
 	"github.com/git-revenge/gitrevenge/internal/git"
 	"github.com/git-revenge/gitrevenge/internal/session"
@@ -176,7 +177,7 @@ func discover(ctx context.Context, override string) Environment {
 	env := Environment{MinVersion: git.MinVersion.String()}
 	in, err := git.Discover(ctx)
 	if override != "" {
-		in, err = git.Probe(ctx, override)
+		in, err = git.Probe(ctx, appdirs.GitPath(override))
 	}
 	if in != nil {
 		env.GitPath = in.Path
