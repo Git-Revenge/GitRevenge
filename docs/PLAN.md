@@ -19,14 +19,14 @@ This document records the decisions from the initial requirements session (2026-
 
 ## Platforms
 
-- **Windows, macOS and Linux are first-class.** Linux means Ubuntu 24.04 with the Git PPA, RHEL 9, and RHEL 10 with EPEL, or newer ([ADR-0010](adr/0010-linux-first-class.md)). Debian is supported again from its next release, whose own git meets the minimum.
+- **Windows, macOS and Linux are first-class.** Linux means Ubuntu 24.04 with the Git PPA, and RHEL 10 with EPEL, or newer (RHEL 9 until 1.2.x) ([ADR-0010](adr/0010-linux-first-class.md)). Debian is supported again from its next release, whose own git meets the minimum.
 - Requires a system `git` **>= 2.50** (2.40 before 1.2.0). `git-lfs` is required for LFS features.
 
 ## Architecture
 
 | Concern | Decision | ADR |
 |---|---|---|
-| App shell | Wails v2 desktop app (WebView2 / WKWebView / WebKitGTK) | [0001](adr/0001-wails-desktop-shell.md) |
+| App shell | Wails 3 desktop app (WebView2 / WKWebView / WebKitGTK) | [0001](adr/0001-wails-desktop-shell.md), [0016](adr/0016-wails-3.md) |
 | Git engine | System `git` CLI behind a thin Go layer | [0002](adr/0002-system-git-cli.md) |
 | Frontend | Svelte 5 + TypeScript + Vite; canvas commit graph; CodeMirror 6 for diffs | [0003](adr/0003-svelte-canvas-graph.md) |
 | Credentials | Existing helpers first; askpass bridge into the UI | [0004](adr/0004-askpass-bridge.md) |
@@ -202,6 +202,6 @@ Not covered, and free to change in any release:
 - **Builds.** A GitHub Actions workflow is triggered by `v*` tags.
   - Windows: an NSIS installer, signed with the maintainer's Certum open source code signing certificate.
   - macOS: a universal `.dmg`, signed and notarized with the maintainer's Apple Developer account. A Homebrew tap (`git-revenge/tap`) follows the latest release.
-  - Linux: a `.deb` for Ubuntu and Debian, and an `.rpm` each for RHEL 9 and RHEL 10. Signed apt and dnf repositories at packages.gitrevenge.com ([Git-Revenge/packages](https://github.com/Git-Revenge/packages)) follow the latest stable release; a release notifies them and the tap as soon as it's published.
+  - Linux: a `.deb` for Ubuntu and Debian, and an `.rpm` for RHEL 10 (RHEL 9 had one until 1.2.x). Signed apt and dnf repositories at packages.gitrevenge.com ([Git-Revenge/packages](https://github.com/Git-Revenge/packages)) follow the latest stable release; a release notifies them and the tap as soon as it's published.
 - **Update check.** At startup the app asks the GitHub API for the latest release (no identifiers beyond a User-Agent) and shows a banner with a download link when it's a newer semver version. A dismissed version isn't announced again. The startup check can be turned off from the command palette; "Check for updates" always runs. There is no auto-update.
 - **Audience.** First the maintainer, then an internal team, then open source under Apache-2.0.

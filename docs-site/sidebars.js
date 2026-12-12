@@ -85,6 +85,7 @@ const sidebars = {
             { type: 'doc', id: 'adr/trailers-read-once-and-kept', label: 'ADR-0013 Trailers read once and kept' },
             { type: 'doc', id: 'adr/how-a-trailer-is-read', label: 'ADR-0014 How a trailer is read' },
             { type: 'doc', id: 'adr/diffs-and-merges-read-the-code', label: 'ADR-0015 Diffs and merges read the code' },
+            { type: 'doc', id: 'adr/wails-3', label: 'ADR-0016 Wails 3' },
           ],
         },
         {

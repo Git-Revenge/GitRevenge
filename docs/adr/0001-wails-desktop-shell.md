@@ -1,6 +1,6 @@
 # 0001 — Wails desktop shell
 
-- Status: Accepted. Linux became first-class in [ADR-0010](0010-linux-first-class.md), and it uses WebKitGTK.
+- Status: Accepted. Linux became first-class in [ADR-0010](0010-linux-first-class.md), and it uses WebKitGTK. From 1.3.0 the app is on Wails 3 ([ADR-0016](0016-wails-3.md)).
 - Date: 2026-10-28
 
 ## Context
