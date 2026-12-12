@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/git-revenge/gitrevenge/internal/appdirs"
 	"github.com/git-revenge/gitrevenge/internal/fsutil"
 )
 
@@ -304,13 +305,14 @@ func (s *Settings) RemoveRecent(path string) {
 }
 
 // DefaultPath returns the settings file location: %APPDATA%\GitRevenge\settings.json on
-// Windows and ~/Library/Application Support/GitRevenge/settings.json on macOS.
+// Windows (data\settings.json beside the exe in portable mode) and
+// ~/Library/Application Support/GitRevenge/settings.json on macOS.
 func DefaultPath() (string, error) {
-	dir, err := os.UserConfigDir()
+	dir, err := appdirs.Config()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, "GitRevenge", "settings.json"), nil
+	return filepath.Join(dir, "settings.json"), nil
 }
 
 // Read loads settings from path without opening a store, for reading a setting before the

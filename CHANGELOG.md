@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Added
 
+- A portable download for Windows: `GitRevenge-<version>-windows-amd64-portable.zip`. Unzipped with its `data` folder, the app keeps its settings, caches and window layout there and writes nothing to the computer it runs on. A relative `gitPath` in its settings finds a portable git beside it. (#1298)
 - The footer says how the repository on screen stores its data: **repo git 2** (SHA-1 objects, files refs), **repo git 3** (SHA-256, reftable), or the parts of a mix. Click it for the details. (#1296, #1297)
 
 ### Changed

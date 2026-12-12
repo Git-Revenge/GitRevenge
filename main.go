@@ -9,6 +9,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/git-revenge/gitrevenge/internal/app"
+	"github.com/git-revenge/gitrevenge/internal/appdirs"
 	"github.com/git-revenge/gitrevenge/internal/askpass"
 	"github.com/git-revenge/gitrevenge/internal/pathenv"
 )
@@ -44,8 +45,9 @@ func main() {
 		Services: []application.Service{application.NewService(a)},
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 		// Closing the window or Cmd+Q quits the whole app on macOS, as it does elsewhere (#176).
-		Mac:     application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
-		Windows: application.WindowsOptions{AdditionalBrowserArgs: devBrowserArgs()},
+		Mac: application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
+		// In portable mode the web view keeps its storage in the data folder too (#1298).
+		Windows: application.WindowsOptions{AdditionalBrowserArgs: devBrowserArgs(), WebviewUserDataPath: appdirs.WebView()},
 		Linux:   linuxAppOptions(),
 	})
 	win := wapp.Window.NewWithOptions(application.WebviewWindowOptions{

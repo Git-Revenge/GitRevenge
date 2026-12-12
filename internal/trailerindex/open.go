@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/git-revenge/gitrevenge/internal/appdirs"
 	"github.com/git-revenge/gitrevenge/internal/git"
 )
 
@@ -31,15 +32,15 @@ var (
 	opened = map[string]*Index{}
 )
 
-// Dir returns the folder index files are kept in: GitRevenge/trailers under the operating
-// system's cache folder. It's "" when there's no such folder, and indexes are then kept in
+// Dir returns the folder index files are kept in: trailers in the app's cache folder
+// (appdirs.Cache). It's "" when there's no such folder, and indexes are then kept in
 // memory only.
 func Dir() string {
-	base, err := os.UserCacheDir()
+	base, err := appdirs.Cache()
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(base, "GitRevenge", "trailers")
+	return filepath.Join(base, "trailers")
 }
 
 // fileFor names the index file of the repository whose shared git directory is commonDir.
