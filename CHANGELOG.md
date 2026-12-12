@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 ### Changed
 
 - Git Revenge is built on Wails 3. Settings, layout and open tabs carry over. (#1301, #1305)
+- On macOS, Git Revenge needs macOS 12 (Monterey) or newer, as Wails 3 does. (#1302)
+- On Windows, `gitrevenge.exe` has its version, product name and copyright in its file properties; they were empty before. (#1302)
 
 ### Removed
 

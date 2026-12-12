@@ -29,7 +29,7 @@ To run the app with hot reload, or build it to `build/bin/gitrevenge(.exe)` as i
 
 ```sh
 ./run-dev.sh          # or ./run-dev.ps1 in PowerShell
-go build -tags "production,$(cat build/tags)" -o build/bin/ .
+node scripts/build.mjs   # add --installer on Windows for the NSIS installer (needs makensis)
 ```
 
 `run-dev` installs the frontend's packages when they're missing or older than the lock file, then runs `scripts/dev.mjs`, which generates the bindings, builds the app with its icons, and serves the frontend from Vite with hot reload. Closing the window, or stopping the script, stops both. `GITREVENGE_DEV_PORT` picks another port than 5174.

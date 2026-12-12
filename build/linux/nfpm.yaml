@@ -1,5 +1,5 @@
-# Packages the binary that wails build leaves in build/bin. VERSION comes from the release
-# workflow, and so does RPM_WEBKIT, because RHEL 9 and 10 name WebKitGTK differently.
+# Packages the binary that scripts/build.mjs leaves in build/bin. VERSION comes from the
+# release workflow.
 name: gitrevenge
 arch: amd64
 platform: linux
@@ -46,7 +46,7 @@ overrides:
     depends:
       - git >= 2.50
       - gtk3
-      - ${RPM_WEBKIT}
+      - webkit2gtk4.1
     recommends:
       - git-lfs
       - xdg-utils
