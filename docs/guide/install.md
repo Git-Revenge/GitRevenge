@@ -75,9 +75,9 @@ EOF
 sudo apt update && sudo apt install gitrevenge
 ```
 
-### RHEL 10
+### RHEL, AlmaLinux and Rocky Linux
 
-[Turn on EPEL](#epel-on-rhel-10) first. Then:
+On RHEL 10 and its rebuilds, [turn on EPEL](#rhel-10) first. Then:
 
 ```sh
 sudo curl -fsSLo /etc/yum.repos.d/gitrevenge.repo \
@@ -85,7 +85,7 @@ sudo curl -fsSLo /etc/yum.repos.d/gitrevenge.repo \
 sudo dnf install gitrevenge
 ```
 
-The first time, dnf asks you to accept the repository's key. AlmaLinux and Rocky Linux use the same commands.
+The first time, dnf asks you to accept the repository's key.
 
 ### The signing key
 
@@ -105,7 +105,7 @@ Each release also has the packages as downloads. Install one with `sudo apt inst
 | RHEL 9 (1.2.x only) | `GitRevenge-<version>-el9.x86_64.rpm` |
 | RHEL 10 | `GitRevenge-<version>-el10.x86_64.rpm` |
 
-### EPEL on RHEL 10
+### RHEL 10
 
 Red Hat removed WebKitGTK from RHEL 10, so it has to come from [EPEL](https://docs.fedoraproject.org/en-US/epel/). Turn EPEL on before installing Git Revenge. On RHEL:
 
