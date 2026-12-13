@@ -1,24 +1,23 @@
 // @ts-check
-const { execSync } = require('child_process');
 const risInk = require('./src/prism/ris-ink');
 const repoLinks = require('./src/remark/repo-links');
 
-// The version shown in the navbar is the newest stable release tag, never a release
-// candidate. A checkout without tags (a shallow clone) shows "dev".
-function latestStableTag() {
+// The released versions of the docs, newest first: every stable tag from v1.0.0 on, never a
+// release candidate. scripts/versions.mjs makes them from the tags before every build
+// (#1317). The newest is the default, at /docs/; main's docs are "Next", at /docs/next/.
+// With none (a checkout without tags, or `npm start` before `npm run versions`), main's docs
+// are at /docs/.
+function releasedVersions() {
   try {
-    const tags = execSync("git -c versionsort.suffix=- tag --list 'v[0-9]*' --sort=-v:refname", {
-      stdio: ['ignore', 'pipe', 'ignore'],
-    })
-      .toString()
-      .split('\n')
-      .filter((tag) => /^v\d+\.\d+\.\d+$/.test(tag));
-    return tags[0] || 'dev';
+    return require('./versions.json');
   } catch {
-    return 'dev';
+    return [];
   }
 }
-const version = latestStableTag();
+const versions = releasedVersions();
+
+// The newest release, which the footer shows.
+const version = versions.length > 0 ? `v${versions[0]}` : 'dev';
 
 // The site is served at the root of gitrevenge.com (GitHub Pages, with static/CNAME naming
 // the domain), so every build uses /. BASE_URL overrides it.
@@ -71,7 +70,17 @@ const config = {
         docs: {
           path: '../docs',
           sidebarPath: require.resolve('./sidebars.js'),
-          editUrl: ({ docPath }) => `https://github.com/Git-Revenge/GitRevenge/edit/main/docs/${docPath}`,
+          lastVersion: versions[0] || 'current',
+          versions: {
+            current: {
+              label: 'Next',
+              path: versions.length > 0 ? 'next' : '',
+              banner: versions.length > 0 ? 'unreleased' : 'none',
+            },
+          },
+          // Only Next can be edited: a released version's docs are what its tag holds.
+          editUrl: ({ version, docPath }) =>
+            version === 'current' ? `https://github.com/Git-Revenge/GitRevenge/edit/main/docs/${docPath}` : undefined,
           beforeDefaultRemarkPlugins: [repoLinks],
         },
         blog: false,
@@ -110,9 +119,9 @@ const config = {
             position: 'left',
           },
           {
-            type: 'html',
+            type: 'docsVersionDropdown',
             position: 'right',
-            value: `<span class="navbar-version-badge">${version}</span>`,
+            className: 'navbar-version-dropdown',
           },
           {
             href: 'https://github.com/sponsors/risadams',

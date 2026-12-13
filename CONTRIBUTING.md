@@ -52,7 +52,7 @@ On Linux, the app needs GTK and WebKitGTK to build (on Ubuntu or Debian: `sudo a
 
 A build to hand to anyone takes the tags in `build/tags`, which pick the grammars diffs read code with and keep copyleft grammar code out. Adding a language means adding its `grammar_subset_` tag there; a test in `internal/semdiff` checks the two agree.
 
-The user guide at [gitrevenge.com](https://gitrevenge.com) is built from `docs/` by `docs-site/`. To preview it: `cd docs-site && npm ci && npm start`.
+The user guide at [gitrevenge.com](https://gitrevenge.com) is built from `docs/` by `docs-site/`. To preview it: `cd docs-site && npm ci && npm start`. The site is versioned: it opens on the newest release, and `docs/` on `main` is the version called Next, at `/docs/next/`. Each release's docs are built from its tag by `npm run versions`, which `npm run build` runs first; `npm start` shows only `docs/` until you've run it.
 
 ## Guidelines
 

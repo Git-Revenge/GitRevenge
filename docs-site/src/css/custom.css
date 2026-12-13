@@ -421,8 +421,9 @@ div[class^="codeBlockTitle"] {
   background: transparent !important;
 }
 
-/* ─── Navbar version badge ───────────────────────────── */
-.navbar-version-badge {
+/* ─── Navbar version dropdown ────────────────────────── */
+/* The docs version being read: the newest release, an older one, or Next (#1317). */
+.navbar__link.navbar-version-dropdown {
   font-family: 'JetBrains Mono Variable', monospace;
   font-size: 0.7rem;
   letter-spacing: 0.04em;
@@ -434,7 +435,7 @@ div[class^="codeBlockTitle"] {
   white-space: nowrap;
 }
 
-[data-theme='dark'] .navbar-version-badge {
+[data-theme='dark'] .navbar__link.navbar-version-dropdown {
   background: #2e2826;
   border-color: rgba(240, 230, 210, 0.12);
   color: #9a9088;
