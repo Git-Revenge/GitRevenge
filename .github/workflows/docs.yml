@@ -4,8 +4,11 @@ name: docs
 # docs gets a build, so a broken link is found before merging; a push to main publishes the
 # site to the gh-pages branch.
 #
-# A release tag publishes it too, because the navbar shows the newest release. GitHub
-# doesn't apply the paths filter below to tag pushes, so every release tag runs this.
+# The site is versioned (#1317): /docs/ is the newest stable release, older releases from 1.0.0
+# on are in the version menu, and main's docs are "Next". scripts/versions.mjs builds each
+# release's docs from its tag, so a release tag publishes the site too, and that release
+# becomes the default. GitHub doesn't apply the paths filter below to tag pushes, so every
+# release tag runs this.
 on:
   push:
     branches: [main]
@@ -37,8 +40,8 @@ jobs:
     permissions:
       contents: write # to push gh-pages; pull requests only build
     steps:
-      # Full history, so the navbar can show the newest release tag. Every run that
-      # publishes builds main, whatever pushed.
+      # Full history and tags, since every release's docs are built from its tag. Every run
+      # that publishes builds main, whatever pushed.
       # The screenshots in docs/img are in LFS. Without them the build still succeeds: it inlines
       # each small pointer file as a data URI, and the published images are broken.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,6 +49,27 @@ jobs:
           fetch-depth: 0
           lfs: true
           ref: ${{ github.event_name != 'pull_request' && 'main' || '' }}
+      # Each release's pages show the screenshots it shipped with, which are in LFS too.
+      # Release tags never move, so their LFS objects are cached under the list of releases,
+      # and only a new release's are downloaded (about 70 MB for 1.0.0 to 1.2.3).
+      # scripts/versions.mjs fails the build if one is still a pointer.
+      - name: List the releases
+        id: releases
+        run: |
+          tags=$(git tag --list 'v[0-9]*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | grep -Ev '^v0\.' | sort -V | tr '\n' ' ' || true)
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+          echo "key=docs-lfs-$(echo "$tags" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .git/lfs/objects
+          key: ${{ steps.releases.outputs.key }}
+          restore-keys: docs-lfs-
+      - name: Fetch every release's screenshots
+        if: steps.releases.outputs.tags != ''
+        env:
+          TAGS: ${{ steps.releases.outputs.tags }}
+        # TAGS is a space-separated list of tags, split into arguments on purpose.
+        run: git lfs fetch --include "docs/img/**" origin $TAGS
       - name: Check the screenshots are real images
         run: |
           if grep -rlI 'git-lfs.github.com/spec' docs/img; then

@@ -1,3 +1,7 @@
 node_modules/
 .docusaurus/
 build/
+# Made from the release tags by scripts/versions.mjs before each build.
+versioned_docs/
+versioned_sidebars/
+versions.json
