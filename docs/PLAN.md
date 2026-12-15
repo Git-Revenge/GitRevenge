@@ -160,6 +160,7 @@ Two fixes from this run (#78): `git log` starts only from tags HEAD can't reach,
 12. **1.0.0:** experimental Map and Horizontal views, more rendered previews, a signed Windows installer, winget, and the [version promise](#what-a-version-promises).
 13. **1.1.0 Smart filters and mailmap:** People and the mailmap, smart filters read from commit trailers (a panel, a graph filter, pinned keys, Trailer care), the Map's Authors mode, and a `gitrevenge` command.
 14. **1.2.0 Release Polish and feature requests:** diffs that read the code in 47 languages (changed words, moves, renames and formatting told apart) and a conflict tool that suggests what it can combine, Find in files and the history search, blame through time, a timeline for a folder or file, patches and range-diff, clone options for big repositories, a pass on remotes, Settings rebuilt, interface and code fonts and sizes, code colours, and four themes.
+15. **1.3.0:** the move to Wails 3 ([ADR-0016](adr/0016-wails-3.md)), a portable download for Windows, the repository's git format in the footer, and docs for each release.
 
 [CHANGELOG.md](../CHANGELOG.md) says what each release changed.
 
@@ -183,7 +184,7 @@ From 1.0.0, Git Revenge follows [semantic versioning](https://semver.org/). It's
 
 - **Your settings.** A newer 1.x reads the `settings.json` an older one wrote, keeping your settings, project groups, recent repositories and open tabs. A 1.x may add settings; it doesn't drop or reinterpret one.
 - **Repository settings in git config.** The `gitrevenge.*` keys (branch kinds, hidden branches, smart links, cleanup and notes options) keep their names and meaning, so a repository set up by one 1.x works the same in the next, and so do teammates on different 1.x versions.
-- **What it runs on.** The systems under [Platforms](#platforms) and the minimum git. Dropping one waits for a major version, unless its vendor has ended support for it. One exception, decided on 2026-11-26: 1.2.0 raises the minimum git from 2.40 to 2.50, for partial clones. That leaves Debian 13, whose git is 2.47, until its next release, and Ubuntu 24.04 needs the Git PPA.
+- **What it runs on.** The systems under [Platforms](#platforms) and the minimum git. Dropping one waits for a major version, unless its vendor has ended support for it. One exception, decided on 2026-11-26: 1.2.0 raises the minimum git from 2.40 to 2.50, for partial clones. That leaves Debian 13, whose git is 2.47, until its next release, and Ubuntu 24.04 needs the Git PPA. A second, decided on 2026-12-12: 1.3.0 drops RHEL 9, whose only WebKitGTK, 4.0, Wails 3 can't use ([ADR-0016](adr/0016-wails-3.md)). People on RHEL 9 stay on 1.2.x, which the dnf repository keeps for them.
 - **How git is used.** Git Revenge keeps running your own `git`, with your config, hooks, credential helpers and SSH agent.
 - **Where it installs.** The install locations, the package names (`gitrevenge` in apt, dnf and Homebrew), and the repository and signing key at packages.gitrevenge.com.
 
