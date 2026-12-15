@@ -6,16 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-15
+
 ### Added
 
-- A portable download for Windows: `GitRevenge-<version>-windows-amd64-portable.zip`. Unzipped with its `data` folder, the app keeps its settings, caches and window layout there and writes nothing to the computer it runs on. A relative `gitPath` in its settings finds a portable git beside it. (#1298)
+- A portable download for Windows: `GitRevenge-<version>-windows-amd64-portable.zip`. Unzipped with its `data` folder, the app keeps its settings, caches and window layout there and writes nothing to the computer it runs on. A relative `gitPath` in its settings finds a portable git beside it. (#1298, #1316)
 - The footer says how the repository on screen stores its data: **repo git 2** (SHA-1 objects, files refs), **repo git 3** (SHA-256, reftable), or the parts of a mix. Click it for the details. (#1296, #1297)
 
 ### Changed
 
 - Git Revenge is built on Wails 3. Settings, layout and open tabs carry over. (#1301, #1305)
-- On macOS, the app says it needs macOS 13 (Ventura) or newer: the Go it is built with already did, and Wails 3 needs 12. (#1302)
-- On Windows, `gitrevenge.exe` has its version, product name and copyright in its file properties; they were empty before. (#1302)
+- On macOS, the app says it needs macOS 13 (Ventura) or newer: the Go it is built with already did, and Wails 3 needs 12. (#1302, #1311)
+- On Windows, `gitrevenge.exe` has its version, product name and copyright in its file properties; they were empty before. (#1302, #1311)
 
 ### Removed
 
@@ -618,7 +620,8 @@ The foundation: open a repository and read its history fast.
 - Search commits by message, author or SHA.
 - Works with the `git` you have installed, and checks its version.
 
-[Unreleased]: https://github.com/Git-Revenge/GitRevenge/compare/v1.2.3...HEAD
+[Unreleased]: https://github.com/Git-Revenge/GitRevenge/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/Git-Revenge/GitRevenge/compare/v1.2.3...v1.3.0
 [1.2.3]: https://github.com/Git-Revenge/GitRevenge/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/Git-Revenge/GitRevenge/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/Git-Revenge/GitRevenge/compare/v1.2.0...v1.2.1
