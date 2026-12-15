@@ -49,7 +49,8 @@ jobs:
           # trust scan's settings.txt and semdiff's testdata), its modules, the Wails project
           # and packaging; the generated bindings live under frontend/ and count for both.
           if echo "$files" | grep -qE '\.go$|^internal/|^go\.(mod|sum)$|^wails\.json$|^build/|^\.golangci|^frontend/bindings/'; then go=true; fi
-          if echo "$files" | grep -qE '^frontend/'; then frontend=true; fi
+          # The frontend, and the build scripts, whose tests run in the Frontend job.
+          if echo "$files" | grep -qE '^frontend/|^scripts/'; then frontend=true; fi
           echo "go=$go" >> "$GITHUB_OUTPUT"
           echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
 
@@ -72,6 +73,9 @@ jobs:
       - run: npm run check
       - run: npm run lint
       - run: npm test
+      # The build scripts' own tests. The checkout has no tags, so the version test takes the
+      # path a shallow clone does (#1325).
+      - run: node --test ../scripts/*.test.mjs
       - run: npm run build
       - run: npm run bundle-budget
 
