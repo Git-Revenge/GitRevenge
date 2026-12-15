@@ -163,3 +163,23 @@ test.describe('only some folders', () => {
     await expect(dialog(page).locator('.folders .name')).toHaveText(['arch/x86/'])
   })
 })
+
+// gitrevenge clone <url> [<folder>] (#1329) opens the dialog filled in. Nothing is cloned until
+// the user says.
+test.describe('the clone dialog from the command line', () => {
+  test('takes the URL, and names the folder from it', async ({ page }) => {
+    await open(page, 'cloneDialog', { cloneAt: { url: URL, dir: '' }, responses: { HomeDir: 'A:\\src', CloneName: 'linux' } })
+    await expect(page.getByLabel('Repository URL')).toHaveValue(URL)
+    await expect(page.getByLabel('Folder name')).toHaveValue('linux')
+    expect(await calls(page, 'Clone')).toHaveLength(0)
+    await cloneButton(page).click()
+    expect(await sent(page)).toEqual([URL, 'A:\\src', 'linux', plain])
+  })
+
+  test('takes the folder named, over the one from the URL', async ({ page }) => {
+    await open(page, 'cloneDialog', { cloneAt: { url: URL, dir: 'B:\\work\\kernel' }, responses: { HomeDir: 'A:\\src', CloneName: 'linux' } })
+    await expect(page.getByLabel('Folder name')).toHaveValue('kernel')
+    await cloneButton(page).click()
+    expect(await sent(page)).toEqual([URL, 'B:\\work', 'kernel', plain])
+  })
+})

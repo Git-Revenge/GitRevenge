@@ -35,11 +35,16 @@ func main() {
 		os.Exit(code)
 	}
 
+	// What the command line asks for, such as gitrevenge . or gitrevenge log <file> (#1327,
+	// #1329). --version and --help print and exit here, without starting anything.
+	cl := app.ReadCommandLine(os.Args[1:], app.CommandLineDir())
+	if cl.Print != "" {
+		os.Exit(printToTerminal(cl.Print))
+	}
+
 	carryOverWebStorage()
 
 	a := app.New()
-	// Folders named on the command line, such as gitrevenge . (#1327).
-	paths := app.PathsToOpen(os.Args[1:], app.CommandLineDir())
 
 	wapp := application.New(application.Options{
 		Name:     "Git Revenge",
@@ -47,7 +52,7 @@ func main() {
 		Services: []application.Service{application.NewService(a)},
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 		// When Git Revenge is already running, this launch hands it the paths and exits here.
-		SingleInstance: singleInstance(a, paths),
+		SingleInstance: singleInstance(a, cl.Requests),
 		// Closing the window or Cmd+Q quits the whole app on macOS, as it does elsewhere (#176).
 		Mac: application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 		// In portable mode the web view keeps its storage in the data folder too (#1298).
@@ -70,7 +75,7 @@ func main() {
 		Linux:          linuxWindowOptions(),
 	})
 	app.AttachWindow(a, win)
-	app.OpenFromCommandLine(a, paths, false)
+	app.FromCommandLine(a, cl.Requests, false)
 	quitWhenDevRunnerGoes(wapp)
 
 	if err := wapp.Run(); err != nil {

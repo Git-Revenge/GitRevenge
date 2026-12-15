@@ -14,6 +14,8 @@ export interface Scenario {
   /** Methods that take this long to answer, in milliseconds. */
   delays?: Record<string, number>
   graphRows?: number
+  /** What gitrevenge clone <url> [<folder>] fills the clone dialog in with (#1329). */
+  cloneAt?: { url: string; dir: string }
   /** The graph's rows as given, for a test about lanes; graphRows draws one straight lane. */
   graphData?: unknown[]
   /** Where Save as patches starts (#1021). */

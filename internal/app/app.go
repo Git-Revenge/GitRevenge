@@ -42,8 +42,8 @@ type App struct {
 	trustAsk trustQuestions
 	// chosen holds the files picked in a file dialog (see chosenFiles).
 	chosen chosenFiles
-	// cmdline holds paths named on the command line until the window opens them (#1327).
-	cmdline pathsToOpen
+	// cmdline holds requests from the command line until the window takes them (#1327, #1329).
+	cmdline commandLine
 	// patches holds the files of patches open in previews (#1022).
 	patches patchSets
 	// applied holds each repository's last diff applied, for its Undo (#1024).

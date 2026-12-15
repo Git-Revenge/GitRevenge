@@ -1823,6 +1823,15 @@ export function RepoPreferences(path: string): $CancellablePromise<$models.RepoP
 }
 
 /**
+ * RepoRelative returns file as a path inside the repository at root, with forward slashes,
+ * for gitrevenge log and blame. Symbolic links in either are followed first, since git
+ * gives the root with them resolved.
+ */
+export function RepoRelative(root: string, file: string): $CancellablePromise<string> {
+    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.RepoRelative", root, file);
+}
+
+/**
  * RepoState returns the operation in progress in the repository at path, if any.
  */
 export function RepoState(path: string): $CancellablePromise<$models.RepoState> {
@@ -1835,6 +1844,14 @@ export function RepoState(path: string): $CancellablePromise<$models.RepoState> 
  */
 export function RepoStorage(path: string): $CancellablePromise<$models.RepoStorage> {
     return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.RepoStorage", path);
+}
+
+/**
+ * ResolveCommit returns the full id of the commit rev names in the repository at path, for
+ * gitrevenge show: a hash or a prefix of one, a branch, a tag, HEAD~2 and the like.
+ */
+export function ResolveCommit(path: string, rev: string): $CancellablePromise<string> {
+    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.ResolveCommit", path, rev);
 }
 
 /**
@@ -2518,18 +2535,18 @@ export function Submodules(path: string): $CancellablePromise<git$0.Submodule[] 
 }
 
 /**
+ * TakeCommandLine returns the requests from the command line that the window hasn't taken
+ * yet, once, in the order they were made.
+ */
+export function TakeCommandLine(): $CancellablePromise<$models.Request[] | null> {
+    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.TakeCommandLine");
+}
+
+/**
  * TakeConflictSide resolves a file with one whole side: "ours" or "theirs".
  */
 export function TakeConflictSide(path: string, file: string, side: string): $CancellablePromise<void> {
     return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.TakeConflictSide", path, file, side);
-}
-
-/**
- * TakePathsToOpen returns the paths named on the command line that the window hasn't opened
- * yet, once, in the order they were named.
- */
-export function TakePathsToOpen(): $CancellablePromise<string[] | null> {
-    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.TakePathsToOpen");
 }
 
 /**

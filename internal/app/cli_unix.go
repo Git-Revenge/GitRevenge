@@ -7,16 +7,18 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
-// installLauncher writes script as the command at target and returns what to tell the user.
-// A command the app didn't write is left alone: a link, such as Homebrew makes (also looked
-// for at each of others), or a file without launcherMark. When the folder can't be written
-// as this user, the script goes to a temporary file and asAdmin copies it into place.
-// asAdmin returns errCancelled when the user turns down the password prompt.
-func installLauncher(target, script string, others []string, asAdmin func(src, target string) error) (string, error) {
-	for _, p := range append([]string{target}, others...) {
+// installLauncher writes script as the command at each of targets (gitrevenge, and git-revenge
+// for git revenge) and returns what to tell the user. A command the app didn't write is left
+// alone: a link, such as Homebrew makes (also looked for at each of others), or a file
+// without launcherMark. When the folder can't be written as this user, the script goes to a
+// temporary file and asAdmin copies it to every target, behind one password prompt. asAdmin
+// returns errCancelled when the user turns down the password prompt.
+func installLauncher(targets []string, script string, others []string, asAdmin func(src string, targets []string) error) (string, error) {
+	for _, p := range append(slices.Clone(targets), others...) {
 		info, err := os.Lstat(p)
 		if err != nil {
 			continue
@@ -25,15 +27,26 @@ func installLauncher(target, script string, others []string, asAdmin func(src, t
 			return "A gitrevenge command is already installed at " + p + ", by Homebrew or by hand. It was left as it is.", nil
 		}
 	}
-	switch existing, err := os.ReadFile(target); {
-	case err == nil && string(existing) == script:
+	current := 0
+	for _, target := range targets {
+		switch existing, err := os.ReadFile(target); {
+		case err == nil && string(existing) == script:
+			current++
+		case err == nil && !strings.Contains(string(existing), launcherMark):
+			return "", userError("There's already a different " + filepath.Base(target) + " command at " + target + ". Remove it first if you want this one.")
+		}
+	}
+	if current == len(targets) {
 		return "The gitrevenge command is already installed.", nil
-	case err == nil && !strings.Contains(string(existing), launcherMark):
-		return "", userError("There's already a different gitrevenge command at " + target + ". Remove it first if you want this one.")
 	}
 
-	const installed = "The gitrevenge command is installed. A new terminal window has it."
-	err := writeLauncher(target, script)
+	const installed = "The gitrevenge command is installed, and git revenge with it. A new terminal window has them."
+	var err error
+	for _, target := range targets {
+		if err = writeLauncher(target, script); err != nil {
+			break
+		}
+	}
 	if err == nil {
 		return installed, nil
 	}
@@ -52,7 +65,7 @@ func installLauncher(target, script string, others []string, asAdmin func(src, t
 	if err != nil {
 		return "", err
 	}
-	switch err := asAdmin(tmp.Name(), target); {
+	switch err := asAdmin(tmp.Name(), targets); {
 	case errors.Is(err, errCancelled):
 		return "", nil
 	case err != nil:

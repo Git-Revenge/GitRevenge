@@ -216,7 +216,9 @@
 {/if}
 
 {#if commands.cloneOpen}
-  <Lazy load={() => import('./lib/CloneDialog.svelte')} onClose={() => (commands.cloneOpen = false)} />
+  {#key commands.cloneSeq}
+    <Lazy load={() => import('./lib/CloneDialog.svelte')} onClose={() => (commands.cloneOpen = false)} />
+  {/key}
 {/if}
 
 <div class="shell">

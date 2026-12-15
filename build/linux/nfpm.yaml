@@ -16,6 +16,10 @@ contents:
     dst: /usr/bin/gitrevenge
     file_info:
       mode: 0755
+  # git revenge (#1329): git runs git-revenge for it.
+  - src: /usr/bin/gitrevenge
+    dst: /usr/bin/git-revenge
+    type: symlink
   - src: build/linux/gitrevenge.desktop
     dst: /usr/share/applications/gitrevenge.desktop
     file_info:

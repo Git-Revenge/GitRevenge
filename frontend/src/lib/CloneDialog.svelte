@@ -7,6 +7,7 @@
   import { errorText } from './errors'
   import { dayOfSince, lastYear } from './filters/history'
   import { prefs } from './prefs.svelte'
+  import { commands } from './commands.svelte'
   import { session } from './session.svelte'
   import Busy from './ui/Busy.svelte'
   import Icon from './ui/Icon.svelte'
@@ -18,13 +19,17 @@
   const uid = $props.id()
   const dirOf = (p: string) => p.replace(/[\\/][^\\/]*$/, '')
 
-  let url = $state('')
-  // Start in the clone folder from Settings, else the folder holding the most recently opened
-  // repository, else the home folder (filled in on mount, below).
-  let parent = $state(prefs.cloneDir || (session.recent[0] ? dirOf(session.recent[0].path) : ''))
-  let name = $state('')
+  // What gitrevenge clone <url> [<folder>] filled in (#1329), taken once.
+  const at = commands.cloneAt
+  commands.cloneAt = null
+  let url = $state(at?.url ?? '')
+  // Start in the folder named on the command line, else the clone folder from Settings, else
+  // the folder holding the most recently opened repository, else the home folder (filled in
+  // on mount, below).
+  let parent = $state(at?.dir ? dirOf(at.dir) : prefs.cloneDir || (session.recent[0] ? dirOf(session.recent[0].path) : ''))
+  let name = $state(at?.dir ? at.dir.replace(/^.*[\\/]/, '') : '')
   /** True once the user types a name, so it stops following the URL. */
-  let nameEdited = $state(false)
+  let nameEdited = $state(!!at?.dir)
   let running = $state(false)
   let progress = $state('')
   let error = $state('')
@@ -129,6 +134,8 @@
   }
 
   onMount(() => {
+    // A URL filled in names the folder, as typing it would.
+    if (url && !nameEdited) void onUrl()
     if (!parent)
       HomeDir()
         .then((home) => {

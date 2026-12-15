@@ -7,7 +7,10 @@ import {
   RepoInfo,
   RestoreSession,
   SetActiveRepo,
-  TakePathsToOpen,
+  Init,
+  RepoRelative,
+  ResolveCommit,
+  TakeCommandLine,
   TakeProblem,
   TakeTrustQuestion,
   TrustRepo,
@@ -17,6 +20,9 @@ import { errorText } from './errors'
 import { onBackend, type BackendEvents } from './events'
 import { fromText, type Problem } from './problem'
 import { forgetRepoReads } from './repoReads'
+import { cmdlineAsks } from './cmdlineAsk.svelte'
+import { commands } from './commands.svelte'
+import { findAsk } from './find/findAsk.svelte'
 
 /** Open tabs, the active tab and recent repos, mirrored from the Go session manager. */
 class Session {
@@ -69,7 +75,7 @@ class Session {
   async restore() {
     this.listen()
     await this.restoreTabs()
-    // Then what the command line named, which ends up the tab on screen (#1327).
+    // Then what the command line asked for, which ends up the tab on screen (#1327, #1329).
     this.restored = true
     await this.openNamed()
   }
@@ -121,8 +127,15 @@ class Session {
   }
 
   async open(path: string) {
+    await this.openTab(path)
+  }
+
+  /** Opens the repository holding path, or switches to it, and returns its tab; or nothing,
+   * when it couldn't be opened or asks the trust question first. */
+  private async openTab(path: string): Promise<app.RepoTab | undefined> {
     const tab = await this.opening(() => OpenRepo(path))
     if (tab) this.add(tab)
+    return tab
   }
 
   /**
@@ -149,35 +162,42 @@ class Session {
     const question = this.trustQuestion
     if (!question) return
     this.trustQuestion = null
+    const held = this.held
+    this.held = null
     const trusted = await this.run(() => TrustRepo(question.path).then(() => true))
-    if (trusted) await this.open(question.path)
+    // A command line's request that waited on the question is done now, from the start.
+    if (trusted && held) this.named.unshift(held)
+    else if (trusted) await this.open(question.path)
     await this.openNext()
   }
 
   /** The user doesn't: the repository stays closed, and nothing in it has run. */
   declineTrust() {
     this.trustQuestion = null
+    this.held = null
     void this.openNext()
   }
 
-  /** Paths named on the command line and not opened yet (#1327). */
-  private named: string[] = []
-  /** Whether last session's tabs are back, before which named paths wait. */
+  /** Requests from the command line not done yet (#1327, #1329). */
+  private named: app.Request[] = []
+  /** The request whose repository the trust question is about. */
+  private held: app.Request | null = null
+  /** Whether last session's tabs are back, before which requests wait. */
   private restored = false
-  /** Whether openNext is working through the named paths. */
+  /** Whether openNext is working through the requests. */
   private openingNamed = false
 
-  /** Opens the repositories named on the command line: as the app starts, and when another
-   * gitrevenge command hands this window its paths (#1327). */
+  /** Does what the command line asked for: as the app starts, and when another gitrevenge
+   * command hands this window its requests (#1327, #1329). */
   async openNamed() {
     if (!this.restored) return
-    this.named.push(...((await this.run(() => TakePathsToOpen())) ?? []))
+    this.named.push(...((await this.run(() => TakeCommandLine())) ?? []))
     await this.openNext()
   }
 
-  /** Opens the named paths one at a time, in order, so the last is the tab on screen. One that
-   * asks the trust question holds the rest until it's answered. A path that can't be opened
-   * keeps its message in the banner, which opening the next one would otherwise clear. */
+  /** Does the requests one at a time, in order, so the last one's tab is on screen. One that
+   * asks the trust question holds the rest until it's answered. A request that fails keeps
+   * its message in the banner, which opening the next one would otherwise clear. */
   private async openNext() {
     if (this.openingNamed) return
     this.openingNamed = true
@@ -185,13 +205,70 @@ class Session {
     try {
       while (this.named.length > 0 && !this.trustQuestion) {
         const before = this.problem
-        await this.open(this.named.shift()!)
+        const r = this.named.shift()!
+        await this.request(r)
+        if (this.trustQuestion) this.held = r
         if (this.problem && this.problem !== before) failed = this.problem
       }
     } finally {
       this.openingNamed = false
     }
     if (failed && !this.problem) this.problem = failed
+  }
+
+  /** Does one request from the command line. */
+  private async request(r: app.Request) {
+    switch (r.kind) {
+      case 'open':
+        await this.open(r.path)
+        return
+      case 'problem':
+        this.error = r.problem ?? ''
+        return
+      case 'clone':
+        commands.openClone(r.url ?? '', r.path)
+        return
+      case 'init':
+        await this.init(r.path)
+        return
+    }
+    // The rest are done in a repository: the one holding the file, or the folder's.
+    const named = r.kind === 'log' || r.kind === 'blame'
+    const tab = await this.openTab(named ? folderOf(r.path) : r.path)
+    if (!tab) return
+    const path = tab.path
+    switch (r.kind) {
+      case 'log':
+      case 'blame': {
+        const file = await this.run(() => RepoRelative(path, r.path))
+        if (file === undefined) return
+        cmdlineAsks.add(r.kind === 'log' ? { path, kind: 'log', file } : { path, kind: 'blame', file, line: r.line ?? 0 })
+        return
+      }
+      case 'show': {
+        const commit = await this.run(() => ResolveCommit(path, r.rev ?? ''))
+        if (commit) cmdlineAsks.add({ path, kind: 'show', commit })
+        return
+      }
+      case 'apply':
+        cmdlineAsks.add({ path, kind: 'apply', files: r.files ?? [] })
+        return
+      case 'search':
+        findAsk.show(path, r.text ?? '')
+        return
+    }
+  }
+
+  /** gitrevenge init: creates a repository in dir and opens it. A folder that already is one
+   * just opens, as git init leaves it as it was. */
+  private async init(dir: string) {
+    try {
+      await this.open(await Init(dir, ''))
+    } catch (e) {
+      // Init's own words for a folder that already holds a .git.
+      if (errorText(e).includes('already a git repository')) await this.open(dir)
+      else await this.run(() => Promise.reject(e))
+    }
   }
 
   async close(path: string) {
@@ -289,6 +366,13 @@ class Session {
       return undefined
     }
   }
+}
+
+/** The folder a file is in: C:\\src\\main.c's is C:\\src, and a drive's root keeps its slash. */
+export function folderOf(file: string): string {
+  const dir = file.replace(/[\\/][^\\/]*$/, '')
+  if (dir === '') return file.startsWith('/') ? '/' : file
+  return /^[A-Za-z]:$/.test(dir) ? dir + '\\' : dir
 }
 
 export const session = new Session()

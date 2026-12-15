@@ -7,7 +7,9 @@ import (
 
 func TestLauncherScriptOpensTheBundle(t *testing.T) {
 	got := launcherScript("/Applications/Git Revenge.app")
-	want := "#!/bin/sh\n" + launcherMark + "\nexec /usr/bin/open -n -a '/Applications/Git Revenge.app' --env GITREVENGE_CWD=\"$PWD\" --args \"$@\"\n"
+	want := "#!/bin/sh\n" + launcherMark + "\n" +
+		"case \"$1\" in --version|-v|--help|-h) exec '/Applications/Git Revenge.app/Contents/MacOS/gitrevenge' \"$@\" ;; esac\n" +
+		"exec /usr/bin/open -n -a '/Applications/Git Revenge.app' --env GITREVENGE_CWD=\"$PWD\" --args \"$@\"\n"
 	if got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
