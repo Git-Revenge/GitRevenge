@@ -7,7 +7,7 @@ import (
 
 func TestLauncherScriptOpensTheBundle(t *testing.T) {
 	got := launcherScript("/Applications/Git Revenge.app")
-	want := "#!/bin/sh\n" + launcherMark + "\nexec /usr/bin/open -a '/Applications/Git Revenge.app' --args \"$@\"\n"
+	want := "#!/bin/sh\n" + launcherMark + "\nexec /usr/bin/open -n -a '/Applications/Git Revenge.app' --env GITREVENGE_CWD=\"$PWD\" --args \"$@\"\n"
 	if got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
@@ -16,7 +16,7 @@ func TestLauncherScriptOpensTheBundle(t *testing.T) {
 // A folder name can hold anything, so the bundle's path is one quoted word whatever is in it.
 func TestLauncherScriptQuotesTheBundle(t *testing.T) {
 	got := launcherScript(`/Users/o'brien/My "Apps" $HOME/Git Revenge.app`)
-	if !strings.Contains(got, `open -a '/Users/o'\''brien/My "Apps" $HOME/Git Revenge.app' --args`) {
+	if !strings.Contains(got, `open -n -a '/Users/o'\''brien/My "Apps" $HOME/Git Revenge.app' --env`) {
 		t.Errorf("got:\n%s", got)
 	}
 }

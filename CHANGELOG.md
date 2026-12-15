@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `gitrevenge .` opens the repository you're in, and `gitrevenge <path>…` opens each repository named, by a full or relative path, a folder inside it or a file. When Git Revenge is already open, the command hands it the paths and brings its window forward instead of starting a second copy. (#1327)
+
+### Changed
+
+- Starting Git Revenge while it's already open brings that window forward instead of opening a second one on the same settings. A portable copy and an installed one are still separate apps. On macOS, run **Install the gitrevenge command** again to get the new command. (#1327)
+
 ## [1.3.0] - 2026-12-15
 
 ### Added

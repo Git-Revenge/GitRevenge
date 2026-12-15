@@ -37,6 +37,20 @@ func AttachWindow(a *App, w *application.WebviewWindow) {
 	})
 }
 
+// raiseWindow brings the window forward, out of the Dock or taskbar if it was minimised:
+// another gitrevenge command was run while the app was open (#1327).
+func (a *App) raiseWindow() {
+	w := a.shell.window
+	if a.ctx == nil || w == nil {
+		return
+	}
+	if w.IsMinimised() {
+		w.UnMinimise()
+	}
+	w.Show()
+	w.Focus()
+}
+
 // openDialog starts an open dialog over the app's window, as Wails 2's were.
 func (a *App) openDialog() *application.OpenFileDialogStruct {
 	d := application.Get().Dialog.OpenFile()
