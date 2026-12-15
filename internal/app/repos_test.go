@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/git-revenge/gitrevenge/internal/gittest"
+	"github.com/git-revenge/gitrevenge/internal/semdiff"
 )
 
 func newTestApp(t *testing.T) *App {
@@ -16,6 +17,9 @@ func newTestApp(t *testing.T) *App {
 	}
 	a := New()
 	a.settingsPath = filepath.Join(t.TempDir(), "settings.json")
+	// Reading a file as code gets the long limit, so a test that expects code gets it however
+	// busy the machine is: macOS CI under -race ran past even the patient read's (#1310).
+	a.reads = readTimes{quick: semdiff.LongRead, patient: semdiff.LongRead}
 	t.Cleanup(func() { a.shutdown() })
 	return a
 }

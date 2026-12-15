@@ -108,7 +108,7 @@ Some files can't be read as code in good time, and show the line diff with one q
 - one too long to compare token by token;
 - one whose brackets nest more than a thousand deep, which nothing written by hand does.
 
-A file that takes longer than 150 ms to read shows its line diff at once and **Reading as Go** in the chip; the view switches to the code when a longer read finishes, within 3 seconds. If that misses too, **Read it as code anyway** gives it up to a minute. A file with a small parse error is still read as code, and a line says part of it didn't parse.
+A file that takes longer than 150 ms to read shows its line diff at once and **Reading as Go** in the chip; the view switches to the code when a longer read finishes, within 3 seconds. If that misses too, **Read it as code anyway** gives it up to a minute. While two earlier reads that ran out of time are still finishing in the background, no new read starts. The file shows its line diff, a line says why, and **Read it as code anyway** tries again. A file with a small parse error is still read as code, and a line says part of it didn't parse.
 
 Conflicts read the code too: see [Resolving conflicts](conflicts.md#suggestions).
 

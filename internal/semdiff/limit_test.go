@@ -75,7 +75,7 @@ func TestOrdinaryNestingIsStillReadAsCode(t *testing.T) {
 
 // A parse that doesn't come back is never waited on past its time: the read says it ran out
 // of time, the parse is left to end by itself, and while enough of those are still running no
-// more are started.
+// more are started: those reads say the parser was busy.
 func TestAParseThatDoesntComeBackIsGivenUpOn(t *testing.T) {
 	release := make(chan struct{})
 	started := make(chan struct{}, 8)
@@ -104,9 +104,14 @@ func TestAParseThatDoesntComeBackIsGivenUpOn(t *testing.T) {
 		t.Fatalf("%d parses counted as left running, want %d", n, maxAbandoned)
 	}
 
-	// With that many still running, the next read doesn't start one.
-	if r := readVersion(context.Background(), l, src, PatientRead, false); r.stop != FallbackTime {
-		t.Errorf("stop = %q, want %q", r.stop, FallbackTime)
+	// With that many still running, the next read doesn't start one, and says why: not that
+	// the file took too long, which a longer limit could fix (#1310).
+	start := time.Now()
+	if r := readVersion(context.Background(), l, src, PatientRead, false); r.stop != FallbackBusy {
+		t.Errorf("stop = %q, want %q", r.stop, FallbackBusy)
+	}
+	if took := time.Since(start); took > time.Second {
+		t.Errorf("a read that started no parse came back after %v", took)
 	}
 	select {
 	case <-started:
