@@ -33,6 +33,7 @@
   import { diffTools } from './difftool.svelte'
   import { workingTreeSaid } from './pathFocus'
   import { findAsk } from './find/findAsk.svelte'
+  import { cmdlineAsks, type CmdlineAsk } from './cmdlineAsk.svelte'
   import GraphView from './graph/GraphView.svelte'
   import type { RefLabel } from './graph/draw'
   import type { Ref, Row } from './graph/rowCache'
@@ -692,6 +693,35 @@
     if (!auto) diff = null
     // The automatic HEAD selection on load must not pull focus away from the changes.
     if (!auto) view = 'commit'
+  }
+
+  // What the command line asked of this repository (#1329), done once it's on screen.
+  $effect(() => {
+    if (!cmdlineAsks.asks.some((a) => a.path === path)) return
+    for (const a of untrack(() => cmdlineAsks.take(path))) void untrack(() => doAsked(a))
+  })
+  async function doAsked(a: CmdlineAsk) {
+    switch (a.kind) {
+      case 'log':
+        diff = { mode: 'history', file: a.file }
+        return
+      case 'blame':
+        // Blame of that file already open moves to the line when it opens again.
+        if (diff?.mode === 'blame' && diff.file === a.file) {
+          diff = null
+          await tick()
+        }
+        diff = { mode: 'blame', file: a.file, line: a.line || undefined }
+        return
+      case 'show':
+        view = 'commit'
+        right.hidden = false
+        await revealCommit(a.commit)
+        return
+      case 'apply':
+        openPatches(await session.run(() => ReadPatchFiles(path, a.files)))
+        return
+    }
   }
 
   /** Shows a commit in the graph (from blame), closing the file view. */

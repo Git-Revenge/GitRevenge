@@ -2379,6 +2379,54 @@ export interface RepoTab {
 }
 
 /**
+ * Request is one thing the command line asked for. Path is always absolute.
+ */
+export interface Request {
+    /**
+     * Kind is open, log, blame, show, clone, init, apply or search; or problem, when the
+     * command line couldn't be read and Problem says why.
+     */
+    "kind": string;
+
+    /**
+     * Path is the folder to open, the file for log and blame, the folder to clone into or
+     * create a repository in (clone's is "" when none was named), and for show, apply and
+     * search a folder in the repository to do it in.
+     */
+    "path": string;
+
+    /**
+     * Line is the line blame starts at, or 0.
+     */
+    "line"?: number;
+
+    /**
+     * Rev is the commit show selects.
+     */
+    "rev"?: string;
+
+    /**
+     * URL is what clone clones.
+     */
+    "url"?: string;
+
+    /**
+     * Text is what search looks for.
+     */
+    "text"?: string;
+
+    /**
+     * Files are apply's patch files.
+     */
+    "files"?: string[] | null;
+
+    /**
+     * Problem says what was wrong with the command line.
+     */
+    "problem"?: string;
+}
+
+/**
  * RestorePlan says what restoring a version would do, for the view to ask first.
  */
 export interface RestorePlan {

@@ -99,6 +99,7 @@ export type {
     RepoState,
     RepoStorage,
     RepoTab,
+    Request,
     RestorePlan,
     Restored,
     RulerMarks,

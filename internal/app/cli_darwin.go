@@ -4,16 +4,18 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
-// cliCommand is where the app installs its command. /usr/local/bin is on everyone's PATH on
-// a Mac (it's in /etc/paths), though writing there usually takes an administrator.
-const cliCommand = "/usr/local/bin/gitrevenge"
+// cliCommands are where the app installs its commands: gitrevenge, and git-revenge, which
+// git runs for git revenge (#1329). /usr/local/bin is on everyone's PATH on a Mac (it's in
+// /etc/paths), though writing there usually takes an administrator.
+var cliCommands = []string{"/usr/local/bin/gitrevenge", "/usr/local/bin/git-revenge"}
 
-// homebrewCommand is where Homebrew on Apple silicon links the command its cask installs.
-// On an Intel Mac it links it at cliCommand.
-const homebrewCommand = "/opt/homebrew/bin/gitrevenge"
+// homebrewCommands are where Homebrew on Apple silicon links the commands its cask installs.
+// On an Intel Mac it links them at cliCommands.
+var homebrewCommands = []string{"/opt/homebrew/bin/gitrevenge", "/opt/homebrew/bin/git-revenge"}
 
 // InstallCommandLineTool installs the gitrevenge command, which opens this app from a
 // terminal, and returns what to tell the user. It returns "" when they turned down the
@@ -30,21 +32,26 @@ func (a *App) InstallCommandLineTool() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return installLauncher(cliCommand, launcherScript(bundle), []string{homebrewCommand}, copyAsAdmin)
+	return installLauncher(cliCommands, launcherScript(bundle), homebrewCommands, copyAsAdmin)
 }
 
-// adminCopyScript is the AppleScript that copies the launcher into place as root. macOS
-// asks for an administrator's password first. The paths reach it through the environment,
-// so none of them is ever spliced into the script's text.
-const adminCopyScript = `do shell script "/bin/mkdir -p " & quoted form of (system attribute "GITREVENGE_CLI_DIR") & " && /usr/bin/install -m 0755 " & quoted form of (system attribute "GITREVENGE_CLI_SRC") & " " & quoted form of (system attribute "GITREVENGE_CLI_TARGET") with prompt "Git Revenge wants to install the gitrevenge command." with administrator privileges`
+// adminCopyScript is the AppleScript that copies the launcher to n targets as root, behind
+// one password prompt. The paths reach it through the environment (GITREVENGE_CLI_DIR, _SRC
+// and _TARGET0…), so none of them is ever spliced into the script's text.
+func adminCopyScript(n int) string {
+	var copies strings.Builder
+	for i := range n {
+		copies.WriteString(` & " && /usr/bin/install -m 0755 " & quoted form of (system attribute "GITREVENGE_CLI_SRC") & " " & quoted form of (system attribute "GITREVENGE_CLI_TARGET` + strconv.Itoa(i) + `")`)
+	}
+	return `do shell script "/bin/mkdir -p " & quoted form of (system attribute "GITREVENGE_CLI_DIR")` + copies.String() + ` with prompt "Git Revenge wants to install the gitrevenge command." with administrator privileges`
+}
 
-func copyAsAdmin(src, target string) error {
-	cmd := exec.Command("/usr/bin/osascript", "-e", adminCopyScript)
-	cmd.Env = append(os.Environ(),
-		"GITREVENGE_CLI_DIR="+filepath.Dir(target),
-		"GITREVENGE_CLI_SRC="+src,
-		"GITREVENGE_CLI_TARGET="+target,
-	)
+func copyAsAdmin(src string, targets []string) error {
+	cmd := exec.Command("/usr/bin/osascript", "-e", adminCopyScript(len(targets)))
+	cmd.Env = append(os.Environ(), "GITREVENGE_CLI_DIR="+filepath.Dir(targets[0]), "GITREVENGE_CLI_SRC="+src)
+	for i, target := range targets {
+		cmd.Env = append(cmd.Env, "GITREVENGE_CLI_TARGET"+strconv.Itoa(i)+"="+target)
+	}
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		return nil

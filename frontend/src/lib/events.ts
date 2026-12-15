@@ -25,7 +25,7 @@ export interface BackendEvents {
   'push:result': { path: string; remote: string; refspec: string; dests: { url: string; state: string; detail?: string; name: string }[] }
   /** RepoChange: a repository on screen changed on disk, or came on screen and wants reading again. */
   'repo:changed': { path: string; kinds: ChangeKind[] }
-  /** Another gitrevenge command named paths to open: TakePathsToOpen has them (#1327). */
+  /** Another gitrevenge command asked for something: TakeCommandLine has it (#1327, #1329). */
   'cmdline:open': null
   /** UndoChange: a repository's undo or redo history changed. */
   'undo:changed': { path: string }

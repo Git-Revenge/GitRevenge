@@ -14,13 +14,15 @@ import (
 // its own from a gitrevenge command somebody else put there.
 const launcherMark = "# Opens Git Revenge. Written by the app's \"Install the gitrevenge command\"."
 
-// launcherScript is the gitrevenge command on a Mac: a script that opens the app bundle the
-// way Finder does, and returns at once. open -a hands a running app no arguments, so -n
-// starts another, which passes them to the one running and exits (#1327); and open starts
-// the app in /, so it's told the folder the command was run in.
+// launcherScript is the gitrevenge command on a Mac, and git-revenge too: a script that opens
+// the app bundle the way Finder does, and returns at once. open -a hands a running app no
+// arguments, so -n starts another, which passes them to the one running and exits (#1327);
+// and open starts the app in /, so it's told the folder the command was run in. --version
+// and --help print in the terminal, which open can't, so they run the app's binary itself.
 func launcherScript(bundle string) string {
-	return "#!/bin/sh\n" + launcherMark + "\nexec /usr/bin/open -n -a " + shellQuote(bundle) +
-		" --env " + cwdEnv + "=\"$PWD\" --args \"$@\"\n"
+	return "#!/bin/sh\n" + launcherMark + "\n" +
+		"case \"$1\" in --version|-v|--help|-h) exec " + shellQuote(bundle+"/Contents/MacOS/gitrevenge") + " \"$@\" ;; esac\n" +
+		"exec /usr/bin/open -n -a " + shellQuote(bundle) + " --env " + cwdEnv + "=\"$PWD\" --args \"$@\"\n"
 }
 
 // shellQuote quotes s as one word for a POSIX shell.

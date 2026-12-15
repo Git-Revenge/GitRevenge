@@ -372,6 +372,7 @@ const mounts = {
     const { default: CloneDialog } = await import('../src/lib/CloneDialog.svelte')
     // Read the saved settings first, as the app does when it starts.
     await (await import('../src/lib/prefs.svelte')).prefs.load()
+    if (scenario.cloneAt) (await import('../src/lib/commands.svelte')).commands.cloneAt = scenario.cloneAt
     mount(CloneDialog, { target: host, props: { onClose: record('close') } })
   },
   async upstreamDialog() {

@@ -1,0 +1,4 @@
+#!/bin/sh
+# git revenge: git runs this for its revenge command, in the shell that comes with Git for
+# Windows. It does what gitrevenge does.
+exec "$(dirname "$0")/gitrevenge" "$@"

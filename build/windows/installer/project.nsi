@@ -126,10 +126,12 @@ Section
 
     # What a terminal runs as "gitrevenge": a .cmd for cmd and PowerShell, and a script for Git
     # Bash, which doesn't run a .cmd by its bare name. They have a folder of their own to go on
-    # the PATH, so that uninstall.exe doesn't become a command as well.
+    # the PATH, so that uninstall.exe doesn't become a command as well. git-revenge is a script
+    # that git runs, with the shell it comes with, for git revenge.
     SetOutPath "$INSTDIR\bin"
     File "launcher\gitrevenge.cmd"
     File "launcher\gitrevenge"
+    File "launcher\git-revenge" ; git revenge (#1329)
 
     SetOutPath $INSTDIR
 

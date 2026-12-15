@@ -52,6 +52,11 @@ class Commands {
   shortcutsOpen = $state(false)
   /** The clone dialog lives at the top level so the palette can open it from anywhere. */
   cloneOpen = $state(false)
+  /** Bumped by openClone, so a clone dialog that's open starts again with what it's given. */
+  cloneSeq = $state(0)
+  /** What the clone dialog opens with, from gitrevenge clone <url> [<folder>] (#1329). The
+   * dialog takes it as it opens. */
+  cloneAt: { url: string; dir: string } | null = null
   settingsOpen = $state(false)
   /** Where Settings opens next when something sends the user there (#1236): a section, the box
    * to put the cursor in, and a line for its foot saying why. Settings takes them as it opens. */
@@ -84,6 +89,13 @@ class Commands {
    * keys a view handles itself on the command's behalf, such as Commit's in the commit box. */
   keyFor(id: string, fallback: string): string {
     return id in this.overrides ? this.overrides[id] : fallback
+  }
+
+  /** Opens the clone dialog with url filled in, and dir, the folder to clone into, when given. */
+  openClone(url: string, dir = '') {
+    this.cloneAt = { url, dir }
+    this.cloneSeq++
+    this.cloneOpen = true
   }
 
   /** Opens Settings at a section, with the cursor in one of its boxes and a note at its foot. */

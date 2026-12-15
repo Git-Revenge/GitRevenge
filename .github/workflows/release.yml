@@ -340,6 +340,9 @@ jobs:
           Check ((Get-Command gitrevenge).Source -eq "$newDir\bin\gitrevenge.cmd") 'PowerShell finds gitrevenge on the PATH'
           StartsApp 'cmd.exe' '/c gitrevenge' 'gitrevenge starts the app from cmd'
           StartsApp "$env:ProgramFiles\Git\bin\bash.exe" '-c gitrevenge' 'gitrevenge starts the app from Git Bash'
+          # --version prints and returns, as git revenge too (#1329).
+          Check ((gitrevenge --version | Out-String).Trim() -match '^gitrevenge \d') 'gitrevenge --version prints in PowerShell'
+          Check ((& "$env:ProgramFiles\Git\bin\bash.exe" -c 'git revenge --version' | Out-String).Trim() -match '^gitrevenge \d') 'git revenge --version prints in Git Bash'
 
           Start-Process "$newDir\uninstall.exe" -ArgumentList '/S' -Wait
           # The uninstaller copies itself to a temp folder and returns before it's done.
