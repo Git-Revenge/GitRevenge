@@ -15,7 +15,7 @@ export function run(cmd, args, opts = {}) {
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')} failed (${r.status ?? r.error})`)
 }
 
-/** The version in internal/version, as a build without a tag reports it: 1.2.4-dev. */
+/** The version in internal/version, as a build without a tag reports it: 1.3.1-dev. */
 export function sourceVersion() {
   const src = fs.readFileSync(path.join(root, 'internal', 'version', 'version.go'), 'utf8')
   const m = src.match(/var Version = "([^"]+)"/)
