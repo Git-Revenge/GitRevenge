@@ -12,12 +12,13 @@
 // - macOS: build/bin/gitrevenge.app, one binary for Apple silicon and Intel.
 // - Linux: build/bin/gitrevenge, against GTK 3 and WebKitGTK 4.1.
 //
-// --version stamps the app (internal/version) and its metadata; without it, the version in
-// internal/version is used. The tags are `production` and build/tags.
+// The app (internal/version) and its metadata get --version, or without it the version after
+// the latest release (devVersion in appinfo.mjs: 1.3.1-dev after v1.3.0). The tags are
+// `production` and build/tags.
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { appInfo, fill, installerDefines, root, run, windowsResources } from './appinfo.mjs'
+import { appInfo, fill, installerDefines, root, run, versionFlag, windowsResources } from './appinfo.mjs'
 
 const args = process.argv.slice(2)
 const flag = (name) => args.includes(name)
@@ -25,15 +26,13 @@ const option = (name) => {
   const i = args.indexOf(name)
   return i >= 0 ? args[i + 1] : undefined
 }
-const versionArg = option('--version')
-const info = appInfo(versionArg)
+const info = appInfo(option('--version'))
 const log = (msg) => console.log(`[build] ${msg}`)
 const bin = path.join(root, 'build', 'bin')
 
 const platform = process.platform
 const tags = [platform === 'linux' ? 'gtk3' : '', 'production', fs.readFileSync(path.join(root, 'build', 'tags'), 'utf8').trim()].filter(Boolean).join(',')
-const ldflags = ['-s', '-w']
-if (versionArg) ldflags.push(`-X github.com/git-revenge/gitrevenge/internal/version.Version=${versionArg}`)
+const ldflags = ['-s', '-w', versionFlag(info.version)]
 if (platform === 'win32') ldflags.push('-H windowsgui')
 
 function goBuild(out, env = {}) {

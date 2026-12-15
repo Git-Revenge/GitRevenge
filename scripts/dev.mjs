@@ -18,7 +18,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { appInfo, windowsResources } from './appinfo.mjs'
+import { appInfo, versionFlag, windowsResources } from './appinfo.mjs'
 
 const root = process.cwd()
 const frontend = path.join(root, 'frontend')
@@ -40,12 +40,16 @@ function run(cmd, args) {
 // Wails 3 builds against GTK 4 on Linux unless told gtk3: GTK 3 and WebKitGTK 4.1 are what
 // the packages depend on.
 const tags = [process.platform === 'linux' ? 'gtk3' : '', fs.readFileSync(path.join(root, 'build', 'tags'), 'utf8').trim()].filter(Boolean).join(',')
+// The version after the latest release, such as 1.3.1-dev: newer than any release this code
+// comes after, so the update check doesn't offer one (#1325).
+const info = appInfo()
+log(`Git Revenge ${info.version}`)
 
 log('generating the bindings')
 run('wails3', ['generate', 'bindings', '-ts', '-i', '-names', '-silent', '-f', `-tags ${tags}`, '.'])
 if (windows) {
   log('writing the Windows icon and version resource')
-  windowsResources(appInfo(), process.arch === 'arm64' ? 'arm64' : 'amd64')
+  windowsResources(info, process.arch === 'arm64' ? 'arm64' : 'amd64')
 }
 // The app embeds frontend/dist, so Go won't build without it, even though in development the
 // page comes from Vite. A fresh clone has none: build it once.
@@ -55,7 +59,7 @@ if (!fs.existsSync(path.join(frontend, 'dist', 'index.html'))) {
   if (r.status !== 0) throw new Error(`npm run build failed (${r.status ?? r.error})`)
 }
 log('building the app')
-run('go', ['build', '-tags', tags, '-o', exe, '.'])
+run('go', ['build', '-tags', tags, '-ldflags', versionFlag(info.version), '-o', exe, '.'])
 
 log(`starting Vite on 127.0.0.1:${port}`)
 // 127.0.0.1, not localhost: Wails 3's proxy dials IPv4 only, and localhost can mean [::1]. Hot

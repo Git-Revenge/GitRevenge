@@ -29,6 +29,10 @@ The workflow then does the following:
 
 The tag also runs the `docs` workflow, which republishes [gitrevenge.com](https://gitrevenge.com). For a stable release, the site's docs then open on the new release, built from the tag's `docs/`, and the version before it moves to the version menu. `main`'s docs stay the version called Next. Nothing needs doing by hand: the versions come from the tags.
 
+## Versions between releases
+
+There's nothing to bump after a release. `scripts/build.mjs` and `scripts/dev.mjs` stamp every build they make. A release gets its tag. Any other build gets the version after the latest release tag its commit comes from, as a pre-release: once `v1.3.0` exists, a build of `main` says `1.3.1-dev`. That's newer than the release, so a dev build's update check doesn't offer it, and older than whatever is released next. Pre-release tags such as `v1.4.0-rc.1` don't count. `internal/version` only holds `0.0.0-dev`, for a build nothing stamped, such as `go test`, a plain `go build`, or a clone without its tags.
+
 ## Keeping the changelog
 
 Every PR that changes what people see or do adds a line to `## [Unreleased]` in [CHANGELOG.md](../CHANGELOG.md), under the type it is ([Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/)): **Added** for new features, **Changed** for changes to how something already works, **Deprecated**, **Removed**, **Fixed** for bugs, **Security** for vulnerabilities. Mark a breaking change with **Breaking:** at the start of its line. Write for people using the app, not as a commit log, and end the line with the issue and PR numbers. Chores, CI, tests and dependency bumps nobody notices don't get a line.
