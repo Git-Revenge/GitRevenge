@@ -23,7 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Fixed
 
-- A diff no longer says reading a file as code took longer than 3 seconds when it never started: while earlier reads that ran out of time are still finishing, it says that instead. The conflict tool says so too. (#1310)
+- A diff no longer says reading a file as code took longer than 3 seconds when it never started: while earlier reads that ran out of time are still finishing, it says that instead. The conflict tool says so too. (#1310, #1321)
 
 ## [1.2.3] - 2026-12-05
 
