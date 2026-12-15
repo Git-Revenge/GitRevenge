@@ -49,6 +49,10 @@ const (
 	FallbackTokens = "tokens" // a version has over maxTokens tokens
 	// FallbackNesting is a version whose brackets nest deeper than maxNesting.
 	FallbackNesting = "nesting"
+	// FallbackBusy is a parse never started, because maxAbandoned parses that ran past their
+	// time are still running. Unlike FallbackTime it says nothing about the file, and it comes
+	// back at once whatever the time limit (#1310).
+	FallbackBusy = "busy"
 )
 
 // class is what a token is, for marking it and finding renames.
@@ -191,13 +195,9 @@ var runParser = func(p *ts.Parser, src []byte) (*ts.Tree, error) { return p.Pars
 // the reader's deadline, or until parseGrace after nobody wants the result any more. The
 // parser is given the deadline and told when it isn't wanted, and nearly always stops by
 // itself; but in some of its work it looks at neither (#1175), and a caller must never wait on
-// that. A parse given up on runs to its end in the background, where its tree is thrown away.
-// While maxAbandoned of those are still running no parse is started, so they can't pile up:
-// finished is false, as it is for a parse given up on.
+// that. A parse given up on runs to its end in the background, where its tree is thrown away;
+// read starts no parse while maxAbandoned of those are still running, so they can't pile up.
 func (r *reader) parse(p *ts.Parser, src []byte) (tree *ts.Tree, finished bool, err error) {
-	if abandoned.Load() >= maxAbandoned {
-		return nil, false, nil
-	}
 	type parsed struct {
 		tree *ts.Tree
 		err  error
@@ -252,6 +252,10 @@ func (r *reader) read(l *language, from, to int, path uint64, injected bool) {
 			return
 		}
 		p.SetTimeoutMicros(uint64(left.Microseconds()) + 1)
+	}
+	if abandoned.Load() >= maxAbandoned {
+		r.stop = FallbackBusy
+		return
 	}
 	tree, finished, err := r.parse(p, []byte(r.src[from:to]))
 	if !finished {

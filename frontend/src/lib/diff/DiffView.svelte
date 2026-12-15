@@ -214,8 +214,9 @@
     reading = false
     slow = false
     toFirstChange(t)
-    // Lines first; the code follows when a longer read finishes (ADR 0015).
-    if (read === 'code' && res.diff?.engine === 'lines' && res.diff.fallback === 'time') {
+    // Lines first; the code follows when a longer read finishes (ADR 0015). A read that didn't
+    // start, while earlier ones that ran long finish, gets the second try too (#1310).
+    if (read === 'code' && res.diff?.engine === 'lines' && retried(res.diff.fallback)) {
       reading = true
       try {
         const better = await FileDiff(...args, 'patient')
@@ -357,6 +358,11 @@
     }
   })
 
+  /** Whether a read that fell back for this reason is worth another try, with longer. */
+  function retried(fallback: string | undefined): boolean {
+    return fallback === 'time' || fallback === 'busy'
+  }
+
   /** Why a file in a language read as code shows lines, in one quiet line. */
   let fallbackNote = $derived.by(() => {
     if (!diff?.language || readAs === 'lines' || reading) return ''
@@ -368,6 +374,8 @@
       case 'time':
         if (anyway) return `Shown as lines: reading it as ${lang} stopped.`
         return slow ? `Shown as lines: reading it as ${lang} took longer than 3 seconds.` : ''
+      case 'busy':
+        return slow || anyway ? `Shown as lines: earlier files that took too long are still being read, so this one wasn’t read as ${lang}.` : ''
       case 'memory':
         return `Shown as lines: reading it as ${lang} needed more memory than a diff should.`
       case 'errors':
@@ -538,7 +546,7 @@
   {#if contents?.kind === 'text' && diff && layout !== 'file' && fallbackNote}
     <p class="fallback" role="status">
       <Icon name="info" size={15} />{fallbackNote}
-      {#if diff.engine === 'lines' && diff.fallback === 'time' && !anyway}
+      {#if diff.engine === 'lines' && retried(diff.fallback) && !anyway}
         <button class="btn sm quiet" onclick={() => (anyway = true)}>Read it as code anyway</button>
       {/if}
     </p>

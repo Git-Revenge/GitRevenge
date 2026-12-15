@@ -384,7 +384,7 @@ func TestFormattingOnlyMarksFilesWithNothingElse(t *testing.T) {
 func TestFormattingOnlyReadsAgainWhenTheQuickReadRunsOut(t *testing.T) {
 	t.Parallel()
 	a := newTestApp(t)
-	a.formattingRead = time.Nanosecond
+	a.reads.quick = time.Nanosecond
 	fx := gittest.New(t)
 	fx.CommitFile("fmt.go", "package p\n\nconst a = 0x30\n", "first")
 	tab, err := a.OpenRepo(fx.Dir)
@@ -395,6 +395,14 @@ func TestFormattingOnlyReadsAgainWhenTheQuickReadRunsOut(t *testing.T) {
 	got, err := a.FormattingOnly(tab.Path, DiffUnstaged, "", []string{"fmt.go"})
 	if err != nil || strings.Join(got, ",") != "fmt.go" {
 		t.Errorf("formatting only: %q, %v; want fmt.go", got, err)
+	}
+}
+
+// The app reads within semdiff's own limits; only tests give it longer (#1310).
+func TestTheAppReadsCodeWithinSemdiffsLimits(t *testing.T) {
+	a := New()
+	if q, p := a.reads.quickRead(), a.reads.patientRead(); q != semdiff.QuickRead || p != semdiff.PatientRead {
+		t.Errorf("reads in %v, then %v; want %v, then %v", q, p, semdiff.QuickRead, semdiff.PatientRead)
 	}
 }
 

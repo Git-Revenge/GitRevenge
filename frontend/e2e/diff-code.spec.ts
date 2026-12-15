@@ -171,6 +171,16 @@ test.describe('a file that takes long to read', () => {
     expect(await reads(page)).toEqual(['code', 'patient', 'anyway'])
   })
 
+  test('a read that didn’t start while earlier ones finish gets the second try, then says why (#1310)', async ({ page }) => {
+    const busy = { ...lines, fallback: 'busy' }
+    await openDiff(page, 'unified', { code: busy, patient: busy, anyway: code, lines })
+    const note = page.locator('.fallback')
+    await expect(note).toContainText('Shown as lines: earlier files that took too long are still being read, so this one wasn’t read as Go.')
+    await note.getByRole('button', { name: 'Read it as code anyway' }).click()
+    await expect(page.locator('.engine.code')).toHaveText('Read as Go')
+    expect(await reads(page)).toEqual(['code', 'patient', 'anyway'])
+  })
+
   test('says why a file falls back for other reasons', async ({ page }) => {
     await openDiff(page, 'unified', { code: { ...lines, fallback: 'errors' }, lines })
     await expect(page.locator('.fallback')).toContainText('Shown as lines: more than a quarter of it doesn’t parse as Go.')

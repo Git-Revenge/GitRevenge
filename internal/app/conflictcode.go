@@ -68,7 +68,7 @@ func (a *App) ConflictSuggestions(path, file string, places []ConflictPlace) (Co
 		return ConflictReading{}, err
 	}
 	// The tool is already open with the lines when this arrives, so it can wait a while.
-	return readConflict(ctx, r.Git, file, cf, places, semdiff.PatientRead), nil
+	return readConflict(ctx, r.Git, file, cf, places, a.reads.patientRead()), nil
 }
 
 // readConflict reads a conflicted file as code, within limit per read, and merges each of
@@ -188,7 +188,7 @@ func (a *App) ConflictStop(path string) (ConflictStop, error) {
 		if i < conflictTallyCap && reading.Err() == nil {
 			if cf, err := r.Git.Conflict(reading, file); err == nil {
 				places := placesOf(cf)
-				read := readConflict(reading, r.Git, file, cf, places, semdiff.PatientRead)
+				read := readConflict(reading, r.Git, file, cf, places, a.reads.patientRead())
 				t.Places, t.Language, t.Driver = len(places), read.Language, read.Driver
 				if read.Fallback != "" {
 					t.Language = ""

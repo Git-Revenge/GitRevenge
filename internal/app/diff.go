@@ -110,13 +110,35 @@ const (
 	ReadAnyway = "anyway"
 )
 
+// readTimes are how long the app's reads of a file as code may take: quick for the first
+// read, patient for the second, longer one. Zero is semdiff's own, QuickRead and PatientRead.
+// Tests give them longer, so a busy machine can't turn a file a test expects read as code
+// into lines (#1310).
+type readTimes struct {
+	quick, patient time.Duration
+}
+
+func (t readTimes) quickRead() time.Duration {
+	if t.quick == 0 {
+		return semdiff.QuickRead
+	}
+	return t.quick
+}
+
+func (t readTimes) patientRead() time.Duration {
+	if t.patient == 0 {
+		return semdiff.PatientRead
+	}
+	return t.patient
+}
+
 // FileDiff returns both versions of a file, as FileContents does, and compares them by the
 // line diff chosen in settings, or else the repository's diff.algorithm. Unless read is
 // ReadLines, a file in a language the app knows is read as code too; its language comes from
 // its linguist-language or diff attribute, or else its name. The comparison stops if the
 // repository closes first.
 func (a *App) FileDiff(path, mode, commit, file, oldPath string, force bool, read string) (FileDiff, error) {
-	timeouts := map[string]time.Duration{ReadLines: 0, ReadCode: 0, ReadPatient: semdiff.PatientRead, ReadAnyway: semdiff.LongRead}
+	timeouts := map[string]time.Duration{ReadLines: 0, ReadCode: a.reads.quickRead(), ReadPatient: a.reads.patientRead(), ReadAnyway: semdiff.LongRead}
 	timeout, ok := timeouts[read]
 	if !ok {
 		return FileDiff{}, userError("Unknown way to read a diff: " + read + ".")
@@ -244,12 +266,12 @@ func (a *App) FormattingOnly(path, mode, commit string, files []string) ([]strin
 			}
 			o := opts
 			o.Language = langs[f]
-			o.ReadTime = a.formattingRead
+			o.ReadTime = a.reads.quickRead()
 			res, err := a.diffs.get().Diff(r.Git.Context(), c.Old.Text, c.New.Text, o)
 			if err == nil && res.Fallback == semdiff.FallbackTime {
 				// Too slow to read in the quick budget, which a busy machine can miss even for a
 				// small file: read again with longer, as the diff view's second read does (#1070).
-				o.ReadTime = semdiff.PatientRead
+				o.ReadTime = a.reads.patientRead()
 				res, err = a.diffs.get().Diff(r.Git.Context(), c.Old.Text, c.New.Text, o)
 			}
 			if err != nil || res.Engine != semdiff.EngineCode || len(res.Blocks) == 0 {

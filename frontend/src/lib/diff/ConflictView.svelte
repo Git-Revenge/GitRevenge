@@ -379,6 +379,7 @@
       errors: `more than a quarter of it doesn’t parse as ${lang}`,
       tokens: 'it’s too long to compare token by token',
       nesting: `its brackets nest deeper than anything read as ${lang}`,
+      busy: `earlier files that took too long were still being read, so this one wasn’t read as ${lang}`,
     }
     if (reading.fallback) return { code: false, label: 'Read by lines', title: `No suggestions: ${why[reading.fallback] ?? `it couldn’t be read as ${lang}`}.` }
     return { code: true, label: `Read as ${lang}`, title: `Both sides parsed as ${lang}, so each place was merged token by token` }
