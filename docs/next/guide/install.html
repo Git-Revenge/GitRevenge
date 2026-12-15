@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Installing | Git Revenge</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://gitrevenge.com/img/social-card.png"><meta data-rh="true" name="twitter:image" content="https://gitrevenge.com/img/social-card.png"><meta data-rh="true" property="og:url" content="https://gitrevenge.com/docs/next/guide/install"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Installing | Git Revenge"><meta data-rh="true" name="description" content="Git Revenge is free, and there&#x27;s nothing to sign up for. Download the Windows installer or the macOS disk image from the latest release, or install with winget, Homebrew, apt or dnf. Each download is under 20 MB."><meta data-rh="true" property="og:description" content="Git Revenge is free, and there&#x27;s nothing to sign up for. Download the Windows installer or the macOS disk image from the latest release, or install with winget, Homebrew, apt or dnf. Each download is under 20 MB."><link data-rh="true" rel="icon" href="/img/favicon.svg"><link data-rh="true" rel="canonical" href="https://gitrevenge.com/docs/next/guide/install"><link data-rh="true" rel="alternate" href="https://gitrevenge.com/docs/next/guide/install" hreflang="en"><link data-rh="true" rel="alternate" href="https://gitrevenge.com/docs/next/guide/install" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Installing","item":"https://gitrevenge.com/docs/next/guide/install"}]}</script><link rel="apple-touch-icon" href="/img/apple-touch-icon.png"><link rel="stylesheet" href="/assets/css/styles.bd0ce48f.css">
-<script src="/assets/js/runtime~main.cac9e0b7.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.a407cd46.js" defer="defer"></script>
 <script src="/assets/js/main.4b69eaf6.js" defer="defer"></script>
 </head>
 <body>
@@ -30,14 +30,55 @@
 </ul>
 <p>When a new release comes out, the app tells you at startup. You can also check by hand with <strong>Check for updates</strong> in the command palette. That check is the only request the app makes on its own, and <a class="" href="/docs/next/guide/settings#git-and-updates">Settings › Git and updates</a> turns it off.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="from-a-terminal">From a terminal<a href="#from-a-terminal" class="hash-link" aria-label="Direct link to From a terminal" title="Direct link to From a terminal" translate="no">​</a></h2>
-<p>Installing Git Revenge also gives you a <code>gitrevenge</code> command, which opens the app from a terminal:</p>
-<div class="language-sh codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#f0e6d2;--prism-background-color:#2a2220"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-sh codeBlock_bY9V thin-scrollbar" style="color:#f0e6d2;background-color:#2a2220"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#f0e6d2"><span class="token function command" style="color:#b183b5">gitrevenge</span><br></div></code></pre></div></div>
+<p>Installing Git Revenge also gives you a <code>gitrevenge</code> command, which opens the app from a terminal. Name a folder and its repository opens as a tab:</p>
+<div class="language-sh codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#f0e6d2;--prism-background-color:#2a2220"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-sh codeBlock_bY9V thin-scrollbar" style="color:#f0e6d2;background-color:#2a2220"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#f0e6d2"><span class="token function command" style="color:#b183b5">gitrevenge</span><span class="token plain">                  </span><span class="token comment" style="color:#a49a8e;font-style:italic"># just the app</span><span class="token plain"></span><br></div><div class="token-line" style="color:#f0e6d2"><span class="token plain"></span><span class="token function command" style="color:#b183b5">gitrevenge</span><span class="token plain"> </span><span class="token builtin class-name" style="color:#b8875f">.</span><span class="token plain">                </span><span class="token comment" style="color:#a49a8e;font-style:italic"># the repository you&#x27;re in</span><span class="token plain"></span><br></div><div class="token-line" style="color:#f0e6d2"><span class="token plain"></span><span class="token function command" style="color:#b183b5">gitrevenge</span><span class="token plain"> ~/src/kernel     </span><span class="token comment" style="color:#a49a8e;font-style:italic"># a full path</span><span class="token plain"></span><br></div><div class="token-line" style="color:#f0e6d2"><span class="token plain"></span><span class="token function command" style="color:#b183b5">gitrevenge</span><span class="token plain"> app docs/api.md  </span><span class="token comment" style="color:#a49a8e;font-style:italic"># the repositories holding each; the last one is shown</span><br></div></code></pre></div></div>
+<p>A relative path is read from the folder you run the command in, and a folder inside a repository, or a file, opens that repository. Opening asks first, as it always does, about a repository whose own settings or hooks would run programs. When Git Revenge is already open, the command hands it what you asked for, brings its window forward and returns, rather than starting a second copy; on its own it just brings the window forward. A portable copy is an app of its own, apart from an installed one.</p>
+<p>The command can also go straight to something in the repository:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Command</th><th>What opens</th></tr></thead><tbody><tr><td><code>gitrevenge log &lt;file&gt;</code></td><td>The file&#x27;s <a class="" href="/docs/next/guide/history#file-history-and-blame">history</a>, in the repository holding it.</td></tr><tr><td><code>gitrevenge blame &lt;file&gt;[:&lt;line&gt;]</code></td><td><a class="" href="/docs/next/guide/history#blame-through-time">Blame</a> of the file, scrolled to the line when you name one, as in <code>blame src/main.c:120</code>.</td></tr><tr><td><code>gitrevenge show &lt;commit&gt;</code></td><td>The commit, selected in the graph. Anything git reads as a commit works: <code>HEAD~2</code>, <code>v1.2.0</code>, a short hash.</td></tr><tr><td><code>gitrevenge apply &lt;patch&gt;…</code></td><td>The preview for <a class="" href="/docs/next/guide/patches#applying-a-series">applying patches</a>, with the files named: mail patches, or a diff. Nothing is applied until you say.</td></tr><tr><td><code>gitrevenge search &lt;text&gt;…</code></td><td><a class="" href="/docs/next/guide/searching-code#find-in-files">Find in files</a>, looking for the text.</td></tr><tr><td><code>gitrevenge clone &lt;url&gt; [&lt;folder&gt;]</code></td><td>The clone dialog, with the URL filled in, and the folder too when you name one. Nothing is cloned until you say.</td></tr><tr><td><code>gitrevenge init [&lt;folder&gt;]</code></td><td>A new repository in the folder, or the one you&#x27;re in, opened. A folder that already is a repository just opens, as <code>git init</code> leaves it as it was.</td></tr></tbody></table>
+<p><code>show</code>, <code>apply</code> and <code>search</code> work in the repository you&#x27;re in. As with git, <code>-C &lt;path&gt;</code> runs the command as if from another folder: <code>gitrevenge -C ~/src/kernel show v6.1</code>. To open a folder named like a command, write <code>./log</code>.</p>
+<p><code>gitrevenge --version</code> prints the version and <code>gitrevenge --help</code> the list above, without opening the app. <code>git revenge</code> does the same as <code>gitrevenge</code>, so <code>git revenge .</code> opens the repository you&#x27;re in; git keeps <code>--help</code> for itself, so ask <code>git revenge -h</code> for the list.</p>
 <ul>
 <li class=""><strong>Windows:</strong> the installer adds <code>C:\Program Files\Git Revenge\bin</code> to your own <code>PATH</code>, the one for the account that installs, and uninstalling takes it off again. That folder holds only the command, which works in cmd, PowerShell and Git Bash. The machine&#x27;s <code>PATH</code> isn&#x27;t changed, so other accounts on the computer don&#x27;t get the command; they start Git Revenge from the Start menu. A terminal that was already open doesn&#x27;t see the change: open a new one.</li>
-<li class=""><strong>macOS:</strong> Homebrew links the command when it installs the app. If you installed from the disk image, open the command palette and choose <strong>Install the gitrevenge command</strong>. It writes a short script to <code>/usr/local/bin/gitrevenge</code>, and macOS asks for an administrator&#x27;s password first, because that folder belongs to the system. If you move the app, install the command again.</li>
-<li class=""><strong>Linux:</strong> the packages install the app as <code>/usr/bin/gitrevenge</code>.</li>
+<li class=""><strong>macOS:</strong> Homebrew links the command when it installs the app. If you installed from the disk image, open the command palette and choose <strong>Install the gitrevenge command</strong>. It writes short scripts to <code>/usr/local/bin/gitrevenge</code> and <code>/usr/local/bin/git-revenge</code>, and macOS asks for an administrator&#x27;s password first, because that folder belongs to the system. If you move the app, install the command again. A command installed by Git Revenge 1.3.0 or earlier doesn&#x27;t pass on the folder it was run in, or what you asked for when the app is already open: install it again to replace it, and run <code>brew upgrade</code> if Homebrew installed it.</li>
+<li class=""><strong>Linux:</strong> the packages install the app as <code>/usr/bin/gitrevenge</code>, and <code>/usr/bin/git-revenge</code> with it. In your file manager, <strong>Open With › Git Revenge</strong> on a folder opens its repository; Git Revenge doesn&#x27;t make itself the app that opens folders.</li>
 </ul>
-<p>The command opens the app as its icon does, with the tabs you had open. It doesn&#x27;t take a repository to open yet.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="what-you-need">What you need<a href="#what-you-need" class="hash-link" aria-label="Direct link to What you need" title="Direct link to What you need" translate="no">​</a></h2>
 <ul>
 <li class=""><strong>git 2.50 or newer.</strong> Git Revenge doesn&#x27;t bundle git. It finds the one on your <code>PATH</code>, or you can point it at a specific one in <a class="" href="/docs/next/guide/settings#git-and-updates">Settings › Git and updates</a>.</li>
