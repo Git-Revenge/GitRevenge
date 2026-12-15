@@ -7,6 +7,7 @@ import {
   RepoInfo,
   RestoreSession,
   SetActiveRepo,
+  TakePathsToOpen,
   TakeProblem,
   TakeTrustQuestion,
   TrustRepo,
@@ -67,6 +68,14 @@ class Session {
 
   async restore() {
     this.listen()
+    await this.restoreTabs()
+    // Then what the command line named, which ends up the tab on screen (#1327).
+    this.restored = true
+    await this.openNamed()
+  }
+
+  /** Reopens last session's tabs. */
+  private async restoreTabs() {
     const st = await this.run(() => RestoreSession())
     if (!st) return
     this.tabs = st.tabs ?? []
@@ -96,6 +105,8 @@ class Session {
     })
     // Global and included config apply to every repository, so a change refreshes them all:
     // signing, identity, and pull and merge defaults are read again.
+    // Another gitrevenge command handed this window its paths.
+    onBackend('cmdline:open', () => void this.openNamed())
     onBackend('gitconfig:changed', () => {
       for (const t of this.tabs) {
         this.revision[t.path] = (this.revision[t.path] ?? 0) + 1
@@ -140,11 +151,47 @@ class Session {
     this.trustQuestion = null
     const trusted = await this.run(() => TrustRepo(question.path).then(() => true))
     if (trusted) await this.open(question.path)
+    await this.openNext()
   }
 
   /** The user doesn't: the repository stays closed, and nothing in it has run. */
   declineTrust() {
     this.trustQuestion = null
+    void this.openNext()
+  }
+
+  /** Paths named on the command line and not opened yet (#1327). */
+  private named: string[] = []
+  /** Whether last session's tabs are back, before which named paths wait. */
+  private restored = false
+  /** Whether openNext is working through the named paths. */
+  private openingNamed = false
+
+  /** Opens the repositories named on the command line: as the app starts, and when another
+   * gitrevenge command hands this window its paths (#1327). */
+  async openNamed() {
+    if (!this.restored) return
+    this.named.push(...((await this.run(() => TakePathsToOpen())) ?? []))
+    await this.openNext()
+  }
+
+  /** Opens the named paths one at a time, in order, so the last is the tab on screen. One that
+   * asks the trust question holds the rest until it's answered. A path that can't be opened
+   * keeps its message in the banner, which opening the next one would otherwise clear. */
+  private async openNext() {
+    if (this.openingNamed) return
+    this.openingNamed = true
+    let failed: Problem | null = null
+    try {
+      while (this.named.length > 0 && !this.trustQuestion) {
+        const before = this.problem
+        await this.open(this.named.shift()!)
+        if (this.problem && this.problem !== before) failed = this.problem
+      }
+    } finally {
+      this.openingNamed = false
+    }
+    if (failed && !this.problem) this.problem = failed
   }
 
   async close(path: string) {

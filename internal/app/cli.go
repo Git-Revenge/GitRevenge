@@ -15,10 +15,12 @@ import (
 const launcherMark = "# Opens Git Revenge. Written by the app's \"Install the gitrevenge command\"."
 
 // launcherScript is the gitrevenge command on a Mac: a script that opens the app bundle the
-// way Finder does. It returns at once, and when Git Revenge is already running it brings
-// that one forward instead of starting another.
+// way Finder does, and returns at once. open -a hands a running app no arguments, so -n
+// starts another, which passes them to the one running and exits (#1327); and open starts
+// the app in /, so it's told the folder the command was run in.
 func launcherScript(bundle string) string {
-	return "#!/bin/sh\n" + launcherMark + "\nexec /usr/bin/open -a " + shellQuote(bundle) + " --args \"$@\"\n"
+	return "#!/bin/sh\n" + launcherMark + "\nexec /usr/bin/open -n -a " + shellQuote(bundle) +
+		" --env " + cwdEnv + "=\"$PWD\" --args \"$@\"\n"
 }
 
 // shellQuote quotes s as one word for a POSIX shell.

@@ -60,8 +60,12 @@ func TestInstalledLauncherPassesItsArguments(t *testing.T) {
 	if _, err := installLauncher(target, script, nil, noAdmin(t)); err != nil {
 		t.Fatal(err)
 	}
-	out, err := exec.Command(target, "a repo", "two").CombinedOutput()
-	if want := `<-a></Apps/It's here/Git Revenge.app><--args><a repo><two>`; err != nil || string(out) != want {
+	// Run from a folder of its own: the app is told that folder, since open starts it in /.
+	cmd := exec.Command(target, "a repo", "two")
+	cmd.Dir = dir
+	out, err := cmd.CombinedOutput()
+	want := `<-n><-a></Apps/It's here/Git Revenge.app><--env><GITREVENGE_CWD=` + dir + `><--args><a repo><two>`
+	if err != nil || string(out) != want {
 		t.Errorf("ran with %s, err %v; want %s", out, err, want)
 	}
 }

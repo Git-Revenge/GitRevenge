@@ -2525,6 +2525,14 @@ export function TakeConflictSide(path: string, file: string, side: string): $Can
 }
 
 /**
+ * TakePathsToOpen returns the paths named on the command line that the window hasn't opened
+ * yet, once, in the order they were named.
+ */
+export function TakePathsToOpen(): $CancellablePromise<string[] | null> {
+    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.TakePathsToOpen");
+}
+
+/**
  * TakeProblem returns the Problem behind an error message the frontend just received, or nil
  * when that error was only text. It's handed out once.
  */

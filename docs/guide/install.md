@@ -24,14 +24,19 @@ When a new release comes out, the app tells you at startup. You can also check b
 
 ## From a terminal
 
-Installing Git Revenge also gives you a `gitrevenge` command, which opens the app from a terminal:
+Installing Git Revenge also gives you a `gitrevenge` command, which opens the app from a terminal. Name a folder and its repository opens as a tab:
 
 ```sh
-gitrevenge
+gitrevenge                  # just the app
+gitrevenge .                # the repository you're in
+gitrevenge ~/src/kernel     # a full path
+gitrevenge app docs/api.md  # the repositories holding each; the last one is shown
 ```
 
+A relative path is read from the folder you run the command in, and a folder inside a repository, or a file, opens that repository. Opening asks first, as it always does, about a repository whose own settings or hooks would run programs. When Git Revenge is already open, the command hands it the paths, brings its window forward and returns, rather than starting a second copy; on its own it just brings the window forward. A portable copy is an app of its own, apart from an installed one.
+
 - **Windows:** the installer adds `C:\Program Files\Git Revenge\bin` to your own `PATH`, the one for the account that installs, and uninstalling takes it off again. That folder holds only the command, which works in cmd, PowerShell and Git Bash. The machine's `PATH` isn't changed, so other accounts on the computer don't get the command; they start Git Revenge from the Start menu. A terminal that was already open doesn't see the change: open a new one.
-- **macOS:** Homebrew links the command when it installs the app. If you installed from the disk image, open the command palette and choose **Install the gitrevenge command**. It writes a short script to `/usr/local/bin/gitrevenge`, and macOS asks for an administrator's password first, because that folder belongs to the system. If you move the app, install the command again.
+- **macOS:** Homebrew links the command when it installs the app. If you installed from the disk image, open the command palette and choose **Install the gitrevenge command**. It writes a short script to `/usr/local/bin/gitrevenge`, and macOS asks for an administrator's password first, because that folder belongs to the system. If you move the app, install the command again. A command installed by Git Revenge 1.3.0 or earlier doesn't pass on the folder it was run in, or the paths when the app is already open: install it again to replace it, and run `brew upgrade` if Homebrew installed it.
 - **Linux:** the packages install the app as `/usr/bin/gitrevenge`.
 
 The command opens the app as its icon does, with the tabs you had open. It doesn't take a repository to open yet.

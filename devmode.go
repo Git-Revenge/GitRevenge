@@ -10,6 +10,10 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
+// devInstance is true in development builds, which are an app of their own beside an
+// installed Git Revenge on the same data folder (#1327).
+const devInstance = true
+
 // devBrowserArgs opens WebView2's debugging port when GITREVENGE_DEBUG_PORT is set, so a
 // live test can attach over CDP. Development builds only.
 func devBrowserArgs() []string {

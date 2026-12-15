@@ -38,12 +38,16 @@ func main() {
 	carryOverWebStorage()
 
 	a := app.New()
+	// Folders named on the command line, such as gitrevenge . (#1327).
+	paths := app.PathsToOpen(os.Args[1:], app.CommandLineDir())
 
 	wapp := application.New(application.Options{
 		Name:     "Git Revenge",
 		Icon:     appIcon,
 		Services: []application.Service{application.NewService(a)},
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
+		// When Git Revenge is already running, this launch hands it the paths and exits here.
+		SingleInstance: singleInstance(a, paths),
 		// Closing the window or Cmd+Q quits the whole app on macOS, as it does elsewhere (#176).
 		Mac: application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 		// In portable mode the web view keeps its storage in the data folder too (#1298).
@@ -66,6 +70,7 @@ func main() {
 		Linux:          linuxWindowOptions(),
 	})
 	app.AttachWindow(a, win)
+	app.OpenFromCommandLine(a, paths, false)
 	quitWhenDevRunnerGoes(wapp)
 
 	if err := wapp.Run(); err != nil {
