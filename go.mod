@@ -5,7 +5,7 @@ go 1.27.4
 ignore ./frontend/node_modules
 
 require (
-	github.com/godbus/dbus/v5 v5.2.2
+	github.com/godbus/dbus/v5 v5.2.4
 	github.com/odvcencio/gotreesitter v0.59.0
 	github.com/syncthing/notify v0.0.0-20250528144937-c7027d4f7465
 	github.com/wailsapp/wails/v3 v3.1.0
