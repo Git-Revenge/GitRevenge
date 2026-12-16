@@ -71,7 +71,10 @@ function extractDocs(tag, dir) {
   if (archive.status !== 0) {
     throw new Error(`git archive ${tag}:docs failed: ${archive.stderr.toString()}`);
   }
-  const untar = spawnSync('tar', ['-x', '-f', '-', '--strip-components=1', '-C', dir], { input: archive.stdout });
+  // tar runs inside dir rather than being handed it with -C: GNU tar (the one Git Bash finds
+  // first on Windows) unquotes escapes in names, so the \v of versioned_docs\version-… in a
+  // Windows path would become a vertical tab (#1337).
+  const untar = spawnSync('tar', ['-x', '-f', '-', '--strip-components=1'], { cwd: dir, input: archive.stdout });
   if (untar.status !== 0) {
     throw new Error(`extracting ${tag}'s docs failed: ${untar.stderr.toString()}`);
   }
