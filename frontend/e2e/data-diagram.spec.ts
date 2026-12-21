@@ -98,37 +98,72 @@ test('a file too big to draw says so', async ({ page }) => {
   await expect(page.getByRole('tree', { name: 'huge.json' })).toBeVisible()
 })
 
-test('the wheel zooms, a drag pans and Fit shows it all', async ({ page }) => {
+test('a drawing opens fitted; the wheel scrolls, Ctrl with the wheel zooms, a drag pans', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('gitrevenge.dataView', 'diagram'))
   await show(page, 'package.json', pkg)
   const img = drawing(page, 'package.json')
   await svgOf(img)
-  const transform = () => img.evaluate((el) => el.style.transform)
-  const start = await transform()
-
   const stage = page.getByRole('application', { name: /package\.json as boxes of keys and values/ })
+  const zoom = page.getByRole('group', { name: 'Zoom' })
+  const imgWidth = () => img.evaluate((el) => (el as HTMLImageElement).width)
+  const scrolled = () => stage.evaluate((el) => [el.scrollLeft, el.scrollTop])
+  const inside = async () => {
+    const [s, i] = [(await stage.boundingBox())!, (await img.boundingBox())!]
+    return i.x >= s.x && i.y >= s.y && i.x + i.width <= s.x + s.width && i.y + i.height <= s.y + s.height
+  }
+
+  // All of it in view.
+  expect(await inside()).toBe(true)
+  const fitted = await imgWidth()
+  const fittedZoom = await zoom.innerText()
+
   const box = (await stage.boundingBox())!
   await page.mouse.move(box.x + 100, box.y + 100)
-  await page.mouse.wheel(0, -400)
-  await expect.poll(transform).not.toBe(start)
-  const zoomed = await transform()
-  expect(Number(/scale\(([\d.]+)\)/.exec(zoomed)![1])).toBeGreaterThan(Number(/scale\(([\d.]+)\)/.exec(start)![1]))
+  await page.keyboard.down('Control')
+  await page.mouse.wheel(0, -600)
+  await page.keyboard.up('Control')
+  await expect.poll(imgWidth).toBeGreaterThan(fitted * 1.5)
+  await expect(zoom).not.toHaveText(fittedZoom)
 
+  // Bigger than the stage now: a plain wheel scrolls, and leaves the zoom alone.
+  const zoomed = await imgWidth()
+  await page.mouse.wheel(0, 200)
+  await expect.poll(async () => (await scrolled())[1]).toBeGreaterThan(0)
+  expect(await imgWidth()).toBe(zoomed)
+
+  const before = await scrolled()
+  await page.mouse.move(box.x + 300, box.y + 200)
   await page.mouse.down()
-  await page.mouse.move(box.x + 160, box.y + 140)
+  // Down, back towards the top: the wheel has scrolled as far down as it goes.
+  await page.mouse.move(box.x + 300, box.y + 260)
   await page.mouse.up()
-  await expect.poll(transform).not.toBe(zoomed)
+  await expect.poll(scrolled).not.toEqual(before)
 
   await page.getByRole('button', { name: 'Fit' }).click()
-  const fitted = await transform()
-  const [, x, y] = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(fitted)!.map(Number)
-  expect(x).toBeGreaterThanOrEqual(0)
-  expect(y).toBeGreaterThanOrEqual(0)
+  await expect.poll(inside).toBe(true)
 
-  // The keyboard does the same once the drawing has focus.
+  // The keyboard does the same once the drawing has focus, and the bar's buttons too.
   await stage.focus()
   await page.keyboard.press('+')
-  await expect.poll(transform).not.toBe(fitted)
+  await expect.poll(imgWidth).toBeGreaterThan(fitted)
+  await page.keyboard.press('0')
+  await expect.poll(imgWidth).toBe(fitted)
+  await zoom.getByRole('button', { name: 'Zoom in' }).click()
+  await expect.poll(imgWidth).toBeGreaterThan(fitted)
+})
+
+test('a drawing too tall to fit readably opens at its top box', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('gitrevenge.dataView', 'diagram'))
+  const tall = JSON.stringify({ items: Array.from({ length: 200 }, (_, i) => ({ id: i, name: `item ${i}` })) })
+  await show(page, 'tall.json', tall)
+  await svgOf(drawing(page, 'tall.json'))
+  const stage = page.getByRole('application', { name: /tall\.json as boxes/ })
+  await expect(page.getByRole('group', { name: 'Zoom' })).toContainText('60%')
+  // Scrolled to the left edge, halfway down, where a left-to-right drawing has its top box.
+  const [left, top, most] = await stage.evaluate((el) => [el.scrollLeft, el.scrollTop, el.scrollHeight - el.clientHeight])
+  expect(left).toBe(0)
+  expect(most).toBeGreaterThan(0)
+  expect(Math.abs(top - most / 2)).toBeLessThan(2)
 })
 
 test('the dark theme draws dark boxes', async ({ page }) => {
