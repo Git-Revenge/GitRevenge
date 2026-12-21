@@ -16,6 +16,17 @@ export const MAX_ROWS = 4000
  * lock file passes long before MAX_ROWS. */
 export const MAX_TEXT = 2_000_000
 
+/** The smallest a drawing opens at. Fitting a big one in the stage would shrink its text past
+ * reading; at this size the boxes' 14px text is about 8px, still legible. */
+export const MIN_OPEN_SCALE = 0.6
+/** How far the reader can zoom out and in. */
+export const MIN_ZOOM = 0.02
+export const MAX_ZOOM = 4
+
+/** The scale a drawing opens at, given the scale that fits it in the stage: that one, unless
+ * it's too small to read. */
+export const openingScale = (fit: number) => (fit >= MIN_OPEN_SCALE ? fit : Math.min(1, MIN_OPEN_SCALE))
+
 /** How a value's boxes and rows fall by depth. The top box is depth 0. */
 export interface Shape {
   /** boxes[d]: the objects and lists at depth d that hold anything. */
