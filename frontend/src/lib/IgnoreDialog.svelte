@@ -10,6 +10,7 @@
   import { AddIgnore, IgnoreFileNames, PreviewIgnore } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
+  import { errorText } from './errors'
   import { fileFolder, fileName } from './fileList'
   import { fileChoices, folderChoices, patternIn, plural, targetName, type IgnoreScope, type IgnoreTarget } from './ignore'
   import InkButton from './ui/InkButton.svelte'
@@ -100,7 +101,7 @@
       onDone(added, target)
       onClose()
     } catch (err) {
-      error = String(err)
+      error = errorText(err)
     }
     busy = false
   }
