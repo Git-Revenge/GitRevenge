@@ -499,7 +499,9 @@ jobs:
   release:
     name: Publish GitHub Release
     needs: [build, verify-linux]
-    if: github.ref_type == 'tag'
+    # Only a pushed tag publishes. A manual run started on a tag builds and stops there:
+    # without the event test it would attest its files and then try to create the release.
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
       contents: write

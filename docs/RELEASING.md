@@ -41,7 +41,7 @@ Every PR that changes what people see or do adds a line to `## [Unreleased]` in 
 
 PRs that change `release.yml` run the build and packaging steps without signing or publishing. The resulting artifacts are attached to the workflow run.
 
-To test Windows signing without a tag, run the workflow by hand: **Actions → Release → Run workflow**, or `gh workflow run release.yml --ref main -f sign=true`. It builds everything, signs the Windows installer, and attaches the artifacts to the run, versioned `0.0.0-dryrun`. It never publishes a release: that takes a tag.
+To test Windows signing without a tag, run the workflow by hand: **Actions → Release → Run workflow**, or `gh workflow run release.yml --ref main -f sign=true`. It builds everything, signs the Windows installer, and attaches the artifacts to the run, versioned `0.0.0-dryrun`. It never publishes a release, whichever branch or tag it's started on: that takes a pushed tag.
 
 ## Windows signing secrets
 
