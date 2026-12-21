@@ -23,9 +23,10 @@ updates:
       go:
         update-types: [minor, patch]
     ignore:
-      # Wails is bumped by hand, together with the Wails CLI version in ci.yml and
-      # release.yml (WAILS_VERSION) and a regenerated frontend/wailsjs.
-      - dependency-name: github.com/wailsapp/wails/v2
+      # Wails is bumped by hand: this module, its runtime in the frontend (@wailsio/runtime,
+      # ignored below) and the Wails CLI version in ci.yml and release.yml (WAILS_VERSION)
+      # move together, with frontend/bindings generated again.
+      - dependency-name: github.com/wailsapp/wails/v3
     labels: [dependencies, go]
 
   # The app's frontend (Svelte, Vite, CodeMirror, …).
@@ -41,6 +42,8 @@ updates:
       # (<6.1) don't accept TypeScript 7 yet. Remove this when both do.
       - dependency-name: typescript
         update-types: [version-update:semver-major]
+      # Wails' runtime is bumped by hand with the Go module: see the gomod block above.
+      - dependency-name: "@wailsio/runtime"
     labels: [dependencies, area:ui]
 
   # The documentation site (Docusaurus).
