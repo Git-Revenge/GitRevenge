@@ -83,6 +83,8 @@ export const ICONS = {
   plus: ['M12 5v14M5 12h14'],
   minus: ['M5 12h14'],
   check: ['M5 12.5l4.5 4.5L19 7.5'],
+  // Help: a spark in a ring, as the graph draws it on a commit that says an AI tool helped (#1366).
+  help: [c(12, 12, 9), 'M12 7.5Q12.9 11.1 16.5 12 12.9 12.9 12 16.5 11.1 12.9 7.5 12 11.1 11.1 12 7.5z'],
   close: ['M18 6 6 18M6 6l12 12'],
   edit: ['M15.5 4.5l4 4L8 20H4v-4z', 'M13 7l4 4'],
   copy: [rr(8, 8, 12, 12, 2), 'M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'],
