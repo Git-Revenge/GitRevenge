@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chipText, commitsText, hasPick, heldText, heldWhy, isOpen, keptText, kindWord, loadOnly, moreText, queryFor, saveOnly, soFar, togglePick, valueName } from './filters'
+import { chipText, commitsText, hasPick, heldText, heldWhy, HELP_ANY, HELP_KEY, helpStripText, isOpen, keptText, kindWord, loadOnly, moreText, queryFor, saveOnly, soFar, togglePick, valueName } from './filters'
 import { Kind } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/trailerindex/models.js'
 
 const key = (label: string, kind = Kind.KindPerson) => ({ id: label.toLowerCase(), label, kind })
@@ -137,5 +137,28 @@ describe('isOpen', () => {
     expect(isOpen({}, 'note', 4)).toBe(false)
     expect(isOpen({ 'filter:reviewed-by': false }, 'reviewed-by', 0)).toBe(false)
     expect(isOpen({ 'filter:note': true }, 'note', 9)).toBe(true)
+  })
+})
+
+// #1369: what a filter by help says.
+describe('a filter by help', () => {
+  const help = (valueLabel: string) => ({ key: HELP_KEY, valueLabel })
+  it('says what it keeps and that the rest don’t say', () => {
+    expect(helpStripText([help('Any tool')], 148, 212, true)).toBe('Showing 148 commits that say a tool helped. The other 64 don’t say, which isn’t the same as no help.')
+    expect(helpStripText([help('Claude')], 1, 3, false)).toBe('1 commit says Claude helped. The other 2 don’t say, which isn’t the same as no help.')
+    expect(helpStripText([help('Claude'), help('Codex')], 5, 5, true)).toBe('Showing 5 commits that say Claude or Codex helped.')
+    expect(helpStripText([help('Claude')], 5, 0, true)).toBe('Showing 5 commits that say Claude helped. The rest don’t say, which isn’t the same as no help.')
+  })
+
+  it('leaves the count to a filter with anything else in it', () => {
+    expect(helpStripText([help('Claude'), { key: 'changelog', valueLabel: 'fixed' }], 3, 212, true)).toBe('')
+    expect(helpStripText([], 3, 212, true)).toBe('')
+  })
+
+  it('is searched as has:help and help:<tool>', () => {
+    const key = { id: HELP_KEY, label: 'Help', kind: 'help' }
+    expect(queryFor(key as never)).toBe('has:help')
+    expect(queryFor(key as never, { id: HELP_ANY, label: 'Any tool', kind: 'help' } as never)).toBe('has:help')
+    expect(queryFor(key as never, { id: 'help:claude', label: 'Claude', kind: 'help' } as never)).toBe('help:claude')
   })
 })

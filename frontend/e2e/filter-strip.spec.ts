@@ -29,6 +29,25 @@ test.describe('the filter strip', () => {
     expect(await events(page, 'clear')).toHaveLength(1)
   })
 
+  // #1369: a filter by help says what it keeps, and that the rest don't say. It never calls
+  // the rest human-written.
+  test('a filter by help says the rest don’t say, which isn’t the same as no help', async ({ page }) => {
+    const help = pick(':help', 'Help', 'help:', 'Any tool', 'help')
+    await open(page, 'filterStrip', { filterStrip: { filter: { picks: [help], only: true, kept: 148, total: 212 }, only: true } })
+    const status = strip(page).getByRole('status')
+    await expect(status).toHaveText('Showing 148 commits that say a tool helped. The other 64 don’t say, which isn’t the same as no help.')
+    await expect(strip(page).locator('.chip')).toHaveText(/Help\s*Any tool/)
+    await expect(strip(page)).not.toContainText(/human|without AI/i)
+  })
+
+  test('a filter by one tool and a trailer counts as any filter does', async ({ page }) => {
+    const claude = pick(':help', 'Help', 'help:claude', 'Claude', 'help')
+    await open(page, 'filterStrip', { filterStrip: { filter: { picks: [claude], only: false, kept: 30, total: 212 }, only: false } })
+    await expect(strip(page).getByRole('status')).toHaveText('30 commits say Claude helped. The other 182 don’t say, which isn’t the same as no help.')
+    await open(page, 'filterStrip', { filterStrip: { filter: { picks: [claude, fixed], only: true, kept: 3, total: 212 }, only: true } })
+    await expect(strip(page).getByRole('status')).toHaveText('3 of 212 commits')
+  })
+
   test('switches between Only these and Highlight', async ({ page }) => {
     await open(page, 'filterStrip', { filterStrip: { filter: { picks: [fixed], only: true, kept: 11, total: 212 }, only: true } })
     await expect(modes(page).getByRole('button', { name: 'Only these' })).toHaveAttribute('aria-pressed', 'true')
