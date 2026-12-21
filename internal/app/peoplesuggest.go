@@ -77,7 +77,7 @@ func (a *App) PeopleSuggestions(path string, mm MailmapText) (Suggestions, error
 	if err != nil {
 		return empty, err
 	}
-	people := groupPeople(history.ids, m, a.branchRules(r.Path).BotAuthor)
+	people, _ := groupPeople(history.ids, m, a.branchRules(r.Path).BotAuthor, a.toolOf(r))
 	return suggest(people, r.Git.KeptApart(ctx)), nil
 }
 

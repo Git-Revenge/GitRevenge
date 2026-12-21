@@ -24,6 +24,8 @@ type AuthorCard struct {
 	Lines []git.MailmapRef `json:"lines"`
 	// Bot marks an author the bot author patterns match.
 	Bot bool `json:"bot"`
+	// Tool is the AI tool the author is, for a commit an agent made, or "" (#1368).
+	Tool string `json:"tool,omitempty"`
 }
 
 // AuthorCard returns who wrote the commit id: as it says, and as the mailmap git reads
@@ -50,7 +52,8 @@ func (a *App) AuthorCard(path, id string) (AuthorCard, error) {
 	if by == nil {
 		by = []git.MailmapRef{}
 	}
-	return AuthorCard{Shown: shown, Written: written, Lines: by, Bot: a.branchRules(r.Path).BotAuthor(shown.Name, shown.Email)}, nil
+	tool := a.toolOf(r)
+	return AuthorCard{Shown: shown, Written: written, Lines: by, Bot: a.branchRules(r.Path).BotAuthor(shown.Name, shown.Email), Tool: cmp.Or(tool(written.Name, written.Email), tool(shown.Name, shown.Email))}, nil
 }
 
 // PersonCard returns one person as the saved mailmap reads the history: how much they
@@ -72,6 +75,11 @@ func (a *App) PersonCard(path string, who git.Identity) (Person, error) {
 		return p, err
 	}
 	p.Bot = a.branchRules(r.Path).BotAuthor(who.Name, who.Email)
+	p.Tool = a.toolOf(r)(who.Name, who.Email)
+	// What their commits say about tools' help. A tool's own card doesn't ask.
+	if p.Tool == "" {
+		p.Help = a.personHelp(ctx, r, m, who)
+	}
 	for _, h := range history.ids {
 		shown, by := m.Resolve(h.Identity)
 		if shown != who {

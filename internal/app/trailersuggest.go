@@ -75,10 +75,19 @@ func (a *App) TrailerSuggest(path, query string, limit int) (TrailerSuggestions,
 	picked := func(key, value string) bool {
 		return slices.ContainsFunc(picks, func(p trailerindex.Pick) bool { return p.Key == key && p.Value == value })
 	}
+	// An AI tool named as a co-author isn't offered as a person (#1368): has:help finds it.
+	tool := a.toolOf(r)
+	isTool := func(v trailerindex.Value) bool {
+		if v.Kind != trailerindex.KindPerson {
+			return false
+		}
+		who := git.ParseIdentity(v.Label)
+		return tool(who.Name, who.Email) != ""
+	}
 	offer := func(k trailerindex.Key, values []trailerindex.Value) []TrailerSuggestion {
 		var rows []TrailerSuggestion
 		for _, v := range values {
-			if !picked(k.ID, v.ID) {
+			if !picked(k.ID, v.ID) && !isTool(v) {
 				rows = append(rows, TrailerSuggestion{Key: k.ID, KeyLabel: k.Label, Value: v.ID, Label: v.Label, Kind: string(v.Kind), Commits: v.Commits})
 			}
 		}

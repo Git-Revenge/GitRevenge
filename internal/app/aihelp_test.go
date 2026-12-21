@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/git-revenge/gitrevenge/internal/aihelp"
+	"github.com/git-revenge/gitrevenge/internal/git"
 	"github.com/git-revenge/gitrevenge/internal/gittest"
 )
 
@@ -90,4 +91,125 @@ func TestHelpMarksOnRowsAndInDetails(t *testing.T) {
 		"Bump":         "",
 		"With Tabnine": "Tabnine/trailer/Tabnine",
 	})
+}
+
+// helpRepo is a history where tools helped some commits: Ris with Claude on two of three,
+// Mo with a person, and two commits by Copilot's agent.
+func helpRepo(t *testing.T) (*App, *gittest.Repo, string) {
+	t.Helper()
+	a := newTestApp(t)
+	fx := gittest.New(t)
+	commitAs(fx, "Ris Adams", "ris@example.com", "a.txt", "One", "Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>")
+	commitAs(fx, "Ris Adams", "ris@example.com", "b.txt", "Two", "Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>", "Assisted-by: Codex")
+	commitAs(fx, "Ris Adams", "ris@example.com", "c.txt", "Three")
+	commitAs(fx, "Mo Okafor", "mo@example.com", "d.txt", "Four", "Co-authored-by: Ris Adams <ris@example.com>")
+	commitAs(fx, "Copilot", "198982749+Copilot@users.noreply.github.com", "e.txt", "Five", "Co-authored-by: Mo Okafor <mo@example.com>")
+	commitAs(fx, "Copilot", "198982749+Copilot@users.noreply.github.com", "f.txt", "Six")
+	path := openForMap(t, a, fx)
+	graphRows(t, a, path, 6)
+	trailersRead(t, a, path)
+	return a, fx, path
+}
+
+// Tools aren't people (#1368): People names them apart, and the mailmap's suggestions don't
+// offer Claude's models as one person.
+func TestToolsAreLeftOutOfPeople(t *testing.T) {
+	t.Parallel()
+	a, _, path := helpRepo(t)
+	list, err := a.People(path, PeopleRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, p := range list.People {
+		names = append(names, p.Name)
+	}
+	if strings.Join(names, ",") != "Ris Adams,Mo Okafor" || strings.Join(list.Tools, ",") != "Claude,Copilot" {
+		t.Fatalf("people = %v, tools = %v", names, list.Tools)
+	}
+	if list.People[0].Commits != 3 || list.People[0].CoAuthored != 1 || list.People[1].CoAuthored != 1 {
+		t.Fatalf("counts = %+v", list.People)
+	}
+	s, err := a.PeopleSuggestions(path, MailmapText{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.Offers)+len(s.Shared)+len(s.Apart) != 0 {
+		t.Fatalf("suggestions = %+v, want none", s)
+	}
+}
+
+// A person's card says which tools their commits say helped, and on how many; an agent's card
+// says it's the tool.
+func TestCardsSayWhatHelpTheCommitsSay(t *testing.T) {
+	t.Parallel()
+	a, fx, path := helpRepo(t)
+	ris, err := a.PersonCard(path, git.Identity{Name: "Ris Adams", Email: "ris@example.com"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := ris.Help
+	if h == nil || h.Said != 2 || h.Of != 3 || len(h.Tools) != 2 || h.Tools[0] != (ToolCount{Tool: "Claude", Maker: "Anthropic", Commits: 2}) || h.Tools[1].Tool != "Codex" || h.Tools[1].Commits != 1 {
+		t.Fatalf("Ris's help = %+v", h)
+	}
+	mo, err := a.PersonCard(path, git.Identity{Name: "Mo Okafor", Email: "mo@example.com"})
+	if err != nil || mo.Help == nil || mo.Help.Said != 0 || mo.Help.Of != 1 || len(mo.Help.Tools) != 0 || mo.Tool != "" {
+		t.Fatalf("Mo = %+v, %v", mo, err)
+	}
+	agent, err := a.PersonCard(path, git.Identity{Name: "Copilot", Email: "198982749+Copilot@users.noreply.github.com"})
+	if err != nil || agent.Tool != "Copilot" || agent.Help != nil || agent.Commits != 2 {
+		t.Fatalf("the agent = %+v, %v", agent, err)
+	}
+	card, err := a.AuthorCard(path, strings.TrimSpace(fx.Git("rev-parse", "HEAD")))
+	if err != nil || card.Tool != "Copilot" {
+		t.Fatalf("the agent's commit's card = %+v, %v", card, err)
+	}
+	card, err = a.AuthorCard(path, strings.TrimSpace(fx.Git("rev-parse", "HEAD~5")))
+	if err != nil || card.Tool != "" {
+		t.Fatalf("Ris's commit's card = %+v, %v", card, err)
+	}
+}
+
+// Map Authors counts people: a tool co-author isn't one, and an agent author goes with the bots.
+func TestMapAuthorsLeavesToolsOutOfPeople(t *testing.T) {
+	t.Parallel()
+	a, _, path := helpRepo(t)
+	m, err := a.mapAuthorsSince(path, 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.People != 2 || m.Bots != 1 {
+		var names []string
+		for _, au := range m.Authors {
+			names = append(names, au.Name)
+		}
+		t.Fatalf("people = %d, bots = %d: %v", m.People, m.Bots, names)
+	}
+	if ris := mapAuthor(t, m, "Ris Adams"); ris.Authored != 3 || ris.CoAuthored != 1 {
+		t.Fatalf("Ris = %+v", ris)
+	}
+	if agent := mapAuthor(t, m, "Copilot"); !agent.Bot || agent.Commits != 2 {
+		t.Fatalf("Copilot = %+v", agent)
+	}
+}
+
+// The graph search's suggestions offer a person co-author, but not a tool as one.
+func TestSearchSuggestionsDontOfferToolsAsPeople(t *testing.T) {
+	t.Parallel()
+	a, _, path := helpRepo(t)
+	for _, q := range []string{"co-authored-by: ", "claude", "anthropic"} {
+		got, err := a.TrailerSuggest(path, q, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, item := range got.Items {
+			if strings.Contains(item.Label, "anthropic") {
+				t.Errorf("%q offered %+v", q, item)
+			}
+		}
+	}
+	got, err := a.TrailerSuggest(path, "co-authored-by: ris", 0)
+	if err != nil || len(got.Items) != 1 || got.Items[0].Label != "Ris Adams <ris@example.com>" {
+		t.Fatalf("Ris as a co-author = %+v, %v", got, err)
+	}
 }

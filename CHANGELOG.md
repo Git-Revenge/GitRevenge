@@ -14,9 +14,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - The window opens where you left it: the same size and position, maximised if it was, on the same screen. A screen that has gone since puts it in the middle of the main screen. The portable copy keeps this in its `data` folder. On Linux under Wayland only the size and maximised state come back. (#1339)
 - A commit that says an AI tool helped write it wears a mark in the graph: a small spark in a ring, beside the note and signature marks. Pointing at it says which tool and how the commit says so. The mark reads what the commit says, such as a `Co-authored-by:` trailer from Claude or Codex, an `Assisted-by:` trailer, or an agent as the author. A commit without the mark says nothing either way. (#1366)
 - The commit panel's Details tab has a **Help** row for a commit that says an AI tool helped: the tool as the commit names it, who makes it, and where the commit says so. The trailer it came from stays in the Trailers tab, washed in plum. (#1367)
+- An author's card says which AI tools their commits say helped, and on how many of their commits: the rest say nothing either way. The card for a commit an agent made says so. (#1368)
 
 ### Changed
 
+- AI tools are no longer counted as people. In People, Map Authors, the mailmap's suggestions and the search's suggestions, a co-author such as Claude or Codex no longer appears as a person, so counts there may drop. An agent that is a commit's author goes with the bots in Map Authors. People names the tools it leaves out. The mailmap and the commits are unchanged. (#1368)
 - Starting Git Revenge while it's already open brings that window forward instead of opening a second one on the same settings. A portable copy and an installed one are still separate apps. On macOS, run **Install the gitrevenge command** again to get the new command. (#1327)
 - Mermaid diagrams are drawn by Mermaid 13. In the dark theme they have a new look, and a first diagram appears sooner. Bold, italic, underline, subscript and superscript in a label are drawn, where their tags were shown. A diagram that asks for the hand-drawn look or an ELK layout is drawn the standard way. When a diagram can't be drawn, the message says what is wrong and on which line. (#1360, #1362, #1363)
 

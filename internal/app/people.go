@@ -136,6 +136,12 @@ type Person struct {
 	CoAuthored int `json:"coAuthored"`
 	// Bot marks someone the bot author patterns match.
 	Bot bool `json:"bot"`
+	// Tool is the AI tool this is, for a card about a commit an agent made, or "" for a
+	// person (#1368). Tools aren't in the People view.
+	Tool string `json:"tool,omitempty"`
+	// Help is what their commits in the graph say about tools' help, on the card about them;
+	// nil elsewhere, and while it can't be read.
+	Help *PersonHelp `json:"help,omitempty"`
 	// Identities are every name and address read as this person, most used first. One
 	// that's the same as Name and Email is them as written.
 	Identities []PersonIdentity `json:"identities"`
@@ -152,6 +158,9 @@ type PeopleList struct {
 	Bots       int `json:"bots"`
 	Identities int `json:"identities"`
 	Commits    int `json:"commits"`
+	// Tools are the AI tools the history names as an author or co-author (#1368). They aren't
+	// people, so they're left out of People.
+	Tools []string `json:"tools"`
 }
 
 // peoplePage is how many people a page holds when the request doesn't say.
@@ -174,8 +183,8 @@ func (a *App) People(path string, req PeopleRequest) (PeopleList, error) {
 	if err != nil {
 		return empty, err
 	}
-	people := groupPeople(history.ids, m, a.branchRules(r.Path).BotAuthor)
-	out := PeopleList{People: []Person{}, Everyone: len(people), Identities: len(history.ids), Commits: history.commits}
+	people, tools := groupPeople(history.ids, m, a.branchRules(r.Path).BotAuthor, a.toolOf(r))
+	out := PeopleList{People: []Person{}, Everyone: len(people), Identities: len(history.ids), Commits: history.commits, Tools: tools}
 	for _, p := range people {
 		if p.Bot {
 			out.Bots++
@@ -195,12 +204,19 @@ func (a *App) People(path string, req PeopleRequest) (PeopleList, error) {
 }
 
 // groupPeople reads each identity through the mailmap and gathers the ones read alike,
-// most commits first.
-func groupPeople(ids []git.HistoryIdentity, m *git.Mailmap, bot func(name, email string) bool) []Person {
+// most commits first. An AI tool isn't a person (#1368): an identity tool says is one, as
+// written or as the mailmap shows it, is left out, and named in tools.
+func groupPeople(ids []git.HistoryIdentity, m *git.Mailmap, bot func(name, email string) bool, tool func(name, email string) string) (people []Person, tools []string) {
 	at := map[git.Identity]int{}
-	var people []Person
+	tools = []string{}
 	for _, h := range ids {
 		shown, by := m.Resolve(h.Identity)
+		if t := cmp.Or(tool(h.Name, h.Email), tool(shown.Name, shown.Email)); t != "" {
+			if !slices.Contains(tools, t) {
+				tools = append(tools, t)
+			}
+			continue
+		}
 		i, ok := at[shown]
 		if !ok {
 			i = len(people)
@@ -223,7 +239,8 @@ func groupPeople(ids []git.HistoryIdentity, m *git.Mailmap, bot func(name, email
 	slices.SortStableFunc(people, func(x, y Person) int {
 		return cmp.Or(cmp.Compare(y.Commits+y.CoAuthored, x.Commits+x.CoAuthored), cmp.Compare(strings.ToLower(x.Name), strings.ToLower(y.Name)))
 	})
-	return people
+	slices.Sort(tools)
+	return people, tools
 }
 
 // personMatches reports whether q, in lower case, is in any of a person's names or addresses.

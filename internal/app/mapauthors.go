@@ -122,7 +122,8 @@ func (a *App) mapAuthorsSince(path string, days int, since int64) (AuthorMap, er
 	if err != nil {
 		return empty, err
 	}
-	shape, err := json.Marshal([]any{rules.BotAuthorPatterns(), rules.Hide(), me, trunk.Name, r.Git.MailmapState(ctx).Key()})
+	help := a.helpRules(ctx, r)
+	shape, err := json.Marshal([]any{rules.BotAuthorPatterns(), rules.Hide(), me, trunk.Name, r.Git.MailmapState(ctx).Key(), help.Signature()})
 	if err != nil {
 		return empty, err
 	}
@@ -168,7 +169,7 @@ func (a *App) mapAuthorsSince(path string, days int, since int64) (AuthorMap, er
 		// Without the mailmap's answer, a co-author is who the trailer says.
 		mapped, _ := r.Git.Mailmap(ctx, ids)
 		return mapped
-	}, rules, me)
+	}, rules, help.IsTool, me)
 	out.Trunk = MapNode{Name: trunk.Short, Kind: mapTrunk, Commit: trunk.Commit, Commits: total, Updated: trunk.Updated, Head: trunk.Head, BranchKind: trunk.BranchKind, Worktree: trunk.Worktree}
 	out.Since, out.UncountedBranches = since, uncounted
 	a.mapAuthors.put(key, out)
@@ -293,7 +294,9 @@ func (f *authorFold) join(i, j int) {
 
 // foldAuthors turns the commits counted on the trunk and on each unmerged branch into people.
 // mailmap resolves co-authors' identities, which git log leaves as the trailer wrote them.
-func foldAuthors(onTrunk *authorTally, branches []git.Ref, onBranch [][]git.AuthorCommit, mailmap func([]git.Identity) []git.Identity, rules branchkind.Rules, me git.Identity) AuthorMap {
+// tool says which identities are AI tools (#1368): a tool co-author isn't a person who
+// worked on the commit, so it's left out, and a tool that is the author goes with the bots.
+func foldAuthors(onTrunk *authorTally, branches []git.Ref, onBranch [][]git.AuthorCommit, mailmap func([]git.Identity) []git.Identity, rules branchkind.Rules, tool func(name, email string) string, me git.Identity) AuthorMap {
 	out := AuthorMap{Authors: []MapAuthor{}}
 	fold := &authorFold{index: map[git.Identity]int{}}
 
@@ -311,7 +314,9 @@ func foldAuthors(onTrunk *authorTally, branches []git.Ref, onBranch [][]git.Auth
 	for all := range trailers {
 		for value := range strings.SplitSeq(all, "\x1d") {
 			if value = strings.TrimSpace(value); value != "" {
-				written[value] = git.ParseIdentity(value)
+				if id := git.ParseIdentity(value); tool(id.Name, id.Email) == "" {
+					written[value] = id
+				}
 			}
 		}
 	}
@@ -431,7 +436,7 @@ func foldAuthors(onTrunk *authorTally, branches []git.Ref, onBranch [][]git.Auth
 		for id, n := range p.used {
 			who := fold.list[id]
 			au.Identities = append(au.Identities, AuthorIdentity{Name: who.Name, Email: who.Email, Commits: n})
-			au.Bot = au.Bot || rules.BotAuthor(who.Name, who.Email)
+			au.Bot = au.Bot || rules.BotAuthor(who.Name, who.Email) || tool(who.Name, who.Email) != ""
 		}
 		slices.SortFunc(au.Identities, func(x, y AuthorIdentity) int {
 			return cmp.Or(cmp.Compare(y.Commits, x.Commits), cmp.Compare(x.Name, y.Name), cmp.Compare(x.Email, y.Email))

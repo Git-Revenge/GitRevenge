@@ -134,6 +134,16 @@ func (rs Rules) AuthorSays(name, email string) bool {
 	return rs.identity(name, email) != nil || rs.marked(name) != nil
 }
 
+// IsTool returns the tool an identity is, by its address or name, or "" for anyone else:
+// for telling tools from people. A person whose name carries a tool's mark, as Aider
+// writes "(aider)", is still a person.
+func (rs Rules) IsTool(name, email string) string {
+	if r := rs.identity(name, email); r != nil {
+		return r.Tool
+	}
+	return ""
+}
+
 // identity finds the rule whose address or name matches a person, or nil.
 func (rs Rules) identity(name, email string) *Rule {
 	name, email = strings.ToLower(strings.TrimSpace(name)), strings.ToLower(strings.TrimSpace(email))
