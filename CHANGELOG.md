@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - `gitrevenge .` opens the repository you're in, and `gitrevenge <path>…` opens each repository named, by a full or relative path, a folder inside it or a file. When Git Revenge is already open, the command hands it the paths and brings its window forward instead of starting a second copy. (#1327)
 - The `gitrevenge` command goes straight to something in a repository: `log <file>` for its history, `blame <file>:<line>`, `show <commit>`, `apply <patch>…` for the preview, `search <text>` for Find in files, `clone <url> [<folder>]` for the clone dialog filled in, and `init [<folder>]`. `-C <path>` works as it does in git, `--version` and `--help` print without opening the app, and `git revenge` does what `gitrevenge` does. (#1329)
 - On Linux, **Open With › Git Revenge** on a folder in the file manager opens its repository. (#1329)
+- The window opens where you left it: the same size and position, maximised if it was, on the same screen. A screen that has gone since puts it in the middle of the main screen. The portable copy keeps this in its `data` folder. On Linux under Wayland only the size and maximised state come back. (#1339)
 
 ### Changed
 

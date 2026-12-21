@@ -61,10 +61,12 @@ func main() {
 	})
 	win := wapp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:     "Git Revenge",
-		Width:     1280,
-		Height:    800,
-		MinWidth:  800,
-		MinHeight: 500,
+		Width:     app.WindowWidth,
+		Height:    app.WindowHeight,
+		MinWidth:  app.WindowMinWidth,
+		MinHeight: app.WindowMinHeight,
+		// Hidden until AttachWindow has put it back where it was last time (#1339).
+		Hidden: true,
 		// The page's origin is where the web view keeps its local storage (panel sizes, map
 		// pins and the like), so it stays what Wails 2 served (startURL).
 		URL:              startURL,
