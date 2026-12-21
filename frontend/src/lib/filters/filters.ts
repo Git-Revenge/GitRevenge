@@ -20,6 +20,8 @@ export function kindWord(kind: string): string {
       return 'labels'
     case 'identifier':
       return 'identifiers'
+    case 'help':
+      return 'AI tools'
     default:
       return 'text'
   }
@@ -50,7 +52,9 @@ export function valueName(v: Value): string {
  * A key and value as a search would write them: "Reviewed-by: Sam Ortiz", or "Changelog:"
  * for a whole key. A key held back from the list is still searched for this way.
  */
-export function queryFor(key: Key, value?: Value): string {
+export function queryFor(key: Key, value?: Value & { id?: string }): string {
+  // The Help group (#1369) is searched as has:help and help:<tool>.
+  if (key.id === HELP_KEY) return value?.id && value.id !== HELP_ANY ? value.id : 'has:help'
   return value ? `${key.label}: ${valueName(value)}` : `${key.label}:`
 }
 
@@ -108,6 +112,23 @@ export function togglePick(picks: { key: string; value: string }[], key: string,
 /** A picked value on its chip: a person by name, anything else as it is. */
 export function chipText(p: { valueLabel: string; kind: string }): string {
   return valueName({ label: p.valueLabel, kind: p.kind })
+}
+
+/** The Smart filters panel's Help group (HelpKey in Go): no trailer key has a colon. */
+export const HELP_KEY = ':help'
+/** The Help group's value for any tool; a tool's is "help:" and its name in lower case. */
+export const HELP_ANY = 'help:'
+
+/** What the strip says of a filter by help alone (#1369): what it keeps, and that the rest
+ * don’t say, which isn’t the same as no help. "" when anything else is picked too. */
+export function helpStripText(picks: { key: string; valueLabel: string }[], kept: number, total: number, only: boolean): string {
+  if (!picks.length || picks.some((p) => p.key !== HELP_KEY)) return ''
+  const tools = picks.map((p) => p.valueLabel).filter((l) => l !== 'Any tool')
+  const who = tools.length === 0 || tools.length < picks.length ? 'a tool' : tools.length === 1 ? tools[0] : `${tools.slice(0, -1).join(', ')} or ${tools[tools.length - 1]}`
+  const n = kept.toLocaleString()
+  const said = only ? `Showing ${n} ${kept === 1 ? 'commit that says' : 'commits that say'} ${who} helped.` : `${n} ${kept === 1 ? 'commit says' : 'commits say'} ${who} helped.`
+  const rest = total > kept ? `The other ${(total - kept).toLocaleString()} don’t say` : total > 0 ? '' : 'The rest don’t say'
+  return rest ? `${said} ${rest}, which isn’t the same as no help.` : said
 }
 
 /** "11 of 212 commits", or "11 commits" until the history has been counted. */

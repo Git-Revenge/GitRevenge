@@ -7,7 +7,7 @@
   // the other commits out. Highlight leaves them and lets the matches stand out.
   import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import Icon from '../ui/Icon.svelte'
-  import { chipText, keptText } from './filters'
+  import { chipText, helpStripText, keptText } from './filters'
   import HistoryChip from './HistoryChip.svelte'
   import { historyKey, historyStatus, lastYear, narrowText, offersNarrowing, type HistoryOptions } from './history'
 
@@ -61,7 +61,8 @@
 </script>
 
 <div class="strip" role="group" aria-label="Smart filter">
-  <span class="meta count" role="status">{keptText(filter.kept, filter.total)}</span>
+  <!-- A filter by help says what it keeps, and that the rest don't say (#1369). -->
+  <span class="meta count" class:said={!!helpStripText(filter.picks ?? [], filter.kept, filter.total, only)} role="status">{helpStripText(filter.picks ?? [], filter.kept, filter.total, only) || keptText(filter.kept, filter.total)}</span>
   {#if history && onHistorySearch && onHistoryRemove}
     <HistoryChip bind:this={chip} options={history.options} {counts} onSearch={onHistorySearch} onRemove={onHistoryRemove} />
   {/if}
@@ -122,6 +123,12 @@
   .count {
     flex: none;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* A sentence, not a count: it takes the room there is, and wraps. */
+  .count.said {
+    flex: 0 1 auto;
+    min-width: 12em;
   }
 
   .steps {

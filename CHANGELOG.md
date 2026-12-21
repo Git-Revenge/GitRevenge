@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - A commit that says an AI tool helped write it wears a mark in the graph: a small spark in a ring, beside the note and signature marks. Pointing at it says which tool and how the commit says so. The mark reads what the commit says, such as a `Co-authored-by:` trailer from Claude or Codex, an `Assisted-by:` trailer, or an agent as the author. A commit without the mark says nothing either way. (#1366)
 - The commit panel's Details tab has a **Help** row for a commit that says an AI tool helped: the tool as the commit names it, who makes it, and where the commit says so. The trailer it came from stays in the Trailers tab, washed in plum. (#1367)
 - An author's card says which AI tools their commits say helped, and on how many of their commits: the rest say nothing either way. The card for a commit an agent made says so. (#1368)
+- Search and filter by help: `has:help` finds the commits that say an AI tool helped, `help:claude` one tool's, and `-has:help` the commits that don't say. The search box offers them as you type, and the Smart filters panel has a **Help** group with a row for each tool. A filter by help says how many commits it shows, and that the rest don't say, which isn't the same as no help. (#1369)
 
 ### Changed
 

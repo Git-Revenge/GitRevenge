@@ -2040,7 +2040,8 @@ export function ScheduleMaintenance(path: string, on: boolean): $CancellableProm
 /**
  * SearchGraph finds commits whose subject or author contains query, or whose ID starts
  * with it. A query like "Co-authored-by: ada" or "Closes: #12" searches trailers instead,
- * and "has:note" finds the commits with a git note.
+ * "has:note" finds the commits with a git note, and "has:help" those that say an AI tool
+ * helped.
  * It searches the whole history, so it first reads the rest of it.
  */
 export function SearchGraph(path: string, query: string): $CancellablePromise<graph$0.SearchResult> {

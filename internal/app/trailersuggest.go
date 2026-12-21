@@ -126,7 +126,14 @@ func (a *App) TrailerSuggest(path, query string, limit int) (TrailerSuggestions,
 	// could show are counted.
 	values = withinFilter(reading, picks, firstOf(values, 3*limit))
 	slices.SortStableFunc(values, func(x, y TrailerSuggestion) int { return y.Commits - x.Commits })
-	out.Items = firstOf(append(keys, values...), limit)
+	// What's typed may be help (#1369): "has:help", "help:", or a tool's name.
+	var help []TrailerSuggestion
+	for _, s := range helpSuggestions(a.helpIndex(context.Background(), r), q) {
+		if !picked(s.Key, s.Value) {
+			help = append(help, s)
+		}
+	}
+	out.Items = firstOf(append(append(help, keys...), values...), limit)
 	return out, nil
 }
 

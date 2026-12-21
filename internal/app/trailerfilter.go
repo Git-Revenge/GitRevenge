@@ -68,6 +68,8 @@ type repoFilter struct {
 	// keep is what the picks keep while the filter highlights, for marking rows as they're
 	// handed out; nil under Only these, where every row of the graph is one of them.
 	keep map[string]struct{}
+	// help is what the filter's Help picks keep, either-or, or nil without any (#1369).
+	help func() map[string]struct{}
 
 	// What the picks keep as one reading reads them, and the graph rows those commits are on
 	// in one graph, sorted. Each is worked out once and kept here (a filter's picks never
@@ -94,8 +96,21 @@ func (fs *trailerFilters) keeps(f *repoFilter, reading *trailerindex.Reading) ma
 	}
 	fs.mu.Unlock()
 	var keep map[string]struct{}
-	if len(f.picks) > 0 {
-		keep = reading.Filter(f.picks)
+	trailers := slices.DeleteFunc(slices.Clone(f.picks), func(p trailerindex.Pick) bool { return p.Key == HelpKey })
+	if len(trailers) > 0 {
+		keep = reading.Filter(trailers)
+	}
+	if f.help != nil {
+		helped := f.help()
+		if keep == nil {
+			keep = helped
+		} else {
+			for id := range keep {
+				if _, ok := helped[id]; !ok {
+					delete(keep, id)
+				}
+			}
+		}
 	}
 	if f.history != nil {
 		found := f.history.keeps()
@@ -200,8 +215,14 @@ func (a *App) SetTrailerFilter(path string, picks []trailerindex.Pick, only bool
 		return TrailerFilterState{Picks: []FilterPick{}}, err
 	}
 	reading := a.trailerReading(context.Background(), r)
-	var known []trailerindex.Pick
+	var known, help []trailerindex.Pick
 	for _, p := range picks {
+		if p.Key == HelpKey {
+			// Help is no trailer (#1369): a tool no commit names keeps nothing, and stays.
+			help = append(help, p)
+			known = append(known, p)
+			continue
+		}
 		if _, ok := reading.Value(p.Key, p.Value); ok {
 			known = append(known, trailerindex.Pick{Key: reading.KeyID(p.Key), Value: p.Value})
 		}
@@ -214,7 +235,20 @@ func (a *App) SetTrailerFilter(path string, picks []trailerindex.Pick, only bool
 	if len(known) == 0 && history == nil {
 		a.trailerFilters.set(r.Path, nil)
 	} else {
-		a.trailerFilters.set(r.Path, &repoFilter{picks: known, only: only, history: history})
+		f := &repoFilter{picks: known, only: only, history: history}
+		if len(help) > 0 {
+			f.help = func() map[string]struct{} {
+				idx := a.helpIndex(context.Background(), r)
+				keep := map[string]struct{}{}
+				for _, p := range help {
+					for id := range idx.commits(p.Value) {
+						keep[id] = struct{}{}
+					}
+				}
+				return keep
+			}
+		}
+		a.trailerFilters.set(r.Path, f)
 	}
 	return a.applyTrailerFilter(r), nil
 }
@@ -279,6 +313,11 @@ func (a *App) applyFilter(r *session.Repo, graph bool) TrailerFilterState {
 	}
 	reading := a.trailerReading(context.Background(), r)
 	for _, p := range f.picks {
+		if p.Key == HelpKey {
+			label := helpPickLabel(a.helpIndex(context.Background(), r), p.Value)
+			state.Picks = append(state.Picks, FilterPick{Key: p.Key, Value: p.Value, KeyLabel: "Help", ValueLabel: label, Kind: string(HelpKind)})
+			continue
+		}
 		k, _ := reading.Key(p.Key)
 		v, _ := reading.Value(p.Key, p.Value)
 		state.Picks = append(state.Picks, FilterPick{Key: p.Key, Value: p.Value, KeyLabel: k.Label, ValueLabel: v.Label, Kind: string(v.Kind)})

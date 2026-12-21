@@ -173,7 +173,8 @@ const maxSearchRows = 10000
 
 // SearchGraph finds commits whose subject or author contains query, or whose ID starts
 // with it. A query like "Co-authored-by: ada" or "Closes: #12" searches trailers instead,
-// and "has:note" finds the commits with a git note.
+// "has:note" finds the commits with a git note, and "has:help" those that say an AI tool
+// helped.
 // It searches the whole history, so it first reads the rest of it.
 func (a *App) SearchGraph(path, query string) (graph.SearchResult, error) {
 	r, err := a.openRepo(path)
@@ -193,6 +194,10 @@ func (a *App) SearchGraph(path, query string) (graph.SearchResult, error) {
 			return graph.SearchResult{}, err
 		}
 		return rowsOf(g, ids, maxSearchRows), nil
+	}
+	// "has:help", "help:claude" and "-has:help" (#1369).
+	if value, not, ok := helpQuery(query); ok && a.isHelpSearch(context.Background(), r, value) {
+		return a.helpSearch(context.Background(), r, g, value, not), nil
 	}
 	// A trailer the repository's commits write is found in the trailer index, once that has
 	// read the whole history. Until then, the keys in common use are searched for with git.

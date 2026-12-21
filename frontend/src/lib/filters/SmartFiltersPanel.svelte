@@ -16,7 +16,7 @@
   import { matchParts } from '../sidebarTree'
   import Empty from '../ui/Empty.svelte'
   import Icon from '../ui/Icon.svelte'
-  import { answerPinOffer, commitsText, folderKey, hasPick, heldText, heldWhy, isOpen, kindWord, moreText, pinLabel, pinOffer, queryFor, soFar, valueName } from './filters'
+  import { answerPinOffer, commitsText, folderKey, hasPick, heldText, heldWhy, HELP_KEY, isOpen, kindWord, moreText, pinLabel, pinOffer, queryFor, soFar, valueName } from './filters'
   import type { MenuItem } from '../ContextMenu.svelte'
 
   let {
@@ -170,7 +170,8 @@
   // A key's menu: the pin. The tree is one Tab stop, so the menu key is how the keyboard
   // reaches what the pin button does for a pointer.
   function menuFor(k: PanelKey, x: number, y: number) {
-    if (!onPin || !onMenu) return
+    // The Help group is no trailer, and can't be pinned to rows: the rows have its mark.
+    if (!onPin || !onMenu || k.key.id === HELP_KEY) return
     const pinned = pins.includes(k.key.id)
     onMenu([{ label: pinLabel(k.key.label, pinned), icon: 'pin', run: () => onPin(k.key.id, !pinned) }], x, y)
   }
@@ -294,7 +295,7 @@
         >
           <span class="caret" class:open={row.open}><Icon name="right" size={10} /></span>
           <span class="name">{parts.pre}{#if parts.hit}<mark>{parts.hit}</mark>{/if}{parts.post}{#if pinned}<span class="visually-hidden">, pinned to the graph’s rows</span>{/if}</span>
-          {#if onPin}
+          {#if onPin && key.id !== HELP_KEY}
             <!-- For a pointer. The keyboard has the row's menu: the tree is one Tab stop. -->
             <button
               class="pin"

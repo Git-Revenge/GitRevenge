@@ -402,6 +402,11 @@ func (a *App) TrailerPanel(path, query string, perKey int) (TrailerPanel, error)
 		perKey = trailerPanelValues
 	}
 	q := strings.ToLower(strings.TrimSpace(query))
+	// The Help group comes first (#1369): which commits say an AI tool helped.
+	if shown, matches, ok := helpPanelKey(a.helpIndex(context.Background(), r), q); ok {
+		out.Keys = append(out.Keys, shown)
+		out.Matches += matches
+	}
 	for _, k := range reading.Keys() {
 		if k.Held != "" {
 			out.Held = append(out.Held, k)
@@ -448,6 +453,10 @@ func (a *App) TrailerMore(path, key, query string, n int) (TrailerPanelKey, erro
 	r, err := a.openRepo(path)
 	if err != nil {
 		return empty, err
+	}
+	if key == HelpKey {
+		shown, _, _ := helpPanelKey(a.helpIndex(context.Background(), r), "")
+		return shown, nil
 	}
 	reading := a.trailerReading(context.Background(), r)
 	k, found := reading.Key(key)
