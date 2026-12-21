@@ -17,6 +17,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 - Starting Git Revenge while it's already open brings that window forward instead of opening a second one on the same settings. A portable copy and an installed one are still separate apps. On macOS, run **Install the gitrevenge command** again to get the new command. (#1327)
 
+### Fixed
+
+- When adding an ignore rule fails, the dialog gives the reason without "RuntimeError:" in front of it. (#1342, #1355)
+
 ## [1.3.0] - 2026-12-15
 
 ### Added

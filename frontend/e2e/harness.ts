@@ -382,6 +382,10 @@ const mounts = {
     const ref = refs.find((r) => r.kind === 'local') as never
     mount(Dialog, { target: host, props: { spec: upstreamDialog('/r', ref, refs as never), onClose: record('close') } })
   },
+  async ignoreDialog() {
+    const { default: IgnoreDialog } = await import('../src/lib/IgnoreDialog.svelte')
+    mount(IgnoreDialog, { target: host, props: { path: '/r', subject: { kind: 'file', path: 'notes/todo.txt' }, onClose: record('close'), onDone: record('done') } })
+  },
   async workingTree() {
     host.style.cssText = 'display:block;height:100vh'
     const { default: WorkingTreePanel } = await import('../src/lib/WorkingTreePanel.svelte')
@@ -761,6 +765,9 @@ switch (new URLSearchParams(location.search).get('mount')) {
     break
   case 'cloneDialog':
     await mounts.cloneDialog()
+    break
+  case 'ignoreDialog':
+    await mounts.ignoreDialog()
     break
   case 'workingTree':
     await mounts.workingTree()
