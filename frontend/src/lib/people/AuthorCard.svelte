@@ -14,6 +14,7 @@
   import { initials } from '../graph/draw'
   import Icon from '../ui/Icon.svelte'
   import { fadeUp, menuOut } from '../ui/motion'
+  import { helpOn } from '../graph/help'
   import { faceColor, linesIn, wrote } from './mailmap'
   import { identityText } from './suggest'
   import { peopleTab } from './tab.svelte'
@@ -145,7 +146,7 @@
     <div class="who">
       <span class="name">
         <span class="n">{shown.name || '(no name)'}</span>
-        {#if card?.bot}<span class="tag"><Icon name="bot" size={12} />bot</span>{/if}
+        {#if card?.tool}<span class="tag"><Icon name="help" size={12} />agent</span>{:else if card?.bot}<span class="tag"><Icon name="bot" size={12} />bot</span>{/if}
       </span>
       <span class="mail">{shown.email}</span>
     </div>
@@ -160,12 +161,30 @@
     </div>
   {/if}
 
+  {#if card?.tool}
+    <!-- An agent that is the author (#1368): a tool, not a person, and not in People. -->
+    <p class="much">Made by an agent: {card.tool}. Tools aren’t counted as people.</p>
+  {/if}
+
   {#if error}
     <p class="much failed" role="alert">{error}</p>
   {:else if !person}
     <p class="much" role="status">Counting their commits…</p>
   {:else if person.commits || person.coAuthored}
     <p class="much" role="status">{wrote(person.commits, person.coAuthored)}</p>
+  {/if}
+
+  {#if person?.help?.said}
+    <!-- What their commits say about AI tools' help (#1368): only what they say. -->
+    <div class="says help" role="group" aria-label="Says it had help">
+      <span class="label">Says it had help</span>
+      <ul>
+        {#each person.help.tools ?? [] as t (t.tool)}
+          <li><Icon name="help" size={13} /><span class="tool">{t.tool}</span><span class="on">{t.commits.toLocaleString()} {t.commits === 1 ? 'commit' : 'commits'}</span></li>
+        {/each}
+      </ul>
+      <span class="by">{helpOn(person.help.said, person.help.of)}</span>
+    </div>
   {/if}
 
   <div class="acts">
@@ -285,6 +304,29 @@
   .by {
     font-size: calc(14px * var(--ui-scale));
     color: var(--ink-soft);
+  }
+
+  .help ul {
+    margin: 2px 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .help li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .help li :global(svg) {
+    color: var(--accent-b);
+  }
+
+  .help .on {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: calc(12px * var(--ui-scale));
+    color: var(--ink-mute);
   }
 
   .much {

@@ -11,6 +11,7 @@
   import Loading from '../ui/Loading.svelte'
   import Modal from '../ui/Modal.svelte'
   import { WORK_TREE, canTakeApart, changedLines, describeNote, faceColor, joined, linesText, sourceLabel, sourceNote, summary, wrote } from './mailmap'
+  import { toolsLeftOut } from '../graph/help'
   import { people as t } from './people.svelte'
   import SamePersonDialog from './SamePersonDialog.svelte'
   import { apartNote, asSuggested, suggestionLabel } from './suggest'
@@ -259,7 +260,7 @@
               <input value={t.query} placeholder="Find a person by any name or address" spellcheck="false" oninput={(e) => t.search(e.currentTarget.value)} />
             </label>
             {#if t.list}
-              <span class="sum">{summary(t.list)}{t.query.trim() ? ` · ${t.list.matching.toLocaleString()} found` : ''}{t.dirty ? ' · as your edits read them' : ''}</span>
+              <span class="sum">{summary(t.list)}{t.query.trim() ? ` · ${t.list.matching.toLocaleString()} found` : ''}{t.dirty ? ' · as your edits read them' : ''}{t.list.tools?.length ? ` · ${toolsLeftOut(t.list.tools)}` : ''}</span>
             {/if}
           </div>
           {#if t.reading && !t.list}

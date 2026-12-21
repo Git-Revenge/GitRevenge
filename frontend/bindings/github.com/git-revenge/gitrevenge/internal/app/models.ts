@@ -178,6 +178,11 @@ export interface AuthorCard {
      * Bot marks an author the bot author patterns match.
      */
     "bot": boolean;
+
+    /**
+     * Tool is the AI tool the author is, for a commit an agent made, or "" (#1368).
+     */
+    "tool"?: string;
 }
 
 /**
@@ -1739,6 +1744,12 @@ export interface PeopleList {
     "bots": number;
     "identities": number;
     "commits": number;
+
+    /**
+     * Tools are the AI tools the history names as an author or co-author (#1368). They aren't
+     * people, so they're left out of People.
+     */
+    "tools": string[] | null;
 }
 
 /**
@@ -1780,10 +1791,39 @@ export interface Person {
     "bot": boolean;
 
     /**
+     * Tool is the AI tool this is, for a card about a commit an agent made, or "" for a
+     * person (#1368). Tools aren't in the People view.
+     */
+    "tool"?: string;
+
+    /**
+     * Help is what their commits in the graph say about tools' help, on the card about them;
+     * nil elsewhere, and while it can't be read.
+     */
+    "help"?: PersonHelp | null;
+
+    /**
      * Identities are every name and address read as this person, most used first. One
      * that's the same as Name and Email is them as written.
      */
     "identities": PersonIdentity[] | null;
+}
+
+/**
+ * PersonHelp is what someone's commits say about AI tools' help, for the card about them.
+ */
+export interface PersonHelp {
+    /**
+     * Tools are the tools their commits say helped, on the most commits first.
+     */
+    "tools": ToolCount[] | null;
+
+    /**
+     * Said is how many of their commits say any tool helped, of the Of commits of theirs the
+     * graph holds. The rest say nothing either way.
+     */
+    "said": number;
+    "of": number;
 }
 
 /**
@@ -2920,6 +2960,15 @@ export interface TidyReport {
 export interface TidyResult {
     "name": string;
     "error"?: string;
+}
+
+/**
+ * ToolCount is one tool someone's commits say helped, and on how many.
+ */
+export interface ToolCount {
+    "tool": string;
+    "maker": string;
+    "commits": number;
 }
 
 /**

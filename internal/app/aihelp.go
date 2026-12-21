@@ -1,7 +1,9 @@
 package app
 
 import (
+	"cmp"
 	"context"
+	"slices"
 
 	"github.com/git-revenge/gitrevenge/internal/aihelp"
 	"github.com/git-revenge/gitrevenge/internal/git"
@@ -75,4 +77,77 @@ func (a *App) commitHelp(ctx context.Context, r *session.Repo, c git.CommitDetai
 		help = []aihelp.Help{}
 	}
 	return help
+}
+
+// toolOf returns how to tell a tool from a person in the repository's commits: the tool an
+// identity is, or "" for a person (#1368).
+func (a *App) toolOf(r *session.Repo) func(name, email string) string {
+	return a.helpRules(context.Background(), r).IsTool
+}
+
+// ToolCount is one tool someone's commits say helped, and on how many.
+type ToolCount struct {
+	Tool    string `json:"tool"`
+	Maker   string `json:"maker"`
+	Commits int    `json:"commits"`
+}
+
+// PersonHelp is what someone's commits say about AI tools' help, for the card about them.
+type PersonHelp struct {
+	// Tools are the tools their commits say helped, on the most commits first.
+	Tools []ToolCount `json:"tools"`
+	// Said is how many of their commits say any tool helped, of the Of commits of theirs the
+	// graph holds. The rest say nothing either way.
+	Said int `json:"said"`
+	Of   int `json:"of"`
+}
+
+// personHelp reads what the commits the graph holds by who say about tools' help: from the
+// same author and trailers the rows' marks are read from, so the card and the rows agree.
+// Nil while there's no graph, or no reading of the trailers.
+func (a *App) personHelp(ctx context.Context, r *session.Repo, m *git.Mailmap, who git.Identity) *PersonHelp {
+	g, _ := r.Graph()
+	if g == nil {
+		return nil
+	}
+	reading := a.trailerReading(ctx, r)
+	if reading == nil {
+		return nil
+	}
+	rules := a.helpRules(ctx, r)
+	keys := rules.TrailerKeys()
+	rows := g.RowsByWrittenAuthor(func(name, email string) bool {
+		shown, _ := m.Resolve(git.Identity{Name: name, Email: email})
+		return shown == who
+	})
+	out := &PersonHelp{Tools: []ToolCount{}, Of: len(rows)}
+	at := map[string]int{}
+	for _, i := range rows {
+		name, email := g.WrittenAuthor(i)
+		var trailers []git.Trailer
+		for _, c := range reading.Chips(g.ID(i), keys) {
+			trailers = append(trailers, git.Trailer{Key: c.KeyLabel, Value: c.Label})
+		}
+		help := rules.Read(aihelp.Person{Name: name, Email: email}, trailers)
+		if len(help) == 0 {
+			continue
+		}
+		out.Said++
+		counted := map[string]bool{}
+		for _, h := range help {
+			if counted[h.Tool] {
+				continue
+			}
+			counted[h.Tool] = true
+			k, ok := at[h.Tool]
+			if !ok {
+				k = len(out.Tools)
+				at[h.Tool] = k
+				out.Tools = append(out.Tools, ToolCount{Tool: h.Tool, Maker: h.Maker})
+			}
+			out.Tools[k].Commits++
+		}
+	}
+	slices.SortStableFunc(out.Tools, func(x, y ToolCount) int { return cmp.Compare(y.Commits, x.Commits) })
+	return out
 }

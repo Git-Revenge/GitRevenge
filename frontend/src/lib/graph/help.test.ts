@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HELP_CAVEAT, helpSource, helpSpoken, helpTitle, helpTrailer, type RowHelp } from './help'
+import { HELP_CAVEAT, helpOn, helpSource, helpSpoken, helpTitle, helpTrailer, toolsLeftOut, type RowHelp } from './help'
 
 const claude: RowHelp = { tool: 'Claude', maker: 'Anthropic', name: 'Claude Opus 5.5', kind: 'trailer', key: 'Co-authored-by', value: 'Claude Opus 5.5 <noreply@anthropic.com>' }
 const fable: RowHelp = { ...claude, name: 'Claude Fable 5.2', value: 'Claude Fable 5.2 <noreply@anthropic.com>' }
@@ -62,5 +62,22 @@ describe('where the panel says a tool was read', () => {
     expect(helpTrailer([claude], 'Co-authored-by', 'Mo Okafor <mo@example.com>')).toBe(false)
     expect(helpTrailer([copilot], 'Author', copilot.value)).toBe(false)
     expect(helpTrailer(null, 'Co-authored-by', claude.value)).toBe(false)
+  })
+})
+
+// #1368: tools aren't people.
+describe('what the card and People say of tools', () => {
+  it('says how much of someone’s work says it had help', () => {
+    expect(helpOn(2, 3)).toBe('On 2 of 3 commits. The rest don’t say either way.')
+    expect(helpOn(1200, 1500)).toBe('On 1,200 of 1,500 commits. The rest don’t say either way.')
+    expect(helpOn(3, 3)).toBe('On all 3 of their commits.')
+    expect(helpOn(1, 1)).toBe('On their one commit.')
+  })
+
+  it('names the tools People leaves out', () => {
+    expect(toolsLeftOut([])).toBe('')
+    expect(toolsLeftOut(null)).toBe('')
+    expect(toolsLeftOut(['Claude'])).toBe('Claude, an AI tool, isn’t counted')
+    expect(toolsLeftOut(['Claude', 'Codex', 'Copilot'])).toBe('Claude, Codex and Copilot, AI tools, aren’t counted')
   })
 })

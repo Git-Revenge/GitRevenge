@@ -34,6 +34,20 @@ export function helpTrailer(help: RowHelp[] | null | undefined, key: string, val
   return !!help?.some((h) => h.kind === 'trailer' && h.key.toLowerCase() === key.toLowerCase() && h.value === value)
 }
 
+/** How much of someone's work says it had help, for the card about them (#1368): "On 2 of 3
+ * commits. The rest don’t say either way." */
+export function helpOn(said: number, of: number): string {
+  const n = (k: number) => k.toLocaleString()
+  if (said >= of) return of === 1 ? 'On their one commit.' : `On all ${n(of)} of their commits.`
+  return `On ${n(said)} of ${n(of)} commits. The rest don’t say either way.`
+}
+
+/** What the People view says of the tools it leaves out (#1368), or "" for none. */
+export function toolsLeftOut(tools: string[] | null | undefined): string {
+  if (!tools?.length) return ''
+  return tools.length === 1 ? `${tools[0]}, an AI tool, isn’t counted` : `${both(tools)}, AI tools, aren’t counted`
+}
+
 /** What the mark's hover text ends with, whatever the commit says. */
 export const HELP_CAVEAT = 'Commits without this mark may have had help too; they just don’t say.'
 

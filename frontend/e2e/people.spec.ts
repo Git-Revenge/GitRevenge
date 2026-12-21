@@ -45,6 +45,13 @@ const save = (page: Page) => page.locator('.foot').getByRole('button', { name: /
 const list = (page: Page) => page.getByRole('list', { name: 'People' })
 
 test.describe('the People tab', () => {
+  // #1368: an AI tool the history names isn't a person; People says which it leaves out.
+  test('names the AI tools it leaves out', async ({ page }) => {
+    await open(page, 'people', { responses: { ...noMailmap, People: { ...asWritten, tools: ['Claude', 'Copilot'] } } })
+    await expect(page.locator('.sum')).toHaveText('3 names and 1 bot on 133 commits · Claude and Copilot, AI tools, aren’t counted')
+    await expect(list(page)).not.toContainText('Claude')
+  })
+
   test('a repository with no mailmap works without one', async ({ page }) => {
     await open(page, 'people', { responses: noMailmap })
     // It says there's no mailmap, and that none is needed: a note, not an error.

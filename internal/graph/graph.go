@@ -594,6 +594,29 @@ func (g *Graph) WrittenAuthor(i int) (name, email string) {
 	return a.written, a.writtenE
 }
 
+// RowsByWrittenAuthor returns the rows whose author, as the commit writes them, match says
+// is theirs, in order. match is asked once for each different author.
+func (g *Graph) RowsByWrittenAuthor(match func(name, email string) bool) []int {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+	theirs := make([]bool, len(g.authors))
+	some := false
+	for i, a := range g.authors {
+		theirs[i] = match(a.written, a.writtenE)
+		some = some || theirs[i]
+	}
+	var out []int
+	if !some {
+		return out
+	}
+	for i, a := range g.authorIdx {
+		if theirs[a] {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
 // Commits returns the commits of up to count rows starting at start. Without the lanes it
 // costs next to nothing a row, so a selection of 100,000 rows can be read in one go.
 func (g *Graph) Commits(start, count int) []Commit {

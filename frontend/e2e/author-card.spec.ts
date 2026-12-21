@@ -207,3 +207,35 @@ test.describe('the People tab, asked for someone by an author\'s card', () => {
     expect(await calls(page, 'SaveMailmap')).toHaveLength(0)
   })
 })
+
+// #1368: what someone's commits say about AI tools' help, and an agent's own card.
+test.describe("an author's card and AI tools", () => {
+  const help = { said: 2, of: 3, tools: [{ tool: 'Claude', maker: 'Anthropic', commits: 2 }, { tool: 'Codex', maker: 'OpenAI', commits: 1 }] }
+
+  test('says which tools their commits say helped, and on how many', async ({ page }) => {
+    await open(page, 'repoView', scenario({ PersonCard: { ...anaAll, help } }))
+    await selectCommit(page)
+    await panel(page).getByRole('button', { name: 'Ana Cruz' }).click()
+    const block = card(page).getByRole('group', { name: 'Says it had help' })
+    await expect(block.getByRole('listitem')).toHaveText([/Claude\s*2 commits/, /Codex\s*1 commit$/])
+    await expect(block).toContainText('On 2 of 3 commits. The rest don’t say either way.')
+  })
+
+  test('says nothing of help when their commits don’t', async ({ page }) => {
+    await open(page, 'repoView', scenario({ PersonCard: { ...anaAll, help: { said: 0, of: 3, tools: [] } } }))
+    await selectCommit(page)
+    await panel(page).getByRole('button', { name: 'Ana Cruz' }).click()
+    await expect(card(page).getByRole('status')).toHaveText('3 commits, co-author on 6')
+    await expect(card(page).getByRole('group', { name: 'Says it had help' })).toHaveCount(0)
+  })
+
+  test('an agent that made a commit is a tool, not a person', async ({ page }) => {
+    const agent = { name: 'Copilot', email: '1+Copilot@users.noreply.github.com' }
+    await open(page, 'repoView', scenario({ AuthorCard: { shown: agent, written: agent, lines: [], bot: false, tool: 'Copilot' }, PersonCard: { ...agent, commits: 2, coAuthored: 0, bot: false, tool: 'Copilot', identities: [] } }))
+    await selectCommit(page)
+    await panel(page).getByRole('button', { name: 'Ana Cruz' }).click()
+    const c = card(page, 'Copilot')
+    await expect(c.locator('.tag')).toHaveText('agent')
+    await expect(c).toContainText('Made by an agent: Copilot. Tools aren’t counted as people.')
+  })
+})
