@@ -51,6 +51,12 @@ Not every key makes a useful filter. The panel leaves some out, and says which a
 
 A held key can still be searched for, and you can say otherwise in Trailer care.
 
+### The Help group
+
+First in the panel, **Help** lists the commits that say an AI tool helped: **Any tool**, then a row for each tool, each with its count. It works like any key's values: pick one to filter the graph, and several tools are either-or. It can't be pinned to rows, since the rows already wear the [help mark](help-marks.md).
+
+A filter by help alone says what it means in the strip: "Showing 148 commits that say a tool helped. The other 64 don't say, which isn't the same as no help." In search, the same commits are `has:help` and `help:claude`.
+
 ## Filtering the graph
 
 Click a value and the graph filters to it. Click it again, or its **×** in the strip above the graph, to take it out.

@@ -53,6 +53,7 @@ const sidebars = {
         { type: 'doc', id: 'guide/git-config', label: 'Git config' },
         { type: 'doc', id: 'guide/people', label: 'People and the mailmap' },
         { type: 'doc', id: 'guide/smart-filters', label: 'Smart filters' },
+        { type: 'doc', id: 'guide/help-marks', label: 'Help marks' },
         { type: 'doc', id: 'guide/insights', label: 'Insights' },
         { type: 'doc', id: 'guide/settings', label: 'Settings and shortcuts' },
       ],
@@ -86,6 +87,7 @@ const sidebars = {
             { type: 'doc', id: 'adr/how-a-trailer-is-read', label: 'ADR-0014 How a trailer is read' },
             { type: 'doc', id: 'adr/diffs-and-merges-read-the-code', label: 'ADR-0015 Diffs and merges read the code' },
             { type: 'doc', id: 'adr/wails-3', label: 'ADR-0016 Wails 3' },
+            { type: 'doc', id: 'adr/ai-help-is-a-disclosure', label: 'ADR-0017 AI help is a disclosure' },
           ],
         },
         {

@@ -50,6 +50,7 @@ A setting that also changes in place says where, beside its name: the commit gra
 | **Code colours** | The colours of file contents: **Match the theme** (the default), or Ink, Ink High Contrast, Phosphor, GitHub, Gruvbox, Solarized, One, Catppuccin, Tokyo Night, Dracula or Nord. See [Code colours](#code-colours). |
 | **Ground** | Under Code colours: **Follow the app** (the default), **Always dark** or **Always light**. |
 | **Commit graph** | Timeline (a line for each day, and authors beside their commits) or Compact (one commit per line). Also in the graph's view menu. |
+| **Mark commits that say a tool helped** | The [help mark](help-marks.md) on the graph's rows. Off hides the marks; the commit panel still lists what a commit says. On by default. |
 | **Forge marks in their brands' colours** | The GitHub, GitLab and other forge marks in the [Remotes panel](remotes.md#the-remotes-panel) take their brands' colours. Off draws them in ink. Off by default. |
 
 ### Themes
@@ -164,6 +165,7 @@ With a repository's tab active, this section holds the settings that belong to i
 | **Clean up merged branches after each pull** | Deletes local branches whose upstream was deleted and that have nothing unpushed. [More](branch-care.md#cleaning-up-merged-branches). |
 | **Sync notes on fetch, pull and push** | Shares git notes with the remote. [More](branch-care.md#syncing-notes). |
 | **Bot authors** | Patterns of authors that aren't people. [More](#bot-authors). |
+| **AI tools** | The rules the [help mark](help-marks.md) reads commits by: add a tool, add to a built-in one, or turn one off. [More](help-marks.md#telling-a-tool-git-revenge-doesnt-know). |
 | **Trailer care** | How the repository's trailers are read. [More](#trailer-care). |
 
 These are kept in the repository's git config, under `gitrevenge` keys, where the [Git Config tab](git-config.md) shows them with the rest; set them in your global config to make them your defaults everywhere.

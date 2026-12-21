@@ -47,6 +47,7 @@ A cloud marks a name that's on a remote, and the prefix of your main remote is l
 - The checked-out commit's row carries a handwritten "you're here" before its label, when there's room.
 - A commit with a [git note](history.md#notes) wears a folded-page mark. Hover over the mark to read the note, or click it to open the commit with its notes in view.
 - A signed commit wears a seal; its [signature](history.md#signatures) is in the commit's details.
+- A commit that says an AI tool helped write it wears a spark in a ring. Hover over it to see which tool. A commit without it doesn't say, which isn't the same as no help: [Help marks](help-marks.md) has what counts.
 - After a pull, or anything else that moves your branch, each commit that arrived wears a teal bar at the right edge until you select something else.
 
 ![The selected row, washed in its line's colour, and the hairline under every row](../img/graph-row-marks-light.webp#gh-light-mode-only)
@@ -159,7 +160,7 @@ From the card you can:
 
 ## Searching
 
-Press <kbd>Ctrl</kbd>+<kbd>F</kbd> to search. You can search by commit message, author or SHA. An author is found under every name they've used: the one shown and the one each commit was written with. A search with an `@` in it is taken as an address. `has:note` finds the commits that have a git note.
+Press <kbd>Ctrl</kbd>+<kbd>F</kbd> to search. You can search by commit message, author or SHA. An author is found under every name they've used: the one shown and the one each commit was written with. A search with an `@` in it is taken as an address. `has:note` finds the commits that have a git note, and `has:help` those that say an AI tool helped ([more](help-marks.md#searching-and-filtering)).
 
 <kbd>Enter</kbd> goes to the next match and <kbd>Shift</kbd>+<kbd>Enter</kbd> to the previous one. Matches further back than what's loaded are found too; the graph loads up to them. Each match has a tick on the [ruler](#the-ruler). [Find a commit](../walkthroughs/find-a-commit.md) shows it in action.
 

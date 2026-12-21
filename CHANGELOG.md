@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - An author's card says which AI tools their commits say helped, and on how many of their commits: the rest say nothing either way. The card for a commit an agent made says so. (#1368)
 - Search and filter by help: `has:help` finds the commits that say an AI tool helped, `help:claude` one tool's, and `-has:help` the commits that don't say. The search box offers them as you type, and the Smart filters panel has a **Help** group with a row for each tool. A filter by help says how many commits it shows, and that the rest don't say, which isn't the same as no help. (#1369)
 - Settings › Look › **Mark commits that say a tool helped** hides the graph's help marks; the commit panel still lists what a commit says. Settings › This repository › **AI tools** lists the rules the mark reads commits by, each with its git config key: add a tool of your own, add to a built-in one, or turn one off for this repository. The first mark a repository shows comes with a note on what it means. (#1370)
+- A Help marks guide page: what the mark means and what it doesn't, what each tool writes, searching and filtering, and `gitrevenge-help` rules, with ADR 0017 on reading AI help as a disclosure. [Docs](https://gitrevenge.com/docs/guide/help-marks). (#1371)
 
 ### Changed
 
