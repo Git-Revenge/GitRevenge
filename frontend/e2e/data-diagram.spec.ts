@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { open } from './support'
+import { events, open } from './support'
 
 // A JSON, YAML or TOML file shown as a diagram (#1382). Mermaid's json diagram is marked beta,
 // so a change to its syntax could leave these drawings blank or wrong with nothing else
@@ -199,5 +199,72 @@ test.describe('painting', () => {
     // The level stays where it was: only the boxes holding the match opened.
     await expect(page.getByText('31 of 121 boxes · 120 rows')).toBeVisible()
     expect(await svgOf(img)).not.toContain('>m8.js<')
+  })
+})
+
+// #1384: a container row's menu, to draw from that row down or copy its path.
+test.describe('from here', () => {
+  const lock = JSON.stringify({
+    name: 'tidewater',
+    packages: {
+      '': { name: 'tidewater', version: '1.9.0' },
+      'node_modules/mermaid': { version: '13.0.0', dependencies: { dompurify: '^3.2.0', marked: '^16.0.0' } },
+    },
+  })
+  const row = (page: Page, key: string) => page.getByRole('treeitem').filter({ has: page.locator('.key', { hasText: new RegExp(`^${key}$`) }) })
+
+  test('the menu opens on a right click, draws only that part, and Whole file goes back', async ({ page }) => {
+    await open(page, 'markdownPreview', { responses: { File: { path: 'package-lock.json', text: lock } } })
+    await row(page, 'node_modules/mermaid').click({ button: 'right' })
+    await expect(page.getByRole('menuitem')).toHaveText(['Show as a diagram from here', 'Copy path'])
+    await page.getByRole('menuitem', { name: 'Show as a diagram from here' }).click()
+
+    await expect(page.getByRole('button', { name: 'Diagram' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByText('From packages › node_modules/mermaid')).toBeVisible()
+    const part = drawing(page, 'package-lock.json › packages › node_modules/mermaid')
+    const svg = await svgOf(part)
+    expect(svg).toContain('>dompurify<')
+    expect(svg).not.toContain('>tidewater<')
+
+    await page.getByRole('button', { name: 'Whole file' }).click()
+    expect(await svgOf(drawing(page, 'package-lock.json'))).toContain('>tidewater<')
+    await expect(page.getByText(/^From /)).toHaveCount(0)
+  })
+
+  test('the menu opens from the keyboard too, and only on boxes', async ({ page }) => {
+    await open(page, 'markdownPreview', { responses: { File: { path: 'package-lock.json', text: lock } } })
+    await row(page, 'dependencies').getByRole('button').focus()
+    await page.keyboard.press('Shift+F10')
+    await expect(page.getByRole('menuitem')).toHaveText(['Show as a diagram from here', 'Copy path'])
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+
+    await row(page, 'packages').getByRole('button').focus()
+    await page.keyboard.press('ContextMenu')
+    await expect(page.getByRole('menu')).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    // A value has no menu of its own.
+    await row(page, 'version').first().click({ button: 'right' })
+    await expect(page.getByRole('menu')).toHaveCount(0)
+  })
+
+  test('Copy path copies the path as the tree writes it', async ({ page }) => {
+    await open(page, 'markdownPreview', { responses: { File: { path: 'package-lock.json', text: lock } } })
+    await row(page, 'node_modules/mermaid').click({ button: 'right' })
+    await page.getByRole('menuitem', { name: 'Copy path' }).click()
+    await expect.poll(async () => (await events(page, 'copy')).at(-1)).toEqual(['$.packages["node_modules/mermaid"]'])
+  })
+
+  test('drawn from here, search and changes work on that part', async ({ page }) => {
+    const old = JSON.stringify({ name: 'tidewater', packages: { 'node_modules/mermaid': { version: '12.0.0', dependencies: { dompurify: '^3.2.0' } } } })
+    await open(page, 'markdownPreview', { responses: { File: { path: 'package-lock.json', text: lock, oldText: old } } })
+    await row(page, 'node_modules/mermaid').click({ button: 'right' })
+    await page.getByRole('menuitem', { name: 'Show as a diagram from here' }).click()
+    await svgOf(drawing(page, 'package-lock.json › packages › node_modules/mermaid'))
+    // version changed, marked added; nothing removed inside this part.
+    await expect(page.getByText('1 changed · 1 added', { exact: true })).toBeVisible()
+    await page.getByRole('searchbox', { name: 'Search keys and values' }).fill('marked')
+    await expect(page.getByText('1 match', { exact: true })).toBeVisible()
   })
 })

@@ -100,7 +100,7 @@ export function parseStructured(path: string, text: string): Parsed {
 
 /** One line of the tree: a key and either a scalar or the size of a container. */
 export interface Node {
-  /** Unique path, e.g. "$.dependencies.yaml" or "$.items[2]". */
+  /** Unique path, e.g. "$.dependencies.yaml", "$.items[2]" or "$.packages[\"node_modules/x\"]". */
   id: string
   parent: string | null
   depth: number
@@ -130,6 +130,39 @@ export function scalar(v: unknown): string {
   return String(v)
 }
 
+const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/
+
+/** A key's path under its object's: .key for an identifier, ["key"] for anything else, so a
+ * key with a dot in it can't be mistaken for two. */
+export const childPath = (parent: string, key: string) => (IDENTIFIER.test(key) ? `${parent}.${key}` : `${parent}[${JSON.stringify(key)}]`)
+
+/** One step down: a key of an object or an index of a list. */
+export type Step = string | number
+
+/** The steps from the top to a line of the tree. */
+export function stepsTo(nodes: Node[], id: string): Step[] {
+  const byId = new Map(nodes.map((n) => [n.id, n]))
+  const steps: Step[] = []
+  for (let n = byId.get(id); n?.parent; n = byId.get(n.parent)) {
+    const parent = byId.get(n.parent)
+    steps.unshift(parent?.kind === 'array' ? Number(n.key) : n.key)
+  }
+  return steps
+}
+
+/** The value the steps lead to in value, if they lead anywhere. */
+export function valueAt(value: unknown, steps: Step[]): { found: true; value: unknown } | { found: false } {
+  let v = value
+  for (const step of steps) {
+    if (v === null || typeof v !== 'object' || v instanceof Date || Array.isArray(v) !== (typeof step === 'number') || !Object.hasOwn(v, step)) return { found: false }
+    v = (v as Record<string | number, unknown>)[step]
+  }
+  return { found: true, value: v }
+}
+
+/** Steps as the bar names them: packages › node_modules/mermaid › [0]. */
+export const stepsLabel = (steps: Step[]) => steps.map((s) => (typeof s === 'number' ? `[${s}]` : s)).join(' › ')
+
 /** Flattens a value into tree lines in document order, up to max lines. */
 export function flatten(value: unknown, max = 50_000): Node[] {
   const out: Node[] = []
@@ -140,7 +173,7 @@ export function flatten(value: unknown, max = 50_000): Node[] {
       const entries: [string, unknown][] =
         kind === 'array' ? (v as unknown[]).map((x, i) => [String(i), x]) : Object.entries(v as Record<string, unknown>)
       out.push({ id, parent, depth, key, container: true, summary: kind === 'array' ? `[${entries.length}]` : `{${entries.length}}`, kind })
-      for (const [k, child] of entries) walk(child, kind === 'array' ? `${id}[${k}]` : `${id}.${k}`, id, depth + 1, k)
+      for (const [k, child] of entries) walk(child, kind === 'array' ? `${id}[${k}]` : childPath(id, k), id, depth + 1, k)
     } else {
       out.push({ id, parent, depth, key, container: false, summary: scalar(v), kind })
     }

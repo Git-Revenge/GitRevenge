@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - A Help marks guide page: what the mark means and what it doesn't, what each tool writes, searching and filtering, and `gitrevenge-help` rules, with ADR 0017 on reading AI help as a disclosure. [Docs](https://gitrevenge.com/docs/guide/help-marks). (#1371)
 - JSON, YAML and TOML files can be shown as a diagram: in File › Rendered, **Diagram** beside **Tree** draws each object and list as a box of keys and values, joined to the row it hangs from. A big file opens with its deeper boxes folded, and **Levels** shows more or less of it. The wheel zooms, a drag pans and **Fit** shows it all. The app remembers whether you left a data file as a tree or a diagram. (#1382)
 - The data diagram paints what changed: rows this version changed or added are washed rose, and the bar counts them, with the rows taken out. **Changes** turns it off. The search box works in the diagram too, washing what it finds in teal, and a box holding a change or a match opens even when its level is folded. (#1383)
+- A data file's tree has a menu on each object and list (right-click, the menu key or Shift+F10): **Show as a diagram from here** draws just that part, such as one package of a lock file, and **Copy path** copies its path (`$.packages["node_modules/mermaid"]`). (#1384)
 
 ### Changed
 
