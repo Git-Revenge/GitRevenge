@@ -11,6 +11,7 @@
   import { commands } from './commands.svelte'
   import { linkTitle, type LinkPart } from './links/links'
   import { linkStore } from './links/links.svelte'
+  import type * as aihelp from '../../bindings/github.com/git-revenge/gitrevenge/internal/aihelp/models.js'
   import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { openInBrowser, copyText } from './native'
@@ -28,6 +29,7 @@
   import { commitSubmoduleNote, openSubmodule } from './submodule'
   import { reflow } from './text'
   import { asPerson, groupTrailers, lineKey, valueParts } from './trailers'
+  import { HELP_PANEL_CAVEAT, helpSource, helpTrailer } from './graph/help'
   import { keyId, pinLabel } from './filters/filters'
   import { shownAs, writtenAs } from './people'
   import Lazy from './ui/Lazy.svelte'
@@ -120,11 +122,12 @@
   const PICKED = 'The smart filter picked this'
 
   // Go sends a nil list as null: normalised once here, so the panel can treat lists as lists.
-  type Info = Omit<app.CommitInfo, 'files' | 'commit'> & {
+  type Info = Omit<app.CommitInfo, 'files' | 'commit' | 'help'> & {
     files: git.FileChange[]
+    help: aihelp.Help[]
     commit: Omit<git.CommitDetail, 'parents' | 'trailers'> & { parents: string[]; trailers: git.Trailer[] }
   }
-  const asInfo = (res: app.CommitInfo): Info => ({ ...res, files: res.files ?? [], commit: { ...res.commit, parents: res.commit.parents ?? [], trailers: res.commit.trailers ?? [] } })
+  const asInfo = (res: app.CommitInfo): Info => ({ ...res, files: res.files ?? [], help: res.help ?? [], commit: { ...res.commit, parents: res.commit.parents ?? [], trailers: res.commit.trailers ?? [] } })
 
   let info = $state<Info | null>(null)
 
@@ -555,7 +558,7 @@
       {#each rows as row (row.key)}
         <dt class="meta">{row.label}{@render pinFor(row.key)}</dt>
         <dd class="trailer-values">
-          {#each row.values as v, i (i)}<span class="trailer" class:picked={isPicked(row.key, v)} title={isPicked(row.key, v) ? PICKED : undefined}>{@render trailerValue(row.key, v)}</span>{/each}
+          {#each row.values as v, i (i)}<span class="trailer" class:picked={isPicked(row.key, v)} class:helped={helpTrailer(info?.help, row.key, v)} title={isPicked(row.key, v) ? PICKED : undefined}>{@render trailerValue(row.key, v)}</span>{/each}
         </dd>
       {/each}
     </dl>
@@ -737,7 +740,7 @@
             <dl class="trailers as-written" aria-label="Trailers">
               {#each c.trailers as t, i (i)}
                 <dt class="meta">{t.key}</dt>
-                <dd class="trailer" class:picked={isPicked(t.key, t.value)} title={isPicked(t.key, t.value) ? PICKED : undefined}>{@render trailerValue(t.key, t.value)}</dd>
+                <dd class="trailer" class:picked={isPicked(t.key, t.value)} class:helped={helpTrailer(info?.help, t.key, t.value)} title={isPicked(t.key, t.value) ? PICKED : undefined}>{@render trailerValue(t.key, t.value)}</dd>
               {/each}
             </dl>
           {:else}
@@ -750,13 +753,13 @@
                   {#each g.people as row (row.key)}
                     <dt class="meta">{row.label}{@render pinFor(row.key)}</dt>
                     <dd class="trailer-values">
-                      {#each row.values as v, i (i)}<span class="trailer" class:picked={isPicked(row.key, v)} title={isPicked(row.key, v) ? PICKED : undefined}>{@render trailerValue(row.key, v)}</span>{/each}
+                      {#each row.values as v, i (i)}<span class="trailer" class:picked={isPicked(row.key, v)} class:helped={helpTrailer(info?.help, row.key, v)} title={isPicked(row.key, v) ? PICKED : undefined}>{@render trailerValue(row.key, v)}</span>{/each}
                     </dd>
                   {/each}
                   {#if g.cc.length}
                     <dt class="meta">Cc{@render pinFor('Cc')}</dt>
                     <dd class="trailer-values">
-                      {#each ccOpen ? g.cc : g.cc.slice(0, CC_SHOWN) as v, i (i)}<span class="trailer" class:picked={isPicked('Cc', v)} title={isPicked('Cc', v) ? PICKED : undefined}>{@render trailerValue('Cc', v)}</span>{/each}
+                      {#each ccOpen ? g.cc : g.cc.slice(0, CC_SHOWN) as v, i (i)}<span class="trailer" class:picked={isPicked('Cc', v)} class:helped={helpTrailer(info?.help, 'Cc', v)} title={isPicked('Cc', v) ? PICKED : undefined}>{@render trailerValue('Cc', v)}</span>{/each}
                       {#if g.cc.length > CC_SHOWN}
                         <button class="btn sm text" aria-expanded={ccOpen} onclick={() => (ccOpen = !ccOpen)}>{ccOpen ? 'Show fewer' : `+ ${g.cc.length - CC_SHOWN} more`}</button>
                       {/if}
@@ -864,6 +867,19 @@
               </dd>
             {:else}
               <dd class="muted">Not signed</dd>
+            {/if}
+            {#if info.help.length}
+              <!-- What the commit says about an AI tool's help (#1367): one line a tool, where
+                   it was read, and what that can't tell. The trailer stays in the trailers. -->
+              <dt class="meta">Help</dt>
+              <dd class="help">
+                {#each info.help as h, i (i)}
+                  <span class="help-line"
+                    ><Icon name="help" size={14} /><span class="help-name">{h.name}</span>{#if h.maker}<span class="help-maker">by {h.maker}</span>{/if}<span class="says">{helpSource(h)}</span></span
+                  >
+                {/each}
+                <span class="says help-caveat">{HELP_PANEL_CAVEAT}</span>
+              </dd>
             {/if}
             <dt class="meta">Commit</dt>
             <dd><code>{c.id}</code></dd>
@@ -1094,6 +1110,39 @@
   }
 
   /* A trailer the smart filter picked: washed as the filter's chip is. */
+  /* A trailer a tool was read from (#1367): plum, the help mark's colour. */
+  .trailer.helped {
+    margin-left: -5px;
+    padding: 0 5px;
+    border-radius: var(--r-sm);
+    background: color-mix(in srgb, var(--accent-b) 18%, transparent);
+  }
+
+  .help-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+    color: var(--ink);
+  }
+
+  .help-line :global(svg) {
+    color: var(--accent-b);
+  }
+
+  .help-line .says {
+    flex-basis: 100%;
+    padding-left: calc(14px + 6px);
+  }
+
+  .help-maker {
+    color: var(--ink-mute);
+  }
+
+  .help-caveat {
+    margin-top: 4px;
+  }
+
   .trailer.picked {
     margin-left: -5px;
     padding: 0 5px;

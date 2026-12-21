@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HELP_CAVEAT, helpSpoken, helpTitle, type RowHelp } from './help'
+import { HELP_CAVEAT, helpSource, helpSpoken, helpTitle, helpTrailer, type RowHelp } from './help'
 
 const claude: RowHelp = { tool: 'Claude', maker: 'Anthropic', name: 'Claude Opus 5.5', kind: 'trailer', key: 'Co-authored-by', value: 'Claude Opus 5.5 <noreply@anthropic.com>' }
 const fable: RowHelp = { ...claude, name: 'Claude Fable 5.2', value: 'Claude Fable 5.2 <noreply@anthropic.com>' }
@@ -40,5 +40,27 @@ describe('the help mark’s words', () => {
     expect(helpSpoken([claude])).toBe(', says Claude helped')
     expect(helpSpoken([claude, codex])).toBe(', says Claude and Codex helped')
     expect(helpSpoken([copilot])).toBe(', made by an agent, Copilot')
+  })
+})
+
+// #1367: the commit panel's Help row.
+describe('where the panel says a tool was read', () => {
+  it('names the trailer, with a or an', () => {
+    expect(helpSource(claude)).toBe('Named in a Co-authored-by trailer')
+    expect(helpSource(codex)).toBe('Named in an Assisted-by trailer')
+  })
+
+  it('says when the tool is the author, or marks the author’s name', () => {
+    expect(helpSource(copilot)).toBe('The author is the tool')
+    expect(helpSource(aider)).toBe('The author’s name ends in (aider)')
+    expect(helpSource({ ...aider, value: 'Kit Mendes (aider)' })).toBe('The author’s name ends in (aider)')
+    expect(helpSource({ ...aider, value: 'Kit Mendes <kit@example.com>' })).toBe('The author’s name says so')
+  })
+
+  it('finds the trailers a tool was read from, whatever the key’s case', () => {
+    expect(helpTrailer([claude], 'co-authored-by', claude.value)).toBe(true)
+    expect(helpTrailer([claude], 'Co-authored-by', 'Mo Okafor <mo@example.com>')).toBe(false)
+    expect(helpTrailer([copilot], 'Author', copilot.value)).toBe(false)
+    expect(helpTrailer(null, 'Co-authored-by', claude.value)).toBe(false)
   })
 })

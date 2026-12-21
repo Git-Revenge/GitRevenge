@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - On Linux, **Open With › Git Revenge** on a folder in the file manager opens its repository. (#1329)
 - The window opens where you left it: the same size and position, maximised if it was, on the same screen. A screen that has gone since puts it in the middle of the main screen. The portable copy keeps this in its `data` folder. On Linux under Wayland only the size and maximised state come back. (#1339)
 - A commit that says an AI tool helped write it wears a mark in the graph: a small spark in a ring, beside the note and signature marks. Pointing at it says which tool and how the commit says so. The mark reads what the commit says, such as a `Co-authored-by:` trailer from Claude or Codex, an `Assisted-by:` trailer, or an agent as the author. A commit without the mark says nothing either way. (#1366)
+- The commit panel's Details tab has a **Help** row for a commit that says an AI tool helped: the tool as the commit names it, who makes it, and where the commit says so. The trailer it came from stays in the Trailers tab, washed in plum. (#1367)
 
 ### Changed
 

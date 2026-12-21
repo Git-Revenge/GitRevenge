@@ -15,6 +15,25 @@ export interface RowHelp {
   value: string
 }
 
+/** What the commit panel's Help row ends with, whatever the commit says (#1367). */
+export const HELP_PANEL_CAVEAT = 'This is what the commit says. It can’t show how much the tool did, and commits that don’t say may have had help too.'
+
+/** Where in the commit a tool was read, for the commit panel: "Named in a Co-authored-by
+ * trailer", "The author is the tool", "The author’s name ends in (aider)". */
+export function helpSource(h: RowHelp): string {
+  if (h.kind === 'author') return 'The author is the tool'
+  if (h.kind === 'name') {
+    const mark = /(\([^()]*\))\s*(?:<[^>]*>)?\s*$/.exec(h.value)?.[1]
+    return mark ? `The author’s name ends in ${mark}` : 'The author’s name says so'
+  }
+  return `Named in ${/^[aeiou]/i.test(h.key) ? 'an' : 'a'} ${h.key} trailer`
+}
+
+/** Whether a trailer of the commit is one a tool was read from, for a wash on its value. */
+export function helpTrailer(help: RowHelp[] | null | undefined, key: string, value: string): boolean {
+  return !!help?.some((h) => h.kind === 'trailer' && h.key.toLowerCase() === key.toLowerCase() && h.value === value)
+}
+
 /** What the mark's hover text ends with, whatever the commit says. */
 export const HELP_CAVEAT = 'Commits without this mark may have had help too; they just don’t say.'
 
