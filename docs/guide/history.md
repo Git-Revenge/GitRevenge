@@ -36,11 +36,13 @@ Some files read better rendered than as text. In the **File** layout, these get 
 ![An HTML page in a sandboxed frame](../img/preview-html-light.webp#gh-light-mode-only)
 ![An HTML page in a sandboxed frame](../img/preview-html-dark.webp#gh-dark-mode-only)
 
+Mermaid diagrams, whether in Markdown, in a `.mmd` file or in the [diagram view](#data-files-as-diagrams), are drawn in the window's own colours. They follow the theme, light or dark, and in a file preview the [code colours](settings.md#code-colours)' ground, and they're drawn again when any of those change. They're shown as pictures, which can't use the app's bundled fonts, so their text is set in the first font of the theme's list that your system has.
+
 Nothing a preview shows reaches the network. Audio and video of up to 32 MB open straight away, without the "Load anyway" step other large files ask for.
 
 ### Data files as diagrams
 
-A JSON, YAML or TOML file switches between **Tree** and **Diagram** at the top of its preview, and the app remembers which you used last. **Diagram** draws the file as boxes of keys and values: each object or list gets a box of its own, joined to the row it hangs from. The wheel zooms, a drag pans and **Fit** shows all of it. With the drawing focused, the arrow keys pan, + and − zoom, and 0 fits.
+A JSON, YAML or TOML file switches between **Tree** and **Diagram** at the top of its preview, and the app remembers which you used last. **Diagram** draws the file as boxes of keys and values: each object or list gets a box of its own, joined to the row it hangs from. A drawing opens fitted to the panel. One too big to fit and still be read opens at 60%, at its top box, and the panel scrolls to the rest. The wheel and scrollbars scroll, a drag pans, and Ctrl (⌘ on a Mac) with the wheel, a pinch or **Zoom** zooms. **Fit** shows all of it again. With the drawing focused, the arrow keys scroll, + and − zoom, and 0 fits.
 
 ![The demo's tidal constants drawn as boxes: a list of four, each with a name, amplitude, speed and phase](../img/preview-json-diagram-light.webp#gh-light-mode-only)
 ![The demo's tidal constants drawn as boxes: a list of four, each with a name, amplitude, speed and phase](../img/preview-json-diagram-dark.webp#gh-dark-mode-only)

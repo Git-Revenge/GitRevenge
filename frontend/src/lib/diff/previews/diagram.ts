@@ -1,3 +1,4 @@
+import type { Look, Wash } from '../../markdown/diagramLook.svelte'
 import { scalar } from './structured'
 
 // A JSON, YAML or TOML file drawn by Mermaid's json diagram: nested boxes of keys and values,
@@ -15,6 +16,17 @@ export const MAX_ROWS = 4000
 /** The longest diagram text Mermaid is given. Its own default is 50,000 characters, which a
  * lock file passes long before MAX_ROWS. */
 export const MAX_TEXT = 2_000_000
+
+/** The smallest a drawing opens at. Fitting a big one in the stage would shrink its text past
+ * reading; at this size the boxes' 14px text is about 8px, still legible. */
+export const MIN_OPEN_SCALE = 0.6
+/** How far the reader can zoom out and in. */
+export const MIN_ZOOM = 0.02
+export const MAX_ZOOM = 4
+
+/** The scale a drawing opens at, given the scale that fits it in the stage: that one, unless
+ * it's too small to read. */
+export const openingScale = (fit: number) => (fit >= MIN_OPEN_SCALE ? fit : Math.min(1, MIN_OPEN_SCALE))
 
 /** How a value's boxes and rows fall by depth. The top box is depth 0. */
 export interface Shape {
@@ -180,21 +192,17 @@ export function changesBetween(before: unknown, after: unknown): Changes {
   return out
 }
 
-/** Colours for painted rows, from the theme: rose for changes, teal for matches. */
-const PAINT = {
-  light: { changed: 'fill:#f8dbe7,stroke:#cb0162', match: 'fill:#d3e7ec,stroke:#1a5b6e' },
-  dark: { changed: 'fill:#4d1f33,stroke:#e24a8a', match: 'fill:#173d47,stroke:#5ba3b8' },
-}
 
 /**
- * The statements that paint rows and keep their boxes open. A match is painted after a change,
+ * The statements that paint rows, in the theme's washes (diagramLook.svelte.ts: rose for
+ * changes, teal for matches), and keep their boxes open. A match is painted after a change,
  * so the search wins where a row is both.
  */
-export function markStatements(changes: Mark[], matches: Mark[], open: ReadonlySet<string>, dark: boolean): string[] {
-  const paint = PAINT[dark ? 'dark' : 'light']
+export function markStatements(changes: Mark[], matches: Mark[], open: ReadonlySet<string>, paint: Look['paint']): string[] {
+  const style = (w: Wash) => `fill:${w.fill},stroke:${w.stroke}`
   const out = [...[...open].map((p) => `${p}@{ view: expanded }`)]
-  if (changes.length) out.push(`classDef changed ${paint.changed}`, ...changes.map((m) => `class ${m.path} changed`))
-  if (matches.length) out.push(`classDef match ${paint.match}`, ...matches.map((m) => `class ${m.path} match`))
+  if (changes.length) out.push(`classDef changed ${style(paint.changed)}`, ...changes.map((m) => `class ${m.path} changed`))
+  if (matches.length) out.push(`classDef match ${style(paint.match)}`, ...matches.map((m) => `class ${m.path} match`))
   return out
 }
 
