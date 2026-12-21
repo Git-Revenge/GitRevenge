@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asJson, boxesAbove, boxesAt, changesBetween, deepest, diagramText, drawingSummary, indexPath, keyPath, markStatements, matching, MAX_ROWS, OPEN_BOXES, openingLevel, pruned, rowsAt, rowsDrawn, shapeOf, sizeOf } from './diagram'
+import { asJson, boxesAbove, boxesAt, changesBetween, deepest, diagramText, drawingSummary, indexPath, keyPath, markStatements, matching, MAX_ROWS, OPEN_BOXES, openingLevel, openingScale, MIN_OPEN_SCALE, pruned, rowsAt, rowsDrawn, shapeOf, sizeOf } from './diagram'
 import { parseStructured } from './structured'
 
 const pkg = {
@@ -180,5 +180,14 @@ describe('painting', () => {
     expect(rowsDrawn(pkg, 0, new Set())).toBe(6)
     expect(rowsDrawn(pkg, 0, open)).toBe(8)
     expect(rowsDrawn(pkg, null, new Set())).toBe(12)
+  })
+})
+
+describe('opening scale', () => {
+  it('fits when the text stays readable, and stops at the smallest readable size', () => {
+    expect(openingScale(1)).toBe(1)
+    expect(openingScale(0.75)).toBe(0.75)
+    expect(openingScale(MIN_OPEN_SCALE)).toBe(MIN_OPEN_SCALE)
+    expect(openingScale(0.1)).toBe(MIN_OPEN_SCALE)
   })
 })
