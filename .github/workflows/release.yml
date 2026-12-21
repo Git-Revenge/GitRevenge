@@ -214,9 +214,11 @@ jobs:
           # it. Named in full: the tar first on the PATH here is Git's GNU tar, which writes no zips.
           "$SYSTEMROOT/System32/tar.exe" -a -c -f "dist/GitRevenge-${{ steps.version.outputs.version }}-windows-amd64-portable.zip" -C portable GitRevenge
 
-      # Unzip it as someone would, start it, and check that it kept what it writes in its data
-      # folder and nothing in the user's: no settings, caches or web view storage elsewhere.
-      # Nothing has run the app on this runner yet, so anything there would be its.
+      # Unzip it as someone would, start it, close its window, and check that it kept what it
+      # writes in its data folder and nothing in the user's: no settings, caches or web view
+      # storage elsewhere. Nothing has run the app on this runner yet, so anything there would
+      # be its. The window is closed, not the process ended, so that what the app saves on its
+      # way out (where the window was) is written too, and checked (#1346).
       - name: Run the portable download
         if: runner.os == 'Windows'
         shell: pwsh
@@ -240,8 +242,19 @@ jobs:
           for ($i = 0; $i -lt 60 -and -not (Test-Path "$dir\data\webview"); $i++) { Start-Sleep 1 }
           Check (-not $app.HasExited) 'the portable app is running'
           Check (Test-Path "$dir\data\webview") 'the web view keeps its storage in data\webview'
-          Stop-Process -Id $app.Id -Force
-          Wait-Process -Id $app.Id -Timeout 30 -ErrorAction Ignore
+          for ($i = 0; $i -lt 60 -and -not (Test-Path "$dir\data\settings.json"); $i++) { Start-Sleep 1 }
+          Check (Test-Path "$dir\data\settings.json") 'it keeps its settings in data\settings.json'
+          # Close the window as a person would. A forced stop is only for an app that won't go.
+          for ($i = 0; $i -lt 30; $i++) { $app.Refresh(); if ($app.MainWindowHandle -ne 0) { break }; Start-Sleep 1 }
+          $asked = $app.MainWindowHandle -ne 0 -and $app.CloseMainWindow()
+          $closed = $asked -and $app.WaitForExit(30000)
+          if (-not $closed) {
+            Stop-Process -Id $app.Id -Force
+            Wait-Process -Id $app.Id -Timeout 30 -ErrorAction Ignore
+          }
+          Check $asked 'the portable app has a window to close'
+          Check $closed 'the portable app ends when its window is closed'
+          Check (Test-Path "$dir\data\window.json") 'it saves where its window was in data\window.json'
           $after = @($elsewhere | Where-Object { Test-Path $_ })
           Check ($after.Count -eq 0) "it wrote nothing to the user's folders ($($after -join ', '))"
           Get-ChildItem -Recurse -Depth 1 "$dir\data" | ForEach-Object { Write-Host "  $($_.FullName.Substring($dir.Length + 1))" }
