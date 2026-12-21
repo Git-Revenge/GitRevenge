@@ -22,6 +22,15 @@ function colour(tokens: Record<string, string>, name: string): string {
   return v
 }
 
+/** An rgba() wash laid over a #rrggbb ground, as a #rrggbb colour. */
+function over(wash: string, ground: string): string {
+  const m = /rgba\(\s*(\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\s*\)/.exec(wash)
+  if (!m) throw new Error(`not a wash: ${wash}`)
+  const a = Number(m[4])
+  const mix = [1, 3, 5].map((i, k) => Math.round(Number(m[k + 1]) * a + parseInt(ground.slice(i, i + 2), 16) * (1 - a)))
+  return '#' + mix.map((c) => c.toString(16).padStart(2, '0')).join('')
+}
+
 const base = values(styles, ':root')
 const light = { ...base, ...values(styles, ":root, :root[data-theme='light']") }
 const dark = { ...light, ...values(styles, ":root[data-theme='dark'], .block-ground") }
@@ -86,6 +95,16 @@ describe('the window colours', () => {
   for (const theme of THEMES) {
     it(`${theme.name}: text holds ${theme.floor}:1 on every surface`, () => {
       expect(misses(theme)).toEqual([])
+    })
+  }
+
+  // The help mark (#1366) is drawn in --accent-b, on any row: picked, hovered or neither.
+  for (const theme of THEMES.filter((t) => !t.surfaces)) {
+    it(`${theme.name}: the help mark holds 3:1 on a row, picked or hovered`, () => {
+      const ground = colour(theme.tokens, '--paper')
+      const grounds = [ground, over(theme.tokens['--selected'], ground), over(theme.tokens['--wash-hover'], ground), over(theme.tokens['--wash-hover'], over(theme.tokens['--selected'], ground))]
+      const low = grounds.map((g) => contrast(colour(theme.tokens, '--accent-b'), g)).filter((r) => r < 3)
+      expect(low).toEqual([])
     })
   }
 

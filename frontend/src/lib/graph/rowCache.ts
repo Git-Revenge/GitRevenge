@@ -1,3 +1,5 @@
+import type { RowHelp } from './help'
+
 /** A graph row as returned by the backend (graph.Row in Go). */
 export interface Seg {
   from: number
@@ -24,6 +26,8 @@ export interface Row {
   match?: boolean
   /** The commit's values for the trailer keys pinned to rows, if it has any. */
   chips?: RowChip[]
+  /** The AI tools the commit says helped write it, if it says any (#1366). */
+  help?: RowHelp[]
   /** A shallow clone's edge commit: its parents weren't fetched (#1006). */
   edge?: boolean
   /** A back-merge or a pull: drawn as a small ring, with no line across the graph to what it
@@ -90,6 +94,8 @@ export interface Page {
   refs: Record<string, Ref[]>
   /** The chips of the commits in rows that have any, by commit. */
   chips?: Record<string, RowChip[]>
+  /** The tools the commits in rows say helped, by commit, for those that say any. */
+  help?: Record<string, RowHelp[]>
   total: number
   loading: boolean
   /** The reader stopped ahead of the viewport; asking for later rows resumes it. */

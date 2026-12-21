@@ -550,6 +550,29 @@ function drawNoteMark(ctx: CanvasRenderingContext2D, cx: number, cy: number, col
   ctx.restore()
 }
 
+/** A spark in a ring: this commit says an AI tool helped write it (#1366). One mark for every
+ * tool, in the theme's plum; which tool is in the hover text and the commit panel. */
+export function drawHelpMark(ctx: CanvasRenderingContext2D, cx: number, cy: number, color: string) {
+  ctx.save()
+  ctx.strokeStyle = color
+  ctx.fillStyle = color
+  ctx.lineWidth = 1.3
+  ctx.beginPath()
+  ctx.arc(cx, cy, 6, 0, Math.PI * 2)
+  ctx.stroke()
+  // Four points, pinched at the waist.
+  const r = 3.6
+  const w = 0.9
+  ctx.beginPath()
+  ctx.moveTo(cx, cy - r)
+  ctx.quadraticCurveTo(cx + w, cy - w, cx + r, cy)
+  ctx.quadraticCurveTo(cx + w, cy + w, cx, cy + r)
+  ctx.quadraticCurveTo(cx - w, cy + w, cx - r, cy)
+  ctx.quadraticCurveTo(cx - w, cy - w, cx, cy - r)
+  ctx.fill()
+  ctx.restore()
+}
+
 export interface Layout {
   width: number
   graphW: number
@@ -608,9 +631,9 @@ export function refColumnWidth(width: number, wanted = LABEL_COLUMN.default): nu
 const LABEL_LEFT = 8
 const LABEL_RIGHT = 8
 
-/** Compact's date column: the longest date, `Sep 17, 2024`, then room for the two marks, a
- * note's and a signature's seal, which sit at the column's right-hand end. */
-export const DATE_COLUMN = 136
+/** Compact's date column: the longest date, `Sep 17, 2024`, then room for the three marks, a
+ * tool's help, a note's and a signature's seal, which sit at the column's right-hand end. */
+export const DATE_COLUMN = 152
 /** How far left of the SHA a seal's centre sits. */
 export const SEAL_OFFSET = 12
 /** How far left of the SHA a note mark's centre sits: a slot of its own, left of the seal's, so
@@ -618,12 +641,22 @@ export const SEAL_OFFSET = 12
 export const NOTE_OFFSET = 28
 /** Half the width of the note mark's slot, for pointing at it. */
 const NOTE_REACH = 9
+/** How far left of the SHA the help mark's centre sits (#1366): a third slot, left of the
+ * note's, so the marks line up down the column whatever else a commit has. */
+export const HELP_OFFSET = 46
+/** Half the width of the help mark's slot, for pointing at it. */
+const HELP_REACH = 8
 /** What the marks take from the end of the subject when they have no date column to sit in. */
-const MARKS_W = NOTE_OFFSET + NOTE_REACH + 1
+const MARKS_W = HELP_OFFSET + HELP_REACH + 1
 
 /** Where a row's note mark is, from its left edge to its right, for hovering over it. */
 export function noteMarkSpan(lay: Pick<Layout, 'shaX'>): [start: number, end: number] {
   return [lay.shaX - NOTE_OFFSET - NOTE_REACH, lay.shaX - NOTE_OFFSET + NOTE_REACH]
+}
+
+/** Where a row's help mark is, from its left edge to its right, for hovering over it. */
+export function helpMarkSpan(lay: Pick<Layout, 'shaX'>): [start: number, end: number] {
+  return [lay.shaX - HELP_OFFSET - HELP_REACH, lay.shaX - HELP_OFFSET + HELP_REACH]
 }
 
 /** A pinned key's column in Compact: how wide, how many at most, and how much of the message
@@ -870,6 +903,8 @@ export interface RowExtra {
   noteColor?: string
   /** The commit has a git note: a folded-page mark beside the seal. */
   noted?: boolean
+  /** The commit says an AI tool helped write it: a spark in a ring, left of the note's slot. */
+  helped?: boolean
   /** The commit just arrived on its branch, by a pull or the like: a teal bar at the right edge. */
   arrived?: boolean
   /** In the timeline, the commit carries on a run: one line, FOLLOWER_H tall. */
@@ -1424,6 +1459,7 @@ export function drawRow(
   ctx.fillText(row.id.slice(0, 7), lay.shaX, line1)
   if (seal) drawSeal(ctx, lay.shaX - SEAL_OFFSET, line1, seal, theme)
   if (extra.noted) drawNoteMark(ctx, lay.shaX - NOTE_OFFSET, line1, theme.note)
+  if (extra.helped) drawHelpMark(ctx, lay.shaX - HELP_OFFSET, line1, theme.plum)
   if (lay.dateW) {
     setFont(ctx, `12px ${MONO}`)
     ctx.fillStyle = theme.muted

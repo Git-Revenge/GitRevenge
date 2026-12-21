@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { authorSpan, clip, dayBounds, DATE_COLUMN, noteMarkSpan, endCut, withoutKindFolder, noteBeforePlace, fitLabelColumn, LABEL_COLUMN, labelColumnNeed, moreLabels, elbow, graphWidth, initials, LANE_COUNT, laneActive, laneColor, laneVar, laneWindow, laneX, layoutColumns, mainRemote, METRICS, refColumnWidth, refLabels, laterSaid, SEAL_OFFSET, relativeTime, remoteOf, repeatsAuthor, setLaneColors, sortRefs, selectionBar, hereNotePlace, HERE_NOTE, sameDay, dayLabel, timeLabel, metaLine, bisectRow, startsRun, RUN_PAUSE, dayLineLabel, dayLineSpoken, gapLabel, dayCountLabel, strongAbove, strongBelow, selectionWash, thinned, stripedRow, drawRow, pickedOutline } from './draw'
+import { authorSpan, clip, dayBounds, DATE_COLUMN, noteMarkSpan, helpMarkSpan, HELP_OFFSET, endCut, withoutKindFolder, noteBeforePlace, fitLabelColumn, LABEL_COLUMN, labelColumnNeed, moreLabels, elbow, graphWidth, initials, LANE_COUNT, laneActive, laneColor, laneVar, laneWindow, laneX, layoutColumns, mainRemote, METRICS, refColumnWidth, refLabels, laterSaid, SEAL_OFFSET, relativeTime, remoteOf, repeatsAuthor, setLaneColors, sortRefs, selectionBar, hereNotePlace, HERE_NOTE, sameDay, dayLabel, timeLabel, metaLine, bisectRow, startsRun, RUN_PAUSE, dayLineLabel, dayLineSpoken, gapLabel, dayCountLabel, strongAbove, strongBelow, selectionWash, thinned, stripedRow, drawRow, pickedOutline } from './draw'
 import type { Ref, Row } from './rowCache'
 
 describe('graph geometry', () => {
@@ -979,5 +979,61 @@ describe('the picked row outline', () => {
       drawRow(ctx, row, [], 40, lay, { ...theme, pickedOutline: outline }, picked, 0, 0, 1793500000)
       expect(strokes).toEqual([])
     }
+  })
+})
+
+// #1366: a commit that says an AI tool helped wears a spark in a ring, in a slot of its own.
+describe('the help mark', () => {
+  /** A canvas that notes each ring drawn, with its centre and colour. */
+  function rings() {
+    const out: { x: number; y: number; r: number; colour: string }[] = []
+    const state: Record<string, unknown> = { globalAlpha: 1, font: '' }
+    const ctx = new Proxy(state, {
+      get(target, key: string) {
+        if (key === 'arc') return (x: number, y: number, r: number) => out.push({ x, y, r, colour: String(target.strokeStyle) })
+        if (key === 'measureText') return (text: string) => ({ width: text.length * 7, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 })
+        if (key === 'createLinearGradient') return () => ({ addColorStop() {} })
+        if (key in target) return target[key]
+        return () => {}
+      },
+      set(target, key: string, value) {
+        target[key] = value
+        return true
+      },
+    }) as unknown as CanvasRenderingContext2D
+    return { ctx, out }
+  }
+  const row = { index: 0, col: 0, color: 0, up: [], down: [], width: 1, id: 'a'.repeat(40), parents: 1, author: 'Ada', authorTime: 1793500000, subject: 'A commit' } as unknown as Row
+  const theme = { bg: '#ffffff', fg: '#000000', soft: '#1a1a1a', muted: '#333333', faint: '#404040', deep: '#f0f0f0', selected: 'rgba(11, 62, 168, 0.1)', hover: 'rgba(0, 0, 0, 0.06)', tag: '#9e001c', good: '#0a5a24', bad: '#9e001c', warn: '#663f00', link: '#0b3ea8', teal: '#00594f', note: '#663f00', plum: '#5c1a8a', edge: '#595959' }
+  const plum = <T extends { colour: string; r: number }>(out: T[]) => out.filter((c) => c.colour === theme.plum && c.r === 6)
+
+  for (const density of ['compact', 'comfortable'] as const) {
+    it(`sits in its own slot in ${density}, signed and noted or not`, () => {
+      const lay = layoutColumns(1200, 100, density)
+      for (const [seal, noted] of [[undefined, false], ['good', true]] as const) {
+        const { ctx, out } = rings()
+        drawRow(ctx, row, [], 40, lay, theme, 0, 0, 0, 1793500000, seal, {}, { helped: true, noted })
+        const marks = plum(out)
+        expect(marks).toHaveLength(1)
+        expect(marks[0].x).toBe(lay.shaX - HELP_OFFSET)
+      }
+    })
+  }
+
+  it('draws nothing on a row that says nothing', () => {
+    const { ctx, out } = rings()
+    drawRow(ctx, row, [], 40, layoutColumns(1200, 100, 'compact'), theme, 0, 0, 0, 1793500000, undefined, {}, { noted: true })
+    expect(plum(out)).toEqual([])
+  })
+
+  it('leaves room after the longest date, clear of the note mark', () => {
+    const longestDate = 'Sep 17, 2024'.length * 7.3
+    const lay = layoutColumns(1200, 100, 'compact')
+    const [from, to] = helpMarkSpan(lay)
+    expect(from - (lay.dateX + longestDate)).toBeGreaterThanOrEqual(8)
+    expect(to).toBeLessThan(noteMarkSpan(lay)[0])
+    // The ring, 6 across each way, is inside the slot.
+    expect(lay.shaX - HELP_OFFSET - 6.65).toBeGreaterThanOrEqual(from)
+    expect(lay.shaX - HELP_OFFSET + 6.65).toBeLessThanOrEqual(to)
   })
 })

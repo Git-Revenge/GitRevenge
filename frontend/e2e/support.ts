@@ -69,6 +69,8 @@ export interface Scenario {
   /** The chips of pinned keys on the graph's rows, by commit id. With them the graph is
    * given a filter to pick into. */
   graphChips?: Record<string, { key: string; keyLabel: string; value: string; label: string; kind: string }[]>
+  /** The AI tools rows say helped, by commit id (#1366). */
+  graphHelp?: Record<string, { tool: string; maker: string; name: string; kind: string; key: string; value: string }[]>
   /** The share of the history whose trailers aren't read yet, as the graph is told. */
   trailersUnread?: number
   /** The graph is given a smart filter to add to, so its search box suggests. */
