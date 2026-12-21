@@ -99,7 +99,7 @@ export function helpSpoken(help: RowHelp[] | null | undefined): string {
 export const HELP_NOTE = 'This mark means the commit says a tool helped write it. Commits without it may have had help too; they just don’t say.'
 
 /** Where the docs say what the mark means. */
-export const HELP_DOCS = 'https://gitrevenge.com/docs/guide/graph#ai-help'
+export const HELP_DOCS = 'https://gitrevenge.com/docs/guide/help-marks'
 
 type NoteStore = Pick<Storage, 'getItem' | 'setItem'>
 const noteKey = (path: string) => `gitrevenge.helpNote:${path}`
