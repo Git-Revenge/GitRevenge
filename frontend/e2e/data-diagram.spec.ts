@@ -1,0 +1,147 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { open } from './support'
+
+// A JSON, YAML or TOML file shown as a diagram (#1382). Mermaid's json diagram is marked beta,
+// so a change to its syntax could leave these drawings blank or wrong with nothing else
+// failing: these draw real files through Mermaid and read the SVG back as text.
+
+const pkg = JSON.stringify(
+  { name: 'tidewater', version: '1.9.0', scripts: { dev: 'vite', build: 'vite build' }, dependencies: { luxon: '^3.5.0' } },
+  null,
+  2,
+)
+
+async function show(page: Page, path: string, text: string) {
+  await open(page, 'markdownPreview', { responses: { File: { path, text } } })
+}
+
+const drawing = (page: Page, path: string) => page.getByRole('img', { name: `${path} drawn as boxes of keys and values` })
+
+/** The SVG behind a drawing. One that doesn't parse fails to decode, and one that does has a size. */
+async function svgOf(img: Locator): Promise<string> {
+  // Mermaid loads on first use, which takes a moment.
+  await expect(img).toBeVisible({ timeout: 30000 })
+  const drawn = await img.evaluate(async (el: HTMLImageElement) => {
+    await el.decode()
+    return { width: el.naturalWidth, src: el.getAttribute('src') ?? '' }
+  })
+  expect(drawn.width).toBeGreaterThan(0)
+  return decodeURIComponent(drawn.src.slice(drawn.src.indexOf(',') + 1))
+}
+
+test('a data file opens as a tree, and Diagram draws its keys and values', async ({ page }) => {
+  await show(page, 'package.json', pkg)
+  const tree = page.getByRole('tree', { name: 'package.json' })
+  await expect(tree).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Tree', pressed: true })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Diagram' }).click()
+  await expect(tree).toBeHidden()
+  const svg = await svgOf(drawing(page, 'package.json'))
+  for (const text of ['name', 'tidewater', 'scripts', 'vite build', 'dependencies', '^3.5.0']) expect(svg).toContain(`>${text}<`)
+  await expect(page.getByText('3 boxes · 7 rows')).toBeVisible()
+  // Nothing in the picture can run or link anywhere.
+  expect(svg).not.toContain('<script')
+  expect(svg).not.toContain('href=')
+  expect(await page.evaluate(() => localStorage.getItem('gitrevenge.dataView'))).toBe('diagram')
+
+  await page.getByRole('button', { name: 'Tree' }).click()
+  await expect(tree).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('gitrevenge.dataView'))).toBe('tree')
+})
+
+test('the choice is remembered for the next data file', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('gitrevenge.dataView', 'diagram'))
+  await show(page, 'Cargo.toml', '[package]\nname = "tide"\nversion = "0.3.0"\n\n[dependencies]\nserde = "1"\n')
+  const svg = await svgOf(drawing(page, 'Cargo.toml'))
+  for (const text of ['package', 'tide', 'dependencies', 'serde']) expect(svg).toContain(`>${text}<`)
+})
+
+test('YAML that Mermaid’s own yaml diagram refuses still draws', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('gitrevenge.dataView', 'diagram'))
+  // A tag, a ? key and two documents.
+  await show(page, 'deploy.yaml', 'name: !!str 12\n? region\n: eu-west\n---\nreplicas: 3\n')
+  const svg = await svgOf(drawing(page, 'deploy.yaml'))
+  for (const text of ['name', '12', 'region', 'eu-west', 'replicas']) expect(svg).toContain(`>${text}<`)
+})
+
+test('a big file opens folded, and Levels shows more or less of it', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('gitrevenge.dataView', 'diagram'))
+  // 1 top box, 30 boxes under it and 90 under those: too many to open whole.
+  const big = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`pkg${i}`, { main: { file: `m${i}.js` }, dev: { file: 'd.js' }, test: { file: 't.js' } }]))
+  await show(page, 'big.json', JSON.stringify(big))
+  const img = drawing(page, 'big.json')
+  let svg = await svgOf(img)
+  await expect(page.getByText('31 of 121 boxes · 120 rows')).toBeVisible()
+  expect(svg).toContain('>pkg29<')
+  expect(svg).not.toContain('>m0.js<')
+
+  await page.getByRole('button', { name: 'More levels' }).click()
+  await expect(page.getByText('121 boxes · 210 rows')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'More levels' })).toBeDisabled()
+  await expect.poll(async () => (await svgOf(img)).includes('>m0.js<')).toBe(true)
+
+  await page.getByRole('button', { name: 'Fewer levels' }).click()
+  await page.getByRole('button', { name: 'Fewer levels' }).click()
+  await expect(page.getByText('1 of 121 boxes · 30 rows')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Fewer levels' })).toBeDisabled()
+  svg = await svgOf(img)
+  expect(svg).toContain('>pkg0<')
+})
+
+test('a file too big to draw says so', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('gitrevenge.dataView', 'diagram'))
+  const huge = Object.fromEntries(Array.from({ length: 4001 }, (_, i) => [`k${i}`, i]))
+  await show(page, 'huge.json', JSON.stringify(huge))
+  await expect(page.getByRole('alert')).toContainText('Too big to draw: the top box alone has 4,001 rows')
+  await page.getByRole('button', { name: 'Tree' }).click()
+  await expect(page.getByRole('tree', { name: 'huge.json' })).toBeVisible()
+})
+
+test('the wheel zooms, a drag pans and Fit shows it all', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('gitrevenge.dataView', 'diagram'))
+  await show(page, 'package.json', pkg)
+  const img = drawing(page, 'package.json')
+  await svgOf(img)
+  const transform = () => img.evaluate((el) => el.style.transform)
+  const start = await transform()
+
+  const stage = page.getByRole('application', { name: /package\.json as boxes of keys and values/ })
+  const box = (await stage.boundingBox())!
+  await page.mouse.move(box.x + 100, box.y + 100)
+  await page.mouse.wheel(0, -400)
+  await expect.poll(transform).not.toBe(start)
+  const zoomed = await transform()
+  expect(Number(/scale\(([\d.]+)\)/.exec(zoomed)![1])).toBeGreaterThan(Number(/scale\(([\d.]+)\)/.exec(start)![1]))
+
+  await page.mouse.down()
+  await page.mouse.move(box.x + 160, box.y + 140)
+  await page.mouse.up()
+  await expect.poll(transform).not.toBe(zoomed)
+
+  await page.getByRole('button', { name: 'Fit' }).click()
+  const fitted = await transform()
+  const [, x, y] = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(fitted)!.map(Number)
+  expect(x).toBeGreaterThanOrEqual(0)
+  expect(y).toBeGreaterThanOrEqual(0)
+
+  // The keyboard does the same once the drawing has focus.
+  await stage.focus()
+  await page.keyboard.press('+')
+  await expect.poll(transform).not.toBe(fitted)
+})
+
+test('the dark theme draws dark boxes', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.addInitScript(() => localStorage.setItem('gitrevenge.dataView', 'diagram'))
+  await show(page, 'package.json', pkg)
+  const dark = await svgOf(drawing(page, 'package.json'))
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect.poll(async () => (await svgOf(drawing(page, 'package.json'))) !== dark, { timeout: 30000 }).toBe(true)
+})
+
+test('a file that doesn’t parse says why, in Diagram too', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('gitrevenge.dataView', 'diagram'))
+  await show(page, 'broken.json', '{"a": ')
+  await expect(page.getByRole('alert')).toContainText("Couldn't parse this file")
+})
