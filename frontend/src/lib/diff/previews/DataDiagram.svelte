@@ -1,15 +1,30 @@
 <script lang="ts">
   // A parsed JSON, YAML or TOML value drawn as boxes of keys and values (diagram.ts), shown as
   // an image like every Mermaid drawing (mermaidDraw.ts). The wheel zooms, a drag pans, Fit
-  // shows it all, and Levels folds the boxes deeper than a level.
+  // shows it all, and Levels folds the boxes deeper than a level. Rows the search finds are
+  // painted teal and rows changed since the version before rose, their boxes kept open.
   import type { Snippet } from 'svelte'
   import { drawMermaid, svgAddress } from '../../markdown/mermaidDraw'
   import { mermaidProblem } from '../../markdown/mermaidError'
   import { theme } from '../../theme.svelte'
-  import { deepest, diagramText, drawable, drawingSummary, MAX_ROWS, MAX_TEXT, openingLevel, pruned, rowsAt, shapeOf, sizeOf } from './diagram'
+  import { boxesAbove, changesBetween, deepest, diagramText, drawable, drawingSummary, markStatements, matching, MAX_ROWS, MAX_TEXT, openingLevel, pruned, rowsAt, rowsDrawn, shapeOf, sizeOf } from './diagram'
 
-  /** lead: what the bar starts with, such as the Tree | Diagram switch. */
-  let { value, path, lead }: { value: unknown; path: string; lead?: Snippet } = $props()
+  let {
+    value,
+    path,
+    lead,
+    query = '',
+    before,
+  }: {
+    value: unknown
+    path: string
+    /** What the bar starts with, such as the Tree | Diagram switch and the search box. */
+    lead?: Snippet
+    /** The search's text: rows holding it are painted. */
+    query?: string
+    /** The same file's data in the version before, when there is one: what changed is painted. */
+    before?: unknown
+  } = $props()
 
   let shape = $derived(shapeOf(value))
   let opening = $derived(openingLevel(shape))
@@ -28,16 +43,48 @@
   let more = $derived<number | null | undefined>(level === null || level === -1 ? undefined : level + 1 >= bottom ? null : level + 1)
   let canMore = $derived(more !== undefined && drawable(shape, more))
 
+  // The search redraws once typing pauses, not at every key.
+  let searched = $state('')
+  $effect(() => {
+    const q = query
+    const t = setTimeout(() => (searched = q), q ? 250 : 0)
+    return () => clearTimeout(t)
+  })
+  let matches = $derived(matching(value, searched))
+
+  let showChanges = $state(true)
+  let changes = $derived(before === undefined ? null : changesBetween(before, value))
+  let changeMarks = $derived(showChanges && changes ? [...changes.changed, ...changes.added] : [])
+  let changeText = $derived.by(() => {
+    if (!changes) return ''
+    const parts = [
+      [changes.changed.length, 'changed'],
+      [changes.added.length, 'added'],
+      [changes.removed, 'removed'],
+    ].filter(([n]) => n) as [number, string][]
+    return parts.length ? parts.map(([n, w]) => `${n.toLocaleString()} ${w}`).join(' · ') : 'No changes to the data'
+  })
+
+  // The boxes above a painted row stay open past the level, unless that would draw too much:
+  // then the rows in view are painted and the bar says some are folded away.
+  let wanted = $derived(level === null || level === -1 ? new Set<string>() : boxesAbove([...changeMarks, ...matches]))
+  let fits = $derived(wanted.size === 0 || rowsDrawn(value, level, wanted) <= MAX_ROWS)
+  let open = $derived(fits ? wanted : new Set<string>())
+
   let src = $state('')
   let size = $state({ width: 0, height: 0 })
   let error = $state('')
   let drawing = $state(false)
 
+  // The value and level last placed: painting rows redraws without moving the view.
+  let placedFor: { value: unknown; level: number | null } | null = null
   let seq = 0
   $effect(() => {
     const v = value
     const l = level
     const dark = theme.resolved === 'dark'
+    const statements = markStatements(changeMarks, matches, open, dark)
+    const kept = open
     const mine = ++seq
     error = ''
     if (l === -1) {
@@ -47,13 +94,14 @@
     drawing = true
     void (async () => {
       try {
-        const text = diagramText(pruned(v, l))
+        const text = diagramText(pruned(v, l, kept), statements)
         if (text.length > MAX_TEXT) throw new Error('This file is too long to draw.')
         const svg = await drawMermaid(text, { dark, maxTextSize: MAX_TEXT, json: l === null ? { useMaxWidth: false } : { useMaxWidth: false, collapseDepth: l } })
         if (mine !== seq) return
         size = sizeOf(svg)
         src = svgAddress(svg)
-        place()
+        if (!placedFor || placedFor.value !== v || placedFor.level !== l) place()
+        placedFor = { value: v, level: l }
       } catch (e) {
         if (mine === seq) {
           src = ''
@@ -144,6 +192,14 @@
       >
     </span>
     <button class="btn sm quiet" onclick={fit} disabled={!src}>Fit</button>
+    {#if changes}
+      <button class="btn sm quiet" aria-pressed={showChanges} onclick={() => (showChanges = !showChanges)} title="Paint the rows this version changed or added">Changes</button>
+      <span class="said"><span class="swatch changed" aria-hidden="true"></span>{changeText}</span>
+    {/if}
+    {#if searched.trim()}
+      <span class="said"><span class="swatch match" aria-hidden="true"></span>{matches.length.toLocaleString()} {matches.length === 1 ? 'match' : 'matches'}</span>
+    {/if}
+    {#if !fits}<span class="said folded">Some are in folded boxes: more levels to see them</span>{/if}
     {#if level !== -1}<span class="meta">{drawingSummary(shape, level)}{drawing ? ' · drawing…' : ''}</span>{/if}
   </div>
 
@@ -213,6 +269,32 @@
     min-width: 2.5em;
     text-align: center;
     font-family: var(--font-mono);
+  }
+
+  .said {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink-soft);
+    font-size: calc(12px * var(--ui-scale));
+  }
+
+  .folded {
+    color: var(--ink-mute);
+  }
+
+  .swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+  }
+
+  .swatch.changed {
+    background: var(--link);
+  }
+
+  .swatch.match {
+    background: var(--accent-a);
   }
 
   .meta {

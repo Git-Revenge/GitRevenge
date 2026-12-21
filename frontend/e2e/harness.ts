@@ -360,13 +360,13 @@ const mounts = {
   },
   async markdownPreview() {
     const { previewerFor } = await import('../src/lib/diff/previews/registry')
-    const { path, text, data } = scenario.responses?.File as { path: string; text: string; data?: string }
+    const { path, text, data, oldText } = scenario.responses?.File as { path: string; text: string; data?: string; oldText?: string }
     const component = previewerFor(path)!.component
     // A binary previewer reads the file's bytes, given here as base64.
     const loadData = async () => data ?? ''
     // Pictures in the repository, by path, as data URLs.
     const images = (scenario.responses?.Images ?? {}) as Record<string, string>
-    mount(component, { target: host, props: { path, text, loadImage: async (file: string) => images[file] ?? '', openFile: record('openFile'), loadData } })
+    mount(component, { target: host, props: { path, text, oldText, loadImage: async (file: string) => images[file] ?? '', openFile: record('openFile'), loadData } })
   },
   async cloneDialog() {
     const { default: CloneDialog } = await import('../src/lib/CloneDialog.svelte')

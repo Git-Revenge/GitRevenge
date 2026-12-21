@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asJson, boxesAt, deepest, diagramText, drawingSummary, MAX_ROWS, OPEN_BOXES, openingLevel, pruned, rowsAt, shapeOf, sizeOf } from './diagram'
+import { asJson, boxesAbove, boxesAt, changesBetween, deepest, diagramText, drawingSummary, indexPath, keyPath, markStatements, matching, MAX_ROWS, OPEN_BOXES, openingLevel, pruned, rowsAt, rowsDrawn, shapeOf, sizeOf } from './diagram'
 import { parseStructured } from './structured'
 
 const pkg = {
@@ -106,5 +106,79 @@ describe('sizeOf', () => {
   it('reads the size Mermaid writes on the drawing', () => {
     expect(sizeOf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 137 49" width="137" height="49.5" role="img"><g width="3"></g></svg>')).toEqual({ width: 137, height: 49.5 })
     expect(sizeOf('<svg width="100%">')).toEqual({ width: 0, height: 0 })
+  })
+})
+
+describe('paths, as Mermaid writes them', () => {
+  it('writes identifiers bare, other keys quoted, and items by index', () => {
+    expect(keyPath('$', 'name')).toBe('name')
+    expect(keyPath('scripts', 'dev')).toBe('scripts.dev')
+    expect(keyPath('$', 'node_modules/mermaid')).toBe('["node_modules/mermaid"]')
+    expect(keyPath('packages', 'a "b"')).toBe('packages["a \\"b\\""]')
+    expect(keyPath('$', '$')).toBe('["$"]')
+    expect(indexPath('files', 1)).toBe('files[1]')
+    expect(indexPath('$', 0)).toBe('$[0]')
+  })
+})
+
+describe('search', () => {
+  it('finds keys and values, case ignored, with the boxes above each', () => {
+    expect(matching(pkg, 'VITE')).toEqual([
+      { path: 'scripts.dev', boxes: ['scripts'] },
+      { path: 'scripts.build', boxes: ['scripts'] },
+    ])
+    expect(matching(pkg, 'glob')).toEqual([{ path: 'files[1].glob', boxes: ['files', 'files[1]'] }])
+    expect(matching(pkg, 'files')).toEqual([{ path: 'files', boxes: [] }])
+    expect(matching(pkg, '  ')).toEqual([])
+  })
+})
+
+describe('changes', () => {
+  const before = { name: 'tidewater', version: '1.8.0', scripts: { dev: 'vite', test: 'vitest' }, files: ['dist'], gone: { a: 1 }, kind: [1] }
+  const after = { version: '1.9.0', name: 'tidewater', scripts: { dev: 'vite', build: 'vite build' }, files: ['dist', 'src'], kind: 'one' }
+
+  it('finds what changed and was added, whatever the key order, and counts what went', () => {
+    const c = changesBetween(before, after)
+    expect(c.changed).toEqual([
+      { path: 'version', boxes: [] },
+      { path: 'kind', boxes: [] },
+    ])
+    expect(c.added).toEqual([
+      { path: 'scripts.build', boxes: ['scripts'] },
+      { path: 'files[1]', boxes: ['files'] },
+    ])
+    // scripts.test and gone, each once.
+    expect(c.removed).toBe(2)
+  })
+
+  it('finds nothing between equal data', () => {
+    expect(changesBetween(pkg, structuredClone(pkg))).toEqual({ changed: [], added: [], removed: 0 })
+    expect(changesBetween(1, '1').changed).toEqual([{ path: '$', boxes: [] }])
+  })
+})
+
+describe('painting', () => {
+  it('keeps boxes open, paints changes, then matches over them', () => {
+    const open = boxesAbove([{ path: 'files[1].glob', boxes: ['files', 'files[1]'] }])
+    expect([...open]).toEqual(['files', 'files[1]'])
+    const lines = markStatements([{ path: 'version', boxes: [] }], [{ path: '["a b"]', boxes: [] }], open, false)
+    expect(lines).toEqual([
+      'files@{ view: expanded }',
+      'files[1]@{ view: expanded }',
+      'classDef changed fill:#f8dbe7,stroke:#cb0162',
+      'class version changed',
+      'classDef match fill:#d3e7ec,stroke:#1a5b6e',
+      'class ["a b"] match',
+    ])
+    expect(markStatements([], [], new Set(), true)).toEqual([])
+    expect(diagramText({ a: 1 }, ['class a x'])).toBe('json\ndirection LR\n\n{"a":1}\n\nclass a x')
+  })
+
+  it('keeps an open box whole when pruning, and counts its rows', () => {
+    const open = new Set(['files'])
+    expect(pruned(pkg, 0, open)).toEqual({ ...(pruned(pkg, 0) as object), files: ['dist', { glob: null }] })
+    expect(rowsDrawn(pkg, 0, new Set())).toBe(6)
+    expect(rowsDrawn(pkg, 0, open)).toBe(8)
+    expect(rowsDrawn(pkg, null, new Set())).toBe(12)
   })
 })

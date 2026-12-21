@@ -650,7 +650,7 @@
           </div>
         {/if}
         {#key picturesIn}
-          <previewer.component path={target.file} {text} {loadImage} openFile={openRelated} />
+          <previewer.component path={target.file} {text} oldText={contents.new.exists && contents.old.exists ? contents.old.text : undefined} {loadImage} openFile={openRelated} />
         {/key}
       {:else}
         <FileView path={target.file} {text} />
