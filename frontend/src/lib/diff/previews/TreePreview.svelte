@@ -7,7 +7,9 @@
   import { copyText } from '../../native'
   import { toasts } from '../../toasts.svelte'
   import Icon from '../../ui/Icon.svelte'
+  import { roving } from '../../ui/roving'
   import DataDiagram from './DataDiagram.svelte'
+  import { matching } from './diagram'
   import type { PreviewProps } from './registry'
   import { flatten, parseStructured, stepsLabel, stepsTo, valueAt, visibleNodes, type Node, type Step } from './structured'
 
@@ -95,6 +97,13 @@
   }
 
   let shown = $derived(visibleNodes(nodes, collapsed, query))
+  // How many rows the search finds, shown in the field: in the part drawn, or the whole file.
+  let found = $derived.by(() => {
+    const q = query.trim()
+    if (!q || !parsed.ok) return ''
+    const n = matching(shownAs === 'diagram' && part ? part.value : parsed.value, q).length
+    return n === 0 ? 'No matches' : n === 1 ? '1 match' : `${n.toLocaleString()} matches`
+  })
 
   function toggle(id: string) {
     if (collapsed.has(id)) collapsed.delete(id)
@@ -114,6 +123,7 @@
   <label class="search">
     <Icon name="search" size={14} />
     <input type="search" placeholder="Search keys and values" aria-label="Search keys and values" bind:value={query} />
+    <span class="found" class:shown={!!found} aria-live="polite">{found}</span>
   </label>
 {/snippet}
 
@@ -131,33 +141,35 @@
       <DataDiagram value={parsed.value} {path} {lead} {query} {before} />
     {/if}
   {:else}
-    <div class="bar">
-      {@render lead()}
-      <button class="btn quiet" onclick={() => collapsed.clear()}>Expand all</button>
-      <button class="btn quiet" onclick={collapseAll}>Collapse all</button>
-      <span class="meta">{shown.length.toLocaleString()} of {nodes.length.toLocaleString()} lines</span>
+    <div class="top">{@render lead()}</div>
+    <div class="stage-frame">
+      <div class="stage-head" role="toolbar" aria-label="Tree" use:roving>
+        <button class="btn sm quiet" onclick={() => collapsed.clear()}>Expand all</button>
+        <button class="btn sm quiet" onclick={collapseAll}>Collapse all</button>
+        <span class="summary">{shown.length.toLocaleString()} of {nodes.length.toLocaleString()} lines</span>
+      </div>
+      <ul role="tree" aria-label={path}>
+        {#each shown.slice(0, MAX_LINES) as n (n.id)}
+          <li
+            role="treeitem"
+            aria-selected="false"
+            aria-level={n.depth + 1}
+            aria-expanded={n.container ? !collapsed.has(n.id) || !!query : undefined}
+            style:padding-left="{n.depth * 16}px"
+            oncontextmenu={n.container ? (e) => onRowMenu(e, n) : undefined}
+            onkeydown={n.container ? (e) => onRowKey(e, n) : undefined}
+          >
+            {#if n.container}
+              <button class="twisty" onclick={() => toggle(n.id)} aria-label="{collapsed.has(n.id) ? 'Expand' : 'Collapse'} {n.key || 'root'}"
+                ><Icon name={collapsed.has(n.id) && !query ? 'right' : 'chevron'} size={12} /></button
+              >
+            {:else}<span class="leaf" aria-hidden="true"></span>{/if}
+            {#if n.key}<span class="key">{n.key}</span><span class="colon">:</span>{/if}
+            <span class="value {n.kind}">{n.summary}</span>
+          </li>
+        {/each}
+      </ul>
     </div>
-    <ul role="tree" aria-label={path}>
-      {#each shown.slice(0, MAX_LINES) as n (n.id)}
-        <li
-          role="treeitem"
-          aria-selected="false"
-          aria-level={n.depth + 1}
-          aria-expanded={n.container ? !collapsed.has(n.id) || !!query : undefined}
-          style:padding-left="{n.depth * 16}px"
-          oncontextmenu={n.container ? (e) => onRowMenu(e, n) : undefined}
-          onkeydown={n.container ? (e) => onRowKey(e, n) : undefined}
-        >
-          {#if n.container}
-            <button class="twisty" onclick={() => toggle(n.id)} aria-label="{collapsed.has(n.id) ? 'Expand' : 'Collapse'} {n.key || 'root'}"
-              ><Icon name={collapsed.has(n.id) && !query ? 'right' : 'chevron'} size={12} /></button
-            >
-          {:else}<span class="leaf" aria-hidden="true"></span>{/if}
-          {#if n.key}<span class="key">{n.key}</span><span class="colon">:</span>{/if}
-          <span class="value {n.kind}">{n.summary}</span>
-        </li>
-      {/each}
-    </ul>
     {#if shown.length > MAX_LINES}<p class="meta">First {MAX_LINES.toLocaleString()} lines shown; search to narrow it down.</p>{/if}
   {/if}
 </div>
@@ -172,19 +184,23 @@
     font-size: calc(13px * var(--ui-scale));
   }
 
-  .bar {
+  .top {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 10px;
+    gap: 8px 12px;
     margin-bottom: 10px;
   }
 
   .search {
     display: inline-flex;
+    flex: 0 1 400px;
     align-items: center;
     gap: 6px;
-    padding: 0 8px;
+    min-width: 200px;
+    height: var(--btn-h-md);
+    box-sizing: border-box;
+    padding: 0 4px 0 8px;
     border: 1px solid var(--paper-edge);
     border-radius: var(--r-sm);
     background: var(--paper);
@@ -192,10 +208,26 @@
   }
 
   .search input {
-    width: 220px;
+    flex: 1;
+    min-width: 0;
     border: none;
     background: none;
     padding: 5px 0;
+  }
+
+  /* What the search finds, inside the field, as a browser's find bar has it. */
+  .found:not(.shown) {
+    display: none;
+  }
+
+  .found {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent-a) 14%, transparent);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: calc(12px * var(--ui-scale));
   }
 
   .from {
@@ -222,7 +254,7 @@
   ul {
     list-style: none;
     margin: 0;
-    padding: 0;
+    padding: 8px 12px;
     font-family: var(--font-mono);
     font-size: calc(13px * var(--ui-scale));
     line-height: 1.7;

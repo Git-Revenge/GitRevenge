@@ -11,6 +11,8 @@
     disabled?: boolean
     /** Draws a rule above this item, starting a new group. */
     separator?: boolean
+    /** One of a set to choose from, such as a zoom: shown with a check when it's the one in use. */
+    checked?: boolean
     /** Shown beside the label, in Mod+Shift+K form. */
     shortcut?: string
     /** Opens these as a submenu instead of running. */
@@ -92,7 +94,7 @@
   let top = $state(0)
 
   // Reserve the icon column when any item has one, so labels line up.
-  let hasIcons = $derived(items.some((i) => i.icon))
+  let hasIcons = $derived(items.some((i) => i.icon || i.checked !== undefined))
 
   let query = ''
   let queryTimer: ReturnType<typeof setTimeout> | undefined
@@ -128,7 +130,9 @@
     left = Math.max(4, !fits && flipX !== undefined ? flipX - r.width : Math.min(x, window.innerWidth - r.width - 4))
     top = Math.max(4, Math.min(y, window.innerHeight - r.height - 4))
     if (focusFirst) {
-      const first = edge(items, false)
+      // A set of choices opens on the one in use.
+      const chosen = items.findIndex((i) => i.checked && !i.disabled)
+      const first = chosen >= 0 ? chosen : edge(items, false)
       if (first < 0) menu.focus()
       else activate(first)
     }
@@ -210,7 +214,8 @@
       </div>
     {:else}
     <button
-      role="menuitem"
+      role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+      aria-checked={item.checked}
       data-index={i}
       tabindex="-1"
       class="item"
@@ -228,7 +233,7 @@
         if (!item.disabled && !hovering(i)) hover(i)
       }}
     >
-      {#if hasIcons}<span class="icon">{#if item.icon}<Icon name={item.icon} />{/if}</span>{/if}
+      {#if hasIcons}<span class="icon">{#if item.icon}<Icon name={item.icon} />{:else if item.checked}<Icon name="check" />{/if}</span>{/if}
       <span class="label"
         >{armed === i ? `Press again to ${item.label.toLowerCase()}` : item.label}{#if item.hint}<span class="hint">{item.hint}</span>{/if}</span
       >

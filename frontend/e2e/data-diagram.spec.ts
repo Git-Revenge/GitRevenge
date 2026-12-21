@@ -307,3 +307,103 @@ test.describe('from here', () => {
     await expect(page.getByText('1 match', { exact: true })).toBeVisible()
   })
 })
+
+// #1395: the drawing's own header. One tab stop with the arrow keys inside it, steppers whose
+// values open a menu, and reasons for a step that can't go further that a keyboard can reach.
+test.describe('the bar', () => {
+  // Four boxes, one inside the next: few enough to open with every level drawn.
+  const nested = JSON.stringify({ a: { b: { c: { d: 1 } } }, e: 2 })
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('gitrevenge.dataView', 'diagram'))
+  })
+
+  test('is one tab stop, and the arrow keys move along it', async ({ page }) => {
+    await show(page, 'n.json', nested)
+    await svgOf(drawing(page, 'n.json'))
+    const bar = page.getByRole('toolbar', { name: 'Drawing' })
+    await expect(bar.locator('[tabindex="0"]')).toHaveCount(1)
+    await page.getByRole('button', { name: 'Fewer levels' }).focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(page.getByRole('button', { name: /^Levels: all 4/ })).toBeFocused()
+    await page.keyboard.press('End')
+    await expect(page.getByRole('button', { name: /^Fit/ })).toBeFocused()
+    await page.keyboard.press('Home')
+    await expect(page.getByRole('button', { name: 'Fewer levels' })).toBeFocused()
+    await expect(bar.locator('[tabindex="0"]')).toHaveCount(1)
+  })
+
+  test('at a limit a step stays reachable and says why', async ({ page }) => {
+    await show(page, 'n.json', nested)
+    await svgOf(drawing(page, 'n.json'))
+    const more = page.getByRole('button', { name: 'More levels' })
+    await expect(more).toHaveAttribute('aria-disabled', 'true')
+    await more.focus()
+    await expect(more).toBeFocused()
+    await expect(more).toHaveAccessibleDescription('Every level is showing')
+    await expect(page.getByRole('tooltip')).toHaveClass(/shown/)
+    // Pressing it does nothing.
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('button', { name: /^Levels: all 4/ })).toBeVisible()
+  })
+
+  test('a value opens a menu to pick from, by pointer or keyboard', async ({ page }) => {
+    await show(page, 'n.json', nested)
+    await svgOf(drawing(page, 'n.json'))
+    await page.getByRole('button', { name: /^Levels: all 4/ }).click()
+    await expect(page.getByRole('menuitemradio')).toHaveText([/^\s*1 level1 of 4/, /^\s*2 levels2 of 4/, /^\s*3 levels3 of 4/, /^\s*All 4 levels4 boxes/])
+    const all = page.getByRole('menuitemradio', { name: /^All 4 levels/ })
+    await expect(all).toHaveAttribute('aria-checked', 'true')
+    await expect(all).toBeFocused()
+    await page.getByRole('menuitemradio', { name: /^2 levels/ }).click()
+    const value = page.getByRole('button', { name: /^Levels: 2 of 4/ })
+    await expect(value).toBeVisible()
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await expect(page.getByText('2 of 4 boxes · 3 rows')).toBeVisible()
+
+    await value.focus()
+    await page.keyboard.press('ArrowDown')
+    await expect(page.getByRole('menuitemradio', { name: /^2 levels/ })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await expect(value).toBeFocused()
+
+    // Zoom's menu, and Fit pressed only while all of it is in view.
+    const fit = page.getByRole('button', { name: /^Fit/ })
+    await expect(fit).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: /^Zoom: / }).click()
+    await page.getByRole('menuitemradio', { name: '200%' }).click()
+    await expect(page.getByRole('button', { name: /^Zoom: 200 percent/ })).toBeVisible()
+    await expect(fit).toHaveAttribute('aria-pressed', 'false')
+    await fit.click()
+    await expect(fit).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('[ and ] show fewer and more levels from the drawing', async ({ page }) => {
+    await show(page, 'n.json', nested)
+    await svgOf(drawing(page, 'n.json'))
+    await page.getByRole('application', { name: /n\.json as boxes/ }).focus()
+    await page.keyboard.press('[')
+    await expect(page.getByRole('button', { name: /^Levels: 3 of 4/ })).toBeVisible()
+    await page.keyboard.press(']')
+    await expect(page.getByRole('button', { name: /^Levels: all 4/ })).toBeVisible()
+  })
+
+  test('marks folded away get a button that opens enough levels', async ({ page }) => {
+    // 100 boxes of 50 rows two levels down: opening every box a match is in would draw 5,200
+    // rows, more than a drawing holds, so the boxes stay folded.
+    const deep = JSON.stringify(
+      Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`k${i}`, { inner: Object.fromEntries(Array.from({ length: 50 }, (_, j) => [`x${j}`, j])) }])),
+    )
+    await show(page, 'deep.json', deep)
+    await svgOf(drawing(page, 'deep.json'))
+    await expect(page.getByRole('button', { name: /^Levels: 1 of 3/ })).toBeVisible()
+    await page.getByRole('searchbox', { name: 'Search keys and values' }).fill('x1')
+    await expect(page.getByText('1,100 matches', { exact: true })).toBeVisible()
+    const show2 = page.getByRole('button', { name: '1,100 matches in folded boxes. Show 2 levels' })
+    await expect(show2).toHaveText('1,100 matches folded · Show')
+    await show2.click()
+    await expect(page.getByRole('button', { name: /^Levels: 2 of 3/ })).toBeVisible()
+    // Every level would be too much to draw: the bar says so and points at Tree.
+    await expect(page.getByText('1,100 matches in boxes too deep to draw: Tree shows them')).toBeVisible()
+  })
+})
