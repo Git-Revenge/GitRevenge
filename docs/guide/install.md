@@ -178,7 +178,7 @@ Settings, project groups, recent repositories and open tabs are kept in one file
 - **macOS:** `~/Library/Application Support/GitRevenge/settings.json`
 - **Linux:** `~/.config/GitRevenge/settings.json`, or under `$XDG_CONFIG_HOME` if you set it
 
-Backups of git config files you save in the [Git Config tab](git-config.md) go in a `config-backups` folder beside it. A repository's own settings, such as its branch kinds and smart links, are kept in its git config.
+The window's size and position, whether it was maximised, and the screen it was on are kept beside it in `window.json`, so it opens where you left it. If that screen has gone, it opens in the middle of the main screen; if the file is damaged, where it opened the first time. On Linux under Wayland only its size and maximised state come back: Wayland leaves where a window goes to the desktop. Backups of git config files you save in the [Git Config tab](git-config.md) go in a `config-backups` folder beside it. A repository's own settings, such as its branch kinds and smart links, are kept in its git config.
 
 The trailers on each commit, such as `Signed-off-by` and `Closes`, are read from a repository's history once and kept in a cache, so they're never read twice:
 
@@ -197,7 +197,7 @@ Nothing else about your repositories is stored anywhere, and nothing is sent any
 
 ## Portable on Windows
 
-Each release has a portable download for Windows, `GitRevenge-<version>-windows-amd64-portable.zip`. Unzip it anywhere, such as on a USB drive, and run `gitrevenge.exe`. Nothing is installed, and nothing is written to the computer it runs on: the empty `data` folder beside the app turns on portable mode, and settings, caches and the window's layout all go in it (`data\settings.json`, `data\cache`, `data\webview`). Delete the `data` folder and the app uses the computer's own folders, like an installed copy.
+Each release has a portable download for Windows, `GitRevenge-<version>-windows-amd64-portable.zip`. Unzip it anywhere, such as on a USB drive, and run `gitrevenge.exe`. Nothing is installed, and nothing is written to the computer it runs on: the empty `data` folder beside the app turns on portable mode, and settings, caches, the window's place and its layout all go in it (`data\settings.json`, `data\window.json`, `data\cache`, `data\webview`). The window comes back where you left it on the same computer; on one whose screens differ, it opens on a screen there. Delete the `data` folder and the app uses the computer's own folders, like an installed copy.
 
 The download doesn't include git. The app uses the git on the PATH, or the one that `gitPath` in `data\settings.json` names. A relative `gitPath` is taken from the app's folder, so a [PortableGit](https://git-scm.com/downloads/win) beside it is found wherever the drive is mounted:
 
