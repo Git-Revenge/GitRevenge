@@ -11,7 +11,7 @@ Some files read better rendered than as text. In the **File** layout, these get 
 | Markdown (`.md`, `.markdown`) | formatted text, including LaTeX math and Mermaid diagrams |
 | MDX (`.mdx`) | the same, showing the Markdown it contains. Imports, exports and frontmatter are hidden, a component shows what's inside it, and one with nothing inside shows its name. None of its code runs |
 | CSV and TSV (`.csv`, `.tsv`, `.tab`) | a table you can sort by any column |
-| JSON, YAML and TOML | a tree you can expand and search. Comments and trailing commas are read where the file allows them: `.jsonc`, `tsconfig.json`, `jsconfig.json`, VS Code's `.vscode/*.json` and dev container files. Any other `.json` file is read strictly |
+| JSON, YAML and TOML | a tree you can expand and search, or [a diagram](#data-files-as-diagrams). Comments and trailing commas are read where the file allows them: `.jsonc`, `tsconfig.json`, `jsconfig.json`, VS Code's `.vscode/*.json` and dev container files. Any other `.json` file is read strictly |
 | LaTeX (`.tex`, `.latex`) | typeset math |
 | Mermaid (`.mmd`, `.mermaid`) | the diagram |
 | PDF | the document |
@@ -37,6 +37,23 @@ Some files read better rendered than as text. In the **File** layout, these get 
 ![An HTML page in a sandboxed frame](../img/preview-html-dark.webp#gh-dark-mode-only)
 
 Nothing a preview shows reaches the network. Audio and video of up to 32 MB open straight away, without the "Load anyway" step other large files ask for.
+
+### Data files as diagrams
+
+A JSON, YAML or TOML file switches between **Tree** and **Diagram** at the top of its preview, and the app remembers which you used last. **Diagram** draws the file as boxes of keys and values: each object or list gets a box of its own, joined to the row it hangs from. The wheel zooms, a drag pans and **Fit** shows all of it. With the drawing focused, the arrow keys pan, + and − zoom, and 0 fits.
+
+![The demo's tidal constants drawn as boxes: a list of four, each with a name, amplitude, speed and phase](../img/preview-json-diagram-light.webp#gh-light-mode-only)
+![The demo's tidal constants drawn as boxes: a list of four, each with a name, amplitude, speed and phase](../img/preview-json-diagram-dark.webp#gh-dark-mode-only)
+
+- **Levels.** A file with more than 40 boxes opens folded, at the deepest level that keeps it to 40. A folded box shows how many keys or items it holds. − and + fold or unfold one level at a time, up to **All**.
+- **Search.** The search box is the tree's, and keeps its text when you switch. Rows whose key or value holds the text are washed teal and counted in the bar, and a folded box that holds one opens.
+- **Changes.** Rows this version changed or added, compared with the version before, are washed rose. The bar counts them, with the rows taken out. Only the data counts: quotes, comments, spacing and the order of keys don't, so a diff of nine lines can be four rows here. **Changes** turns the wash off. A new file has nothing to compare, so it has no **Changes**.
+- **From here.** In the tree, right-click an object or a list, or press the menu key or Shift+F10 on it. **Show as a diagram from here** draws only that part, such as one package of a lock file, and **Whole file** goes back. **Copy path** copies the row's path, such as `$.packages["node_modules/mermaid"]`.
+
+![A workflow's nightly check drawn as boxes, with the changed schedule and the three added settings washed rose](../img/preview-yaml-changes-light.webp#gh-light-mode-only)
+![A workflow's nightly check drawn as boxes, with the changed schedule and the three added settings washed rose](../img/preview-yaml-changes-dark.webp#gh-dark-mode-only)
+
+A drawing holds at most 4,000 rows, which Mermaid draws in about a second. Past that, choose fewer levels or draw from a row. If the top box alone is too big, the diagram says so, and the tree still shows everything. YAML tags, `?` keys and files of several documents draw too, since every format is drawn from the same reading the tree uses.
 
 ## File history and blame
 

@@ -142,6 +142,7 @@ async function reset(page, open = ['tidewater'], { clean = false, branch, remote
     for (const key of Object.keys(localStorage)) if (/^gitrevenge\.(sidebar|rightPanel|filterMode|pinOffer|helpNote):/.test(key)) localStorage.removeItem(key)
     localStorage.removeItem('gitrevenge.diffLayout')
     localStorage.removeItem('gitrevenge.renderPreviews')
+    localStorage.removeItem('gitrevenge.dataView')
   }, DEMO)
   for (const name of open) {
     await page.evaluate((p) => window.go.app.App.OpenRepo(p), path.win32.join(DEMO, name))
@@ -582,6 +583,36 @@ scenes.csv = (page) => stills(page, 'preview-csv', (p) => preview(p, 'Add the st
 scenes.mermaid = (page) => stills(page, 'preview-mermaid', (p) => preview(p, 'Diagram how an alert travels', 'docs/alerts.mmd'))
 scenes.markdown = (page) => stills(page, 'preview-markdown', (p) => preview(p, 'Document the units', 'README.md'))
 scenes.json = (page) => stills(page, 'preview-json', (p) => preview(p, 'Add tidal constants', 'data/constants.json'))
+
+/** A data file's Show as switch, set to Diagram (#1382). */
+const asDiagram = `::-p-xpath(//span[@aria-label='Show as']/button[normalize-space(.)='Diagram'])`
+
+/** Opens a data file as a diagram, with the panels either side put away first: a drawing is
+ * placed to the room it has when drawn. */
+async function diagram(p, subject, name) {
+  await preview(p, subject, name)
+  await click(p, '[aria-label="Hide the sidebar panel"]')
+  await hidePanel(p)
+  await click(p, asDiagram, { pause: 1500 })
+  // All of it in view, then no focus ring on Fit.
+  await click(p, `::-p-xpath(//button[normalize-space(.)='Fit'])`, { pause: 600 })
+  await p.evaluate(() => document.activeElement?.blur())
+}
+
+/** A data file drawn as boxes of keys and values, all of it in view. */
+scenes.jsonDiagram = (page) =>
+  stills(page, 'preview-json-diagram', async (p) => {
+    await diagram(p, 'Add tidal constants', 'data/constants.json')
+    await park(p)
+  })
+
+/** What a commit changed in a workflow's data, painted (#1383): four rows, though the diff
+ * shows nine lines, since quotes and the order of keys aren't data. */
+scenes.yamlChanges = (page) =>
+  stills(page, 'preview-yaml-changes', async (p) => {
+    await diagram(p, 'Run the nightly check at 01:30 UTC', '.github/workflows/nightly.yml')
+    await park(p)
+  })
 scenes.notebook = (page) => stills(page, 'preview-notebook', (p) => preview(p, 'Look at a week of wind', 'notebooks/wind.ipynb'))
 scenes.html = (page) => stills(page, 'preview-html', (p) => preview(p, 'Add an about page', 'public/about.html'))
 scenes.geojson = (page) =>
