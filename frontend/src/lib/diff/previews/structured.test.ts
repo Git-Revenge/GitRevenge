@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allowsComments, flatten, formatOf, parseStructured, stripJsonComments, visibleNodes } from './structured'
+import { allowsComments, flatten, formatOf, parseStructured, stepsLabel, stepsTo, stripJsonComments, valueAt, visibleNodes } from './structured'
 
 describe('parseStructured', () => {
   it('reads JSON, YAML and TOML', () => {
@@ -91,5 +91,36 @@ describe('tree', () => {
   it('shows matches and their ancestors, even when collapsed', () => {
     expect(visibleNodes(nodes, new Set(['$.deps']), 'MARKED').map((n) => n.id)).toEqual(['$', '$.deps', '$.deps.marked'])
     expect(visibleNodes(nodes, new Set(), '2.9').map((n) => n.id)).toEqual(['$', '$.deps', '$.deps.yaml'])
+  })
+})
+
+describe('paths and steps', () => {
+  const value = { packages: { '': { name: 'app' }, 'node_modules/mermaid': { version: '13.0.0' } }, 'a.b': 1, a: { b: 2 }, list: [{ x: 1 }] }
+  const nodes = flatten(value)
+
+  it('quotes keys that are not identifiers, so no two rows share an id', () => {
+    const ids = nodes.map((n) => n.id)
+    expect(ids).toContain('$.packages["node_modules/mermaid"]')
+    expect(ids).toContain('$.packages[""]')
+    expect(ids).toContain('$["a.b"]')
+    expect(ids).toContain('$.a.b')
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('finds the steps to a row and the value they lead to', () => {
+    const steps = stepsTo(nodes, '$.packages["node_modules/mermaid"]')
+    expect(steps).toEqual(['packages', 'node_modules/mermaid'])
+    expect(valueAt(value, steps)).toEqual({ found: true, value: { version: '13.0.0' } })
+    expect(stepsTo(nodes, '$.list[0]')).toEqual(['list', 0])
+    expect(valueAt(value, ['list', 0])).toEqual({ found: true, value: { x: 1 } })
+    expect(stepsTo(nodes, '$')).toEqual([])
+    expect(stepsLabel(['packages', 'node_modules/mermaid', 0])).toBe('packages › node_modules/mermaid › [0]')
+  })
+
+  it('finds nothing where the steps lead nowhere', () => {
+    expect(valueAt(value, ['packages', 'gone'])).toEqual({ found: false })
+    expect(valueAt(value, ['list', 'x'])).toEqual({ found: false })
+    expect(valueAt(value, ['a', 'b', 'c'])).toEqual({ found: false })
+    expect(valueAt({ list: { 0: 'not a list' } }, ['list', 0])).toEqual({ found: false })
   })
 })
