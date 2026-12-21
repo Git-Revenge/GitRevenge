@@ -1,11 +1,15 @@
 <script lang="ts">
   // A Mermaid diagram, drawn by mermaid and shown through <img>. mermaidDraw.ts says why an
   // image, and what Mermaid is told.
-  import { theme } from '../theme.svelte'
+  import { LookAt } from './diagramLook.svelte'
   import { drawMermaid, svgAddress } from './mermaidDraw'
   import { mermaidProblem } from './mermaidError'
 
   let { code }: { code: string } = $props()
+
+  let figure = $state<HTMLElement>()
+  // The app's colours where the diagram sits; a new theme draws it again.
+  const looks = new LookAt(() => figure)
 
   let src = $state('')
   let error = $state('')
@@ -13,13 +17,14 @@
   let seq = 0
   $effect(() => {
     const text = code
-    const dark = theme.resolved === 'dark'
+    const look = looks.current
+    if (!look) return
     const mine = ++seq
     src = ''
     error = ''
     void (async () => {
       try {
-        const svg = await drawMermaid(text, { dark })
+        const svg = await drawMermaid(text, { look })
         if (mine === seq) src = svgAddress(svg)
       } catch (e) {
         if (mine === seq) error = mermaidProblem(e)
@@ -28,7 +33,7 @@
   })
 </script>
 
-<figure class="mermaid">
+<figure class="mermaid" bind:this={figure}>
   {#if src}
     <img {src} alt="Mermaid diagram" />
   {:else if error}

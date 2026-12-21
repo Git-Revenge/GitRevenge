@@ -36,6 +36,8 @@ Some files read better rendered than as text. In the **File** layout, these get 
 ![An HTML page in a sandboxed frame](../img/preview-html-light.webp#gh-light-mode-only)
 ![An HTML page in a sandboxed frame](../img/preview-html-dark.webp#gh-dark-mode-only)
 
+Mermaid diagrams, whether in Markdown, in a `.mmd` file or in the [diagram view](#data-files-as-diagrams), are drawn in the window's own colours. They follow the theme, light or dark, and in a file preview the [code colours](settings.md#code-colours)' ground, and they're drawn again when any of those change. They're shown as pictures, which can't use the app's bundled fonts, so their text is set in the first font of the theme's list that your system has.
+
 Nothing a preview shows reaches the network. Audio and video of up to 32 MB open straight away, without the "Load anyway" step other large files ask for.
 
 ### Data files as diagrams

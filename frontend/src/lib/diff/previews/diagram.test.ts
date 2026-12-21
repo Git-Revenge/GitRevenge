@@ -157,11 +157,13 @@ describe('changes', () => {
   })
 })
 
+const PAINT = { changed: { fill: '#f8dbe7', stroke: '#cb0162' }, match: { fill: '#d3e7ec', stroke: '#1a5b6e' } }
+
 describe('painting', () => {
   it('keeps boxes open, paints changes, then matches over them', () => {
     const open = boxesAbove([{ path: 'files[1].glob', boxes: ['files', 'files[1]'] }])
     expect([...open]).toEqual(['files', 'files[1]'])
-    const lines = markStatements([{ path: 'version', boxes: [] }], [{ path: '["a b"]', boxes: [] }], open, false)
+    const lines = markStatements([{ path: 'version', boxes: [] }], [{ path: '["a b"]', boxes: [] }], open, PAINT)
     expect(lines).toEqual([
       'files@{ view: expanded }',
       'files[1]@{ view: expanded }',
@@ -170,7 +172,7 @@ describe('painting', () => {
       'classDef match fill:#d3e7ec,stroke:#1a5b6e',
       'class ["a b"] match',
     ])
-    expect(markStatements([], [], new Set(), true)).toEqual([])
+    expect(markStatements([], [], new Set(), PAINT)).toEqual([])
     expect(diagramText({ a: 1 }, ['class a x'])).toBe('json\ndirection LR\n\n{"a":1}\n\nclass a x')
   })
 

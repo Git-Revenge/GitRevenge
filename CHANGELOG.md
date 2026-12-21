@@ -27,6 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - AI tools are no longer counted as people. In People, Map Authors, the mailmap's suggestions and the search's suggestions, a co-author such as Claude or Codex no longer appears as a person, so counts there may drop. An agent that is a commit's author goes with the bots in Map Authors. People names the tools it leaves out. The mailmap and the commits are unchanged. (#1368)
 - Starting Git Revenge while it's already open brings that window forward instead of opening a second one on the same settings. A portable copy and an installed one are still separate apps. On macOS, run **Install the gitrevenge command** again to get the new command. (#1327)
 - Mermaid diagrams are drawn by Mermaid 13. In the dark theme they have a new look, and a first diagram appears sooner. Bold, italic, underline, subscript and superscript in a label are drawn, where their tags were shown. A diagram that asks for the hand-drawn look or an ELK layout is drawn the standard way. When a diagram can't be drawn, the message says what is wrong and on which line. (#1360, #1362, #1363)
+- Mermaid diagrams, in Markdown, `.mmd` files and the data diagram, are drawn in the app's own colours rather than Mermaid's: the theme, light or dark, and inside a file preview the code colours' ground, redrawn when any of them changes. Boxes are outlined in the theme's teal, a data diagram's depths take the lane colours, and its keys and values the tree's. (#1393)
 
 ### Fixed
 

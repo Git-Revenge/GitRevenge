@@ -167,11 +167,14 @@ test('a drawing too tall to fit readably opens at its top box', async ({ page })
 })
 
 test('the dark theme draws dark boxes', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'dark' })
   await page.addInitScript(() => localStorage.setItem('gitrevenge.dataView', 'diagram'))
   await show(page, 'package.json', pkg)
+  const light = await svgOf(drawing(page, 'package.json'))
+  // As the app's theme sets it (theme.svelte.ts); a drawing takes its colours from the tokens.
+  await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'))
+  await expect.poll(async () => (await svgOf(drawing(page, 'package.json'))) !== light, { timeout: 30000 }).toBe(true)
   const dark = await svgOf(drawing(page, 'package.json'))
-  await page.emulateMedia({ colorScheme: 'light' })
+  await page.evaluate(() => (document.documentElement.dataset.theme = 'light'))
   await expect.poll(async () => (await svgOf(drawing(page, 'package.json'))) !== dark, { timeout: 30000 }).toBe(true)
 })
 
@@ -185,8 +188,9 @@ test('a file that doesn’t parse says why, in Diagram too', async ({ page }) =>
 test.describe('painting', () => {
   const old = JSON.stringify({ name: 'tidewater', version: '1.8.0', scripts: { dev: 'vite', test: 'vitest' }, dependencies: { luxon: '^3.5.0' } })
   const now = JSON.stringify({ name: 'tidewater', version: '1.9.0', scripts: { dev: 'vite', build: 'vite build' }, dependencies: { luxon: '^3.5.0' } })
-  const ROSE = '#f8dbe7'
-  const TEAL = '#d3e7ec'
+  // Painted rows are outlined in the light window's --link and --accent-a (#1393).
+  const ROSE = /class="json-row-bkg"[^>]*stroke="#c90060"/
+  const TEAL = /class="json-row-bkg"[^>]*stroke="#1a5b6e"/
 
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('gitrevenge.dataView', 'diagram'))
@@ -195,14 +199,14 @@ test.describe('painting', () => {
   test('rows this version changed or added are painted, and Changes turns it off', async ({ page }) => {
     await open(page, 'markdownPreview', { responses: { File: { path: 'package.json', text: now, oldText: old } } })
     const img = drawing(page, 'package.json')
-    expect(await svgOf(img)).toContain(ROSE)
+    expect(await svgOf(img)).toMatch(ROSE)
     await expect(page.getByText('1 changed · 1 added · 1 removed')).toBeVisible()
 
     const toggle = page.getByRole('button', { name: 'Changes' })
     await expect(toggle).toHaveAttribute('aria-pressed', 'true')
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-pressed', 'false')
-    await expect.poll(async () => (await svgOf(img)).includes(ROSE)).toBe(false)
+    await expect.poll(async () => ROSE.test(await svgOf(img))).toBe(false)
   })
 
   test('a file with nothing to compare has no Changes switch', async ({ page }) => {
@@ -217,7 +221,7 @@ test.describe('painting', () => {
     await svgOf(img)
     await page.getByRole('searchbox', { name: 'Search keys and values' }).fill('LUXON')
     await expect(page.getByText('1 match', { exact: true })).toBeVisible()
-    await expect.poll(async () => (await svgOf(img)).includes(TEAL)).toBe(true)
+    await expect.poll(async () => TEAL.test(await svgOf(img))).toBe(true)
 
     await page.getByRole('button', { name: 'Tree' }).click()
     await expect(page.getByRole('searchbox', { name: 'Search keys and values' })).toHaveValue('LUXON')

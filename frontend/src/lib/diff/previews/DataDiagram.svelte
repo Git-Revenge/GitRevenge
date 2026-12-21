@@ -7,7 +7,7 @@
   import { tick, untrack, type Snippet } from 'svelte'
   import { drawMermaid, svgAddress } from '../../markdown/mermaidDraw'
   import { mermaidProblem } from '../../markdown/mermaidError'
-  import { theme } from '../../theme.svelte'
+  import { LookAt } from '../../markdown/diagramLook.svelte'
   import { boxesAbove, changesBetween, deepest, diagramText, drawable, drawingSummary, markStatements, matching, MAX_ROWS, MAX_TEXT, MAX_ZOOM, MIN_ZOOM, openingLevel, openingScale, pruned, rowsAt, rowsDrawn, shapeOf, sizeOf } from './diagram'
 
   let {
@@ -72,6 +72,10 @@
   let fits = $derived(wanted.size === 0 || rowsDrawn(value, level, wanted) <= MAX_ROWS)
   let open = $derived(fits ? wanted : new Set<string>())
 
+  let root = $state<HTMLElement>()
+  // The app's colours where the diagram sits; a new theme draws it again.
+  const looks = new LookAt(() => root)
+
   let src = $state('')
   let size = $state({ width: 0, height: 0 })
   let error = $state('')
@@ -83,8 +87,9 @@
   $effect(() => {
     const v = value
     const l = level
-    const dark = theme.resolved === 'dark'
-    const statements = markStatements(changeMarks, matches, open, dark)
+    const look = looks.current
+    if (!look) return
+    const statements = markStatements(changeMarks, matches, open, look.paint)
     const kept = open
     const mine = ++seq
     error = ''
@@ -97,7 +102,7 @@
       try {
         const text = diagramText(pruned(v, l, kept), statements)
         if (text.length > MAX_TEXT) throw new Error('This file is too long to draw.')
-        const svg = await drawMermaid(text, { dark, maxTextSize: MAX_TEXT, json: l === null ? { useMaxWidth: false } : { useMaxWidth: false, collapseDepth: l } })
+        const svg = await drawMermaid(text, { look, maxTextSize: MAX_TEXT, json: l === null ? { useMaxWidth: false } : { useMaxWidth: false, collapseDepth: l } })
         if (mine !== seq) return
         size = sizeOf(svg)
         src = svgAddress(svg)
@@ -224,7 +229,7 @@
     let levelText = $derived(level === null ? 'All' : String(level + 1))
 </script>
 
-<div class="diagram">
+<div class="diagram" bind:this={root}>
   <div class="bar">
     {@render lead?.()}
     <span class="levels" role="group" aria-label="Levels">
