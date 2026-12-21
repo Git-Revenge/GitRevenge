@@ -11,12 +11,76 @@ export function formatOf(path: string): 'json' | 'yaml' | 'toml' | null {
   return null
 }
 
+/**
+ * Whether a JSON file may hold comments and trailing commas, as the editors and tools that
+ * read it allow: .jsonc files, TypeScript's and JavaScript's project files, VS Code's settings
+ * and dev containers. Any other .json file stays strict, so a stray comment in a
+ * package.json still shows as the error it is.
+ */
+export function allowsComments(path: string): boolean {
+  const p = path.replace(/\\/g, '/')
+  return (
+    /\.jsonc$/i.test(p) ||
+    /(^|\/)(tsconfig(\.[^/]+)?|jsconfig)\.json$/i.test(p) ||
+    /(^|\/)\.vscode\/[^/]+\.json$/i.test(p) ||
+    /(^|\/)\.devcontainer(\/devcontainer)?\.json$/i.test(p)
+  )
+}
+
+/**
+ * JSON with comments and trailing commas turned into plain JSON. Each comment becomes spaces,
+ * keeping its line breaks, so JSON.parse's positions still point into the file as written.
+ * Text inside strings is never touched, "//" and "/*" included.
+ */
+export function stripJsonComments(text: string): string {
+  const out: string[] = []
+  let i = 0
+  let from = 0
+  const blank = (end: number) => {
+    out.push(text.slice(from, i), text.slice(i, end).replace(/[^\n]/g, ' '))
+    i = from = end
+  }
+  while (i < text.length) {
+    const c = text[i]
+    if (c === '"') {
+      i++
+      while (i < text.length && text[i] !== '"') i += text[i] === '\\' ? 2 : 1
+      i++
+    } else if (c === '/' && text[i + 1] === '/') {
+      const end = text.indexOf('\n', i)
+      blank(end < 0 ? text.length : end)
+    } else if (c === '/' && text[i + 1] === '*') {
+      const end = text.indexOf('*/', i + 2)
+      blank(end < 0 ? text.length : end + 2)
+    } else if (c === ',') {
+      // A comma with only white space, or comments, before the next } or ] is a trailing one.
+      let j = i + 1
+      for (;;) {
+        while (j < text.length && /\s/.test(text[j])) j++
+        if (text[j] === '/' && text[j + 1] === '/') {
+          const end = text.indexOf('\n', j)
+          j = end < 0 ? text.length : end
+        } else if (text[j] === '/' && text[j + 1] === '*') {
+          const end = text.indexOf('*/', j + 2)
+          j = end < 0 ? text.length : end + 2
+        } else break
+      }
+      if (text[j] === '}' || text[j] === ']') blank(i + 1)
+      else i++
+    } else {
+      i++
+    }
+  }
+  out.push(text.slice(from))
+  return out.join('')
+}
+
 /** Parses a JSON, YAML or TOML file. A YAML file with several documents is a list of them. */
 export function parseStructured(path: string, text: string): Parsed {
   try {
     switch (formatOf(path)) {
       case 'json':
-        return { ok: true, value: JSON.parse(text) }
+        return { ok: true, value: JSON.parse(allowsComments(path) ? stripJsonComments(text) : text) }
       case 'toml':
         return { ok: true, value: parseToml(text) }
       case 'yaml': {
