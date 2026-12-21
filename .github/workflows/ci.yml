@@ -54,6 +54,19 @@ jobs:
           echo "go=$go" >> "$GITHUB_OUTPUT"
           echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
 
+  # Wails' Go module, its runtime in the frontend and the CLI pinned as WAILS_VERSION have to
+  # be one version. Dependabot bumps the first two apart and not the third, so this runs on
+  # every pull request, whatever it touches, and fails one that moves only some (#1343).
+  wails:
+    name: Wails versions agree
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node scripts/wails-versions.mjs
+
   frontend:
     name: Frontend (check, lint, test, build)
     needs: changes
@@ -301,7 +314,7 @@ jobs:
   result:
     name: CI
     if: always()
-    needs: [changes, frontend, browser, go, rhel]
+    needs: [changes, wails, frontend, browser, go, rhel]
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed or was skipped
