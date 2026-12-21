@@ -41,6 +41,10 @@ The first time you open People, it reads every commit to find who's named. Most 
 
 The box above the list finds a person by any of their names or addresses, shown or written. The count beside it says how many names and bots the history has, on how many commits.
 
+### Tools aren't people
+
+A [tool](help-marks.md) named as a co-author, such as `Claude <noreply@anthropic.com>`, isn't counted as a person, and nor is an agent that commits as itself. The count above the list says how many tools it left out, and the mailmap's suggestions never offer two of Claude's models as one person. The commits still count for the people who made them, and their cards say which tools the commits name.
+
 ## Saying two people are one
 
 ### Likely matches

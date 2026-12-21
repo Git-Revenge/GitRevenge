@@ -107,7 +107,7 @@ async function reset(page, open = ['tidewater'], { clean = false, branch, remote
     // The fonts, sizes and code colours go back as they come, unless the scene asks for others
     // (look): Ink, following the window's theme (#1131), in the Ink theme (#1148).
     const prefs = await window.go.app.App.Preferences()
-    await window.go.app.App.SetPreferences({ ...prefs, experimentalViews: [], textSize: 100, codeSize: 13, uiFont: '', codeFont: '', uiTheme: '', codeTheme: '', codeGround: '', ...look })
+    await window.go.app.App.SetPreferences({ ...prefs, experimentalViews: [], textSize: 100, codeSize: 13, uiFont: '', codeFont: '', uiTheme: '', codeTheme: '', codeGround: '', helpMarks: true, ...look })
   }, look)
   // Git processes the app started can hold the folder for a moment after the tab closes.
   for (let tries = 1; ; tries++) {
@@ -139,7 +139,7 @@ async function reset(page, open = ['tidewater'], { clean = false, branch, remote
     // The sidebar remembers its panel, filter and sort for each repository, and a diff the
     // layout it was last shown in.
     // So does a smart filter its mode, and the Smart filters panel that it has offered a pin.
-    for (const key of Object.keys(localStorage)) if (/^gitrevenge\.(sidebar|rightPanel|filterMode|pinOffer):/.test(key)) localStorage.removeItem(key)
+    for (const key of Object.keys(localStorage)) if (/^gitrevenge\.(sidebar|rightPanel|filterMode|pinOffer|helpNote):/.test(key)) localStorage.removeItem(key)
     localStorage.removeItem('gitrevenge.diffLayout')
     localStorage.removeItem('gitrevenge.renderPreviews')
   }, DEMO)
@@ -1494,6 +1494,96 @@ scenes.peopleText = (page) =>
     await p.waitForSelector('aside.check .answer strong')
     await sleep(600)
     await park(p)
+  })
+
+// ── Help marks (#1364) ────────────────────────────────────────────────────────────────
+
+/** The demo says no tool helped write it, so the help scenes add a day of commits that do, on
+ * top of main: one with Claude as co-author, one an agent made, one with Assisted-by, and one
+ * that says nothing, as most don't. */
+function helpCommits() {
+  const commit = (who, email, when, file, line, message) => {
+    const target = path.join(REPO, file)
+    writeFileSync(target, readFileSync(target, 'utf8') + line + '\n')
+    run('git', ['-C', REPO, 'add', file])
+    const env = { ...process.env, GIT_AUTHOR_NAME: who, GIT_AUTHOR_EMAIL: email, GIT_COMMITTER_NAME: who, GIT_COMMITTER_EMAIL: email, GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when }
+    execFileSync('git', ['-C', REPO, 'commit', '-q', '--no-verify', '-F', '-'], { input: message, env, stdio: ['pipe', 'pipe', 'pipe'] })
+  }
+  commit('Tyler Brooks', 'tyler@tidewater.example', '2026-10-22T09:10:00Z', 'src/feed.js', '// Stations are read side by side.', 'Read the stations side by side\n\nEach station has its own time limit, so a slow one no longer holds up the rest.\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>\n')
+  commit('Copilot', '198982749+Copilot@users.noreply.github.com', '2026-10-22T10:40:00Z', 'src/alerts.js', '// Knots round to one place.', 'Round knots to one place\n\nCo-authored-by: Emily Carter <emily@tidewater.example>\n')
+  commit('Marcus Johnson', 'marcus@tidewater.example', '2026-10-22T13:05:00Z', 'src/alerts.js', '// Quiet hours end at six.', 'End quiet hours at six\n')
+  commit('Sarah Mitchell', 'sarah@tidewater.example', '2026-10-22T15:30:00Z', 'src/feed.js', '// Breakwater reports in metres.', 'Read the Breakwater gauge in metres\n\nAssisted-by: Codex\n')
+}
+
+/** The day's commits with their marks, close up. */
+scenes.helpMarks = (page) =>
+  stills(
+    page,
+    'help-marks',
+    async (p) => {
+      await reset(p, ['tidewater'], { clean: true, then: helpCommits })
+      // The note has a picture of its own.
+      await click(p, byText('Got it', 'button'))
+      await selectCommit(p, 'Read the stations side by side')
+      await park(p)
+    },
+    async (p) => {
+      // From the day's line down to the selected commit, the oldest of the four.
+      const card = await (await p.waitForSelector('.row-actions', { visible: true })).boundingBox()
+      const s = await (await p.$('.scroller')).boundingBox()
+      const top = Math.max(s.y, card.y - 380)
+      return { x: s.x, y: top, width: s.width, height: card.y + 60 - top }
+    },
+  )
+
+/** The commit panel's Help row (#1367), in Details, with the trailer it was read from. */
+scenes.helpPanel = (page) =>
+  stills(
+    page,
+    'help-panel',
+    async (p) => {
+      await reset(p, ['tidewater'], { clean: true, then: helpCommits })
+      await click(p, byText('Got it', 'button'))
+      await selectCommit(p, 'Read the stations side by side')
+      await click(p, "::-p-xpath(//aside[@aria-label='Commit details']//*[@role='tab'][normalize-space(.)='Details'])", { pause: 600 })
+      await park(p)
+    },
+    async (p) => {
+      // Down to the commit's parent, the last line of Details.
+      const a = await (await p.$('aside[aria-label="Commit details"]')).boundingBox()
+      return { ...a, height: Math.min(a.height, 520) }
+    },
+  )
+
+/** The note the first mark a repository shows comes with (#1370). */
+scenes.helpNote = (page) =>
+  stills(
+    page,
+    'help-note',
+    async (p) => {
+      await reset(p, ['tidewater'], { clean: true, then: helpCommits })
+      await p.waitForSelector('::-p-aria(What the help mark means)')
+      await park(p)
+    },
+    async (p) => {
+      const n = await (await p.$('.help-note')).boundingBox()
+      return { x: n.x, y: n.y, width: n.width, height: n.height + 200 }
+    },
+  )
+
+/** Settings › This repository › AI tools (#1370): the rules the mark reads commits by. */
+scenes.helpSettings = (page) =>
+  stills(page, 'help-settings', async (p) => {
+    await reset(p, ['tidewater'], { clean: true })
+    await p.keyboard.down('Control')
+    await p.keyboard.press(',')
+    await p.keyboard.up('Control')
+    await p.waitForSelector('nav[aria-label="Settings sections"]', { timeout: 30000 })
+    await toSection(p, 'This repository')
+    await click(p, '#help-rules-toggle', { pause: 800 })
+    await p.evaluate(() => document.querySelector('#help-rules-toggle')?.closest('.setting')?.scrollIntoView({ block: 'start' }))
+    await p.evaluate(() => document.activeElement?.blur())
+    await sleep(500)
   })
 
 scenes.authorCard = (page) =>
