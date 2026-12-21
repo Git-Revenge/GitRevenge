@@ -54,8 +54,9 @@ func (a *App) emitTrailerProgress(path string, st trailerindex.Status) {
 			}
 		}()
 	}
-	// The same goes for the chips of pinned keys on the graph's rows.
-	if !st.Reading && a.trailerPins.pinsKept(path) {
+	// The same goes for the chips of pinned keys on the graph's rows, and their help marks,
+	// which a co-author trailer can give.
+	if !st.Reading {
 		a.refreshChips(path)
 	}
 	a.emit("trailers:progress", TrailerProgress{Path: path, Status: st})

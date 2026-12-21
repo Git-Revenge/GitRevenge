@@ -582,6 +582,18 @@ type Commit struct {
 	Edge bool `json:"edge,omitempty"`
 }
 
+// WrittenAuthor returns the author of the commit at row i as the commit writes them, before
+// any mailmap, or two empty strings for a row that isn't there.
+func (g *Graph) WrittenAuthor(i int) (name, email string) {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+	if i < 0 || i >= len(g.authorIdx) {
+		return "", ""
+	}
+	a := g.authors[g.authorIdx[i]]
+	return a.written, a.writtenE
+}
+
 // Commits returns the commits of up to count rows starting at start. Without the lanes it
 // costs next to nothing a row, so a selection of 100,000 rows can be read in one go.
 func (g *Graph) Commits(start, count int) []Commit {

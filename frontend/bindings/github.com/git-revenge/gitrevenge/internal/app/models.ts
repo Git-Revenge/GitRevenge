@@ -3,6 +3,9 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as aihelp$0 from "../aihelp/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as git$0 from "../git/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -571,6 +574,11 @@ export interface CommitInfo {
      * so Files are every file it has, as for a first commit.
      */
     "edge"?: boolean;
+
+    /**
+     * Help is the AI tools the commit says helped write it (see aihelp), or none.
+     */
+    "help": aihelp$0.Help[] | null;
 }
 
 /**
@@ -1046,6 +1054,12 @@ export interface GraphPage {
      * with none isn't in it, and with nothing pinned there's no map.
      */
     "chips"?: { [_ in string]?: trailerindex$0.Chip[] | null } | null;
+
+    /**
+     * Help maps commit IDs in Rows to the AI tools each commit says helped write it (see
+     * aihelp). A commit that says nothing isn't in it.
+     */
+    "help"?: { [_ in string]?: aihelp$0.Help[] | null } | null;
 }
 
 /**

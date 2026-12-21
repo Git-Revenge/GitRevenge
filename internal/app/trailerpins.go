@@ -4,6 +4,7 @@ import (
 	"context"
 	"sync"
 
+	"github.com/git-revenge/gitrevenge/internal/aihelp"
 	"github.com/git-revenge/gitrevenge/internal/fsutil"
 	"github.com/git-revenge/gitrevenge/internal/session"
 	"github.com/git-revenge/gitrevenge/internal/trailerindex"
@@ -34,6 +35,8 @@ type TrailerPin struct {
 type trailerPins struct {
 	mu   sync.Mutex
 	kept map[string][]trailerrules.Rule
+	// help is what the config says about telling AI tools in commits (see helpRules).
+	help map[string]aihelp.Rules
 	// refreshing marks a repository whose reading is being worked out for its rows' chips.
 	refreshing map[string]bool
 }
@@ -45,6 +48,11 @@ func (ps *trailerPins) touch(path string) {
 	for p := range ps.kept {
 		if path == "" || fsutil.SamePath(p, path) {
 			delete(ps.kept, p)
+		}
+	}
+	for p := range ps.help {
+		if path == "" || fsutil.SamePath(p, path) {
+			delete(ps.help, p)
 		}
 	}
 }
@@ -138,14 +146,10 @@ func (a *App) SetTrailerPin(path, key string, on bool) ([]TrailerPin, error) {
 	return a.trailerPinList(ctx, r), nil
 }
 
-// rowChips returns the chips to show on some commits' rows: the values each has for the
-// pinned keys, by commit. It never waits for a reading: with none to hand, or one that's
-// out of date, the rows go out as they can and "trailers:rows" says when to ask again.
-func (a *App) rowChips(r *session.Repo, ids []string) map[string][]trailerindex.Chip {
-	keys := trailerrules.Shown(a.trailerRules(context.Background(), r))
-	if len(keys) == 0 {
-		return nil
-	}
+// rowReading returns the reading of the repository's trailers to hand for its rows' chips
+// and help marks. It never waits for one: with none to hand, or one that's out of date,
+// the rows go out as they can and "trailers:rows" says when to ask again.
+func (a *App) rowReading(r *session.Repo) *trailerindex.Reading {
 	index := r.Trailers()
 	reading, fresh := a.trailerReadings.peek(r.Path, index.Gen())
 	// While the history is still being read the index changes every moment: the reading is
@@ -153,7 +157,14 @@ func (a *App) rowChips(r *session.Repo, ids []string) map[string][]trailerindex.
 	if !fresh && !index.Status().Reading {
 		a.refreshChips(r.Path)
 	}
-	if reading == nil {
+	return reading
+}
+
+// rowChips returns the chips to show on some commits' rows: the values each has for the
+// pinned keys, by commit.
+func (a *App) rowChips(r *session.Repo, ids []string, reading *trailerindex.Reading) map[string][]trailerindex.Chip {
+	keys := trailerrules.Shown(a.trailerRules(context.Background(), r))
+	if len(keys) == 0 || reading == nil {
 		return nil
 	}
 	var chips map[string][]trailerindex.Chip
@@ -199,12 +210,4 @@ func (a *App) refreshChips(path string) {
 			a.emit("trailers:rows", r.Path)
 		}
 	}()
-}
-
-// pinsKept reports whether the repository at path is known to have a key pinned, without
-// asking git: for whoever can't wait.
-func (ps *trailerPins) pinsKept(path string) bool {
-	ps.mu.Lock()
-	defer ps.mu.Unlock()
-	return len(trailerrules.Shown(ps.kept[path])) > 0
 }
