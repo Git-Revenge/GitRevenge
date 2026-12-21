@@ -16,10 +16,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 ### Changed
 
 - Starting Git Revenge while it's already open brings that window forward instead of opening a second one on the same settings. A portable copy and an installed one are still separate apps. On macOS, run **Install the gitrevenge command** again to get the new command. (#1327)
+- Mermaid diagrams are drawn by Mermaid 13. In the dark theme they have a new look, and a first diagram appears sooner. Bold, italic, underline, subscript and superscript in a label are drawn, where their tags were shown. A diagram that asks for the hand-drawn look or an ELK layout is drawn the standard way. When a diagram can't be drawn, the message says what is wrong and on which line. (#1360, #1362)
 
 ### Fixed
 
 - When adding an ignore rule fails, the dialog gives the reason without "RuntimeError:" in front of it. (#1342, #1355)
+- A Mermaid diagram with a link on a node (`click … "https://…"`) is drawn, where it showed as a broken picture. A diagram's links aren't written into its picture, where they couldn't be followed anyway. (#1362)
 
 ## [1.3.0] - 2026-12-15
 
