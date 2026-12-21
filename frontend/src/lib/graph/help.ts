@@ -1,0 +1,63 @@
+// What a row's help mark says (#1366): the commit's own disclosure that an AI tool helped write
+// it, read by the backend (internal/aihelp). The mark reads a disclosure, never a guess, so its
+// words say that a row without it says nothing either way.
+
+/** One tool a commit says helped (aihelp.Help in Go). */
+export interface RowHelp {
+  tool: string
+  maker: string
+  /** The tool as the commit names it, model and all: "Claude Opus 5.5". */
+  name: string
+  /** How the commit says so: 'trailer', 'author' (the tool is the author) or 'name' (the
+   * author's name carries the tool's mark, as Aider's "(aider)"). */
+  kind: string
+  key: string
+  value: string
+}
+
+/** What the mark's hover text ends with, whatever the commit says. */
+export const HELP_CAVEAT = 'Commits without this mark may have had help too; they just don’t say.'
+
+/** "Claude", "Claude and Codex", "Claude, Codex and Cursor". */
+function both(names: string[]): string {
+  if (names.length < 2) return names.join('')
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}
+
+/** The tools in what a commit says, each once, in the order it says them. */
+function tools(help: RowHelp[]): string[] {
+  return [...new Set(help.map((h) => h.tool))]
+}
+
+/** What the commit says, without the caveat: one sentence for the agents that made it, one for
+ * the tools it says helped. */
+function says(help: RowHelp[]): string[] {
+  const out: string[] = []
+  const made = help.filter((h) => h.kind === 'author')
+  if (made.length) out.push(`Made by an agent: ${both(tools(made))}.`)
+  const rest = help.filter((h) => h.kind !== 'author')
+  if (rest.length) {
+    const how = [...new Set(rest.map((h) => (h.kind === 'name' ? 'the author’s name' : h.key)))]
+    out.push(`Says ${both(tools(rest))} helped (${how.join(', ')}).`)
+  }
+  return out
+}
+
+/** The mark's hover text: what the commit says, then that a row without the mark says nothing.
+ * Empty for a commit that says nothing. */
+export function helpTitle(help: RowHelp[] | null | undefined): string {
+  if (!help?.length) return ''
+  return [...says(help), HELP_CAVEAT].join(' ')
+}
+
+/** What a screen reader hears after the row's own words: ", says Claude helped", or "" for a
+ * commit that says nothing. */
+export function helpSpoken(help: RowHelp[] | null | undefined): string {
+  if (!help?.length) return ''
+  const made = help.filter((h) => h.kind === 'author')
+  const rest = help.filter((h) => h.kind !== 'author')
+  let out = ''
+  if (made.length) out += `, made by an agent, ${both(tools(made))}`
+  if (rest.length) out += `, says ${both(tools(rest))} helped`
+  return out
+}

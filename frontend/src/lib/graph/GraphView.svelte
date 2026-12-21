@@ -31,10 +31,11 @@
   import { squeezeLanes } from './squeeze'
   import { saySubject } from './subject'
   import { linkStore } from '../links/links.svelte'
-  import { bisectRow, setInterfaceFont, chipId, chipName, chipValue, type ChipSpan, DAY_H, dayBounds, dayCountLabel, dayLineLabel, dayLineSpoken, drawDayLine, drawFoldLine, drawRow, authorSpan, FOLD_H, FOLLOWER_H, TAIL_H, gapLabel, sameDay, sealOf, startsRun, graphWidth, LABEL_COLUMN, LABEL_FONT, labelColumnNeed, LANE_COUNT, laneAt, laneCapacity, laneVar, laneWindow, layoutColumns, mainRemote, METRICS, noteMarkSpan, refColumnWidth, refLabels, setLaneColors, setHandFont, type LabelSpan, type Layout, type RefLabel, type Theme } from './draw'
+  import { bisectRow, setInterfaceFont, chipId, chipName, chipValue, type ChipSpan, DAY_H, dayBounds, dayCountLabel, dayLineLabel, dayLineSpoken, drawDayLine, drawFoldLine, drawRow, authorSpan, FOLD_H, FOLLOWER_H, TAIL_H, gapLabel, sameDay, sealOf, startsRun, graphWidth, LABEL_COLUMN, LABEL_FONT, labelColumnNeed, LANE_COUNT, laneAt, laneCapacity, laneVar, laneWindow, layoutColumns, mainRemote, METRICS, noteMarkSpan, helpMarkSpan, refColumnWidth, refLabels, setLaneColors, setHandFont, type LabelSpan, type Layout, type RefLabel, type Theme } from './draw'
   import { branchMove, headAway, headLabel, isOwnMove, LANDING, moveAnnouncement, tipsOf, type Tips } from './follow'
   import { loadLabelWidth, nextLabelWidth, REFIT_AFTER_MS, saveLabelWidth } from './labelColumn'
   import { RowCache, type Page, type Ref, type Row } from './rowCache'
+  import { helpSpoken, helpTitle } from './help'
   import { anchorAt, anchorFor, anchorForBottom, clampToEnd, compareAnchors, distance, endAnchor, layout, moveBy, ownHeight, position, rowAt as viewRowAt, START, yOf, type Anchor, type SlotRow, type Slots, type ViewRow } from './rows'
   import { bandAlpha, boxFor, monthAt, monthLabel, percentThrough, placeTicks, positionFor, RULER_W, tickAt, tickSummary, TIP_BAND, tipBands, tipsWashed, unreadFrom, type MonthMark, type Tick } from './ruler'
   import { scrollMap } from './scrollMap'
@@ -1501,6 +1502,8 @@
       const page = (await GraphRows(path, start, count)) as unknown as Page
       // A row carries its own chips, for the keys pinned to rows.
       if (page.chips) for (const row of page.rows) row.chips = page.chips[row.id]
+      // And says which AI tools it had help from, when the commit says (#1366).
+      if (page.help) for (const row of page.rows) row.help = page.help[row.id]
       return page
     },
     () => {
@@ -1583,6 +1586,14 @@
     return x >= from && x <= to
   }
 
+  /** What the help mark under a point in the graph says, or "" off it (#1366). */
+  function helpAt(i: number, x: number): string {
+    const row = cache.get(i)
+    if (!row?.help?.length || !columns) return ''
+    const [from, to] = helpMarkSpan(columns)
+    return x >= from && x <= to ? helpTitle(row.help) : ''
+  }
+
   /** Where commit i's row writes its author, across the view; null when the row doesn't. */
   function authorAcross(i: number): [from: number, to: number, top: number, bottom: number] | null {
     const row = cache.get(i)
@@ -1638,6 +1649,8 @@
   const changeSpans = new Map<number, { x0: number; x1: number; y0: number; y1: number; says: string }>()
   /** The tooltip of the change mark the pointer is on, or "". */
   let hoveredChange = ''
+  /** The hover text of the help mark under the pointer, or "". */
+  let hoveredHelp = ''
 
   /** Commit id's mark, if it's known; asks for it if it isn't. */
   function changeFor(id: string): ChangeMark | undefined {
@@ -1966,6 +1979,7 @@
       const dim = washes.value(`d${i}`, (matchSet && !matchSet.has(i)) || (highlight && !cache.get(i)?.match) || place?.faded ? 1 : 0, frameAt)
       const isNoted = noted.has(row.id)
       const isArrived = arrived.has(row.id)
+      const helped = !!row.help?.length
       const follows = isFollower(i)
       const spans: ChipSpan[] | undefined = row.chips?.length ? [] : undefined
       // A commit the history search found says what it did with the text: every row under
@@ -1974,8 +1988,8 @@
       // What the subject says: a merge what came in, and a ticket key apart (#1204).
       const said = saySubject(row, linker)
       const extra =
-        isNoted || isArrived || follows || sparse || spans || change
-          ? { ...place?.extra, said, noted: isNoted, arrived: isArrived, follower: follows, sparse, chips: row.chips, pinKeys, chipPicked, chipHover: hoveredChip, chipSpans: spans, change }
+        isNoted || helped || isArrived || follows || sparse || spans || change
+          ? { ...place?.extra, said, noted: isNoted, helped, arrived: isArrived, follower: follows, sparse, chips: row.chips, pinKeys, chipPicked, chipHover: hoveredChip, chipSpans: spans, change }
           : { ...place?.extra, said }
       if (i === hovered && (said.key || said.text !== row.subject)) title = row.subject
       if (spans) chipSpans.set(i, spans)
@@ -2742,14 +2756,17 @@
         const chip = onChip ? chipId(onChip) : ''
         // A history search's mark names each file in full, in its tooltip.
         const change = i >= 0 && !drag?.active && !onChip ? (changeAt(i, at.x, at.y)?.says ?? '') : ''
-        if (over !== hoveredFold || author !== hoveredAuthor || chip !== hoveredChip || change !== hoveredChange) {
+        // The help mark says which tool, and that a row without one says nothing (#1366).
+        const help = i >= 0 && !drag?.active && !onChip && !change ? helpAt(i, at.x) : ''
+        if (over !== hoveredFold || author !== hoveredAuthor || chip !== hoveredChip || change !== hoveredChange || help !== hoveredHelp) {
           hoveredFold = over
           hoveredAuthor = author
           hoveredChip = chip
           hoveredChange = change
+          hoveredHelp = help
           // A fold's line, an author and a chip all take a click.
           scroller.style.cursor = over || author || chip ? 'pointer' : ''
-          scroller.title = onChip ? `Filter the graph to ${onChip.keyLabel}: ${chipValue(onChip)}` : change
+          scroller.title = onChip ? `Filter the graph to ${onChip.keyLabel}: ${chipValue(onChip)}` : change || help
           schedule()
         }
         updateExpanded()
@@ -2828,7 +2845,7 @@
         <div
           class="row-actions"
           role="group"
-          aria-label="Actions for {short}"
+          aria-label="Actions for {short}{helpSpoken(row.help)}"
           bind:this={actionsEl}
           style:top="{actions.top}px"
           in:fadeUp

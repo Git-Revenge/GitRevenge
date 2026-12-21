@@ -1118,6 +1118,68 @@ test.describe('commit graph', () => {
     })
   })
 
+  // #1366: a commit that says an AI tool helped wears a mark of its own, left of the note's.
+  test.describe('help marks', () => {
+    const id = (i: number) => String(i).padStart(40, '0')
+    const claude = { tool: 'Claude', maker: 'Anthropic', name: 'Claude Opus 5.5', kind: 'trailer', key: 'Co-authored-by', value: 'Claude Opus 5.5 <noreply@anthropic.com>' }
+    const copilot = { tool: 'Copilot', maker: 'GitHub', name: 'Copilot', kind: 'author', key: 'Author', value: 'Copilot <1+Copilot@users.noreply.github.com>' }
+    const scenario = { graphRows: 5, graphHelp: { [id(1)]: [claude], [id(3)]: [copilot] }, responses: { Refs: [], CommitSignatures: [], NotedCommits: [id(1)] } }
+    /** The help mark's slot on a row: 46px left of the SHA column, on the subject's line. */
+    const slot = async (page: Page, row: number) => {
+      const box = (await page.locator('.scroller').boundingBox())!
+      const y = 26 + (row === 0 ? 19 : 52 + (row - 1) * 30 + 15)
+      const x = box.width - 14 - 76 - 46
+      return { x: box.x + x, y: box.y + y, left: x - 7, top: y - 7 }
+    }
+    const inkIn = async (page: Page, row: number) => {
+      const s = await slot(page, row)
+      return page.locator('.viewport > canvas').evaluate(
+        (el, [x, y]) => {
+          const dpr = window.devicePixelRatio || 1
+          const data = (el as HTMLCanvasElement).getContext('2d')!.getImageData(x * dpr, y * dpr, 14 * dpr, 14 * dpr).data
+          let ink = 0
+          for (let i = 3; i < data.length; i += 4) ink += data[i]
+          return ink
+        },
+        [s.left, s.top],
+      )
+    }
+    const ready = async (page: Page) => {
+      await open(page, 'graph', scenario)
+      await expect(page.locator('.scroller')).toHaveAttribute('aria-rowcount', '5')
+    }
+
+    test('a commit that says a tool helped wears the mark, and one that says nothing has none', async ({ page }) => {
+      await ready(page)
+      await expect.poll(() => inkIn(page, 1)).toBeGreaterThan(0)
+      await expect.poll(() => inkIn(page, 3)).toBeGreaterThan(0)
+      expect(await inkIn(page, 2)).toBe(0)
+      expect(await inkIn(page, 4)).toBe(0)
+    })
+
+    test('pointing at the mark says which tool, and that no mark says nothing', async ({ page }) => {
+      await ready(page)
+      await expect.poll(() => inkIn(page, 1)).toBeGreaterThan(0)
+      const scroller = page.locator('.scroller')
+      const s = await slot(page, 1)
+      await page.mouse.move(s.x, s.y)
+      await expect(scroller).toHaveAttribute('title', 'Says Claude helped (Co-authored-by). Commits without this mark may have had help too; they just don’t say.')
+      const agent = await slot(page, 3)
+      await page.mouse.move(agent.x, agent.y)
+      await expect(scroller).toHaveAttribute('title', /^Made by an agent: Copilot\. /)
+      // The note mark beside it still shows the note card, not the help.
+      await page.mouse.move(s.x + 18, s.y)
+      await expect(page.locator('.note-card')).toHaveCount(1)
+    })
+
+    test('the row’s actions say so to a screen reader', async ({ page }) => {
+      await ready(page)
+      const s = await slot(page, 1)
+      await page.mouse.move(s.x - 300, s.y)
+      await expect(page.getByRole('group', { name: 'Actions for 0000000, says Claude helped' })).toBeVisible()
+    })
+  })
+
   // #620: a commit with a git note says so in the graph.
   test.describe('note marks', () => {
     const id = (i: number) => String(i).padStart(40, '0')

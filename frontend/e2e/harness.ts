@@ -111,7 +111,7 @@ const behaviours: Record<string, (...args: never[]) => unknown> = {
   },
   GraphRows: (_path: string, start: number, count: number) => {
     const total = scenario.graphData?.length ?? scenario.graphRows ?? 0
-    return { rows: Array.from({ length: Math.max(0, Math.min(count, total - start)) }, (_, k) => scenario.graphData?.[start + k] ?? graphRow(start + k)), refs: scenario.graphRefs ?? {}, chips: scenario.graphChips, total, loading: false, paused: false, estimate: total }
+    return { rows: Array.from({ length: Math.max(0, Math.min(count, total - start)) }, (_, k) => scenario.graphData?.[start + k] ?? graphRow(start + k)), refs: scenario.graphRefs ?? {}, chips: scenario.graphChips, help: scenario.graphHelp, total, loading: false, paused: false, estimate: total }
   },
   // A lane is started by the first commit that wears its colour; the refs on that commit name it.
   LaneNames: (_path: string, colors: number[]) => {
