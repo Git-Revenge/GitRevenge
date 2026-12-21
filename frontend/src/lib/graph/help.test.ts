@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HELP_CAVEAT, helpOn, helpSource, helpSpoken, helpTitle, helpTrailer, toolsLeftOut, type RowHelp } from './help'
+import { addsTo, answerHelpNote, HELP_CAVEAT, helpNoteDue, helpOn, helpSource, helpSpoken, helpTitle, helpTrailer, matchesOf, ruleDraft, ruleFromDraft, toolsLeftOut, type RowHelp } from './help'
 
 const claude: RowHelp = { tool: 'Claude', maker: 'Anthropic', name: 'Claude Opus 5.5', kind: 'trailer', key: 'Co-authored-by', value: 'Claude Opus 5.5 <noreply@anthropic.com>' }
 const fable: RowHelp = { ...claude, name: 'Claude Fable 5.2', value: 'Claude Fable 5.2 <noreply@anthropic.com>' }
@@ -79,5 +79,46 @@ describe('what the card and People say of tools', () => {
     expect(toolsLeftOut(null)).toBe('')
     expect(toolsLeftOut(['Claude'])).toBe('Claude, an AI tool, isn’t counted')
     expect(toolsLeftOut(['Claude', 'Codex', 'Copilot'])).toBe('Claude, Codex and Copilot, AI tools, aren’t counted')
+  })
+})
+
+// #1370: the rules as Settings shows and writes them, and the note's once per repository.
+describe('help rules in settings', () => {
+  it('says what a rule matches', () => {
+    expect(matchesOf({ tool: 'Claude', emails: ['noreply@anthropic.com'], names: ['Claude*', 'Claude Code'] })).toBe('Email “noreply@anthropic.com”; Name “Claude*” or “Claude Code”')
+    expect(matchesOf({ tool: 'Aider', suffixes: ['(aider)'], keys: null })).toBe('Name ending in “(aider)”')
+    expect(matchesOf({ tool: 'New' })).toBe('Nothing yet')
+  })
+
+  it('reads a form, parting patterns by commas only', () => {
+    const d = ruleDraft({ tool: 'Windsurf', emails: ['*@codeium.com'] })
+    expect(d).toEqual({ tool: 'Windsurf', maker: '', emails: '*@codeium.com', names: '', keys: '', suffixes: '' })
+    expect(ruleFromDraft({ ...d, names: ' Windsurf * ,, Cascade ' })).toEqual({ tool: 'Windsurf', maker: '', emails: ['*@codeium.com'], names: ['Windsurf *', 'Cascade'], keys: [], suffixes: [] })
+  })
+
+  it('says whether a repository adds to a rule', () => {
+    expect(addsTo(null)).toBe(false)
+    expect(addsTo({ tool: 'Cursor', emails: [], names: null })).toBe(false)
+    expect(addsTo({ tool: 'Cursor', maker: 'Anysphere' })).toBe(true)
+    expect(addsTo({ tool: 'Cursor', keys: ['Cursor-Session'] })).toBe(true)
+  })
+
+  it('shows the note once a repository, until it’s answered', () => {
+    const kept = new Map<string, string>()
+    const store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) }
+    expect(helpNoteDue('/a', store)).toBe(true)
+    answerHelpNote('/a', store)
+    expect(helpNoteDue('/a', store)).toBe(false)
+    expect(helpNoteDue('/b', store)).toBe(true)
+    const broken = {
+      getItem: () => {
+        throw new Error('no storage')
+      },
+      setItem: () => {
+        throw new Error('no storage')
+      },
+    }
+    expect(helpNoteDue('/a', broken)).toBe(true)
+    expect(() => answerHelpNote('/a', broken)).not.toThrow()
   })
 })

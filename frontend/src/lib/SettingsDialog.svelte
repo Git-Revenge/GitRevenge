@@ -27,6 +27,7 @@
   import Loading from './ui/Loading.svelte'
   import LinksSettings from './links/LinksSettings.svelte'
   import PushingSettings from './PushingSettings.svelte'
+  import HelpRulesSettings from './HelpRulesSettings.svelte'
   import { trailerCare } from './filters/careDialog.svelte'
   import { SECTIONS, searchSettings } from './settingsIndex'
   import { tick, untrack } from 'svelte'
@@ -105,6 +106,7 @@
 
   // Long parts fold (#1098): the seven kinds' pattern boxes, and the languages read as code.
   let kindsOpen = $state(false)
+  let helpRulesOpen = $state(false)
   let langsOpen = $state(false)
   const listAnd = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
   /** "7 kinds, Feature changed": how many, and which no longer match their defaults. */
@@ -253,7 +255,7 @@
 
   // Saved as you go (#1096): each change saves its own setting, and only that one, since other
   // parts of the app change settings while the panel is open. Saves go one after another.
-  type AppField = 'theme' | 'uiTheme' | 'graphDensity' | 'experimentalViews' | 'updateChecks' | 'gitPath' | 'cloneDir' | 'editorCommand' | 'terminalCommand' | 'zoom' | 'textSize' | 'codeSize' | 'uiFont' | 'codeFont' | 'codeTheme' | 'codeGround' | 'forgeColors' | 'diffAlgorithm' | 'diffRibbon' | 'diffMoves' | 'diffCode' | 'diffHideFormatting'
+  type AppField = 'theme' | 'uiTheme' | 'graphDensity' | 'experimentalViews' | 'updateChecks' | 'gitPath' | 'cloneDir' | 'editorCommand' | 'terminalCommand' | 'zoom' | 'textSize' | 'codeSize' | 'uiFont' | 'codeFont' | 'codeTheme' | 'codeGround' | 'forgeColors' | 'diffAlgorithm' | 'diffRibbon' | 'diffMoves' | 'diffCode' | 'diffHideFormatting' | 'helpMarks'
   const REPO_FIELDS = ['kinds', 'hide', 'botAuthors', 'cleanupOnPull', 'syncNotes'] as const
   type RepoField = (typeof REPO_FIELDS)[number]
 
@@ -518,6 +520,7 @@
     prefs.diffMoves = s.diffMoves
     prefs.diffCode = s.diffCode
     prefs.diffHideFormatting = s.diffHideFormatting
+    prefs.helpMarks = s.helpMarks ?? true
     prefs.apply()
   }
 
@@ -780,6 +783,9 @@
               {@render problem('graphDensity')}
             </div>
             {/if}
+            {#if shows('helpMarks')}
+            {@render toggle('help-marks', 'Mark commits that say a tool helped', 'A spark in a ring on the graph’s rows, where a commit names an AI tool. Commits without it may have had help too; they just don’t say. The commit panel always lists what a commit says.', () => p?.helpMarks !== false, (v) => setApp('helpMarks', v, 'Help marks'), false, 'helpMarks')}
+            {/if}
             {#if shows('forge')}
             {@render toggle('forge-colors', 'Forge marks in their brands’ colours', 'GitHub, GitLab and the like, on the Remotes panel.', () => !!p?.forgeColors, (v) => setApp('forgeColors', v, 'Forge marks'), false, 'forgeColors')}
             {/if}
@@ -948,6 +954,15 @@
                 />
                 {@render problem('repo.botAuthors')}
               </label>
+              {/if}
+              {#if shows('helpRules')}
+              <div class="setting">
+                <span class="what"><span class="name" id="help-rules-name">AI tools</span><span class="hint" id="help-rules-summary">How the graph’s help mark knows a tool in {repoName}’s commits.</span></span>
+                <button type="button" class="btn quiet" id="help-rules-toggle" aria-expanded={helpRulesOpen} aria-controls="help-rules-list" aria-labelledby="help-rules-toggle help-rules-name" aria-describedby="help-rules-summary" onclick={() => (helpRulesOpen = !helpRulesOpen)}
+                  >{helpRulesOpen ? 'Done' : 'Change…'}</button
+                >
+                {#if helpRulesOpen}<HelpRulesSettings repo={repoPath} {repoName} />{/if}
+              </div>
               {/if}
               {#if shows('care')}
               <div class="setting">

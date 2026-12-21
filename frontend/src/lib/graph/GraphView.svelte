@@ -9,7 +9,7 @@
   import { changeMark, type ChangeMark, type HistoryChange, type HistoryOptions } from '../filters/history'
   import { session } from '../session.svelte'
   import { prefs } from '../prefs.svelte'
-  import { copyText } from '../native'
+  import { copyText, openInBrowser } from '../native'
   import { onBackend } from '../events'
   import { repoReads } from '../repoReads'
   import { theme as colorTheme } from '../theme.svelte'
@@ -35,7 +35,7 @@
   import { branchMove, headAway, headLabel, isOwnMove, LANDING, moveAnnouncement, tipsOf, type Tips } from './follow'
   import { loadLabelWidth, nextLabelWidth, REFIT_AFTER_MS, saveLabelWidth } from './labelColumn'
   import { RowCache, type Page, type Ref, type Row } from './rowCache'
-  import { helpSpoken, helpTitle } from './help'
+  import { answerHelpNote, HELP_DOCS, HELP_NOTE, helpNoteDue, helpSpoken, helpTitle } from './help'
   import { anchorAt, anchorFor, anchorForBottom, clampToEnd, compareAnchors, distance, endAnchor, layout, moveBy, ownHeight, position, rowAt as viewRowAt, START, yOf, type Anchor, type SlotRow, type Slots, type ViewRow } from './rows'
   import { bandAlpha, boxFor, monthAt, monthLabel, percentThrough, placeTicks, positionFor, RULER_W, tickAt, tickSummary, TIP_BAND, tipBands, tipsWashed, unreadFrom, type MonthMark, type Tick } from './ruler'
   import { scrollMap } from './scrollMap'
@@ -1504,6 +1504,7 @@
       if (page.chips) for (const row of page.rows) row.chips = page.chips[row.id]
       // And says which AI tools it had help from, when the commit says (#1366).
       if (page.help) for (const row of page.rows) row.help = page.help[row.id]
+      if (page.help && Object.keys(page.help).length) sawHelp = true
       return page
     },
     () => {
@@ -1586,10 +1587,32 @@
     return x >= from && x <= to
   }
 
-  /** What the help mark under a point in the graph says, or "" off it (#1366). */
+  /** Whether a page has had a commit that says a tool helped, and so a help mark (#1370). */
+  let sawHelp = $state(false)
+  /** The note the first time a repository shows a help mark: once, until it's answered. */
+  let helpNoteAnswered = $state(false)
+  const helpNote = $derived(prefs.helpMarks && sawHelp && !helpNoteAnswered && helpNoteDue(path, localStorage))
+  let helpNoteError = $state('')
+
+  function answerNote() {
+    answerHelpNote(path, localStorage)
+    helpNoteAnswered = true
+  }
+
+  async function hideHelpMarks() {
+    try {
+      await prefs.setHelpMarks(false)
+      answerNote()
+    } catch (e) {
+      helpNoteError = `The marks couldn’t be hidden: ${e instanceof Error ? e.message : String(e)}`
+    }
+  }
+
+  /** What the help mark under a point in the graph says, or "" off it (#1366). Settings can
+   * hide the marks (#1370). */
   function helpAt(i: number, x: number): string {
     const row = cache.get(i)
-    if (!row?.help?.length || !columns) return ''
+    if (!prefs.helpMarks || !row?.help?.length || !columns) return ''
     const [from, to] = helpMarkSpan(columns)
     return x >= from && x <= to ? helpTitle(row.help) : ''
   }
@@ -1714,6 +1737,11 @@
   // A chip is filled while its value is in the filter.
   $effect(() => {
     void filterPicks
+    untrack(schedule)
+  })
+  // Settings shows or hides the help marks (#1370).
+  $effect(() => {
+    void prefs.helpMarks
     untrack(schedule)
   })
   // A history search started, changed or taken out, or found more: the marks are another
@@ -1979,7 +2007,7 @@
       const dim = washes.value(`d${i}`, (matchSet && !matchSet.has(i)) || (highlight && !cache.get(i)?.match) || place?.faded ? 1 : 0, frameAt)
       const isNoted = noted.has(row.id)
       const isArrived = arrived.has(row.id)
-      const helped = !!row.help?.length
+      const helped = prefs.helpMarks && !!row.help?.length
       const follows = isFollower(i)
       const spans: ChipSpan[] | undefined = row.chips?.length ? [] : undefined
       // A commit the history search found says what it did with the text: every row under
@@ -2623,6 +2651,20 @@
       {#if onFileHistory}<button class="btn sm text" onclick={() => onFileHistory(focusPath)}>File history</button><span>follows renames.</span>{/if}
     </p>
   {/if}
+  <!-- The first time a repository shows a help mark, what it means (#1370): a commit's own
+       word, which a commit without it may simply not give. -->
+  {#if helpNote && rowsView}
+    <p class="path-note help-note" role="note" aria-label="What the help mark means">
+      <Icon name="help" size={13} />
+      <span>{HELP_NOTE}</span>
+      <button class="btn sm text link" onclick={() => openInBrowser(HELP_DOCS)}>About the mark</button>
+      <span class="note-actions">
+        <button class="btn sm quiet" onclick={() => void hideHelpMarks()}>Hide these marks</button>
+        <button class="btn sm" onclick={answerNote}>Got it</button>
+      </span>
+      {#if helpNoteError}<span class="note-error" role="alert">{helpNoteError}</span>{/if}
+    </p>
+  {/if}
   <!-- Compact is a table, so its columns are named. The timeline has one column of words. -->
   {#if columns?.refW && density === 'compact' && rowsView}
     <div class="columns" style:zoom={graphZoom} style:--ui-scale={graphZoom ? 1 : undefined}>
@@ -2845,7 +2887,7 @@
         <div
           class="row-actions"
           role="group"
-          aria-label="Actions for {short}{helpSpoken(row.help)}"
+          aria-label="Actions for {short}{prefs.helpMarks ? helpSpoken(row.help) : ''}"
           bind:this={actionsEl}
           style:top="{actions.top}px"
           in:fadeUp
@@ -3211,6 +3253,17 @@
     font-size: calc(13px * var(--ui-scale));
     line-height: 1.4;
     color: var(--ink-soft);
+  }
+
+  .help-note .note-actions {
+    display: inline-flex;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  .help-note .note-error {
+    flex-basis: 100%;
+    color: var(--danger);
   }
 
   .path-note :global(svg) {

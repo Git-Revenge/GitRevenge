@@ -3,7 +3,9 @@ package app
 import (
 	"cmp"
 	"context"
+	"errors"
 	"slices"
+	"strings"
 
 	"github.com/git-revenge/gitrevenge/internal/aihelp"
 	"github.com/git-revenge/gitrevenge/internal/git"
@@ -150,4 +152,108 @@ func (a *App) personHelp(ctx context.Context, r *session.Repo, m *git.Mailmap, w
 	}
 	slices.SortStableFunc(out.Tools, func(x, y ToolCount) int { return cmp.Compare(y.Commits, x.Commits) })
 	return out
+}
+
+// HelpRule is one rule for telling a tool in commits, as Settings shows it (#1370).
+type HelpRule struct {
+	aihelp.Rule
+	// BuiltIn marks one of Git Revenge's own rules, which this repository can add to or turn
+	// off but not remove.
+	BuiltIn bool `json:"builtIn"`
+	// Own is what this repository's config says of the tool, or nil when it says nothing:
+	// what Edit and Remove change.
+	Own *aihelp.Rule `json:"own"`
+	// ConfigKey is how git config names the rule: "gitrevenge-help.Claude".
+	ConfigKey string `json:"configKey"`
+}
+
+// HelpKeyRule is a trailer key that names a tool by its value, Assisted-by or Generated-by,
+// which this repository can turn off.
+type HelpKeyRule struct {
+	Key       string `json:"key"`
+	Off       bool   `json:"off"`
+	ConfigKey string `json:"configKey"`
+}
+
+// HelpSettings are the rules in force in a repository, for Settings.
+type HelpSettings struct {
+	// Rules are the built-in rules, then the ones config adds, in that order.
+	Rules []HelpRule    `json:"rules"`
+	Keys  []HelpKeyRule `json:"keys"`
+}
+
+// HelpSettings returns the rules the repository at path tells tools by.
+func (a *App) HelpSettings(path string) (HelpSettings, error) {
+	out := HelpSettings{Rules: []HelpRule{}, Keys: []HelpKeyRule{}}
+	r, err := a.openRepo(path)
+	if err != nil {
+		return out, err
+	}
+	ctx := context.Background()
+	config, err := aihelp.LoadConfig(ctx, r.Git, true)
+	if err != nil {
+		return out, err
+	}
+	own := map[string]*aihelp.Rule{}
+	for i := range config {
+		if config[i].Scope == aihelp.Local {
+			own[strings.ToLower(config[i].Tool)] = &config[i]
+		}
+	}
+	builtIn := map[string]bool{}
+	for _, b := range aihelp.BuiltInRules() {
+		builtIn[strings.ToLower(b.Tool)] = true
+	}
+	for _, rule := range aihelp.Combine(config).List() {
+		out.Rules = append(out.Rules, HelpRule{Rule: rule, BuiltIn: builtIn[strings.ToLower(rule.Tool)], Own: own[strings.ToLower(rule.Tool)], ConfigKey: aihelp.ConfigKey(rule.Tool)})
+	}
+	for _, k := range aihelp.ByValue {
+		off := false
+		for _, c := range config {
+			if strings.EqualFold(c.Tool, k) && c.Off {
+				off = true
+			}
+		}
+		out.Keys = append(out.Keys, HelpKeyRule{Key: k, Off: off, ConfigKey: aihelp.ConfigKey(k)})
+	}
+	return out, nil
+}
+
+// SetHelpRule writes a tool's rule into the repository's own config, in place of what it said
+// of the tool before.
+func (a *App) SetHelpRule(path string, rule aihelp.Rule) (HelpSettings, error) {
+	return a.changeHelp(path, func(ctx context.Context, g *git.Repo) error { return aihelp.SetRule(ctx, g, rule) })
+}
+
+// RemoveHelpRule takes a tool's rule out of the repository's own config. A built-in tool goes
+// back to how Git Revenge tells it.
+func (a *App) RemoveHelpRule(path, tool string) (HelpSettings, error) {
+	return a.changeHelp(path, func(ctx context.Context, g *git.Repo) error { return aihelp.RemoveRule(ctx, g, tool) })
+}
+
+// SetHelpRuleOff turns a tool, or Assisted-by or Generated-by, off or on again in the
+// repository at path.
+func (a *App) SetHelpRuleOff(path, tool string, off bool) (HelpSettings, error) {
+	return a.changeHelp(path, func(ctx context.Context, g *git.Repo) error { return aihelp.SetOff(ctx, g, tool, off) })
+}
+
+// changeHelp writes a change to the repository's help rules, and has everything read
+// through them read again.
+func (a *App) changeHelp(path string, change func(context.Context, *git.Repo) error) (HelpSettings, error) {
+	r, err := a.openRepo(path)
+	if err != nil {
+		return HelpSettings{Rules: []HelpRule{}, Keys: []HelpKeyRule{}}, err
+	}
+	if err := change(context.Background(), r.Git); err != nil {
+		empty := HelpSettings{Rules: []HelpRule{}, Keys: []HelpKeyRule{}}
+		// git's own failure is told as a write's; a rule that can't be written, in words.
+		var gerr *git.Error
+		if errors.As(err, &gerr) {
+			return empty, writeErr(err)
+		}
+		return empty, userError(capitalize(err.Error()) + ".")
+	}
+	a.trailerPins.touch(r.Path)
+	a.emit("trailers:rows", r.Path)
+	return a.HelpSettings(path)
 }

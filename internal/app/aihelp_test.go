@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -211,5 +212,88 @@ func TestSearchSuggestionsDontOfferToolsAsPeople(t *testing.T) {
 	got, err := a.TrailerSuggest(path, "co-authored-by: ris", 0)
 	if err != nil || len(got.Items) != 1 || got.Items[0].Label != "Ris Adams <ris@example.com>" {
 		t.Fatalf("Ris as a co-author = %+v, %v", got, err)
+	}
+}
+
+// #1370: Settings lists the rules in force with their config keys, and a rule written there,
+// or a tool turned off, changes the marks, the search and the people with it.
+func TestHelpRulesFromSettings(t *testing.T) {
+	t.Parallel()
+	a, fx, path := helpRepo(t)
+	got, err := a.HelpSettings(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Rules) < 7 || got.Rules[0].Tool != "Claude" || !got.Rules[0].BuiltIn || got.Rules[0].ConfigKey != "gitrevenge-help.Claude" || got.Rules[0].Own != nil {
+		t.Fatalf("rules = %+v", got.Rules[:1])
+	}
+	if len(got.Keys) != 2 || got.Keys[0].Key != "Assisted-by" || got.Keys[0].Off {
+		t.Fatalf("keys = %+v", got.Keys)
+	}
+
+	// Turning Copilot off takes its marks away, and Codex's Assisted-by with Assisted-by off.
+	if _, err := a.SetHelpRuleOff(path, "Copilot", true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.SetHelpRuleOff(path, "Assisted-by", true); err != nil {
+		t.Fatal(err)
+	}
+	helpOf(t, a, path, map[string]string{"One": "Claude/trailer/Claude Opus 5.5", "Two": "Claude/trailer/Claude Fable 5.2", "Three": "", "Four": "", "Five": "", "Six": ""})
+	res, err := a.SearchGraph(path, "has:help")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Rows) != 2 {
+		t.Fatalf("has:help with Copilot off: %v", res.Rows)
+	}
+
+	// A tool of the repository's own: Mo's commits are made with "Mo's bot", say.
+	got, err = a.SetHelpRule(path, aihelp.Rule{Tool: "Okabot", Emails: []string{"mo@example.com"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(got.Rules, func(r HelpRule) bool { return r.Tool == "Okabot" })
+	if i < 0 || got.Rules[i].BuiltIn || got.Rules[i].Own == nil || got.Rules[i].Scope != aihelp.Local {
+		t.Fatalf("Okabot = %+v", got.Rules)
+	}
+	if out := fx.Git("config", "--local", "--get", "gitrevenge-help.Okabot.email"); strings.TrimSpace(out) != "mo@example.com" {
+		t.Fatalf("config says %q", out)
+	}
+	helpOf(t, a, path, map[string]string{"One": "Claude/trailer/Claude Opus 5.5", "Two": "Claude/trailer/Claude Fable 5.2", "Three": "", "Four": "Okabot/author/Mo Okafor", "Five": "Okabot/trailer/Mo Okafor", "Six": ""})
+
+	// Taken away again, and turned on again, it's as it was.
+	if _, err := a.RemoveHelpRule(path, "okabot"); err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range []string{"Copilot", "Assisted-by"} {
+		if _, err := a.SetHelpRuleOff(path, tool, false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	helpOf(t, a, path, map[string]string{"One": "Claude/trailer/Claude Opus 5.5", "Two": "Claude/trailer/Claude Fable 5.2,Codex/trailer/Codex", "Three": "", "Four": "", "Five": "Copilot/author/Copilot", "Six": "Copilot/author/Copilot"})
+	if out, _ := fx.TryGit("config", "--local", "--get-regexp", `^gitrevenge-help\.`); strings.TrimSpace(out) != "" {
+		t.Fatalf("config left behind: %q", out)
+	}
+
+	// A rule that can't be written says why, in words.
+	if _, err := a.SetHelpRule(path, aihelp.Rule{Tool: "Nothing"}); err == nil || !strings.Contains(err.Error(), "needs an address") {
+		t.Fatalf("an empty rule: %v", err)
+	}
+}
+
+// The help marks switch is on until it's turned off.
+func TestHelpMarksPreference(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	p, err := a.Preferences()
+	if err != nil || !p.HelpMarks {
+		t.Fatalf("help marks start off: %+v, %v", p.HelpMarks, err)
+	}
+	p.HelpMarks = false
+	if err := a.SetPreference(p, "helpMarks"); err != nil {
+		t.Fatal(err)
+	}
+	if p, _ = a.Preferences(); p.HelpMarks {
+		t.Fatal("help marks still on")
 	}
 }
