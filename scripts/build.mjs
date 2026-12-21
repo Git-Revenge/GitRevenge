@@ -7,8 +7,9 @@
 //
 // - Windows: build/bin/gitrevenge.exe, with its icon, version information and manifest.
 //   --installer also makes the NSIS installer, build/bin/gitrevenge-amd64-installer.exe.
-//   --installer-only makes the installer again from the exe already built: the release
-//   workflow does that to sign, because project.nsi signs as it packs.
+//   --installer-only makes the installer again from the exe and the WebView2 bootstrapper
+//   already built: the release workflow does that to sign, because project.nsi signs as it
+//   packs. It runs makensis and nothing else.
 // - macOS: build/bin/gitrevenge.app, one binary for Apple silicon and Intel.
 // - Linux: build/bin/gitrevenge, against GTK 3 and WebKitGTK 4.1.
 //
@@ -39,18 +40,26 @@ function goBuild(out, env = {}) {
   run('go', ['build', '-trimpath', '-tags', tags, '-ldflags', ldflags.join(' '), '-o', out, '.'], { env: { ...process.env, ...env } })
 }
 
-function installer() {
+// The installer carries Microsoft's WebView2 bootstrapper, for a Windows without WebView2.
+// The Wails CLI writes it here, where project.nsi looks for it.
+const bootstrapperDir = 'build/windows/installer/tmp'
+const bootstrapper = path.join(root, bootstrapperDir, 'MicrosoftEdgeWebview2Setup.exe')
+
+/** Makes the installer from the exe in build/bin. With fresh, the Wails CLI writes the
+ * bootstrapper first; without, the one an earlier build left is used, and nothing but
+ * makensis runs: the release workflow signs in that pass (#1347). */
+function installer({ fresh }) {
   const exe = path.join(bin, `${info.name}.exe`)
   if (!fs.existsSync(exe)) throw new Error(`${exe} isn't built yet`)
   log('making the installer')
-  // The installer carries Microsoft's WebView2 bootstrapper, for a Windows without WebView2.
-  run('wails3', ['generate', 'webview2bootstrapper', '-dir', 'build/windows/installer/tmp'])
+  if (fresh) run('wails3', ['generate', 'webview2bootstrapper', '-dir', bootstrapperDir])
+  else if (!fs.existsSync(bootstrapper)) throw new Error(`${bootstrapper} isn't there: --installer-only uses the one a build with --installer left`)
   const defines = Object.entries({ ...installerDefines(info), ARG_WAILS_AMD64_BINARY: exe }).map(([k, v]) => `-D${k}=${v}`)
   run('makensis', [...defines, 'project.nsi'], { cwd: path.join(root, 'build', 'windows', 'installer') })
 }
 
 if (flag('--installer-only')) {
-  installer()
+  installer({ fresh: false })
   process.exit(0)
 }
 
@@ -65,7 +74,7 @@ if (platform === 'win32') {
   windowsResources(info, 'amd64')
   log('building the app')
   goBuild(path.join(bin, `${info.name}.exe`), { GOARCH: 'amd64' })
-  if (flag('--installer')) installer()
+  if (flag('--installer')) installer({ fresh: true })
 } else if (platform === 'darwin') {
   // Go itself needs macOS 13 (Wails 3 needs 12); the C parts are built for the same. cgo is off by
   // default for the architecture the runner isn't, so it's asked for.
