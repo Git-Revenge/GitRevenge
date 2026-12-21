@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asJson, boxesAt, deepest, diagramText, drawingSummary, MAX_ROWS, OPEN_BOXES, openingLevel, pruned, rowsAt, shapeOf, sizeOf } from './diagram'
+import { asJson, boxesAt, deepest, diagramText, drawingSummary, MAX_ROWS, OPEN_BOXES, openingLevel, openingScale, MIN_OPEN_SCALE, pruned, rowsAt, shapeOf, sizeOf } from './diagram'
 import { parseStructured } from './structured'
 
 const pkg = {
@@ -106,5 +106,14 @@ describe('sizeOf', () => {
   it('reads the size Mermaid writes on the drawing', () => {
     expect(sizeOf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 137 49" width="137" height="49.5" role="img"><g width="3"></g></svg>')).toEqual({ width: 137, height: 49.5 })
     expect(sizeOf('<svg width="100%">')).toEqual({ width: 0, height: 0 })
+  })
+})
+
+describe('opening scale', () => {
+  it('fits when the text stays readable, and stops at the smallest readable size', () => {
+    expect(openingScale(1)).toBe(1)
+    expect(openingScale(0.75)).toBe(0.75)
+    expect(openingScale(MIN_OPEN_SCALE)).toBe(MIN_OPEN_SCALE)
+    expect(openingScale(0.1)).toBe(MIN_OPEN_SCALE)
   })
 })

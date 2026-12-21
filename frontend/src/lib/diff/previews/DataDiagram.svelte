@@ -1,12 +1,13 @@
 <script lang="ts">
   // A parsed JSON, YAML or TOML value drawn as boxes of keys and values (diagram.ts), shown as
-  // an image like every Mermaid drawing (mermaidDraw.ts). The wheel zooms, a drag pans, Fit
-  // shows it all, and Levels folds the boxes deeper than a level.
-  import type { Snippet } from 'svelte'
+  // an image like every Mermaid drawing (mermaidDraw.ts), in a stage that scrolls. It opens
+  // fitted to the stage; the wheel and scrollbars scroll, Ctrl or ⌘ with the wheel (or a pinch)
+  // zooms, a drag pans, and Levels folds the boxes deeper than a level.
+  import { tick, untrack, type Snippet } from 'svelte'
   import { drawMermaid, svgAddress } from '../../markdown/mermaidDraw'
   import { mermaidProblem } from '../../markdown/mermaidError'
   import { theme } from '../../theme.svelte'
-  import { deepest, diagramText, drawable, drawingSummary, MAX_ROWS, MAX_TEXT, openingLevel, pruned, rowsAt, shapeOf, sizeOf } from './diagram'
+  import { deepest, diagramText, drawable, drawingSummary, MAX_ROWS, MAX_TEXT, MAX_ZOOM, MIN_ZOOM, openingLevel, openingScale, pruned, rowsAt, shapeOf, sizeOf } from './diagram'
 
   /** lead: what the bar starts with, such as the Tree | Diagram switch. */
   let { value, path, lead }: { value: unknown; path: string; lead?: Snippet } = $props()
@@ -53,7 +54,7 @@
         if (mine !== seq) return
         size = sizeOf(svg)
         src = svgAddress(svg)
-        place()
+        void place()
       } catch (e) {
         if (mine === seq) {
           src = ''
@@ -65,67 +66,114 @@
     })()
   })
 
-  // Where the drawing sits in the stage: its top left corner and its scale.
+  // The drawing's scale in the stage, which scrolls when the drawing is bigger than it.
   let stage = $state<HTMLDivElement>()
+  let img = $state<HTMLImageElement>()
   let width = $state(800)
   let height = $state(480)
-  let view = $state({ x: 0, y: 0, scale: 1 })
+  let scale = $state(1)
+  // Until the reader zooms or scrolls, the drawing keeps to how it opened as the stage resizes.
+  let auto = true
   const PAD = 12
 
-  /** A new drawing starts at the top left, as wide as the stage at most. */
-  function place() {
-    view = { x: PAD, y: PAD, scale: Math.min(1, (width - 2 * PAD) / Math.max(1, size.width)) }
+  const fitScale = () => Math.min(1, (width - 2 * PAD) / Math.max(1, size.width), (height - 2 * PAD) / Math.max(1, size.height))
+
+  /** How a drawing opens: all of it in view, unless that would make its text too small to
+   * read. Then it opens at the smallest readable size, scrolled to the top box, which a drawing
+   * from left to right has at its left, halfway down. */
+  async function place() {
+    auto = true
+    scale = openingScale(fitScale())
+    await tick()
+    if (stage) {
+      stage.scrollLeft = 0
+      stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2
+    }
   }
   /** All of it in view, centred. */
   function fit() {
-    const scale = Math.min(1, (width - 2 * PAD) / Math.max(1, size.width), (height - 2 * PAD) / Math.max(1, size.height))
-    view = { x: (width - size.width * scale) / 2, y: (height - size.height * scale) / 2, scale }
+    auto = true
+    scale = fitScale()
   }
-  function zoomAt(factor: number, at: [number, number]) {
-    const scale = Math.min(4, Math.max(0.02, view.scale * factor))
-    const k = scale / view.scale
-    view = { x: at[0] - (at[0] - view.x) * k, y: at[1] - (at[1] - view.y) * k, scale }
+  /** Zooms keeping the point under the pointer (or the stage's middle) where it is. */
+  async function zoomTo(next: number, at?: { x: number; y: number }) {
+    if (!stage || !img) return
+    auto = false
+    const box = stage.getBoundingClientRect()
+    const p = at ?? { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+    const before = img.getBoundingClientRect()
+    const fx = (p.x - before.left) / before.width
+    const fy = (p.y - before.top) / before.height
+    scale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next))
+    await tick()
+    const after = img.getBoundingClientRect()
+    stage.scrollLeft += after.left + fx * after.width - p.x
+    stage.scrollTop += after.top + fy * after.height - p.y
   }
-  const middle = (): [number, number] => [width / 2, height / 2]
+  const zoomBy = (factor: number) => void zoomTo(scale * factor)
+
+  // The stage resized (a panel put away, the window made bigger): open again to the new room.
+  $effect(() => {
+    void width
+    void height
+    untrack(() => {
+      if (auto && src) void place()
+    })
+  })
+
   function onWheel(e: WheelEvent) {
+    // A plain wheel scrolls, as anywhere else. A pinch on a trackpad comes as the wheel with Ctrl.
+    if (!e.ctrlKey && !e.metaKey) {
+      auto = false
+      return
+    }
     e.preventDefault()
-    const r = stage!.getBoundingClientRect()
-    zoomAt(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)), [e.clientX - r.left, e.clientY - r.top])
+    void zoomTo(scale * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)), { x: e.clientX, y: e.clientY })
   }
   $effect(() => {
     const el = stage
     if (!el) return
-    // Not passive: the wheel is taken, so the page doesn't scroll as the drawing zooms.
+    // Not passive, so Ctrl with the wheel zooms the drawing rather than the whole window.
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
   })
-  let drag: { x: number; y: number; view: typeof view } | null = null
+
+  let drag: { x: number; y: number; left: number; top: number } | null = null
   function down(e: PointerEvent) {
-    if (e.button !== 0) return
-    drag = { x: e.clientX, y: e.clientY, view }
-    ;(e.currentTarget as Element).setPointerCapture(e.pointerId)
+    const el = stage!
+    // A touch scrolls by itself; a press on a scrollbar is the scrollbar's.
+    const box = el.getBoundingClientRect()
+    if (e.button !== 0 || e.pointerType !== 'mouse' || e.clientX - box.left >= el.clientLeft + el.clientWidth || e.clientY - box.top >= el.clientTop + el.clientHeight) return
+    drag = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop }
+    el.setPointerCapture(e.pointerId)
   }
   function move(e: PointerEvent) {
-    if (drag) view = { ...drag.view, x: drag.view.x + e.clientX - drag.x, y: drag.view.y + e.clientY - drag.y }
+    if (!drag || !stage) return
+    auto = false
+    stage.scrollLeft = drag.left - (e.clientX - drag.x)
+    stage.scrollTop = drag.top - (e.clientY - drag.y)
   }
   function onKey(e: KeyboardEvent) {
-    const pan = (dx: number, dy: number) => (view = { ...view, x: view.x - dx * width * 0.15, y: view.y - dy * height * 0.15 })
-    const keys: Record<string, () => void> = {
-      '+': () => zoomAt(1 / 0.8, middle()),
-      '=': () => zoomAt(1 / 0.8, middle()),
-      '-': () => zoomAt(0.8, middle()),
-      '0': fit,
-      ArrowLeft: () => pan(-1, 0),
-      ArrowRight: () => pan(1, 0),
-      ArrowUp: () => pan(0, -1),
-      ArrowDown: () => pan(0, 1),
+    const scroll = (dx: number, dy: number) => {
+      auto = false
+      stage?.scrollBy({ left: dx * width * 0.15, top: dy * height * 0.15 })
     }
-    if (!keys[e.key]) return
+    const keys: Record<string, () => void> = {
+      '+': () => zoomBy(1.25),
+      '=': () => zoomBy(1.25),
+      '-': () => zoomBy(0.8),
+      '0': fit,
+      ArrowLeft: () => scroll(-1, 0),
+      ArrowRight: () => scroll(1, 0),
+      ArrowUp: () => scroll(0, -1),
+      ArrowDown: () => scroll(0, 1),
+    }
+    if (!keys[e.key] || e.ctrlKey || e.metaKey || e.altKey) return
     e.preventDefault()
     keys[e.key]()
   }
 
-  let levelText = $derived(level === null ? 'All' : String(level + 1))
+    let levelText = $derived(level === null ? 'All' : String(level + 1))
 </script>
 
 <div class="diagram">
@@ -143,7 +191,13 @@
         title={more !== undefined && !canMore ? `More than ${MAX_ROWS.toLocaleString()} rows: too many to draw` : undefined}>+</button
       >
     </span>
-    <button class="btn sm quiet" onclick={fit} disabled={!src}>Fit</button>
+    <span class="levels" role="group" aria-label="Zoom">
+      Zoom
+      <button class="btn sm quiet" onclick={() => zoomBy(0.8)} disabled={!src || scale <= MIN_ZOOM} aria-label="Zoom out">−</button>
+      <span class="level zoom" aria-live="polite">{Math.round(scale * 100)}%</span>
+      <button class="btn sm quiet" onclick={() => zoomBy(1.25)} disabled={!src || scale >= MAX_ZOOM} aria-label="Zoom in">+</button>
+    </span>
+    <button class="btn sm quiet" onclick={fit} disabled={!src} title="All of it in view">Fit</button>
     {#if level !== -1}<span class="meta">{drawingSummary(shape, level)}{drawing ? ' · drawing…' : ''}</span>{/if}
   </div>
 
@@ -164,7 +218,7 @@
       bind:clientHeight={height}
       role="application"
       aria-roledescription="diagram"
-      aria-label="{path} as boxes of keys and values. Arrow keys pan, plus and minus zoom, 0 fits."
+      aria-label="{path} as boxes of keys and values. Arrow keys scroll, plus and minus zoom, 0 fits."
       tabindex="0"
       onpointerdown={down}
       onpointermove={move}
@@ -173,14 +227,11 @@
       onkeydown={onKey}
     >
       {#if src}
-        <img
-          {src}
-          alt="{path} drawn as boxes of keys and values"
-          draggable="false"
-          width={size.width}
-          height={size.height}
-          style:transform="translate({view.x}px, {view.y}px) scale({view.scale})"
-        />
+        <!-- Drawn at its scale, not transformed, so the image stays sharp and the stage's
+             scrollbars know its size. -->
+        <div class="canvas" style:padding="{PAD}px">
+          <img bind:this={img} {src} alt="{path} drawn as boxes of keys and values" draggable="false" width={Math.max(1, Math.round(size.width * scale))} height={Math.max(1, Math.round(size.height * scale))} />
+        </div>
       {:else}
         <p class="muted drawing">Drawing…</p>
       {/if}
@@ -228,9 +279,8 @@
     border: 1px solid var(--paper-edge);
     border-radius: var(--r-sm);
     background: var(--paper);
-    overflow: hidden;
+    overflow: auto;
     cursor: grab;
-    touch-action: none;
     outline: none;
   }
 
@@ -239,13 +289,26 @@
     outline-offset: -2px;
   }
 
+  /* Centres a drawing smaller than the stage; auto margins give way when it's bigger, so every
+     part of it can be scrolled to. */
+  .canvas {
+    display: flex;
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 100%;
+    min-height: 100%;
+  }
+
   img {
-    position: absolute;
-    top: 0;
-    left: 0;
+    display: block;
+    flex: none;
+    margin: auto;
     max-width: none;
-    transform-origin: 0 0;
     user-select: none;
+  }
+
+  .zoom {
+    min-width: 3.5em;
   }
 
   .drawing {
