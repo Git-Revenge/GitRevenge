@@ -22,11 +22,14 @@ updates:
     groups:
       go:
         update-types: [minor, patch]
-    ignore:
-      # Wails is bumped by hand: this module, its runtime in the frontend (@wailsio/runtime,
-      # ignored below) and the Wails CLI version in ci.yml and release.yml (WAILS_VERSION)
-      # move together, with frontend/bindings generated again.
-      - dependency-name: github.com/wailsapp/wails/v3
+        # Wails gets a pull request of its own, as a notice that a new version is out. It
+        # can't merge as Dependabot makes it: this module, its runtime in the frontend
+        # (@wailsio/runtime, kept out of its group below) and the Wails CLI (WAILS_VERSION in
+        # ci.yml and release.yml) have to move together, with frontend/bindings generated
+        # again, and CI's "Wails versions agree" job fails until they do (#1343). Finish the
+        # bump on that branch, or on one of your own.
+        exclude-patterns:
+          - github.com/wailsapp/wails/v3
     labels: [dependencies, go]
 
   # The app's frontend (Svelte, Vite, CodeMirror, …).
@@ -37,13 +40,14 @@ updates:
     groups:
       frontend:
         update-types: [minor, patch]
+        # Wails' runtime moves with the Go module: see the gomod block above.
+        exclude-patterns:
+          - "@wailsio/runtime"
     ignore:
       # TypeScript majors wait for the tooling: svelte-check (^5 || ^6) and typescript-eslint
       # (<6.1) don't accept TypeScript 7 yet. Remove this when both do.
       - dependency-name: typescript
         update-types: [version-update:semver-major]
-      # Wails' runtime is bumped by hand with the Go module: see the gomod block above.
-      - dependency-name: "@wailsio/runtime"
     labels: [dependencies, area:ui]
 
   # The documentation site (Docusaurus).
