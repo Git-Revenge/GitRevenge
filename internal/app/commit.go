@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/git-revenge/gitrevenge/internal/aihelp"
 	"github.com/git-revenge/gitrevenge/internal/git"
 )
 
@@ -22,6 +23,8 @@ type CommitInfo struct {
 	// Edge means the commit is at a shallow clone's edge (#1006): its parents weren't fetched,
 	// so Files are every file it has, as for a first commit.
 	Edge bool `json:"edge,omitempty"`
+	// Help is the AI tools the commit says helped write it (see aihelp), or none.
+	Help []aihelp.Help `json:"help"`
 }
 
 // CommitDetail returns a commit's metadata, message and changed files.
@@ -57,5 +60,5 @@ func (a *App) CommitDetail(path, id string) (CommitInfo, error) {
 	if err != nil {
 		return CommitInfo{}, err
 	}
-	return CommitInfo{Commit: c, Files: files, CountsMissing: missing, Author: ids[0], Committer: ids[1], Edge: edge}, nil
+	return CommitInfo{Commit: c, Files: files, CountsMissing: missing, Author: ids[0], Committer: ids[1], Edge: edge, Help: a.commitHelp(context.Background(), r, c)}, nil
 }

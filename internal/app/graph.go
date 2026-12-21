@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/git-revenge/gitrevenge/internal/aihelp"
 	"github.com/git-revenge/gitrevenge/internal/git"
 	"github.com/git-revenge/gitrevenge/internal/graph"
 	"github.com/git-revenge/gitrevenge/internal/session"
@@ -30,6 +31,9 @@ type GraphPage struct {
 	// Chips maps commit IDs in Rows to their values for the pinned trailer keys. A commit
 	// with none isn't in it, and with nothing pinned there's no map.
 	Chips map[string][]trailerindex.Chip `json:"chips,omitempty"`
+	// Help maps commit IDs in Rows to the AI tools each commit says helped write it (see
+	// aihelp). A commit that says nothing isn't in it.
+	Help map[string][]aihelp.Help `json:"help,omitempty"`
 }
 
 // GraphProgress is the payload of the "graph:progress" event.
@@ -95,7 +99,8 @@ func (a *App) GraphRows(path string, start, count int) (GraphPage, error) {
 	for i, row := range rows {
 		ids[i] = row.ID
 	}
-	return GraphPage{Rows: rows, Refs: refs, Total: g.Len(), Loading: loading, Paused: paused, Estimate: estimate, Chips: a.rowChips(r, ids)}, nil
+	reading := a.rowReading(r)
+	return GraphPage{Rows: rows, Refs: refs, Total: g.Len(), Loading: loading, Paused: paused, Estimate: estimate, Chips: a.rowChips(r, ids, reading), Help: a.rowHelp(r, g, rows, reading)}, nil
 }
 
 // Refs lists the branches, remote branches, tags and stashes shown in the graph.
