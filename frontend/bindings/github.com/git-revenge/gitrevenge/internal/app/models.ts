@@ -1104,6 +1104,84 @@ export interface GroupRepo {
 }
 
 /**
+ * HelpKeyRule is a trailer key that names a tool by its value, Assisted-by or Generated-by,
+ * which this repository can turn off.
+ */
+export interface HelpKeyRule {
+    "key": string;
+    "off": boolean;
+    "configKey": string;
+}
+
+/**
+ * HelpRule is one rule for telling a tool in commits, as Settings shows it (#1370).
+ */
+export interface HelpRule {
+    /**
+     * Tool is the tool's name, Maker who makes it ("" when unknown).
+     */
+    "tool": string;
+    "maker": string;
+
+    /**
+     * Emails and Names are patterns (* for any run of characters, letter case ignored) for
+     * the tool as a co-author, author or committer.
+     */
+    "emails": string[] | null;
+    "names": string[] | null;
+
+    /**
+     * Keys are trailer keys that say this tool helped by themselves, whatever their value.
+     */
+    "keys": string[] | null;
+
+    /**
+     * Suffixes end a person's name when the tool helped them: Aider's "(aider)".
+     */
+    "suffixes": string[] | null;
+
+    /**
+     * Off is true when a rule turns the tool off (show = none).
+     */
+    "off": boolean;
+
+    /**
+     * Scope is where the rule comes from: BuiltIn, Local or Global. A built-in rule that
+     * config adds to or turns off keeps BuiltIn and says so in Changed.
+     */
+    "scope": string;
+    "changed": string;
+
+    /**
+     * BuiltIn marks one of Git Revenge's own rules, which this repository can add to or turn
+     * off but not remove.
+     */
+    "builtIn": boolean;
+
+    /**
+     * Own is what this repository's config says of the tool, or nil when it says nothing:
+     * what Edit and Remove change.
+     */
+    "own": aihelp$0.Rule | null;
+
+    /**
+     * ConfigKey is how git config names the rule: "gitrevenge-help.Claude".
+     */
+    "configKey": string;
+}
+
+/**
+ * HelpSettings are the rules in force in a repository, for Settings.
+ */
+export interface HelpSettings {
+    /**
+     * Rules are the built-in rules, then the ones config adds, in that order.
+     */
+    "rules": HelpRule[] | null;
+    "keys": HelpKeyRule[] | null;
+}
+
+/**
  * HistoryState is how a repository's history search stands, for the filter strip.
  */
 export interface HistoryState {
@@ -1944,6 +2022,11 @@ export interface Preferences {
      * DiffRibbon joins the split view's sides with the ribbon instead of padding them.
      */
     "diffRibbon": boolean;
+
+    /**
+     * HelpMarks marks the graph's commits that say an AI tool helped (#1370).
+     */
+    "helpMarks": boolean;
 
     /**
      * DiffMoves shows lines that moved as moves.

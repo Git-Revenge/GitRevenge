@@ -12,6 +12,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as aihelp$0 from "../aihelp/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as git$0 from "../git/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -975,6 +978,13 @@ export function HeadCommit(path: string): $CancellablePromise<git$0.HeadState> {
 }
 
 /**
+ * HelpSettings returns the rules the repository at path tells tools by.
+ */
+export function HelpSettings(path: string): $CancellablePromise<$models.HelpSettings> {
+    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.HelpSettings", path);
+}
+
+/**
  * HideBranch hides a branch (named without its remote) in the repository at path, or
  * unhides it, by adding or removing that exact name in the hide patterns. Unhiding a branch
  * that a wider pattern hides isn't possible here; the error names the pattern to change.
@@ -1736,6 +1746,14 @@ export function RemoveGitConfigSection(path: string, section: string): $Cancella
 }
 
 /**
+ * RemoveHelpRule takes a tool's rule out of the repository's own config. A built-in tool goes
+ * back to how Git Revenge tells it.
+ */
+export function RemoveHelpRule(path: string, tool: string): $CancellablePromise<$models.HelpSettings> {
+    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.RemoveHelpRule", path, tool);
+}
+
+/**
  * RemoveIgnoreRule deletes one rule, such as an exception being taken back.
  */
 export function RemoveIgnoreRule(path: string, rule: git$0.IgnoreLine): $CancellablePromise<void> {
@@ -2152,6 +2170,22 @@ export function SetGraphPath(path: string, target: string): $CancellablePromise<
  */
 export function SetGraphView(view: string): $CancellablePromise<void> {
     return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.SetGraphView", view);
+}
+
+/**
+ * SetHelpRule writes a tool's rule into the repository's own config, in place of what it said
+ * of the tool before.
+ */
+export function SetHelpRule(path: string, rule: aihelp$0.Rule): $CancellablePromise<$models.HelpSettings> {
+    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.SetHelpRule", path, rule);
+}
+
+/**
+ * SetHelpRuleOff turns a tool, or Assisted-by or Generated-by, off or on again in the
+ * repository at path.
+ */
+export function SetHelpRuleOff(path: string, tool: string, off: boolean): $CancellablePromise<$models.HelpSettings> {
+    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.SetHelpRuleOff", path, tool, off);
 }
 
 /**

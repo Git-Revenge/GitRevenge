@@ -114,6 +114,9 @@ type Settings struct {
 	// DiffRibbonOff pads the split view's sides to line up, instead of joining them with the
 	// ribbon.
 	DiffRibbonOff bool `json:"diffRibbonOff,omitempty"`
+	// HelpMarksOff hides the graph's mark on commits that say an AI tool helped (#1370). The
+	// commit panel's Help row stays: it's the commit's own words.
+	HelpMarksOff bool `json:"helpMarksOff,omitempty"`
 	// DiffMovesOff shows moved lines as a deletion and an addition.
 	DiffMovesOff bool `json:"diffMovesOff,omitempty"`
 	// DiffLinesOnly compares whole lines, as git does, even in languages the app reads as

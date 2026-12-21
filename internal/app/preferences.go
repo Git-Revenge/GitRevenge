@@ -61,6 +61,8 @@ type Preferences struct {
 	DiffAlgorithm string `json:"diffAlgorithm"`
 	// DiffRibbon joins the split view's sides with the ribbon instead of padding them.
 	DiffRibbon bool `json:"diffRibbon"`
+	// HelpMarks marks the graph's commits that say an AI tool helped (#1370).
+	HelpMarks bool `json:"helpMarks"`
 	// DiffMoves shows lines that moved as moves.
 	DiffMoves bool `json:"diffMoves"`
 	// DiffCode reads files as code in the languages the app knows (semdiff.Languages), so
@@ -171,6 +173,7 @@ func (a *App) Preferences() (Preferences, error) {
 		ForgeColors:        s.ForgeColors,
 		DiffAlgorithm:      s.DiffAlgorithm,
 		DiffRibbon:         !s.DiffRibbonOff,
+		HelpMarks:          !s.HelpMarksOff,
 		DiffMoves:          !s.DiffMovesOff,
 		DiffCode:           !s.DiffLinesOnly,
 		DiffHideFormatting: s.DiffHideFormatting,
@@ -179,7 +182,7 @@ func (a *App) Preferences() (Preferences, error) {
 }
 
 // prefFields are the Preferences fields the settings panel saves, by their JSON names.
-var prefFields = []string{"theme", "uiTheme", "graphDensity", "experimentalViews", "updateChecks", "gitPath", "cloneDir", "editorCommand", "terminalCommand", "zoom", "textSize", "codeSize", "uiFont", "codeFont", "codeTheme", "codeGround", "forgeColors", "diffAlgorithm", "diffRibbon", "diffMoves", "diffCode", "diffHideFormatting"}
+var prefFields = []string{"theme", "uiTheme", "graphDensity", "experimentalViews", "updateChecks", "gitPath", "cloneDir", "editorCommand", "terminalCommand", "zoom", "textSize", "codeSize", "uiFont", "codeFont", "codeTheme", "codeGround", "forgeColors", "diffAlgorithm", "diffRibbon", "diffMoves", "diffCode", "diffHideFormatting", "helpMarks"}
 
 // SetPreferences checks and saves all of the settings panel's settings.
 func (a *App) SetPreferences(p Preferences) error {
@@ -367,6 +370,9 @@ func (a *App) savePreferences(p Preferences, fields []string) error {
 		}
 		if has("diffRibbon") {
 			s.DiffRibbonOff = !p.DiffRibbon
+		}
+		if has("helpMarks") {
+			s.HelpMarksOff = !p.HelpMarks
 		}
 		if has("diffMoves") {
 			s.DiffMovesOff = !p.DiffMoves

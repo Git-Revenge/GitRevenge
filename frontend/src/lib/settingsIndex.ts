@@ -35,6 +35,7 @@ export const SETTINGS: Setting[] = [
   { id: 'codeSize', section: 'look', name: 'Code text', hint: 'File contents: diffs, blame, the conflict tool, patches and the Git config editor.', words: 'size bigger smaller larger text font typeface family monospace mono code diff source system letters read accessibility sample preview reset defaults' },
   { id: 'codeTheme', section: 'look', name: 'Code colours', hint: 'The colours of file contents, apart from the window’s theme, on a ground that follows the app or stays dark or light.', words: 'colour color scheme theme syntax highlighting palette ground background dark light follow ink paper parchment diff code sample preview reset defaults' },
   { id: 'density', section: 'look', name: 'Commit graph', hint: 'Timeline gives each day a line and authors beside their commits; Compact is one commit to a line.', words: 'density rows compact timeline' },
+  { id: 'helpMarks', section: 'look', name: 'Mark commits that say a tool helped', hint: 'A spark in a ring on the graph’s rows, where a commit names an AI tool.', words: 'ai help assisted agent claude codex copilot cursor co-authored trailer mark spark llm' },
   { id: 'forge', section: 'look', name: 'Forge marks in their brands’ colours', hint: 'GitHub, GitLab and the like, on the Remotes panel.', words: 'colors logos icons remotes forges' },
 
   { id: 'diffCode', section: 'diffs', name: 'Read code to compare it', hint: 'Changes are found token by token, with formatting and renames told apart.', words: 'semantic syntax languages tokens code' },
@@ -48,6 +49,7 @@ export const SETTINGS: Setting[] = [
   { id: 'cleanup', section: 'repo', name: 'Clean up merged branches after each pull', hint: 'Deletes a local branch once its upstream is deleted, if it has nothing unpushed.', words: 'delete tidy prune' },
   { id: 'notes', section: 'repo', name: 'Sync notes on fetch, pull and push', hint: 'Brings the remote’s notes in, and sends yours when you push.', words: 'git notes' },
   { id: 'bots', section: 'repo', name: 'Bot authors', hint: 'Authors that aren’t people.', words: 'bots dependabot renovate insights' },
+  { id: 'helpRules', section: 'repo', name: 'AI tools', hint: 'How the graph’s help mark knows a tool in this repository’s commits.', words: 'ai help assisted agent rules tools claude codex copilot cursor aider trailer co-authored gitrevenge-help' },
   { id: 'care', section: 'repo', name: 'Trailer care', hint: 'How smart filters read this repository’s trailers.', words: 'smart filters trailers keys' },
 
   { id: 'links', section: 'links', name: 'Links', hint: 'Text in commit messages, trailers and branch names that matches a pattern becomes a link.', words: 'jira github gitlab linear azure issues tickets urls web addresses' },

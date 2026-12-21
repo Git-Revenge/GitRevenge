@@ -94,3 +94,86 @@ export function helpSpoken(help: RowHelp[] | null | undefined): string {
   if (rest.length) out += `, says ${both(tools(rest))} helped`
   return out
 }
+
+/** What the note says the first time a repository shows a help mark (#1370). */
+export const HELP_NOTE = 'This mark means the commit says a tool helped write it. Commits without it may have had help too; they just don’t say.'
+
+/** Where the docs say what the mark means. */
+export const HELP_DOCS = 'https://gitrevenge.com/docs/guide/graph#ai-help'
+
+type NoteStore = Pick<Storage, 'getItem' | 'setItem'>
+const noteKey = (path: string) => `gitrevenge.helpNote:${path}`
+
+/** Whether a repository's help note is still to be shown: once, until it's answered. Storage
+ * that can't be read shows it, which is no harm. */
+export function helpNoteDue(path: string, store: NoteStore): boolean {
+  try {
+    return !store.getItem(noteKey(path))
+  } catch {
+    return true
+  }
+}
+
+/** Remembers that a repository's help note was answered. */
+export function answerHelpNote(path: string, store: NoteStore): void {
+  try {
+    store.setItem(noteKey(path), '1')
+  } catch {
+    // It's shown again next time.
+  }
+}
+
+/** A tool's rule as Settings shows it (aihelp.Rule in Go). */
+export interface HelpRuleText {
+  tool: string
+  maker?: string
+  emails?: string[] | null
+  names?: string[] | null
+  keys?: string[] | null
+  suffixes?: string[] | null
+}
+
+const list = (l?: string[] | null) => l ?? []
+const quoted = (l: string[]) => l.map((p) => `“${p}”`).join(' or ')
+
+/** What a rule matches, in a sentence: "Email *@anthropic.com; trailer key Amp-Thread-ID". */
+export function matchesOf(r: HelpRuleText): string {
+  const parts = [
+    list(r.emails).length ? `Email ${quoted(list(r.emails))}` : '',
+    list(r.names).length ? `Name ${quoted(list(r.names))}` : '',
+    list(r.keys).length ? `Trailer key ${quoted(list(r.keys))}` : '',
+    list(r.suffixes).length ? `Name ending in ${quoted(list(r.suffixes))}` : '',
+  ].filter(Boolean)
+  return parts.length ? parts.join('; ') : 'Nothing yet'
+}
+
+/** Whether a repository's own rule adds anything: a pattern or a maker. */
+export function addsTo(r?: HelpRuleText | null): boolean {
+  return !!r && (list(r.emails).length + list(r.names).length + list(r.keys).length + list(r.suffixes).length > 0 || !!r.maker)
+}
+
+/** A rule as the form holds it: each list as text with commas between. */
+export interface RuleDraft {
+  tool: string
+  maker: string
+  emails: string
+  names: string
+  keys: string
+  suffixes: string
+}
+
+/** The form for a rule, or for a new one. */
+export function ruleDraft(r: HelpRuleText | null): RuleDraft {
+  const join = (l?: string[] | null) => list(l).join(', ')
+  return { tool: r?.tool ?? '', maker: r?.maker ?? '', emails: join(r?.emails), names: join(r?.names), keys: join(r?.keys), suffixes: join(r?.suffixes) }
+}
+
+/** The rule a form says. A pattern can hold spaces ("Claude *"), so only commas part them. */
+export function ruleFromDraft(d: RuleDraft): Required<HelpRuleText> {
+  const split = (t: string) =>
+    t
+      .split(',')
+      .map((p) => p.trim())
+      .filter(Boolean)
+  return { tool: d.tool.trim(), maker: d.maker.trim(), emails: split(d.emails), names: split(d.names), keys: split(d.keys), suffixes: split(d.suffixes) }
+}

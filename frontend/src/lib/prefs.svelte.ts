@@ -1,4 +1,4 @@
-import { Preferences } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+import { Preferences, SetPreference } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
 import { CODE_SIZE, codeSizeChanged } from './codeSize'
 import { leading } from './fonts'
 import { applyCodeColours, type CodeGround } from './codeTheme'
@@ -38,6 +38,8 @@ class Prefs {
   diffCode = $state(true)
   /** Diffs start with formatting-only changes hidden, except where they stage. */
   diffHideFormatting = $state(false)
+  /** The graph marks commits that say an AI tool helped (#1370). */
+  helpMarks = $state(true)
 
   /** Loads the saved settings and applies the zoom. Until then, and if they can't be read,
    * the defaults stand. */
@@ -60,6 +62,7 @@ class Prefs {
       this.diffMoves = p.diffMoves
       this.diffCode = p.diffCode
       this.diffHideFormatting = p.diffHideFormatting
+      this.helpMarks = p.helpMarks ?? true
     } catch {
       // Keep the defaults.
     }
@@ -95,6 +98,21 @@ class Prefs {
     if (this.codeSize !== this.appliedCode) {
       this.appliedCode = this.codeSize
       codeSizeChanged()
+    }
+  }
+
+  /** Shows or hides the graph's help marks from outside Settings: the note on the graph has
+   * Hide these marks (#1370). Settings reads the saved value when it opens. */
+  async setHelpMarks(on: boolean) {
+    const was = this.helpMarks
+    this.helpMarks = on
+    try {
+      const p = await Preferences()
+      p.helpMarks = on
+      await SetPreference(p, 'helpMarks')
+    } catch (e) {
+      this.helpMarks = was
+      throw e
     }
   }
 

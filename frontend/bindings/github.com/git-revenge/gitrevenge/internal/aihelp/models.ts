@@ -33,3 +33,43 @@ export interface Help {
      */
     "value": string;
 }
+
+/**
+ * Rule says how to know one tool.
+ */
+export interface Rule {
+    /**
+     * Tool is the tool's name, Maker who makes it ("" when unknown).
+     */
+    "tool": string;
+    "maker": string;
+
+    /**
+     * Emails and Names are patterns (* for any run of characters, letter case ignored) for
+     * the tool as a co-author, author or committer.
+     */
+    "emails": string[] | null;
+    "names": string[] | null;
+
+    /**
+     * Keys are trailer keys that say this tool helped by themselves, whatever their value.
+     */
+    "keys": string[] | null;
+
+    /**
+     * Suffixes end a person's name when the tool helped them: Aider's "(aider)".
+     */
+    "suffixes": string[] | null;
+
+    /**
+     * Off is true when a rule turns the tool off (show = none).
+     */
+    "off": boolean;
+
+    /**
+     * Scope is where the rule comes from: BuiltIn, Local or Global. A built-in rule that
+     * config adds to or turns off keeps BuiltIn and says so in Changed.
+     */
+    "scope": string;
+    "changed": string;
+}
