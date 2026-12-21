@@ -122,7 +122,8 @@ function kindOf(v: unknown): Node['kind'] {
   return 'other'
 }
 
-function scalar(v: unknown): string {
+/** A scalar as the tree shows it: strings quoted, dates as ISO text. */
+export function scalar(v: unknown): string {
   if (v === null || v === undefined) return 'null'
   if (v instanceof Date) return v.toISOString()
   if (typeof v === 'string') return JSON.stringify(v)

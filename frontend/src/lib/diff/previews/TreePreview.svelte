@@ -11,9 +11,15 @@
   // Tree or Diagram, remembered once for every data file, as Rendered is.
   const VIEW_KEY = 'gitrevenge.dataView'
 
-  let { path, text }: PreviewProps = $props()
+  let { path, text, oldText }: PreviewProps = $props()
 
   let parsed = $derived(parseStructured(path, text))
+  // The version before, for the diagram to paint what changed; none if it didn't parse.
+  let before = $derived.by(() => {
+    if (oldText === undefined) return undefined
+    const old = parseStructured(path, oldText)
+    return old.ok ? old.value : undefined
+  })
   let nodes = $derived(parsed.ok ? flatten(parsed.value) : [])
   let query = $state('')
   let shownAs = $state<'tree' | 'diagram'>(readShownAs())
@@ -46,25 +52,25 @@
   }
 </script>
 
-{#snippet switcher()}
+{#snippet lead()}
   <span class="segmented" role="group" aria-label="Show as">
     <button aria-pressed={shownAs === 'tree'} onclick={() => showAs('tree')}>Tree</button>
     <button aria-pressed={shownAs === 'diagram'} onclick={() => showAs('diagram')}>Diagram</button>
   </span>
+  <label class="search">
+    <Icon name="search" size={14} />
+    <input type="search" placeholder="Search keys and values" aria-label="Search keys and values" bind:value={query} />
+  </label>
 {/snippet}
 
 <div class="tree">
   {#if !parsed.ok}
     <p class="error" role="alert"><Icon name="warning" /> Couldn't parse this file: {parsed.error}. Raw shows its text.</p>
   {:else if shownAs === 'diagram'}
-    <DataDiagram value={parsed.value} {path} lead={switcher} />
+    <DataDiagram value={parsed.value} {path} {lead} {query} {before} />
   {:else}
     <div class="bar">
-      {@render switcher()}
-      <label class="search">
-        <Icon name="search" size={14} />
-        <input type="search" placeholder="Search keys and values" aria-label="Search keys and values" bind:value={query} />
-      </label>
+      {@render lead()}
       <button class="btn quiet" onclick={() => collapsed.clear()}>Expand all</button>
       <button class="btn quiet" onclick={collapseAll}>Collapse all</button>
       <span class="meta">{shown.length.toLocaleString()} of {nodes.length.toLocaleString()} lines</span>

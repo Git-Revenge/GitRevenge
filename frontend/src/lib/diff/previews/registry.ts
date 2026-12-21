@@ -20,6 +20,8 @@ export interface PreviewProps {
   loadImage: (file: string) => Promise<string>
   /** Opens another file in the repository, at the same version. */
   openFile: (file: string) => void
+  /** The file's text in the version this one is compared with, when there is one. */
+  oldText?: string
   /** This file's bytes as base64, for binary formats. */
   loadData?: () => Promise<string>
 }

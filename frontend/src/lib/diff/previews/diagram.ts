@@ -1,3 +1,5 @@
+import { scalar } from './structured'
+
 // A JSON, YAML or TOML file drawn by Mermaid's json diagram: nested boxes of keys and values,
 // each object or list in a box of its own, joined to its row in the box above.
 //
@@ -72,17 +74,132 @@ export function openingLevel(shape: Shape): number | null {
 /**
  * The value with what a level folds away taken out. Mermaid would parse it all and then not
  * draw it, which costs as much as drawing it. A folded box keeps its keys, each holding null,
- * so the row it hangs from still says how many it holds.
+ * so the row it hangs from still says how many it holds. Boxes in open stay whole, by path.
  */
-export function pruned(value: unknown, level: number | null): unknown {
+export function pruned(value: unknown, level: number | null, open: ReadonlySet<string> = new Set()): unknown {
   if (level === null) return value
-  const walk = (v: unknown, depth: number): unknown => {
+  const walk = (v: unknown, depth: number, path: string): unknown => {
     if (!isBox(v)) return v
-    if (depth > level) return Array.isArray(v) ? v.map(() => null) : Object.fromEntries(Object.keys(v).map((k) => [k, null]))
-    return Array.isArray(v) ? v.map((c) => walk(c, depth + 1)) : Object.fromEntries(Object.entries(v).map(([k, c]) => [k, walk(c, depth + 1)]))
+    if (depth > level && !open.has(path)) return Array.isArray(v) ? v.map(() => null) : Object.fromEntries(Object.keys(v).map((k) => [k, null]))
+    return Array.isArray(v)
+      ? v.map((c, i) => walk(c, depth + 1, indexPath(path, i)))
+      : Object.fromEntries(Object.entries(v).map(([k, c]) => [k, walk(c, depth + 1, keyPath(path, k))]))
   }
-  return walk(value, 0)
+  return walk(value, 0, ROOT)
 }
+
+/** The rows drawn at a level with the boxes in open kept open too. */
+export function rowsDrawn(value: unknown, level: number | null, open: ReadonlySet<string>): number {
+  let rows = 0
+  const walk = (v: unknown, depth: number, path: string) => {
+    if (!isBox(v) || (level !== null && depth > level && !open.has(path))) return
+    const entries = Object.entries(v)
+    rows += entries.length
+    for (const [k, c] of entries) walk(c, depth + 1, Array.isArray(v) ? indexPath(path, Number(k)) : keyPath(path, k))
+  }
+  walk(value, 0, ROOT)
+  return rows
+}
+
+// Paths, as Mermaid's json diagram writes them in a class or fold statement: $ for the top,
+// then .key for a key that is an identifier, ["a key"] for one that isn't, and [0] for an item.
+// The same rules as its keyPath and indexPath.
+const ROOT = '$'
+const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/
+
+export function keyPath(parent: string, key: string): string {
+  const base = parent === ROOT ? '' : parent
+  // A top-level key "$" is quoted, or its path would be the top's.
+  if (!IDENTIFIER.test(key) || (base === '' && key === ROOT)) return `${base}[${JSON.stringify(key)}]`
+  return base === '' ? key : `${base}.${key}`
+}
+
+export const indexPath = (parent: string, index: number) => `${parent}[${index}]`
+
+/** A row to paint: its path, and the boxes above it, which must be open for it to show. */
+export interface Mark {
+  path: string
+  boxes: string[]
+}
+
+/** The rows whose key or value holds the text, case ignored, as the tree's search finds them. */
+export function matching(value: unknown, query: string): Mark[] {
+  const q = query.trim().toLowerCase()
+  const out: Mark[] = []
+  if (!q) return out
+  const walk = (v: unknown, path: string, boxes: string[]) => {
+    if (!isBox(v)) return
+    const inside = path === ROOT ? boxes : [...boxes, path]
+    for (const [k, c] of Object.entries(v)) {
+      const p = Array.isArray(v) ? indexPath(path, Number(k)) : keyPath(path, k)
+      if (k.toLowerCase().includes(q) || (!isContainer(c) && scalar(c).toLowerCase().includes(q))) out.push({ path: p, boxes: inside })
+      walk(c, p, inside)
+    }
+  }
+  walk(value, ROOT, [])
+  return out
+}
+
+/** What one version of a file changed in its data from the version before. */
+export interface Changes {
+  changed: Mark[]
+  added: Mark[]
+  /** Keys and items gone, each counted once with all that was under it. */
+  removed: number
+}
+
+const isContainer = (v: unknown): v is Record<string, unknown> | unknown[] => v !== null && typeof v === 'object' && !(v instanceof Date)
+const kindOf = (v: unknown) => (Array.isArray(v) ? 'array' : isContainer(v) ? 'object' : 'scalar')
+
+/**
+ * The rows of after that differ from before. Objects are compared key by key, whatever their
+ * order; lists item by item. A row whose value changed kind (a list that became a string) is
+ * changed, not looked inside.
+ */
+export function changesBetween(before: unknown, after: unknown): Changes {
+  const out: Changes = { changed: [], added: [], removed: 0 }
+  const compare = (b: unknown, a: unknown, path: string, boxes: string[]) => {
+    if (kindOf(a) !== kindOf(b)) {
+      out.changed.push({ path, boxes })
+      return
+    }
+    if (!isContainer(a) || !isContainer(b)) {
+      if (scalar(a) !== scalar(b) || typeof a !== typeof b) out.changed.push({ path, boxes })
+      return
+    }
+    const inside = path === ROOT ? boxes : [...boxes, path]
+    const old = b as Record<string, unknown>
+    for (const [k, c] of Object.entries(a)) {
+      const p = Array.isArray(a) ? indexPath(path, Number(k)) : keyPath(path, k)
+      if (Object.hasOwn(old, k)) compare(old[k], c, p, inside)
+      else out.added.push({ path: p, boxes: inside })
+    }
+    for (const k of Object.keys(old)) if (!Object.hasOwn(a, k)) out.removed++
+  }
+  compare(before, after, ROOT, [])
+  return out
+}
+
+/** Colours for painted rows, from the theme: rose for changes, teal for matches. */
+const PAINT = {
+  light: { changed: 'fill:#f8dbe7,stroke:#cb0162', match: 'fill:#d3e7ec,stroke:#1a5b6e' },
+  dark: { changed: 'fill:#4d1f33,stroke:#e24a8a', match: 'fill:#173d47,stroke:#5ba3b8' },
+}
+
+/**
+ * The statements that paint rows and keep their boxes open. A match is painted after a change,
+ * so the search wins where a row is both.
+ */
+export function markStatements(changes: Mark[], matches: Mark[], open: ReadonlySet<string>, dark: boolean): string[] {
+  const paint = PAINT[dark ? 'dark' : 'light']
+  const out = [...[...open].map((p) => `${p}@{ view: expanded }`)]
+  if (changes.length) out.push(`classDef changed ${paint.changed}`, ...changes.map((m) => `class ${m.path} changed`))
+  if (matches.length) out.push(`classDef match ${paint.match}`, ...matches.map((m) => `class ${m.path} match`))
+  return out
+}
+
+/** The boxes to keep open so marked rows show: those above them. */
+export const boxesAbove = (marks: Mark[]) => new Set(marks.flatMap((m) => m.boxes))
 
 /** Strict JSON for any value the parsers give: big integers as numbers where they fit and as
  * text where they don't, and nothing (an empty file) as null. */
@@ -94,9 +211,9 @@ export function asJson(value: unknown): string {
   return text === undefined ? 'null' : text
 }
 
-/** The Mermaid text for a value, left to right. */
-export function diagramText(value: unknown): string {
-  return `json\ndirection LR\n\n${asJson(value)}`
+/** The Mermaid text for a value, left to right, with any statements after it. */
+export function diagramText(value: unknown, statements: string[] = []): string {
+  return `json\ndirection LR\n\n${asJson(value)}${statements.length ? `\n\n${statements.join('\n')}` : ''}`
 }
 
 /** What the bar says about a drawing. */

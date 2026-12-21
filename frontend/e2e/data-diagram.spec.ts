@@ -145,3 +145,59 @@ test('a file that doesn’t parse says why, in Diagram too', async ({ page }) =>
   await show(page, 'broken.json', '{"a": ')
   await expect(page.getByRole('alert')).toContainText("Couldn't parse this file")
 })
+
+// #1383: what this version changed, and what the search finds, painted in the drawing.
+test.describe('painting', () => {
+  const old = JSON.stringify({ name: 'tidewater', version: '1.8.0', scripts: { dev: 'vite', test: 'vitest' }, dependencies: { luxon: '^3.5.0' } })
+  const now = JSON.stringify({ name: 'tidewater', version: '1.9.0', scripts: { dev: 'vite', build: 'vite build' }, dependencies: { luxon: '^3.5.0' } })
+  const ROSE = '#f8dbe7'
+  const TEAL = '#d3e7ec'
+
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('gitrevenge.dataView', 'diagram'))
+  })
+
+  test('rows this version changed or added are painted, and Changes turns it off', async ({ page }) => {
+    await open(page, 'markdownPreview', { responses: { File: { path: 'package.json', text: now, oldText: old } } })
+    const img = drawing(page, 'package.json')
+    expect(await svgOf(img)).toContain(ROSE)
+    await expect(page.getByText('1 changed · 1 added · 1 removed')).toBeVisible()
+
+    const toggle = page.getByRole('button', { name: 'Changes' })
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await expect.poll(async () => (await svgOf(img)).includes(ROSE)).toBe(false)
+  })
+
+  test('a file with nothing to compare has no Changes switch', async ({ page }) => {
+    await open(page, 'markdownPreview', { responses: { File: { path: 'package.json', text: now } } })
+    await svgOf(drawing(page, 'package.json'))
+    await expect(page.getByRole('button', { name: 'Changes' })).toHaveCount(0)
+  })
+
+  test('the search paints what it finds, and keeps the search when switching views', async ({ page }) => {
+    await open(page, 'markdownPreview', { responses: { File: { path: 'package.json', text: now } } })
+    const img = drawing(page, 'package.json')
+    await svgOf(img)
+    await page.getByRole('searchbox', { name: 'Search keys and values' }).fill('LUXON')
+    await expect(page.getByText('1 match', { exact: true })).toBeVisible()
+    await expect.poll(async () => (await svgOf(img)).includes(TEAL)).toBe(true)
+
+    await page.getByRole('button', { name: 'Tree' }).click()
+    await expect(page.getByRole('searchbox', { name: 'Search keys and values' })).toHaveValue('LUXON')
+    await expect(page.getByRole('treeitem')).toHaveCount(3)
+  })
+
+  test('a match inside a folded box opens it', async ({ page }) => {
+    const big = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`pkg${i}`, { main: { file: `m${i}.js` }, dev: { file: 'd.js' }, test: { file: 't.js' } }]))
+    await open(page, 'markdownPreview', { responses: { File: { path: 'big.json', text: JSON.stringify(big) } } })
+    const img = drawing(page, 'big.json')
+    expect(await svgOf(img)).not.toContain('>m7.js<')
+    await page.getByRole('searchbox', { name: 'Search keys and values' }).fill('m7.js')
+    await expect.poll(async () => (await svgOf(img)).includes('>m7.js<')).toBe(true)
+    // The level stays where it was: only the boxes holding the match opened.
+    await expect(page.getByText('31 of 121 boxes · 120 rows')).toBeVisible()
+    expect(await svgOf(img)).not.toContain('>m8.js<')
+  })
+})
