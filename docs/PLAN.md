@@ -163,6 +163,7 @@ Two fixes from this run (#78): `git log` starts only from tags HEAD can't reach,
 14. **1.2.0 Release Polish and feature requests:** diffs that read the code in 47 languages (changed words, moves, renames and formatting told apart) and a conflict tool that suggests what it can combine, Find in files and the history search, blame through time, a timeline for a folder or file, patches and range-diff, clone options for big repositories, a pass on remotes, Settings rebuilt, interface and code fonts and sizes, code colours, and four themes.
 15. **1.3.0:** the move to Wails 3 ([ADR-0016](adr/0016-wails-3.md)), a portable download for Windows, the repository's git format in the footer, and docs for each release.
 16. **1.4.0:** marks on commits that say an AI tool helped ([ADR-0017](adr/0017-ai-help-is-a-disclosure.md)), JSON, YAML and TOML files as diagrams that show what changed, a `gitrevenge` command that opens repositories and goes straight to a file, commit or search, and a window that reopens where it was left.
+17. **1.4.1:** a security fix for previews of HTML files, blame that looks past the commits a project lists, with a menu entry to add one, and a workflow's jobs or a Compose file's services drawn as boxes and arrows.
 
 [CHANGELOG.md](../CHANGELOG.md) says what each release changed.
 
