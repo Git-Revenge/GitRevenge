@@ -86,21 +86,36 @@ export function openingLevel(shape: Shape): number | null {
   return drawable(shape, level) ? level : -1
 }
 
+/** What a level draws: the value with the folded boxes emptied, and their paths. */
+export interface Folding {
+  value: unknown
+  folded: string[]
+}
+
 /**
- * The value with what a level folds away taken out. Mermaid would parse it all and then not
- * draw it, which costs as much as drawing it. A folded box keeps its keys, each holding null,
- * so the row it hangs from still says how many it holds. Boxes in open stay whole, by path.
+ * What a level folds away, taken out. Mermaid would parse it all and then not draw it, which
+ * costs as much as drawing it. A folded box keeps its keys, each holding null, so the row it
+ * hangs from still says how many it holds. Boxes in open stay whole, by path.
+ *
+ * Those nulls aren't in the file, so none may be drawn: every emptied box is in folded, and
+ * markStatements has Mermaid fold each by name. Its own ways to fold don't match this one's
+ * (#1411): collapseDepth counts the items of a list of objects one level shallower, and a box
+ * kept open with view: expanded opens everything below it too.
  */
-export function pruned(value: unknown, level: number | null, open: ReadonlySet<string> = new Set()): unknown {
-  if (level === null) return value
+export function folding(value: unknown, level: number | null, open: ReadonlySet<string> = new Set()): Folding {
+  if (level === null) return { value, folded: [] }
+  const folded: string[] = []
   const walk = (v: unknown, depth: number, path: string): unknown => {
     if (!isBox(v)) return v
-    if (depth > level && !open.has(path)) return Array.isArray(v) ? v.map(() => null) : Object.fromEntries(Object.keys(v).map((k) => [k, null]))
+    if (depth > level && !open.has(path)) {
+      folded.push(path)
+      return Array.isArray(v) ? v.map(() => null) : Object.fromEntries(Object.keys(v).map((k) => [k, null]))
+    }
     return Array.isArray(v)
       ? v.map((c, i) => walk(c, depth + 1, indexPath(path, i)))
       : Object.fromEntries(Object.entries(v).map(([k, c]) => [k, walk(c, depth + 1, keyPath(path, k))]))
   }
-  return walk(value, 0, ROOT)
+  return { value: walk(value, 0, ROOT), folded }
 }
 
 /** The rows drawn at a level with the boxes in open kept open too. */
@@ -156,13 +171,13 @@ export function matching(value: unknown, query: string): Mark[] {
 }
 
 /**
- * The statements that paint rows, in the theme's colours (diagramLook.svelte.ts), and keep
- * their boxes open. No kind of change is told by its colour alone: a changed row is outlined
+ * The statements that fold boxes, which Mermaid marks with three dots, and paint rows in the
+ * theme's colours (diagramLook.svelte.ts). No kind of change is told by its colour alone: a changed row is outlined
  * and reads "old → new", an added one is washed, and a removed one is dashed and struck
  * through. A match is painted last, in teal, so the search shows on a row that is both.
  */
-export function markStatements(changes: Comparison | null, matches: Mark[], open: ReadonlySet<string>, paint: Look['paint']): string[] {
-  const out = [...[...open].map((p) => `${p}@{ view: expanded }`)]
+export function markStatements(changes: Comparison | null, matches: Mark[], folded: readonly string[], paint: Look['paint']): string[] {
+  const out = folded.map((p) => `${p}@{ view: collapsed }`)
   const mark = (name: string, style: string, paths: string[]) => {
     if (paths.length) out.push(`classDef ${name} ${style}`, ...paths.map((p) => `class ${p} ${name}`))
   }

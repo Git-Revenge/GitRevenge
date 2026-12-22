@@ -301,6 +301,35 @@ test.describe('painting', () => {
     // The level stays where it was: only the boxes holding the match opened.
     await expect(page.getByText('31 of 121 boxes · 120 rows')).toBeVisible()
     expect(await svgOf(img)).not.toContain('>m8.js<')
+    expect(await svgOf(img)).not.toContain('>null<')
+  })
+
+  // #1411: what a level folds away was drawn as null. Every value here is a word, so a null in
+  // the drawing is one the file doesn't hold.
+  test('a folded box is never drawn as nulls, beside a change or in a list of objects', async ({ page }) => {
+    const workflow = (step: string) => ({
+      jobs: {
+        build: { steps: [{ uses: 'checkout' }, { run: step, env: { CI: 'yes' } }], perms: { contents: 'read' } },
+        release: { strategy: { fast: 'no', matrix: { os: ['linux'] } }, perms: { contents: 'write' } },
+      },
+      ...Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`pad${i}`, { a: { b: 'c' } }])),
+    })
+    await open(page, 'markdownPreview', { responses: { File: { path: 'release.json', text: JSON.stringify(workflow('new')), oldText: JSON.stringify(workflow('old')) } } })
+    const img = drawing(page, 'release.json')
+    await svgOf(img)
+    for (const levels of ['1 level', '2 levels', '3 levels', '4 levels', '5 levels', 'All 6 levels']) {
+      await page.getByRole('button', { name: /^Levels: / }).click()
+      await page.getByRole('menuitemradio', { name: new RegExp(`^${levels}`) }).click()
+      const shown = levels.startsWith('All') ? /^Levels: all 6/ : new RegExp(`^Levels: ${levels[0]} of 6`)
+      await expect(page.getByRole('button', { name: shown })).toBeVisible()
+      // The level's drawing has come once it's the one that says so.
+      await expect(page.locator('.diagram .visually-hidden[aria-live]')).toContainText(levels.startsWith('All') ? 'All levels:' : `${levels}:`)
+      const svg = await svgOf(img)
+      expect(svg, levels).toContain('>old → new<')
+      expect(svg, levels).not.toContain('>null<')
+      // Folded rows say how much they hold, and wear Mermaid's three dots.
+      if (!levels.startsWith('All')) expect(svg, levels).toContain('class="json-collapsed-dot"')
+    }
   })
 })
 

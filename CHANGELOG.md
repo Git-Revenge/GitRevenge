@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- The data diagram no longer draws `null` for values it has folded away. A folded object or list keeps its count, such as `{3 keys}`, and is marked with three dots, and nothing inside it is drawn until it's unfolded. The false `null`s showed beside changed and found rows, and in lists of objects. (#1411, #1412)
+
 ## [1.4.0] - 2026-12-22
 
 ### Added
