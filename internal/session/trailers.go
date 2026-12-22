@@ -2,11 +2,19 @@ package session
 
 import (
 	"context"
+	"errors"
+	"log"
 	"sync"
+	"time"
 
 	"github.com/git-revenge/gitrevenge/internal/git"
 	"github.com/git-revenge/gitrevenge/internal/trailerindex"
 )
+
+// trailerRetries are the pauses before a read that failed is tried again. What fails one is
+// mostly gone in a moment, such as git's config being replaced just as git read it, which
+// Windows refuses. A read that still fails after these waits for a branch or a tag to move.
+var trailerRetries = []time.Duration{time.Second, 5 * time.Second, 30 * time.Second}
 
 // trailerReader keeps an open repository's trailer index up to date, in the background.
 //
@@ -15,8 +23,10 @@ import (
 // or a tag has moved since. The index knows what it has read, so a look that finds nothing
 // new costs two short git commands.
 type trailerReader struct {
-	index  *trailerindex.Index
-	repo   *git.Repo
+	index *trailerindex.Index
+	src   trailerindex.Source
+	// name is the repository, for the log.
+	name   string
 	report func(trailerindex.Status)
 
 	mu sync.Mutex
@@ -26,17 +36,30 @@ type trailerReader struct {
 	closed  bool
 	cancel  context.CancelFunc
 	wg      sync.WaitGroup
+	// failed is why the last read failed, nil once one has finished.
+	failed error
+	// tries counts the retries since a read finished or the refs moved, and again is the
+	// next one, waiting.
+	tries int
+	again *time.Timer
 }
 
-func newTrailerReader(index *trailerindex.Index, repo *git.Repo, report func(trailerindex.Status)) *trailerReader {
-	return &trailerReader{index: index, repo: repo, report: report, stale: true}
+func newTrailerReader(index *trailerindex.Index, src trailerindex.Source, name string, report func(trailerindex.Status)) *trailerReader {
+	return &trailerReader{index: index, src: src, name: name, report: report, stale: true}
 }
 
 // refsMoved says a branch or a tag changed, so there may be commits that haven't been read.
 func (t *trailerReader) refsMoved() {
 	t.mu.Lock()
-	t.stale = true
+	t.stale, t.tries = true, 0
 	t.mu.Unlock()
+}
+
+// err is why the last read failed, or nil.
+func (t *trailerReader) err() error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.failed
 }
 
 // kick starts a read, unless one is running or nothing has moved since the last one.
@@ -47,6 +70,10 @@ func (t *trailerReader) kick() {
 		return
 	}
 	t.running, t.stale = true, false
+	if t.again != nil {
+		t.again.Stop()
+		t.again = nil
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	t.cancel = cancel
 	t.wg.Add(1)
@@ -54,15 +81,22 @@ func (t *trailerReader) kick() {
 	go func() {
 		defer t.wg.Done()
 		// Commit messages only: in a partial clone nothing is downloaded behind it (#1010).
-		err := t.index.Read(git.NoDownloads(ctx), t.repo, t.report)
+		err := t.index.Read(git.NoDownloads(ctx), t.src, t.report)
 		cancel()
 		t.mu.Lock()
 		t.running, t.cancel = false, nil
-		// A read that failed is tried again the next time the graph settles. One that was
-		// overtaken, by a fetch that landed while it ran, looks again now.
+		// A read that was overtaken, by a fetch that landed while it ran, looks again now. One
+		// that failed is tried again after a pause, or sooner if the graph settles first.
 		overtaken := err == nil && t.stale
-		if err != nil {
-			t.stale = true
+		t.failed = err
+		if err == nil {
+			t.tries = 0
+		} else if t.stale = true; !t.closed && !errors.Is(err, context.Canceled) {
+			log.Printf("reading the trailers of %s: %v", t.name, err)
+			if t.tries < len(trailerRetries) {
+				t.again = time.AfterFunc(trailerRetries[t.tries], t.kick)
+				t.tries++
+			}
 		}
 		t.mu.Unlock()
 		if overtaken {
@@ -75,6 +109,9 @@ func (t *trailerReader) kick() {
 func (t *trailerReader) close() {
 	t.mu.Lock()
 	t.closed = true
+	if t.again != nil {
+		t.again.Stop()
+	}
 	if t.cancel != nil {
 		t.cancel()
 	}
