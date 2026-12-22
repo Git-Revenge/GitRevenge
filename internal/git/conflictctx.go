@@ -66,7 +66,12 @@ func (r *Repo) PlaceOrigin(ctx context.Context, gitDir, path, side string, start
 	if rev == "" || start < 1 || end < start {
 		return PlaceOrigin{}, nil
 	}
-	out, err := r.Read(ctx, "blame", "--porcelain", "-L", fmt.Sprintf("%d,%d", start, end), rev, "--", path)
+	var out []byte
+	err := blameAnyway(func(blame ...string) error {
+		var err error
+		out, err = r.Read(ctx, append(blame, "-L", fmt.Sprintf("%d,%d", start, end), rev, "--", path)...)
+		return err
+	})
 	if err != nil {
 		// The file isn't there on that side, or has fewer lines: nothing to name.
 		var gerr *Error
