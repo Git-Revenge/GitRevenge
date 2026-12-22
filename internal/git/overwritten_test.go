@@ -114,23 +114,29 @@ func TestStashPopStaged(t *testing.T) {
 		t.Errorf("the stash should be gone: %v", ids)
 	}
 
-	// A line in the staged change's context changed since: the change no longer applies to the
-	// index as it was made, though it merges, so it comes back unstaged, with the rest.
+	// The staged line itself changed since, so no git can put the index back: the rest of the
+	// stash comes back with nothing staged. The file on disk has the line as it was before, or
+	// the pop would conflict too. (A change beside the staged one won't do here: git before 2.98
+	// refuses that as well, but 2.98 merges it and stages it again.)
+	fx.WriteFile("a.txt", "one\ntwo\nthree\nfour\nfive\n")
 	if id, err = repo.StashSave(ctx, "", false, nil); err != nil {
 		t.Fatal(err)
 	}
-	fx.CommitFile("a.txt", "one\ntwo\nthree, since\nfour\nfive\n", "since")
+	fx.CommitFile("a.txt", "one\ntwo\nthree\nfour\nfive, since\n", "since")
 	if err := repo.StashPopStaged(ctx, id); err != nil {
 		t.Fatal(err)
 	}
-	if got := statusCodes(t, repo); got["a.txt"] != ".M" || got["b.txt"] != ".M" {
-		t.Errorf("after popping onto a moved index: %v, want both unstaged", got)
+	if got := statusCodes(t, repo); len(got) != 1 || got["b.txt"] != ".M" {
+		t.Errorf("after popping onto a moved index: %v, want only b.txt, unstaged", got)
 	}
-	if b := fx.Git("show", ":a.txt"); b != "one\ntwo\nthree, since\nfour\nfive" {
+	if b := fx.Git("show", ":a.txt"); b != "one\ntwo\nthree\nfour\nfive, since" {
 		t.Errorf("the index has %q", b)
 	}
-	if b, _ := os.ReadFile(fx.Path("a.txt")); string(b) != "one\ntwo\nthree, since\nfour\nfive, staged\n" {
+	if b, _ := os.ReadFile(fx.Path("a.txt")); string(b) != "one\ntwo\nthree\nfour\nfive, since\n" {
 		t.Errorf("a.txt has %q", b)
+	}
+	if ids, _ := repo.StashIDs(ctx); len(ids) != 0 {
+		t.Errorf("the stash should be gone after the second pop: %v", ids)
 	}
 }
 
