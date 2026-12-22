@@ -1097,7 +1097,7 @@
 
   .skip-mark:hover,
   .skip-mark[aria-expanded='true'] {
-    background: color-mix(in srgb, var(--accent-a) 16%, transparent);
+    background: var(--selected);
   }
 
   .reading {
