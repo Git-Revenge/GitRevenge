@@ -136,7 +136,7 @@ test('the three views show the sides of the current place, with who last changed
   await expect(panes.locator('section.theirs')).toContainText('feature/metric-units')
   await expect(panes.locator('section.ours .ln.own')).toHaveText(/Wind in knots/)
   await expect(panes.locator('section.ours')).toContainText('Maya Okafor · Show wind in knots')
-  expect(await calls(page, 'ConflictOrigin')).toContainEqual(['/r', 'src/feed.js', 'ours', 2, 2])
+  expect(await calls(page, 'ConflictOrigin')).toContainEqual(['/r', 'src/feed.js', 'ours', 2, 2, true])
 
   await page.getByRole('button', { name: 'Three-way' }).click()
   await expect(panes.locator('section')).toHaveCount(3)
@@ -235,4 +235,13 @@ test('in a rebase, ours is what is being rebased onto', async ({ page }) => {
   await expect(panes.locator('section.ours .whose')).toHaveText('main')
   await expect(panes.locator('section.theirs .whose')).toHaveText('feature/metric-units')
   await expect(page.getByRole('complementary', { name: 'Files in this rebase' })).toBeVisible()
+})
+
+test('a side’s credit says when it looked past a skipped commit, and follows blame’s switch', async ({ page }) => {
+  const past = { ...scenario(), responses: { ...scenario().responses, ConflictOrigin: { commit: 'a'.repeat(40), author: 'Maya Okafor', subject: 'Show wind in knots', past: true } } }
+  await open(page, 'conflictView', past)
+  await expect(page.locator('section.ours .origin')).toHaveText('Maya Okafor (past a skipped commit) · Show wind in knots')
+  await page.evaluate(() => localStorage.setItem('gitrevenge.blameSkip:/r', 'off'))
+  await open(page, 'conflictView', past)
+  await expect.poll(async () => (await calls(page, 'ConflictOrigin')).map((c) => c.at(-1))).toContain(false)
 })

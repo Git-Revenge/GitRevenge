@@ -60,7 +60,7 @@ func TestBlameInAPartialCloneAsksFirst(t *testing.T) {
 		t.Fatalf("needs = %+v", needs)
 	}
 	// Without asking, blame downloads nothing and says why.
-	_, err = a.Blame(path, "notes.txt", "")
+	_, err = a.Blame(path, "notes.txt", "", true)
 	if ue := userError(""); !errors.As(err, &ue) || !strings.Contains(err.Error(), "never downloaded") {
 		t.Fatalf("blame = %v", err)
 	}
@@ -70,7 +70,7 @@ func TestBlameInAPartialCloneAsksFirst(t *testing.T) {
 	if needs, _ := a.BlameNeeds(path, "notes.txt", ""); len(needs.Missing) != 0 {
 		t.Fatalf("after the download: %+v", needs)
 	}
-	lines, err := a.Blame(path, "notes.txt", "")
+	lines, err := a.Blame(path, "notes.txt", "", true)
 	if err != nil || len(lines) != 1 {
 		t.Fatalf("blame after the download = %v, %v", lines, err)
 	}

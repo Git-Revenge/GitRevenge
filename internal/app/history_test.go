@@ -1,8 +1,10 @@
 package app
 
 import (
+	"slices"
 	"testing"
 
+	"github.com/git-revenge/gitrevenge/internal/git"
 	"github.com/git-revenge/gitrevenge/internal/gittest"
 )
 
@@ -19,9 +21,49 @@ func TestHistoryAndBlameBindings(t *testing.T) {
 	if err != nil || len(hist) != 2 || hist[0].Subject != "second" || res.Stop != nil {
 		t.Fatalf("history = %+v, %v", hist, err)
 	}
-	lines, err := a.Blame(tab.Path, "a.txt", "")
+	lines, err := a.Blame(tab.Path, "a.txt", "", true)
 	if err != nil || len(lines) != 2 || lines[1].Summary != "second" {
 		t.Fatalf("blame = %+v, %v", lines, err)
+	}
+}
+
+// #1403: the lists of commits to skip, what they leave on the track, and which commit a line
+// was credited past.
+func TestBlameSkips(t *testing.T) {
+	t.Parallel()
+	a := newTestApp(t)
+	fx := gittest.New(t)
+	first := fx.CommitFile("a.txt", "one\ntwo\n", "first")
+	format := fx.CommitFile("a.txt", "  one\n  two\n", "format")
+	fx.CommitFile("b.txt", "b\n", "elsewhere")
+	tab, _ := a.OpenRepo(fx.Dir)
+
+	list, err := a.BlameSkips(tab.Path)
+	if err != nil || list.Commits != 0 || list.Files == nil || list.Problems == nil {
+		t.Errorf("no list: %+v, %v", list, err)
+	}
+	if track, err := a.BlameTrack(tab.Path, "a.txt", ""); err != nil || track.Skipped == nil || len(track.Skipped) != 0 {
+		t.Errorf("no list: track %+v, %v", track, err)
+	}
+
+	fx.WriteFile(git.SkipFile, format+"\nshort\n")
+	list, err = a.BlameSkips(tab.Path)
+	if err != nil || list.Commits != 1 || len(list.Problems) != 1 || list.Problems[0].Line != 2 {
+		t.Errorf("a list with a bad line: %+v, %v", list, err)
+	}
+	if track, _ := a.BlameTrack(tab.Path, "a.txt", ""); !slices.Equal(track.Skipped, []string{format}) {
+		t.Errorf("track skips %v, want %s", track.Skipped, format)
+	}
+	// Only the lines asked for, at the skipped version itself.
+	step, err := a.BlameStep(tab.Path, "a.txt", format, []git.BlameRange{{From: 2, To: 2}}, true)
+	if err != nil || len(step) != 1 || step[0].Commit != first || !step[0].Past {
+		t.Errorf("step = %+v, %v; want %s, past", step, err, first)
+	}
+	if by, err := a.BlameSkipped(tab.Path, "a.txt", "", 2); err != nil || by.Commit != format || by.Summary != "format" {
+		t.Errorf("skipped at line 2: %+v, %v; want %s", by, err, format)
+	}
+	if _, err := a.BlameSkipped(tab.Path, "a.txt", "", 0); err == nil {
+		t.Error("line 0 isn't a line")
 	}
 }
 

@@ -17,6 +17,7 @@
   import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { openInBrowser } from '../native'
+  import { loadSkip } from './skips'
   import { session } from '../session.svelte'
   import { toasts } from '../toasts.svelte'
   import Icon from '../ui/Icon.svelte'
@@ -256,7 +257,7 @@
       const lines = placeLines(side === 'ours' ? c.ours.text : side === 'theirs' ? c.theirs.text : c.base.text, parsed, i, side)
       origins[key] = null
       if (!lines) continue
-      void ConflictOrigin(path, file, side, lines.start, lines.end)
+      void ConflictOrigin(path, file, side, lines.start, lines.end, loadSkip(path, localStorage))
         .then((o) => {
           if (o?.commit) origins[key] = o
         })
@@ -470,7 +471,7 @@
                 <pre>{#each pane.tokens as line, n (n)}<span class={['ln', n >= pane.from && n < pane.to && 'own']}><span class="n">{pane.first + n}</span><span class="t">{#each line as t, k (k)}<span class={[t.cls, t.mark && 'changed']}>{t.text}</span>{/each}</span>
 </span>{/each}{#if pane.from === pane.to}<span class="ln none"><span class="n"></span><span class="t">nothing here on this side</span>
 </span>{/if}</pre>
-                <p class="origin">{#if origin}{origin.author} · {origin.subject}{:else}&nbsp;{/if}</p>
+                <p class="origin">{#if origin}{origin.author}{origin.past ? ' (past a skipped commit)' : ''} · {origin.subject}{:else}&nbsp;{/if}</p>
               </section>
             {/each}
           </div>

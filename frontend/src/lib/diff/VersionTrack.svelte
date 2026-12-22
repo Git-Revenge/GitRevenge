@@ -15,6 +15,7 @@
     onCarryOn,
     onReveal,
     way = 'who',
+    skipping = false,
     onWay,
     onRestore,
   }: {
@@ -30,6 +31,8 @@
     onReveal?: (commit: string) => void
     /** How the version is read (#1080), and how to read it another way. */
     way?: ReadWay
+    /** Whether blame looks past the versions marked skipped (#1403). */
+    skipping?: boolean
     onWay?: (way: ReadWay) => void
     /** Restores the version shown into the working tree (#1082): offered for a commit. */
     onRestore?: () => void
@@ -41,7 +44,7 @@
   let last = $derived(steps.length - 1)
   let label = $derived(stepLabel(at, steps))
   /** What a screen reader says the handle is at. */
-  let valueText = $derived(step ? (step.id ? `${label}: ${step.subject}, ${step.author}, ${formatTime(step.time)}` : label) : '')
+  let valueText = $derived(step ? (step.id ? `${label}: ${step.subject}, ${step.author}, ${formatTime(step.time)}${skipping && step.skipped ? ', skipped in blame' : ''}` : label) : '')
   /** [ and ] on the handle too: the view's own keys skip a focused input, as typing. */
   function stepKey(e: KeyboardEvent) {
     if (e.ctrlKey || e.metaKey || e.altKey || (e.key !== '[' && e.key !== ']')) return
@@ -60,7 +63,7 @@
       {#if step.id}
         <span class="by">
           <button class="sha" onclick={() => onReveal?.(step.id)} title="Show in graph">{step.id.slice(0, 7)}</button>
-          · {step.author} · {formatTime(step.time)} · <span class="mono">{churnText(step, at === 0)}</span>
+          · {step.author} · {formatTime(step.time)} · <span class="mono">{churnText(step, at === 0)}</span>{#if skipping && step.skipped}&nbsp;· <em>skipped in blame</em>{/if}
         </span>
         {#if onRestore && !step.binary}<button class="btn sm quiet restore" onclick={onRestore} title="Write this version into the working tree, as a change to commit or throw away"><Icon name="history" size={13} />Restore this version</button>{/if}
       {/if}
@@ -79,7 +82,7 @@
       {/if}
       <span class="line" aria-hidden="true"></span>
       {#each steps as s, i (s.id || 'worktree')}
-        <span class="mark" class:here={i === at} class:tree={!s.id} style:left={left(i)} style:height="{markHeight(s)}px" style:background={markColor(s)} aria-hidden="true"></span>
+        <span class="mark" class:here={i === at} class:tree={!s.id} class:skipped={skipping && s.skipped} style:--mark={markColor(s)} style:left={left(i)} style:height="{markHeight(s)}px" style:background={markColor(s)} aria-hidden="true"></span>
       {/each}
       <input type="range" min="0" max={last} step="1" value={at} oninput={(e) => onAt(Number(e.currentTarget.value))} onkeydown={stepKey} aria-label="Version of the file" aria-valuetext={valueText} />
     </div>
@@ -210,6 +213,15 @@
     width: 4px;
     margin-left: -2px;
     opacity: 1;
+  }
+
+  /* Blame looks past it: hollow, in its author's colour. */
+  .mark.skipped {
+    width: 5px;
+    margin-left: -2.5px;
+    background: transparent !important;
+    border: 1px solid var(--mark);
+    box-sizing: border-box;
   }
 
   /* The work tree isn't a commit: a hollow mark. */

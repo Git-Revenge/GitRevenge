@@ -160,10 +160,10 @@ export function Bisect(path: string): $CancellablePromise<$models.BisectInfo> {
  * Blame attributes each line of file at rev ("" for the work tree) to a commit. Asking for
  * another blame stops this one, which then answers with nothing. In a partial clone it
  * downloads nothing: BlameNeeds says what it would need, and the view asks before
- * BlameDownloading (#1003).
+ * BlameDownloading (#1003). With skip it looks past the commits BlameSkips counts (#1403).
  */
-export function Blame(path: string, file: string, rev: string): $CancellablePromise<git$0.BlameLine[] | null> {
-    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.Blame", path, file, rev);
+export function Blame(path: string, file: string, rev: string, skip: boolean): $CancellablePromise<git$0.BlameLine[] | null> {
+    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.Blame", path, file, rev, skip);
 }
 
 /**
@@ -180,8 +180,8 @@ export function BlameBlock(path: string, file: string, commit: string, $from: nu
  * still lacks: for after the view has asked, and the versions BlameNeeds named have come in
  * one download.
  */
-export function BlameDownloading(path: string, file: string, rev: string): $CancellablePromise<git$0.BlameLine[] | null> {
-    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.BlameDownloading", path, file, rev);
+export function BlameDownloading(path: string, file: string, rev: string, skip: boolean): $CancellablePromise<git$0.BlameLine[] | null> {
+    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.BlameDownloading", path, file, rev, skip);
 }
 
 /**
@@ -195,13 +195,32 @@ export function BlameNeeds(path: string, file: string, rev: string): $Cancellabl
 }
 
 /**
+ * BlameSkipped names the commit blame looked past at one line of file at rev ("" for the work
+ * tree): the line's blame with nothing skipped. git marks such a line, but doesn't say which
+ * commit it was. Asking about another line stops this one, which then answers with nothing.
+ */
+export function BlameSkipped(path: string, file: string, rev: string, line: number): $CancellablePromise<git$0.BlameLine> {
+    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.BlameSkipped", path, file, rev, line);
+}
+
+/**
+ * BlameSkips is the commits the project, or its config, lists for blame to look past, and what's
+ * wrong with the lists (#1403). An old version is blamed with today's lists too: a project lists
+ * a formatter's run after making it.
+ */
+export function BlameSkips(path: string): $CancellablePromise<git$0.SkipList> {
+    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.BlameSkips", path);
+}
+
+/**
  * BlameStep blames file at one of the track's versions (#1079): every line, or with ranges
  * only those, which the view asks for when it works out the rest from a version next to it.
  * Asking for another step stops this one, which then answers with nothing; the view's own
  * blame goes on. It downloads nothing: in a partial clone, a version it lacks is an error.
+ * skip looks past the commits BlameSkips counts, as in Blame.
  */
-export function BlameStep(path: string, file: string, commit: string, ranges: git$0.BlameRange[] | null): $CancellablePromise<git$0.BlameLine[] | null> {
-    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.BlameStep", path, file, commit, ranges);
+export function BlameStep(path: string, file: string, commit: string, ranges: git$0.BlameRange[] | null, skip: boolean): $CancellablePromise<git$0.BlameLine[] | null> {
+    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.BlameStep", path, file, commit, ranges, skip);
 }
 
 /**
@@ -547,10 +566,10 @@ export function ConflictFile(path: string, file: string): $CancellablePromise<gi
 /**
  * ConflictOrigin names the commit that last changed lines start to end (1-based, inclusive)
  * of file on one side of the conflict: "ours", "base" or "theirs". Its Commit is "" when
- * there's nothing to name.
+ * there's nothing to name. With skip it looks past the commits BlameSkips counts (#1403).
  */
-export function ConflictOrigin(path: string, file: string, side: string, start: number, end: number): $CancellablePromise<git$0.PlaceOrigin> {
-    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.ConflictOrigin", path, file, side, start, end);
+export function ConflictOrigin(path: string, file: string, side: string, start: number, end: number, skip: boolean): $CancellablePromise<git$0.PlaceOrigin> {
+    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.ConflictOrigin", path, file, side, start, end, skip);
 }
 
 /**

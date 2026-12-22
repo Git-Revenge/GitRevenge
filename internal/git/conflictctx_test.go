@@ -34,30 +34,30 @@ func TestPlaceOriginNamesWhoLastChangedEachSide(t *testing.T) {
 	gitDir := fx.Path(".git")
 
 	for side, want := range map[string]string{"ours": "Change two on main", "theirs": "Change two on topic", "base": "Add the file"} {
-		o, err := repo.PlaceOrigin(ctx, gitDir, "f.txt", side, 2, 2)
+		o, err := repo.PlaceOrigin(ctx, gitDir, "f.txt", side, 2, 2, SkipList{})
 		if err != nil || o.Subject != want || o.Author == "" || !IsCommitID(o.Commit) {
 			t.Errorf("%s: origin = %+v, %v; want %q", side, o, err, want)
 		}
 	}
 	// A list of commits to skip that git can't read doesn't hide who (#1403).
 	fx.Git("config", "blame.ignoreRevsFile", "no-such-list")
-	if o, _ := repo.PlaceOrigin(ctx, gitDir, "f.txt", "ours", 2, 2); o.Subject != "Change two on main" {
+	if o, _ := repo.PlaceOrigin(ctx, gitDir, "f.txt", "ours", 2, 2, must(repo.SkipList(ctx))); o.Subject != "Change two on main" {
 		t.Errorf("with an unreadable skip list: %+v", o)
 	}
 	fx.Git("config", "--unset", "blame.ignoreRevsFile")
 	// Line one was never touched after the file was added, on either side.
-	if o, _ := repo.PlaceOrigin(ctx, gitDir, "f.txt", "theirs", 1, 1); o.Subject != "Add the file" {
+	if o, _ := repo.PlaceOrigin(ctx, gitDir, "f.txt", "theirs", 1, 1, SkipList{}); o.Subject != "Add the file" {
 		t.Errorf("line 1 on theirs: %+v", o)
 	}
 	// A range of several lines names the newest commit among them.
-	if o, _ := repo.PlaceOrigin(ctx, gitDir, "f.txt", "ours", 1, 3); o.Subject != "Change two on main" {
+	if o, _ := repo.PlaceOrigin(ctx, gitDir, "f.txt", "ours", 1, 3, SkipList{}); o.Subject != "Change two on main" {
 		t.Errorf("lines 1-3 on ours: %+v", o)
 	}
 	// Lines the side doesn't have, a file it doesn't have, and no range at all: nothing to say.
 	for _, o := range []PlaceOrigin{
-		must(repo.PlaceOrigin(ctx, gitDir, "f.txt", "ours", 40, 41)),
-		must(repo.PlaceOrigin(ctx, gitDir, "clean.txt", "ours", 1, 1)),
-		must(repo.PlaceOrigin(ctx, gitDir, "f.txt", "ours", 0, 0)),
+		must(repo.PlaceOrigin(ctx, gitDir, "f.txt", "ours", 40, 41, SkipList{})),
+		must(repo.PlaceOrigin(ctx, gitDir, "clean.txt", "ours", 1, 1, SkipList{})),
+		must(repo.PlaceOrigin(ctx, gitDir, "f.txt", "ours", 0, 0, SkipList{})),
 	} {
 		if o != (PlaceOrigin{}) {
 			t.Errorf("expected no origin, got %+v", o)
@@ -65,7 +65,43 @@ func TestPlaceOriginNamesWhoLastChangedEachSide(t *testing.T) {
 	}
 }
 
-func must(o PlaceOrigin, err error) PlaceOrigin {
+// A side's credit looks past the commits on the skip list (#1403).
+func TestPlaceOriginLooksPastSkippedCommits(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	fx := gittest.New(t)
+	fx.CommitFile("f.txt", "one\ntwo\nthree\n", "Add the file")
+	fx.Branch("topic")
+	fx.CommitFile("f.txt", "one\ntwo theirs\nthree\n", "Change two on topic")
+	fx.Checkout("main")
+	format := fx.CommitFile("f.txt", "one\n  two\nbrand new\nthree\n", "Run the formatter")
+	fx.WriteFile(SkipFile, format+"\n")
+	if _, err := fx.TryGit("merge", "topic"); err == nil {
+		t.Fatal("expected a merge conflict")
+	}
+	repo := OpenRepo(newTestRunner(t), fx.Dir)
+	skip := must(repo.SkipList(ctx))
+	for _, c := range []struct {
+		name       string
+		start, end int
+		skip       SkipList
+		want       string
+		past       bool
+	}{
+		{"nothing skipped", 2, 3, SkipList{}, "Run the formatter", false},
+		{"a line it changed", 2, 2, skip, "Add the file", true},
+		{"a line it added too", 2, 3, skip, "Add the file", true},
+		{"only a line it added", 3, 3, skip, "Run the formatter", false},
+		{"a line it left alone", 1, 1, skip, "Add the file", false},
+	} {
+		o, err := repo.PlaceOrigin(ctx, fx.Path(".git"), "f.txt", "ours", c.start, c.end, c.skip)
+		if err != nil || o.Subject != c.want || o.Past != c.past {
+			t.Errorf("%s: %+v, %v; want %q, past %v", c.name, o, err, c.want, c.past)
+		}
+	}
+}
+
+func must[T any](o T, err error) T {
 	if err != nil {
 		panic(err)
 	}
@@ -85,7 +121,7 @@ func TestPlaceOriginDuringARebaseAndWithNothingInProgress(t *testing.T) {
 	ctx := context.Background()
 	gitDir := fx.Path(".git")
 
-	if o, err := repo.PlaceOrigin(ctx, gitDir, "f.txt", "ours", 2, 2); err != nil || o != (PlaceOrigin{}) {
+	if o, err := repo.PlaceOrigin(ctx, gitDir, "f.txt", "ours", 2, 2, SkipList{}); err != nil || o != (PlaceOrigin{}) {
 		t.Fatalf("with nothing in progress: %+v, %v", o, err)
 	}
 	if _, err := fx.TryGit("rebase", "main"); err == nil {
@@ -93,7 +129,7 @@ func TestPlaceOriginDuringARebaseAndWithNothingInProgress(t *testing.T) {
 	}
 	// In a rebase git's "ours" is what's being rebased onto, and "theirs" the commit replayed.
 	for side, want := range map[string]string{"ours": "Change two on main", "theirs": "Change two on topic", "base": "Add the file"} {
-		if o, err := repo.PlaceOrigin(ctx, gitDir, "f.txt", side, 2, 2); err != nil || o.Subject != want {
+		if o, err := repo.PlaceOrigin(ctx, gitDir, "f.txt", side, 2, 2, SkipList{}); err != nil || o.Subject != want {
 			t.Errorf("%s: origin = %+v, %v; want %q", side, o, err, want)
 		}
 	}

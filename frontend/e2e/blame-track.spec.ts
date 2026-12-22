@@ -128,7 +128,7 @@ test.describe('who wrote each line, at any version', () => {
     await expect(code(page)).toHaveCount(3)
     await track(page).getByRole('button', { name: 'The version before' }).click()
     await expect(who(page)).toHaveText(['aaaaaaa', 'bbbbbbb'])
-    expect(await calls(page, 'BlameStep')).toEqual([['/r', 'a.txt', B, [{ from: 2, to: 2 }]]])
+    expect(await calls(page, 'BlameStep')).toEqual([['/r', 'a.txt', B, [{ from: 2, to: 2 }], true]])
   })
 
   test('a version with no neighbour read is blamed whole once the handle rests, and the next step forward from it needs nothing', async ({ page }) => {
@@ -138,7 +138,7 @@ test.describe('who wrote each line, at any version', () => {
     await slider(page).focus()
     await page.keyboard.press('Home')
     await expect(who(page)).toHaveText(['aaaaaaa'])
-    expect(await calls(page, 'BlameStep')).toEqual([['/r', 'a.txt', A, []]])
+    expect(await calls(page, 'BlameStep')).toEqual([['/r', 'a.txt', A, [], true]])
     await page.keyboard.press('ArrowRight')
     await expect(track(page)).toContainText('Version 2 of 3')
     await expect(who(page)).toHaveText(['aaaaaaa', 'bbbbbbb'])
@@ -367,7 +367,7 @@ test('a commit’s file menu blames it at that commit', async ({ page }) => {
   await page.keyboard.press('Escape')
   await page.locator('.files .file-row', { hasText: 'sms.js' }).click({ button: 'right' })
   await page.getByRole('menu').getByRole('menuitem', { name: 'Blame at this commit' }).click()
-  await expect.poll(() => calls(page, 'Blame')).toEqual([['/r', 'src/alerts/sms.js', row0]])
+  await expect.poll(() => calls(page, 'Blame')).toEqual([['/r', 'src/alerts/sms.js', row0, true]])
 })
 
 // #1172: what a version changed is brought into view, from the start when blamed at a commit.

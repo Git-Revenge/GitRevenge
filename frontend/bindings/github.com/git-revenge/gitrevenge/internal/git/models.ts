@@ -145,6 +145,14 @@ export interface BlameLine {
      * older, from history the clone didn't fetch.
      */
     "edge"?: boolean;
+
+    /**
+     * Past means a commit on the skip list changed the line, and Commit is git's best match for
+     * who had it before (#1403). Added means a commit on the list, Commit, brought the line in,
+     * so there's no one earlier to credit.
+     */
+    "past"?: boolean;
+    "added"?: boolean;
 }
 
 /**
@@ -1400,6 +1408,12 @@ export interface PlaceOrigin {
     "commit": string;
     "author": string;
     "subject": string;
+
+    /**
+     * Past means a commit on the skip list changed the lines since, and this is git's best
+     * match for who had them before (#1403).
+     */
+    "past"?: boolean;
 }
 
 /**
@@ -1917,6 +1931,52 @@ export interface Signing {
      */
     "format": string;
     "key": string;
+}
+
+/**
+ * SkipList is the commits blame looks past. The zero SkipList is none.
+ */
+export interface SkipList {
+    /**
+     * Commits counts them.
+     */
+    "commits": number;
+
+    /**
+     * Files are the lists they come from, as the project or its config names them.
+     */
+    "files": string[] | null;
+
+    /**
+     * Problems are what couldn't be used, at most one for each list.
+     */
+    "problems": SkipProblem[] | null;
+}
+
+/**
+ * SkipProblem is why some or all of a list isn't used.
+ */
+export interface SkipProblem {
+    "file": string;
+
+    /**
+     * Setting says blame.ignoreRevsFile names the list; otherwise it's the project's SkipFile.
+     */
+    "setting"?: boolean;
+
+    /**
+     * Kind is "line" (a line that's no full commit ID), "missing", "link", "large" or
+     * "unreadable". All but "line" leave out the whole list.
+     */
+    "kind": string;
+
+    /**
+     * Line, Text and More are a "line" problem's: the first such line, counting from 1, what
+     * it says, and how many more there are.
+     */
+    "line"?: number;
+    "text"?: string;
+    "more"?: number;
 }
 
 /**

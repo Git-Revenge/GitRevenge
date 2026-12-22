@@ -6,10 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Blame looks past the commits a project lists in `.git-blame-ignore-revs`, such as a formatter's run, with every version of git, and past those in the files `blame.ignoreRevsFile` names. A mark beside a line says that a listed commit changed it or added it, and pressing the mark names that commit. **Skip commits**, at the top of the blame view, turns this off and on. A line of the list that isn't a full commit ID is left out, and a notice says which. The track through a file's versions, **Rewind these lines** and who last changed each side of a conflict follow the same list. (#1403)
+
 ### Fixed
 
 - The data diagram no longer draws `null` for values it has folded away. A folded object or list keeps its count, such as `{3 keys}`, and is marked with three dots, and nothing inside it is drawn until it's unfolded. The false `null`s showed beside changed and found rows, and in lists of objects. (#1411, #1412)
-- Blame works in a repository whose list of commits to skip can't be read. Git 2.98 reads `.git-blame-ignore-revs` by itself, and one shortened or mistyped ID in it stopped blame for every file. So did a `blame.ignoreRevsFile` that's missing or broken, on any version of git. Blame now leaves the lists out when git can't read one. (#1403, #1413)
+- Blame works in a repository whose list of commits to skip can't be read. Git 2.98 reads `.git-blame-ignore-revs` by itself, and one shortened or mistyped ID in it stopped blame for every file. So did a `blame.ignoreRevsFile` that's missing or broken, on any version of git. Blame now shows all the same. (#1403, #1413)
 
 ### Security
 

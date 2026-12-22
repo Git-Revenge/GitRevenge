@@ -1,11 +1,12 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import Icon from '../ui/Icon.svelte'
-  import { Blame, BlameBlock, BlameDownloading, BlameNeeds, BlameStep, BlameTrack, CancelDownload, DownloadFiles, FileDiff, RestoreBlock, RestorePlan, RestoreVersion, UndoRestore } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import { Blame, BlameBlock, BlameDownloading, BlameNeeds, BlameSkipped, BlameSkips, BlameStep, BlameTrack, CancelDownload, DownloadFiles, FileDiff, RestoreBlock, RestorePlan, RestoreVersion, UndoRestore } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import RestoreDialog from './RestoreDialog.svelte'
   import BlockPanel from './BlockPanel.svelte'
   import VersionTrack from './VersionTrack.svelte'
-  import { ageBucket, blameBackward, blameForward, changedLines, changeRows, fillBlame, loadWay, saveWay, stepIndex, textLines, trackSteps, type Blamed, type ReadWay, type Step } from './track'
+  import { dismissProblem, freshProblems, inRepository, loadSkip, problemText, saveSkip, skipTitle } from './skips'
+  import { ageBucket, blameBackward, blameForward, blameForwardSkipped, changedLines, changeRows, fillBlame, loadWay, saveWay, stepIndex, textLines, trackSteps, type Blamed, type ReadWay, type Step } from './track'
   import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { errorText } from '../errors'
@@ -55,6 +56,71 @@
     for (const l of [...(lines ?? []), ...(olderBlame ?? [])]) if (!(l.commit in m)) m[l.commit] = n++
     return m
   })
+
+  // The commits the project lists for blame to look past (#1403), such as a formatter's run: how
+  // many there are, what's wrong with the lists, and whether they're skipped here.
+  let skips = $state<git.SkipList | null>(null)
+  let skipping = $state(loadSkip(untrack(() => path), localStorage))
+  let problems = $state<git.SkipProblem[]>([])
+  /** The line whose skipped commit is being named, and the commit once it's known. */
+  let passed = $state<{ line: number; added: boolean; by: git.BlameLine | null; problem: string } | null>(null)
+
+  $effect(() => {
+    const p = path
+    void reloads
+    void BlameSkips(p)
+      .then((list) => {
+        if (p !== path || !list) return
+        skips = list
+        problems = freshProblems(list.problems ?? [], p, localStorage)
+      })
+      .catch(() => {
+        // The lists are extra: blame says what's wrong if it can't run.
+      })
+  })
+
+  /** Skips the listed commits, or stops: who wrote each line is read again, at every version. */
+  async function toggleSkip() {
+    const on = !skipping
+    skipping = on
+    saveSkip(path, on, localStorage)
+    passed = null
+    blameOf.clear()
+    olderBlame = null
+    if (!newest && older?.kind === 'text') settle(at)
+    if (!lines) return
+    const [f, r] = [file, rev]
+    const res = await session.run(() => Blame(path, f, r, on))
+    if (!res || f !== file || r !== rev || on !== skipping) return
+    // The text is the same, so its colours stay as they are.
+    if (res.length === lines?.length) lines = res
+    else await show(f, res)
+  }
+
+  function dismiss(p: git.SkipProblem) {
+    dismissProblem(p, skips?.problems ?? [], path, localStorage)
+    problems = problems.filter((x) => x !== p)
+  }
+
+  /** Names the commit skipped at a marked line of the version shown, or puts its name away. */
+  async function askPassed(l: Blamed, line: number) {
+    if (passed?.line === line) {
+      passed = null
+      return
+    }
+    // One that added the line has it still. git only marks a line it looked past.
+    const mine = { line, added: !!l.added, by: l.added ? ({ ...l } as git.BlameLine) : null, problem: '' }
+    passed = mine
+    if (l.added) return
+    const [f, r] = [file, rev]
+    const still = () => f === file && r === rev && passed?.line === line && !passed.by
+    try {
+      const by = await BlameSkipped(path, f, newest ? r : (steps[at]?.id ?? ''), line)
+      if (still() && by?.commit) passed = { ...mine, by }
+    } catch (err) {
+      if (still()) passed = { ...mine, problem: errorText(err) }
+    }
+  }
 
   // In a partial clone, blame reads versions that were never downloaded: it asks first, and
   // they come in one download (#1003). Git would fetch them one at a time.
@@ -295,7 +361,7 @@
   // Who wrote each line at an older version (#1079): read once the handle has settled, never
   // on each step of a drag, and kept, so going back to one is instant. A version next to one
   // already read is worked out from it: forward with no git at all, back with git blame of
-  // only the lines the step changed.
+  // only the lines the step changed. So is a version blame skips, whose lines aren't its own.
   /** Each version's blame, by commit ("" for the work tree), and its change against the one
    * before, from FileDiff. Plain maps: what shows is olderBlame. */
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
@@ -303,6 +369,8 @@
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   const blocksOf = new Map<string, { oldStart: number; oldEnd: number; newStart: number; newEnd: number }[]>()
   let olderBlame = $state<Blamed[] | null>(null)
+  /** Whether the version shown has marks, and so a column for them. */
+  let marked = $derived(((newest ? lines : olderBlame) ?? []).some((l) => l.past || l.added))
   let settleTimer: ReturnType<typeof setTimeout> | undefined
   /** How long the handle has to rest on a version before its blame is read. */
   const SETTLE_MS = 250
@@ -332,29 +400,32 @@
   }
 
   async function blameAt(i: number) {
-    const [f, r] = [file, rev]
+    const [f, r, skip] = [file, rev, skipping]
     const s = steps[i]
     const view = older
     if (!s || !view || view.at !== i || view.kind !== 'text') return
-    const still = () => f === file && r === rev && at === i && older?.at === i
+    const still = () => f === file && r === rev && skip === skipping && at === i && older?.at === i
     let got: Blamed[] | null = blameOf.get(s.id) ?? null
     try {
       const before = i > 0 ? blameOf.get(steps[i - 1].id) : undefined
       const after = i < steps.length - 1 ? blameOf.get(steps[i + 1].id) : undefined
       // The work tree, after a home at a commit, is blamed as it is: its own lines have no commit.
-      if (!got && !s.id && still()) got = await Blame(path, file, '')
-      if (!got && s.id && before && !s.merge) got = blameForward(before, blocksOf.get(s.id) ?? [], view.lines, s)
+      if (!got && !s.id && still()) got = await Blame(path, file, '', skip)
+      const asked = async (part: ReturnType<typeof blameBackward>) => (part && still() ? fillBlame(part.known, part.ranges.length ? ((await BlameStep(path, file, s.id, part.ranges, skip)) ?? []) : []) : null)
+      if (!got && s.id && before && !s.merge) {
+        const blocks = blocksOf.get(s.id) ?? []
+        got = skip && s.skipped ? await asked(blameForwardSkipped(before, blocks, view.lines.length)) : blameForward(before, blocks, view.lines, s)
+      }
       if (!got && s.id && after) {
         const blocks = await blocksAt(i + 1)
-        const back = blocks && blameBackward(after, blocks, view.lines.length)
-        if (back && still()) got = back.ranges.length ? fillBlame(back.known, (await BlameStep(path, file, s.id, back.ranges)) ?? []) : fillBlame(back.known, [])
+        got = await asked(blocks && blameBackward(after, blocks, view.lines.length))
       }
-      if (!got && s.id && still()) got = await BlameStep(path, file, s.id, [])
+      if (!got && s.id && still()) got = await BlameStep(path, file, s.id, [], skip)
     } catch {
       // Not downloaded, or git failed: the text stands without who wrote it.
       got = null
     }
-    if (!got || got.length !== view.lines.length) return
+    if (!got || got.length !== view.lines.length || skip !== skipping) return
     keep(s.id, got)
     if (still()) olderBlame = got
   }
@@ -390,14 +461,27 @@
   function goTo(i: number) {
     if (!steps.length) return
     at = Math.max(0, Math.min(steps.length - 1, i))
+    passed = null
     stepped = true
     want = at
     if (!newest) void readSteps()
   }
 
+  /** What the newest version changed, when blame skips it (#1403): its lines are credited to
+   * others, so only its change says which they are. */
+  let newestSkipped = $state<{ id: string; lines: Set<number> } | null>(null)
+  $effect(() => {
+    const s = steps[home]
+    if (!skipping || !s?.skipped || newestSkipped?.id === s.id) return
+    void blocksAt(home).then((blocks) => {
+      if (blocks && steps[home]?.id === s.id) newestSkipped = { id: s.id, lines: changedLines(blocks) }
+    })
+  })
+
   /** The lines the newest step changed: the newest commit's, or those not committed yet. */
   let newestChanged = $derived.by(() => {
     const s = steps[home]
+    if (skipping && s?.skipped && newestSkipped?.id === s.id) return newestSkipped.lines
     // Made afresh each time and never changed after: nothing watches it change.
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const out = new Set<number>()
@@ -450,6 +534,7 @@
     const [f, r] = [file, rev]
     void reloads
     lines = null
+    passed = null
     ask = null
     failed = ''
     void (async () => {
@@ -459,8 +544,10 @@
         ask = { versions: needs.versions, missing: needs.missing }
         return
       }
-      const res = await session.run(() => Blame(path, f, r))
-      if (f === file && r === rev) await show(f, res)
+      // Turning skipping on or off reads it again by itself, keeping what shows till then.
+      const skip = untrack(() => skipping)
+      const res = await session.run(() => Blame(path, f, r, skip))
+      if (f === file && r === rev && skip === skipping) await show(f, res)
     })()
   })
 
@@ -475,7 +562,7 @@
       await DownloadFiles(path, mine, want)
       // Anything blame still finds missing, such as a version from before a rename, it may
       // fetch now: the person said to download.
-      const res = await BlameDownloading(path, f, r)
+      const res = await BlameDownloading(path, f, r, skipping)
       if (f !== file || r !== rev) return
       ask = null
       await show(f, res)
@@ -495,6 +582,7 @@
 
   provideCommands(() => [
     wrapCommand(),
+    ...(skips?.commits ? [{ id: 'blame.skip', group: 'Blame', title: skipping ? 'Blame every commit, the listed ones too' : 'Skip the listed commits in blame', keywords: 'blame ignore revs formatter skip git-blame-ignore-revs', run: () => void toggleSkip() }] : []),
     ...(steps.length > 1
       ? [
           { id: 'blame.older', group: 'Blame', title: 'The version before', keywords: 'blame history older earlier previous track', shortcut: '[', run: () => goTo(at - 1) },
@@ -527,7 +615,10 @@
       {:else}
         <span class="who-when">
           <button class="sha" onclick={() => onReveal(l.commit)} title="{l.summary}&#10;Show in graph">{l.commit.slice(0, 7)}</button>
-          {#if l.edge}
+          {#if l.added}
+            <!-- A skipped commit brought the line in (#1403): it's no one's before that. -->
+            <span class="who before" title="{l.summary}, {l.author}, {formatTime(l.time)}">skipped, nothing earlier</span>
+          {:else if l.edge}
             <!-- A shallow clone's edge (#1006): written there or earlier, in history it hasn't got. -->
             <span class="who before" title="This clone's history stops at {l.commit.slice(0, 7)}: these lines are as old as it, or older">before {day(l.time)}</span>
           {:else}
@@ -541,6 +632,18 @@
   </td>
 {/snippet}
 
+<!-- A line a skipped commit had a part in says so, beside its number (#1403). -->
+{#snippet mark(l: Blamed | undefined, n: number)}
+  {#if marked}
+    <td class="mark-cell">
+      {#if l?.past || l?.added}
+        {@const said = l.added ? 'Added by a skipped commit' : 'Credited past a skipped commit'}
+        <button class="skip-mark" class:added={l.added} onclick={() => askPassed(l, n)} aria-expanded={passed?.line === n} aria-label="Line {n}: {said.toLowerCase()}. Say which" title={said}><Icon name={l.added ? 'ring' : 'hop'} size={14} /></button>
+      {/if}
+    </td>
+  {/if}
+{/snippet}
+
 <div class="blame">
   <header class="view-head">
     <button class="btn quiet" onclick={onClose} title="Back"><Icon name="back" />Back</button>
@@ -548,6 +651,9 @@
     <span class="view-file" title={file}>{file}</span>
     {#if rev}<span class="meta">at {rev.slice(0, 7)}</span>{/if}
     <span class="spacer"></span>
+    {#if skips?.commits}
+      <button class="btn quiet" aria-pressed={skipping} onclick={toggleSkip} title={skipTitle(skips, skipping)}><Icon name="hop" />Skip commits</button>
+    {/if}
     <button class="btn quiet" aria-pressed={wrap.on} onclick={toggleWrap} title="Wrap long lines ({formatShortcut('Alt+Z')})"
       ><Icon name="wrap" />Wrap</button
     >
@@ -556,7 +662,7 @@
     <button class="btn quiet icon" aria-label={editorSaid} title={editorSaid} onclick={() => void openInEditor(path, writeAs || file, editorLine)}><Icon name="edit" /></button>
   </header>
   {#if steps.length > 1 && !ask}
-    <VersionTrack {steps} {at} onAt={goTo} {renamedFrom} onCarryOn={carryOn} {onReveal} {way} onWay={setWay} onRestore={steps[at]?.id ? askVersion : undefined} />
+    <VersionTrack {steps} {at} {skipping} onAt={goTo} {renamedFrom} onCarryOn={carryOn} {onReveal} {way} onWay={setWay} onRestore={steps[at]?.id ? askVersion : undefined} />
   {/if}
   {#if restored}
     <p class="restored" role="status">
@@ -564,6 +670,15 @@
       <button class="btn sm" onclick={undoRestore}>Undo</button>
       <button class="btn sm quiet icon" onclick={() => (restored = null)} aria-label="Dismiss"><Icon name="close" size={12} /></button>
     </p>
+  {/if}
+  {#if skipping && skips}
+    {#each problems as p (p.file)}
+      <p class="restored problem" role="status">
+        <span>{problemText(p, skips.commits)}</span>
+        {#if inRepository(p)}<button class="btn sm" onclick={() => void openInEditor(path, p.file, p.line ?? 0)}>Open the list</button>{/if}
+        <button class="btn sm quiet icon" onclick={() => dismiss(p)} aria-label="Dismiss" title="Dismiss until the list changes"><Icon name="close" size={12} /></button>
+      </p>
+    {/each}
   {/if}
   <div class="split">
   <div class="body code-ground" bind:this={body}>
@@ -637,6 +752,7 @@
               {@const b = olderBlame?.[i]}
               <tr data-line={i + 1} class={way === 'age' ? 'age-' + ageOf(b) : ''} class:changed={changed && way !== 'age'} class:start={!!b && (i === 0 || olderBlame?.[i - 1]?.commit !== b.commit)} {@attach stepped && i === older.first ? toChange(older.at) : undefined}>
                 {#if b}{@render gutter(b, i === 0 || olderBlame?.[i - 1]?.commit !== b.commit, blockAt(olderBlame ?? [], i))}{:else}<td class="gutter"></td>{/if}
+                {@render mark(b, i + 1)}
                 <td class="num">{i + 1}</td>
                 <td class="code"
                   >{#if older.tokens[i]}{#each older.tokens[i] as t, k (k)}<span class={t.cls}>{t.text}</span>{/each}{:else}{text}{/if}</td
@@ -663,6 +779,7 @@
               {@attach i + 1 === line ? scrollHere : arrived && i === newestFirst ? toChange(at) : undefined}
             >
               {@render gutter(l, start, start ? blockAt(lines, i) : null)}
+              {@render mark(l, i + 1)}
               <td class="num">{i + 1}</td>
               <td class="code"
                 >{#if tokens[i]}{#each tokens[i] as t, k (k)}<span class={t.cls}>{t.text}</span>{/each}{:else}{l.line}{/if}</td
@@ -672,7 +789,24 @@
         </tbody>
       </table>
     {/if}
-    {#if picked && canRewind && !block}
+    {#if passed}
+      {@const by = passed.by}
+      <div class="picked passed" role="status">
+        {#if by}
+          <span
+            >Line {passed.line} was {passed.added ? 'added' : 'last changed'} by {by.commit.slice(0, 7)}, “{by.summary}”, {by.author}, {formatTime(by.time)}. That commit is skipped, {passed.added
+              ? 'but there’s no earlier line to credit.'
+              : 'so the line is credited to who had it before.'}</span
+          >
+          <button class="btn sm" onclick={() => onReveal(by.commit)}>Show in graph</button>
+        {:else if passed.problem}
+          <span>{passed.problem}</span>
+        {:else}
+          <span>Finding the commit skipped at line {passed.line}…</span>
+        {/if}
+        <button class="btn sm quiet icon" onclick={() => (passed = null)} aria-label="Dismiss"><Icon name="close" size={12} /></button>
+      </div>
+    {:else if picked && canRewind && !block}
       <div class="picked" role="group" aria-label="Lines selected">
         <span>{picked.from === picked.to ? 'Line ' + picked.from : 'Lines ' + picked.from + ' to ' + picked.to}</span>
         <button class="btn sm" onclick={() => picked && rewind(picked.from, picked.to)}><Icon name="history" size={13} />Rewind these lines</button>
@@ -680,7 +814,7 @@
     {/if}
   </div>
   {#if block}
-    <BlockPanel from={block.from} to={block.to} versions={block.versions} problem={block.problem} fileVersions={steps.filter((s) => s.id).length} onShow={showAt} onClose={() => (block = null)} {onReveal} onRestore={askLines} />
+    <BlockPanel from={block.from} to={block.to} versions={block.versions} problem={block.problem} fileVersions={steps.filter((s) => s.id).length} skipped={skipping ? steps.filter((s) => s.skipped).map((s) => s.id) : []} onShow={showAt} onClose={() => (block = null)} {onReveal} onRestore={askLines} />
   {/if}
   </div>
 </div>
@@ -937,6 +1071,48 @@
 
   .restored span {
     flex: 1 1 auto;
+  }
+
+  .restored.problem {
+    background: var(--paper-warm);
+  }
+
+  .passed span {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .passed .btn {
+    flex: none;
+  }
+
+  /* Marks for lines a skipped commit had a part in, in a column of their own by the number. */
+  .mark-cell {
+    padding: 0 2px;
+    background: var(--paper-warm);
+    white-space: nowrap;
+  }
+
+  .skip-mark {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: none;
+    color: var(--accent-a);
+    cursor: pointer;
+  }
+
+  .skip-mark.added {
+    color: var(--ink-mute);
+  }
+
+  .skip-mark:hover,
+  .skip-mark[aria-expanded='true'] {
+    background: var(--selected);
   }
 
   .reading {

@@ -76,6 +76,9 @@ export const ICONS = {
   wrap: ['M4 6h16', 'M4 12h13a3 3 0 0 1 0 6h-4', 'm15 16-2 2 2 2', 'M4 18h5'],
   blame: [c(8, 8, 3), 'M3 19a5 5 0 0 1 10 0', 'M15 8h6M15 12h6M17 16h4'],
   history: ['M3.5 12a8.5 8.5 0 1 0 2.5-6', 'M3 4v4h4', 'M12 7.5V12l3 2'],
+  // Blame past a commit it skips (#1403): a hop over a dot, and a ring for a line the commit added.
+  hop: ['M4 14C5 6 17 5 19 13', 'm15.5 11 3.5 2 2-3.5', c(11.5, 17.5, 1.8)],
+  ring: [c(12, 12, 4.5)],
   // A frame, a sun and two hills that stay inside the frame.
   image: [rr(3, 4, 18, 16, 2), c(8.5, 9, 1.75), 'M3 17l5.5-5.5 6 6', 'M13 15.5l2.5-2.5 5.5 5.5'],
 

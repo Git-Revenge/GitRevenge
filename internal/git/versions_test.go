@@ -91,7 +91,7 @@ func TestBlameRangesAndMerges(t *testing.T) {
 	repo := OpenRepo(newTestRunner(t), fx.Dir)
 	ctx := context.Background()
 
-	got, err := repo.BlameRanges(ctx, "a.txt", second, []BlameRange{{From: 1, To: 2}, {From: 4, To: 4}})
+	got, err := repo.BlameRanges(ctx, "a.txt", second, []BlameRange{{From: 1, To: 2}, {From: 4, To: 4}}, SkipList{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,10 +103,10 @@ func TestBlameRangesAndMerges(t *testing.T) {
 	if strings.Join(says, ", ") != strings.Join(want, ", ") {
 		t.Errorf("ranges = %v, want %v", says, want)
 	}
-	if all, _ := repo.BlameRanges(ctx, "a.txt", second, nil); len(all) != 4 {
+	if all, _ := repo.BlameRanges(ctx, "a.txt", second, nil, SkipList{}); len(all) != 4 {
 		t.Errorf("no ranges: %d lines, want every one", len(all))
 	}
-	if _, err := repo.BlameRanges(ctx, "a.txt", second, []BlameRange{{From: 3, To: 2}}); err == nil {
+	if _, err := repo.BlameRanges(ctx, "a.txt", second, []BlameRange{{From: 3, To: 2}}, SkipList{}); err == nil {
 		t.Error("took a range that ends before it starts")
 	}
 
