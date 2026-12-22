@@ -1954,6 +1954,25 @@ export interface SkipList {
 }
 
 /**
+ * SkipPlace says whether a commit is on a list blame looks past, and where a change would go.
+ */
+export interface SkipPlace {
+    "listed": boolean;
+
+    /**
+     * File is the list that holds the commit, or the one it would be added to.
+     */
+    "file": string;
+
+    /**
+     * Why is why the lists can't be changed here: "link", "large", "unreadable", "missing" (the
+     * project tracks its list, and the file isn't there), "outside" (File is a list that isn't
+     * in the working tree) or "bare" (there's no working tree). "" when they can be.
+     */
+    "why": string;
+}
+
+/**
  * SkipProblem is why some or all of a list isn't used.
  */
 export interface SkipProblem {

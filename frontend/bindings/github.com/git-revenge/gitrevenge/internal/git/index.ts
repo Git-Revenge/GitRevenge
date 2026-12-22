@@ -88,6 +88,7 @@ export type {
     SignatureCheck,
     Signing,
     SkipList,
+    SkipPlace,
     SkipProblem,
     SparseShape,
     Status,

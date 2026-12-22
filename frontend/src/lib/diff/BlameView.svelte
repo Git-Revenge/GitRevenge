@@ -27,6 +27,7 @@
     rev = '',
     line = 0,
     writeAs = '',
+    skipEdits = 0,
     onClose,
     onOpen,
     onReveal,
@@ -39,6 +40,8 @@
     /** The file's name today, when this is its blame under an older name, from before a
      * rename: a version restored is written under it (#1082). */
     writeAs?: string
+    /** Goes up when a commit goes on or off the list blame skips (#1418): it's read again. */
+    skipEdits?: number
     onClose: () => void
     onOpen: (t: DiffTarget) => void
     /** Shows a commit in the graph. */
@@ -204,8 +207,10 @@
   let restoring = $state(false)
   let restoreProblem = $state('')
   let restored = $state<{ id: string; said: string } | null>(null)
-  /** Goes up after a restore or its Undo: the track and the blame read the file again. */
-  let reloads = $state(0)
+  let restores = $state(0)
+  /** Goes up after a restore or its Undo, and when the list of commits to skip is changed from a
+   * commit's menu: the track and the blame read the file again. */
+  let reloads = $derived(restores + skipEdits)
 
   async function askVersion() {
     const commit = steps[at]?.id
@@ -238,7 +243,7 @@
       restored = { id: done.id, said }
       asking = null
       block = null
-      reloads++
+      restores++
     } catch (err) {
       restoreProblem = errorText(err)
     } finally {
@@ -252,7 +257,7 @@
     restored = null
     try {
       await UndoRestore(path, r.id)
-      reloads++
+      restores++
     } catch (err) {
       session.error = errorText(err)
     }

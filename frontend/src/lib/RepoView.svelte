@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy, tick, untrack } from 'svelte'
-  import { CarryOnHistorySearch, ChoosePatchFile, CloneShape, CommitFixup, CommitRow, CompareVersions, FoldTarget, Reflog, Refs, VersionBase, ReadClipboardPatches, ReadPatches, ReadPatchFiles, SetHistorySearch, SquashOffer, SetTrailerFilter, SetTrailerPin, StopHistorySearch, TrailerFilter, TrailerFilterRows, TrailerFilterStep, TrailerPins } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+  import { BlameSkipPlace, CarryOnHistorySearch, ChoosePatchFile, CloneShape, CommitFixup, CommitRow, CompareVersions, FoldTarget, Reflog, Refs, VersionBase, ReadClipboardPatches, ReadPatches, ReadPatchFiles, SetHistorySearch, SquashOffer, SetTrailerFilter, SetTrailerPin, StopHistorySearch, TrailerFilter, TrailerFilterRows, TrailerFilterStep, TrailerPins } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import ShallowBand from './ShallowBand.svelte'
   import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import { onBackend } from './events'
@@ -451,6 +451,8 @@
       void session.run(() => ReadPatchFiles(path, d.paths)).then(openPatches)
     }),
   )
+  /** Goes up when a commit goes on or off the list blame skips (#1418), for an open blame view. */
+  let skipEdits = $state(0)
   const ctx: MenuContext = {
     get path() {
       return path
@@ -482,6 +484,7 @@
     compareVersions: (branch, oldTip, oldLabel) => versionsAsk.show({ path, branch, oldTip, oldLabel }),
     pickVersions: (branch) => (comparing = { branch, oldTip: '' }),
     openFold: (target, label) => void headStackParent().then((stackParent) => (preview = { kind: 'fold', target, label, stackParent })),
+    skipsChanged: () => (skipEdits += 1),
     commitFixup: (target) =>
       void session.run(async () => CommitFixup(path, target, await headStackParent())).then((sha) => {
         if (sha) toasts.show(`Committed the staged changes as a fixup for ${target.slice(0, 7)}. A rebase’s preview offers to fold it in.`)
@@ -502,9 +505,10 @@
     return FoldTarget(path, row.id, await headStackParent()).catch(() => null)
   }
 
-  /** Opens a commit's menu: its own items, then its refs', with what folding into it needs. */
+  /** Opens a commit's menu: its own items, then its refs', with what folding into it
+   * and skipping it in blame need. */
   function commitMenu(row: Row, refs: Ref[], x: number, y: number) {
-    void whileBusy(Promise.all([loadRefExtras(path, refs), foldFor(row)])).then(([e, fold]) => openMenu(commitMenuItems(row, refs, ctx, e, fold), x, y))
+    void whileBusy(Promise.all([loadRefExtras(path, refs), foldFor(row), BlameSkipPlace(path, row.id).catch(() => null)])).then(([e, fold, skip]) => openMenu(commitMenuItems(row, refs, ctx, e, fold, skip), x, y))
   }
 
   /** The changes panel can come on screen: the conflict tool and the rebase editor take its place. */
@@ -864,6 +868,7 @@
               rev={diff.commit ?? ''}
               line={diff.line ?? 0}
               writeAs={diff.writeAs ?? ''}
+              {skipEdits}
               onClose={() => (diff = null)}
               onOpen={(t: DiffTarget) => (diff = t)}
               onReveal={revealCommit}

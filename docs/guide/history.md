@@ -93,6 +93,8 @@ Some commits only move code around: a formatter's run, a change of indentation. 
 - **In [Blame through time](#blame-through-time)**, older versions follow today's list. A skipped version has a hollow mark on the track and says "skipped in blame". **Rewind these lines** still lists it, because it did change the lines, and says the same.
 - **When you resolve a conflict**, who last changed each side follows the list and the switch too, and says "(past a skipped commit)" when it looked past one.
 
+To add a commit, right-click it in the graph and choose **Skip this commit in blame**. Its full ID goes at the end of the list, under a comment with its subject, and the file is made if there isn't one. **Stop skipping this commit in blame** takes it off again. Either way it's a change in your working tree, to look over and commit like any other. A project that has no `.git-blame-ignore-revs`, but keeps its list in a file of its own that `blame.ignoreRevsFile` names, gets the change in that file. The menu item is off, and says why, when the list is a link or can't be read, or when the commit is listed in a file outside the project.
+
 Git 2.98 and newer reads `.git-blame-ignore-revs` by itself, and stops at a line it can't read. Git Revenge reads it with every version of git, and leaves out only that line: a notice above the code says which one, and **Open the list** opens it in your editor. The file isn't used when it's a link to another file.
 
 ### Blame through time
