@@ -137,9 +137,6 @@ jobs:
       matrix:
         os: [windows-latest, macos-latest, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
-    # GitHub can run out of macOS runners. The CI job below still fails the run when this job
-    # ran and failed.
-    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     env:
       # Wails 3 builds against GTK 4 on Linux unless told gtk3: GTK 3 and WebKitGTK 4.1 are
       # what the packages depend on. Anything that compiles Wails (vet, tests, lint) needs it.

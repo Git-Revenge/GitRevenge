@@ -21,8 +21,7 @@ export function verdict(needs, jobs) {
   const failures = []
   const warnings = []
   let excused = false
-  // The jobs of the go matrix by themselves: needs has one result for all of them, and
-  // continue-on-error can hide a failed one from it.
+  // The jobs of the go matrix by themselves: needs has one result for all of them.
   const go = jobs.filter((j) => /^Go \((windows|macos|ubuntu)-/.test(j.name))
   for (const j of go) {
     if (fine(j.conclusion)) continue
