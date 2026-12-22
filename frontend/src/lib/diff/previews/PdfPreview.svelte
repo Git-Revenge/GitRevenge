@@ -6,6 +6,7 @@
   import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
   import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
   import Icon from '../../ui/Icon.svelte'
+  import { roving } from '../../ui/roving'
   import type { PreviewProps } from './registry'
 
   let { loadData }: PreviewProps = $props()
@@ -87,12 +88,12 @@
   {:else if !doc}
     <p class="muted">Opening…</p>
   {:else}
-    <div class="bar" role="toolbar" aria-label="PDF pages and zoom">
-      <button class="btn quiet" disabled={page <= 1} onclick={() => page--} aria-label="Previous page"><Icon name="back" size={14} /></button>
+    <div class="bar" role="toolbar" aria-label="PDF pages and zoom" use:roving>
+      <button class="btn quiet" aria-disabled={page <= 1 || undefined} onclick={() => page > 1 && page--} aria-label="Previous page"><Icon name="back" size={14} /></button>
       <label class="pages">
         Page <input type="number" min="1" max={doc.numPages} bind:value={page} aria-label="Page number" /> of {doc.numPages}
       </label>
-      <button class="btn quiet" disabled={page >= doc.numPages} onclick={() => page++} aria-label="Next page"><Icon name="right" size={14} /></button>
+      <button class="btn quiet" aria-disabled={page >= doc.numPages || undefined} onclick={() => page < doc!.numPages && page++} aria-label="Next page"><Icon name="right" size={14} /></button>
       <span class="sep" aria-hidden="true"></span>
       <button class="btn quiet" onclick={() => step(-1)} aria-label="Zoom out"><Icon name="minus" size={14} /></button>
       <span class="meta">{zoom === 'fit' ? 'Fit width' : `${Math.round(zoom * 100)}%`}</span>
@@ -118,6 +119,11 @@
     gap: 4px 6px;
     padding: 4px 0 8px;
     background: var(--paper);
+  }
+
+  .bar .btn[aria-disabled='true'] {
+    opacity: 0.45;
+    cursor: default;
   }
 
   .pages {

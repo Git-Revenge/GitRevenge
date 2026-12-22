@@ -33,6 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 ### Fixed
 
 - Smart filters, trailer chips and help marks no longer stay empty after one failed read of the history. On Windows a read could fail in the instant another git command changed the repository's config, and wasn't tried again until a branch or tag moved. It's now tried again after 1, 5 and 30 seconds. (#1361)
+- The repository's toolbar, the bar for selected files and a PDF's bar are each one tab stop, with ← and → between their buttons and Home and End to the ends. Fetch, Pull and Push take the keyboard's focus back when they finish, where it was lost. (#1397)
 - When adding an ignore rule fails, the dialog gives the reason without "RuntimeError:" in front of it. (#1342, #1355)
 - A Mermaid diagram with a link on a node (`click … "https://…"`) is drawn, where it showed as a broken picture. A diagram's links aren't written into its picture, where they couldn't be followed anyway. (#1362, #1363)
 - A JSON file with comments or trailing commas shows as a tree in File › Rendered, where it said "Couldn't parse this file". That covers `.jsonc` files, `tsconfig.json` and `jsconfig.json`, VS Code's `.vscode/*.json` and dev container files. Other `.json` files stay strict. [Docs](https://gitrevenge.com/docs/guide/history#rendered-previews). (#1381)
