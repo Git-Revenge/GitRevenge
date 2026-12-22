@@ -6,7 +6,7 @@
   import BlockPanel from './BlockPanel.svelte'
   import VersionTrack from './VersionTrack.svelte'
   import { dismissProblem, freshProblems, inRepository, loadSkip, problemText, saveSkip, skipTitle } from './skips'
-  import { ageBucket, blameBackward, blameForward, changedLines, changeRows, fillBlame, loadWay, saveWay, stepIndex, textLines, trackSteps, type Blamed, type ReadWay, type Step } from './track'
+  import { ageBucket, blameBackward, blameForward, blameForwardSkipped, changedLines, changeRows, fillBlame, loadWay, saveWay, stepIndex, textLines, trackSteps, type Blamed, type ReadWay, type Step } from './track'
   import type * as app from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
   import type * as git from '../../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
   import { errorText } from '../errors'
@@ -361,7 +361,7 @@
   // Who wrote each line at an older version (#1079): read once the handle has settled, never
   // on each step of a drag, and kept, so going back to one is instant. A version next to one
   // already read is worked out from it: forward with no git at all, back with git blame of
-  // only the lines the step changed.
+  // only the lines the step changed. So is a version blame skips, whose lines aren't its own.
   /** Each version's blame, by commit ("" for the work tree), and its change against the one
    * before, from FileDiff. Plain maps: what shows is olderBlame. */
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
@@ -411,11 +411,14 @@
       const after = i < steps.length - 1 ? blameOf.get(steps[i + 1].id) : undefined
       // The work tree, after a home at a commit, is blamed as it is: its own lines have no commit.
       if (!got && !s.id && still()) got = await Blame(path, file, '', skip)
-      if (!got && s.id && before && !s.merge) got = blameForward(before, blocksOf.get(s.id) ?? [], view.lines, s)
+      const asked = async (part: ReturnType<typeof blameBackward>) => (part && still() ? fillBlame(part.known, part.ranges.length ? ((await BlameStep(path, file, s.id, part.ranges, skip)) ?? []) : []) : null)
+      if (!got && s.id && before && !s.merge) {
+        const blocks = blocksOf.get(s.id) ?? []
+        got = skip && s.skipped ? await asked(blameForwardSkipped(before, blocks, view.lines.length)) : blameForward(before, blocks, view.lines, s)
+      }
       if (!got && s.id && after) {
         const blocks = await blocksAt(i + 1)
-        const back = blocks && blameBackward(after, blocks, view.lines.length)
-        if (back && still()) got = back.ranges.length ? fillBlame(back.known, (await BlameStep(path, file, s.id, back.ranges, skip)) ?? []) : fillBlame(back.known, [])
+        got = await asked(blocks && blameBackward(after, blocks, view.lines.length))
       }
       if (!got && s.id && still()) got = await BlameStep(path, file, s.id, [], skip)
     } catch {
@@ -464,9 +467,21 @@
     if (!newest) void readSteps()
   }
 
+  /** What the newest version changed, when blame skips it (#1403): its lines are credited to
+   * others, so only its change says which they are. */
+  let newestSkipped = $state<{ id: string; lines: Set<number> } | null>(null)
+  $effect(() => {
+    const s = steps[home]
+    if (!skipping || !s?.skipped || newestSkipped?.id === s.id) return
+    void blocksAt(home).then((blocks) => {
+      if (blocks && steps[home]?.id === s.id) newestSkipped = { id: s.id, lines: changedLines(blocks) }
+    })
+  })
+
   /** The lines the newest step changed: the newest commit's, or those not committed yet. */
   let newestChanged = $derived.by(() => {
     const s = steps[home]
+    if (skipping && s?.skipped && newestSkipped?.id === s.id) return newestSkipped.lines
     // Made afresh each time and never changed after: nothing watches it change.
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const out = new Set<number>()
@@ -647,7 +662,7 @@
     <button class="btn quiet icon" aria-label={editorSaid} title={editorSaid} onclick={() => void openInEditor(path, writeAs || file, editorLine)}><Icon name="edit" /></button>
   </header>
   {#if steps.length > 1 && !ask}
-    <VersionTrack {steps} {at} onAt={goTo} {renamedFrom} onCarryOn={carryOn} {onReveal} {way} onWay={setWay} onRestore={steps[at]?.id ? askVersion : undefined} />
+    <VersionTrack {steps} {at} {skipping} onAt={goTo} {renamedFrom} onCarryOn={carryOn} {onReveal} {way} onWay={setWay} onRestore={steps[at]?.id ? askVersion : undefined} />
   {/if}
   {#if restored}
     <p class="restored" role="status">
@@ -799,7 +814,7 @@
     {/if}
   </div>
   {#if block}
-    <BlockPanel from={block.from} to={block.to} versions={block.versions} problem={block.problem} fileVersions={steps.filter((s) => s.id).length} onShow={showAt} onClose={() => (block = null)} {onReveal} onRestore={askLines} />
+    <BlockPanel from={block.from} to={block.to} versions={block.versions} problem={block.problem} fileVersions={steps.filter((s) => s.id).length} skipped={skipping ? steps.filter((s) => s.skipped).map((s) => s.id) : []} onShow={showAt} onClose={() => (block = null)} {onReveal} onRestore={askLines} />
   {/if}
   </div>
 </div>

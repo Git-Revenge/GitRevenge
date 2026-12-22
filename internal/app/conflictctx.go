@@ -157,13 +157,18 @@ func (a *App) DeclineRerere(path string) error {
 
 // ConflictOrigin names the commit that last changed lines start to end (1-based, inclusive)
 // of file on one side of the conflict: "ours", "base" or "theirs". Its Commit is "" when
-// there's nothing to name.
-func (a *App) ConflictOrigin(path, file, side string, start, end int) (git.PlaceOrigin, error) {
+// there's nothing to name. With skip it looks past the commits BlameSkips counts (#1403).
+func (a *App) ConflictOrigin(path, file, side string, start, end int, skip bool) (git.PlaceOrigin, error) {
 	r, err := a.openRepo(path)
 	if err != nil {
 		return git.PlaceOrigin{}, err
 	}
-	return r.Git.PlaceOrigin(context.Background(), r.GitDir, file, side, start, end)
+	ctx := context.Background()
+	list, err := skipList(ctx, r.Git, skip)
+	if err != nil {
+		return git.PlaceOrigin{}, err
+	}
+	return r.Git.PlaceOrigin(ctx, r.GitDir, file, side, start, end, list)
 }
 
 // OpenMergeTool opens file in the user's own merge tool and returns when they close it. A

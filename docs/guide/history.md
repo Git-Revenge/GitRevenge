@@ -79,6 +79,8 @@ Some commits only move code around: a formatter's run, a change of indentation. 
 - **A hop** beside a line's number marks a line that a skipped commit changed. Who had it before is git's best match, so it can be wrong.
 - **A ring** marks a line that a skipped commit added. There's nobody earlier to credit, so it keeps that commit's ID.
 - Press a mark to see which commit was skipped, and **Show in graph** to go to it.
+- **In [Blame through time](#blame-through-time)**, older versions follow today's list. A skipped version has a hollow mark on the track and says "skipped in blame". **Rewind these lines** still lists it, because it did change the lines, and says the same.
+- **When you resolve a conflict**, who last changed each side follows the list and the switch too, and says "(past a skipped commit)" when it looked past one.
 
 Git 2.98 and newer reads `.git-blame-ignore-revs` by itself, and stops at a line it can't read. Git Revenge reads it with every version of git, and leaves out only that line: a notice above the code says which one, and **Open the list** opens it in your editor. The file isn't used when it's a link to another file.
 

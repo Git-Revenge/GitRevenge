@@ -566,10 +566,10 @@ export function ConflictFile(path: string, file: string): $CancellablePromise<gi
 /**
  * ConflictOrigin names the commit that last changed lines start to end (1-based, inclusive)
  * of file on one side of the conflict: "ours", "base" or "theirs". Its Commit is "" when
- * there's nothing to name.
+ * there's nothing to name. With skip it looks past the commits BlameSkips counts (#1403).
  */
-export function ConflictOrigin(path: string, file: string, side: string, start: number, end: number): $CancellablePromise<git$0.PlaceOrigin> {
-    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.ConflictOrigin", path, file, side, start, end);
+export function ConflictOrigin(path: string, file: string, side: string, start: number, end: number, skip: boolean): $CancellablePromise<git$0.PlaceOrigin> {
+    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.ConflictOrigin", path, file, side, start, end, skip);
 }
 
 /**

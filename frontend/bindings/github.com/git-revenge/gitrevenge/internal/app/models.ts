@@ -393,6 +393,11 @@ export interface BlameTrack {
      * newest version, with the handle on that commit's.
      */
     "home": number;
+
+    /**
+     * Skipped are the versions on the lists BlameSkips reads (#1403), by ID.
+     */
+    "skipped": string[] | null;
 }
 
 /**

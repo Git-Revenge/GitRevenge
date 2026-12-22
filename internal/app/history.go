@@ -48,6 +48,8 @@ type BlameTrack struct {
 	// newest version in rev's history. Blamed at a commit, the track still runs to the
 	// newest version, with the handle on that commit's.
 	Home int `json:"home"`
+	// Skipped are the versions on the lists BlameSkips reads (#1403), by ID.
+	Skipped []string `json:"skipped"`
 }
 
 // BlameTrack lists the versions of file in rev's history ("" for HEAD, and then the work
@@ -55,7 +57,7 @@ type BlameTrack struct {
 // FileDiff, DiffCommit, or DiffWorkTree for the last step. Asking for another file's track
 // stops this one, which then answers with nothing.
 func (a *App) BlameTrack(path, file, rev string) (BlameTrack, error) {
-	empty := BlameTrack{Versions: []git.FileVersion{}}
+	empty := BlameTrack{Versions: []git.FileVersion{}, Skipped: []string{}}
 	r, err := a.openRepo(path)
 	if err != nil {
 		return empty, err
@@ -94,6 +96,13 @@ func (a *App) BlameTrack(path, file, rev string) (BlameTrack, error) {
 	if fromHead {
 		track.WorkTree, _ = r.Git.Uncommitted(ctx, file)
 	}
+	// Which are skipped is extra: the track shows without it.
+	ids := make([]string, len(track.Versions))
+	for i, v := range track.Versions {
+		ids[i] = v.ID
+	}
+	list, _ := r.Git.SkipList(ctx)
+	track.Skipped = list.Among(ids)
 	return track, nil
 }
 

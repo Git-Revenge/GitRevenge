@@ -164,9 +164,10 @@ type BlameLine struct {
 }
 
 // Blame attributes each line of path (at rev, or the work tree when rev is "") to the
-// commit that last changed it, looking past the ones on skip. Blame reads every version of the file: in a partial clone,
-// only mayDownload lets git fetch the ones never downloaded, one at a time (#1003);
-// otherwise it stops at the first and says which (a NotDownloadedError).
+// commit that last changed it, looking past the ones on skip. Blame reads every version of
+// the file: in a partial clone, only mayDownload lets git fetch the ones never downloaded,
+// one at a time (#1003); otherwise it stops at the first and says which (a
+// NotDownloadedError).
 func (r *Repo) Blame(ctx context.Context, path, rev string, skip SkipList, mayDownload bool) ([]BlameLine, error) {
 	return r.blame(ctx, path, rev, nil, skip, mayDownload)
 }
@@ -186,18 +187,20 @@ func (r *Repo) BlameRanges(ctx context.Context, path, rev string, ranges []Blame
 	return r.blame(ctx, path, rev, ranges, skip, false)
 }
 
+// blameMarked is a blame that says which lines the skip list had a part in, as --porcelain does
+// with these set (since git 2.50).
+var blameMarked = []string{"-c", "blame.markIgnoredLines=true", "-c", "blame.markUnblamableLines=true", "blame", "--porcelain"}
+
 func (r *Repo) blame(ctx context.Context, path, rev string, ranges []BlameRange, skip SkipList, mayDownload bool) ([]BlameLine, error) {
 	if err := CheckRevs(rev); err != nil {
 		return nil, err
 	}
-	// With these set, --porcelain says which lines the list had a part in (since git 2.50).
-	args := []string{"-c", "blame.markIgnoredLines=true", "-c", "blame.markUnblamableLines=true", "blame", "--porcelain"}
 	skipping, done, err := skip.args()
 	if err != nil {
 		return nil, err
 	}
 	defer done()
-	args = append(args, skipping...)
+	args := slices.Concat(blameMarked, skipping)
 	for _, rg := range ranges {
 		if rg.From < 1 || rg.To < rg.From {
 			return nil, fmt.Errorf("lines %d to %d aren't a range", rg.From, rg.To)
@@ -229,24 +232,6 @@ func (r *Repo) blame(ctx context.Context, path, rev string, ranges []BlameRange,
 	}
 	return lines, err
 }
-
-// blameAnyway runs a blame, given how its command starts. When git stops because it can't read
-// a list of commits to skip, it runs again without the lists: who wrote each line is worth more
-// than which commits to look past (#1403). Git 2.98 reads .git-blame-ignore-revs from the
-// repository by itself, so one bad line in that file would stop every blame there. A
-// blame.ignoreRevsFile that's gone or broken does the same on any git.
-func blameAnyway(run func(blame ...string) error) error {
-	err := run("blame", "--porcelain")
-	var gerr *Error
-	if errors.As(err, &gerr) && skipListUnread.MatchString(gerr.Stderr) {
-		return run("blame", "--porcelain", "--no-ignore-revs-file")
-	}
-	return err
-}
-
-// skipListUnread is how blame says a list of commits to skip has a line that isn't a whole
-// commit ID, or isn't there. A bad revision or path is worded differently.
-var skipListUnread = regexp.MustCompile(`(?m)^fatal: (?:invalid object name|could not open object name list): `)
 
 // markEdge marks the lines blame gives a shallow clone's edge commits (#1006). git can't look
 // past the edge, so such a line was written there or earlier: the view says "before" its date

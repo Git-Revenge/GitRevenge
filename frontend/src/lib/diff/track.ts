@@ -15,11 +15,14 @@ export interface Step {
   binary: boolean
   /** A merge: its new lines may come from its other parent, so its blame isn't worked out from the version before. */
   merge: boolean
+  /** On the project's list of commits for blame to look past (#1403). */
+  skipped?: boolean
 }
 
 /** The track's steps: the versions, then the work tree when it has changes. */
-export function trackSteps(track: Pick<app.BlameTrack, 'versions' | 'workTree'>): Step[] {
-  const steps: Step[] = (track.versions ?? []).map((v: git.FileVersion) => ({ id: v.id, author: v.author, time: v.time, subject: v.subject, added: v.added, removed: v.removed, binary: !!v.binary, merge: !!v.merge }))
+export function trackSteps(track: Pick<app.BlameTrack, 'versions' | 'workTree'> & Partial<Pick<app.BlameTrack, 'skipped'>>): Step[] {
+  const skipped = new Set(track.skipped ?? [])
+  const steps: Step[] = (track.versions ?? []).map((v: git.FileVersion) => ({ id: v.id, author: v.author, time: v.time, subject: v.subject, added: v.added, removed: v.removed, binary: !!v.binary, merge: !!v.merge, skipped: skipped.has(v.id) }))
   if (track.workTree) steps.push({ id: '', author: '', time: 0, subject: 'Not committed yet', added: 0, removed: 0, binary: false, merge: false })
   return steps
 }
@@ -103,6 +106,17 @@ export function blameForward(before: Blamed[], blocks: Block[], lines: string[],
   }
   if (lines.length - n !== before.length - o || !same(lines.length)) return null
   return out
+}
+
+/** The version's blame from the one before it when blame skips the version (#1403): the lines
+ * it changed aren't its own, so they're left null with the ranges to blame them by, as
+ * blameBackward leaves them. count is the version's number of lines. */
+export function blameForwardSkipped(before: Blamed[], blocks: Block[], count: number): ReturnType<typeof blameBackward> {
+  return blameBackward(
+    before,
+    blocks.map((b) => ({ oldStart: b.newStart, oldEnd: b.newEnd, newStart: b.oldStart, newEnd: b.oldEnd })),
+    count,
+  )
 }
 
 /** A version's blame from the one after it: a line the next version didn't change keeps its

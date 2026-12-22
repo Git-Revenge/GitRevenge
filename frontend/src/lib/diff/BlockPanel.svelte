@@ -13,6 +13,7 @@
     versions,
     problem = '',
     fileVersions = 0,
+    skipped = [],
     onShow,
     onClose,
     onReveal,
@@ -26,6 +27,8 @@
     problem?: string
     /** How many versions the whole file has on the track, to say how few touched these. */
     fileVersions?: number
+    /** The commits blame looks past (#1403), which git log -L lists all the same. */
+    skipped?: string[]
     /** Shows the whole file at a version, when the track has it. */
     onShow?: (commit: string) => void
     onClose: () => void
@@ -65,7 +68,7 @@
           <span class="meta">{versions.length - i} of {versions.length} · {formatTime(v.time)}{i === versions.length - 1 ? ' · where they began' : ''}</span>
           <span class="what">
             <button class="sha" onclick={() => onReveal?.(v.id)} title="Show in graph">{v.id.slice(0, 7)}</button>
-            {v.subject} · {v.author}
+            {v.subject} · {v.author}{#if skipped.includes(v.id)}&nbsp;· <em>skipped in blame</em>{/if}
           </span>
           {#if lines.length}
             <pre class="change">{#each lines as l, k (k)}<span class="l {l.kind === '+' ? 'add' : l.kind === '-' ? 'del' : ''}"><span class="sign" aria-hidden="true">{l.kind === ' ' ? ' ' : l.kind === '-' ? '−' : '+'}</span>{#if l.kind === '-'}<span class="visually-hidden">Taken out:&nbsp;</span>{:else if l.kind === '+'}<span class="visually-hidden">Added:&nbsp;</span>{/if}{l.text}
