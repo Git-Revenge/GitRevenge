@@ -6,11 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-22
+
 ### Added
 
-- Blame looks past the commits a project lists in `.git-blame-ignore-revs`, such as a formatter's run, with every version of git, and past those in the files `blame.ignoreRevsFile` names. A mark beside a line says that a listed commit changed it or added it, and pressing the mark names that commit. **Skip commits**, at the top of the blame view, turns this off and on. A line of the list that isn't a full commit ID is left out, and a notice says which. The track through a file's versions, **Rewind these lines** and who last changed each side of a conflict follow the same list. (#1403)
-- **Skip this commit in blame**, in a commit's menu, adds it to `.git-blame-ignore-revs` with its subject as a comment, and makes the file if there isn't one. A commit that's listed has **Stop skipping this commit in blame** instead. The rest of the file is left as it was, and the change is yours to commit. (#1418)
-- A GitHub Actions workflow can be shown as its **Jobs**, and a Compose file as its **Services**, beside **Tree** and **Diagram** in File › Rendered: a box for each one, with an arrow to what waits for it. A job says what it runs on, its steps, its matrix and its condition; a service its image or build, its ports and its profiles. What a version changed is marked, as in the data diagram. [Docs](https://gitrevenge.com/docs/guide/history#jobs-and-services). (#1386)
+- Blame looks past the commits a project lists in `.git-blame-ignore-revs`, such as a formatter's run, with every version of git, and past those in the files `blame.ignoreRevsFile` names. A mark beside a line says that a listed commit changed it or added it, and pressing the mark names that commit. **Skip commits**, at the top of the blame view, turns this off and on. A line of the list that isn't a full commit ID is left out, and a notice says which. The track through a file's versions, **Rewind these lines** and who last changed each side of a conflict follow the same list. (#1403, #1415, #1416)
+- **Skip this commit in blame**, in a commit's menu, adds it to `.git-blame-ignore-revs` with its subject as a comment, and makes the file if there isn't one. A commit that's listed has **Stop skipping this commit in blame** instead. The rest of the file is left as it was, and the change is yours to commit. (#1418, #1424)
+- A GitHub Actions workflow can be shown as its **Jobs**, and a Compose file as its **Services**, beside **Tree** and **Diagram** in File › Rendered: a box for each one, with an arrow to what waits for it. A job says what it runs on, its steps, its matrix and its condition; a service its image or build, its ports and its profiles. What a version changed is marked, as in the data diagram. [Docs](https://gitrevenge.com/docs/guide/history#jobs-and-services). (#1386, #1425)
 
 ### Fixed
 
@@ -19,7 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Security
 
-- One click in the preview of an HTML file from a repository can no longer make Git Revenge do something you didn't ask for. On Linux, a link hidden from the preview's cleaning, in an SVG drawing, an animation or a template, could run any of the app's own actions with whatever the file said, including trusting a repository or changing the programs the app starts. The preview now leaves no link with an address, its frame can go nowhere, and the app answers only calls its own page makes. macOS is taken to be affected too; on Windows the click never reached the app. Versions 1.3.0 and 1.4.0 are affected. (GHSA-8fm2-h26q-wh4v)
+- One click in the preview of an HTML file from a repository can no longer make Git Revenge do something you didn't ask for. On Linux and macOS, a link hidden from the preview's cleaning, in an SVG drawing, an animation or a template, could run any of the app's own actions with whatever the file said, including trusting a repository or changing the programs the app starts. The preview now leaves no link with an address, its frame can go nowhere, and the app answers only calls its own page makes. On Windows the click never reached the app. Versions 1.3.0 and 1.4.0 are affected. (GHSA-8fm2-h26q-wh4v)
 
 ## [1.4.0] - 2026-12-22
 
@@ -670,7 +672,8 @@ The foundation: open a repository and read its history fast.
 - Search commits by message, author or SHA.
 - Works with the `git` you have installed, and checks its version.
 
-[Unreleased]: https://github.com/Git-Revenge/GitRevenge/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/Git-Revenge/GitRevenge/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/Git-Revenge/GitRevenge/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/Git-Revenge/GitRevenge/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Git-Revenge/GitRevenge/compare/v1.2.3...v1.3.0
 [1.2.3]: https://github.com/Git-Revenge/GitRevenge/compare/v1.2.2...v1.2.3
