@@ -99,7 +99,7 @@ export interface Scale {
  * day; it goes no closer. Zooming out, the rings become weeks, then months, then years.
  */
 export const SCALES: Scale[] = [
-  { name: 'A week, day by day', period: 'the last week', rings: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ days: d, name: d === 1 ? 'today' : d === 7 ? '1 week' : `${d} days` })) },
+  { name: 'One week', period: 'the last week', rings: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ days: d, name: d === 1 ? 'today' : d === 7 ? '1 week' : `${d} days` })) },
   { name: 'Two weeks', period: 'the last two weeks', rings: [{ days: 7, name: 'this week' }, { days: 14, name: 'last week' }] },
   { name: 'Two months', period: 'the last two months', rings: [{ days: 7, name: '1 week' }, { days: 14, name: '2 weeks' }, { days: 30, name: '1 month' }, { days: 61, name: '2 months' }] },
   { name: 'Six months', period: 'the last six months', rings: [{ days: 30, name: '1 month' }, { days: 61, name: '2 months' }, { days: 91, name: '3 months' }, { days: 183, name: '6 months' }] },
@@ -338,7 +338,7 @@ export function nameWidth(name: string): number {
 /** The two lines of words under a node, and the key in the stage's bottom left corner. */
 const NAME_H = 46
 export const KEY = { width: 200, height: 124 }
-export const ZOOM = { width: 210, height: 52 }
+export const ZOOM = { width: 240, height: 52 }
 /** The switches in the stage's top left corner: Branches / Authors, and under it whatever the
  * mode offers. Two rows. */
 export const SWITCH = { width: 212, height: 74 }

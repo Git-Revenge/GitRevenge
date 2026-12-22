@@ -4,12 +4,19 @@
   // from somebody's server for every file looked at. The wheel zooms, a drag pans, and the list
   // beside the map picks a feature and shows its properties.
   import { boundsOf, degreeLabel, gridStep, project, propertyText, readGeoJson, shapeSummary, unproject, type Feature } from './geojson'
+  import type { MenuItem } from '../../ContextMenu.svelte'
+  import Icon from '../../ui/Icon.svelte'
+  import { roving } from '../../ui/roving'
+  import Stepper from '../../ui/Stepper.svelte'
   import type { PreviewProps } from './registry'
 
   let { text }: PreviewProps = $props()
 
   /** User units per unit of the projection: keeps the numbers in the SVG away from tiny. */
   const S = 1000
+  /** The narrowest and widest the view gets, as a share of the world's width. */
+  const CLOSEST = 1e-7
+  const FURTHEST = 4
   /** The most features the list names; the map draws them all. */
   const LISTED = 500
 
@@ -35,7 +42,8 @@
   /** The part of the projection in view: its corner and size, kept to the frame's shape. */
   let view = $state({ x: 0, y: 0, w: 1, h: 1 })
 
-  function fit() {
+  /** The view with all of it in, kept to the frame's shape. */
+  let whole = $derived.by(() => {
     const aspect = height / Math.max(1, width)
     let { x, y, w, h } = home
     if (h / w > aspect) {
@@ -47,14 +55,10 @@
       y -= (nh - h) / 2
       h = nh
     }
-    view = { x, y, w, h }
-  }
-  $effect(() => {
-    void home
-    void width
-    void height
-    fit()
+    return { x, y, w, h }
   })
+  const fit = () => void (view = { ...whole })
+  $effect(() => fit())
 
   /** Pixels on screen per user unit, for things that should stay one size as the map zooms. */
   let px = $derived((view.w * S) / Math.max(1, width))
@@ -97,7 +101,7 @@
     return [view.x + ((clientX - r.left) / r.width) * view.w, view.y + ((clientY - r.top) / r.height) * view.h]
   }
   function zoomAt(factor: number, at: [number, number]) {
-    const w = Math.min(4, Math.max(1e-7, view.w * factor))
+    const w = Math.min(FURTHEST, Math.max(CLOSEST, view.w * factor))
     const k = w / view.w
     view = { x: at[0] - (at[0] - view.x) * k, y: at[1] - (at[1] - view.y) * k, w, h: view.h * k }
   }
@@ -105,6 +109,18 @@
     e.preventDefault()
     zoomAt(Math.exp(e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)), toUnit(e.clientX, e.clientY))
   }
+
+  const middle = (): [number, number] => [view.x + view.w / 2, view.y + view.h / 2]
+  /** Beside all of it in view, which is 100%. */
+  let percent = $derived.by(() => {
+    const p = (whole.w / view.w) * 100
+    return (p >= 10 ? Math.round(p) : Number(p.toPrecision(2))).toLocaleString()
+  })
+  let fitted = $derived(view.x === whole.x && view.y === whole.y && view.w === whole.w)
+  const zoomItems = (): MenuItem[] => [
+    { label: 'Fit', hint: 'All of it in view', checked: fitted, run: fit },
+    ...[2, 4, 8, 16].map((z) => ({ label: `${(z * 100).toLocaleString()}%`, checked: Math.abs((whole.w / view.w) - z) < 0.005, run: () => zoomAt(whole.w / z / view.w, middle()) })),
+  ]
   let drag: { x: number; y: number; view: typeof view } | null = null
   function down(e: PointerEvent) {
     if (e.button !== 0) return
@@ -124,7 +140,7 @@
     return () => el.removeEventListener('wheel', onWheel)
   })
   function onKey(e: KeyboardEvent) {
-    const c: [number, number] = [view.x + view.w / 2, view.y + view.h / 2]
+    const c = middle()
     const pan = (dx: number, dy: number) => (view = { ...view, x: view.x + dx * view.w * 0.15, y: view.y + dy * view.h * 0.15 })
     const keys: Record<string, () => void> = {
       '+': () => zoomAt(0.7, c),
@@ -156,49 +172,58 @@
       <span class="local">No map underneath: nothing is fetched to draw this</span>
     </p>
     <div class="body">
-      <div class="stage" bind:clientWidth={width} bind:clientHeight={height}>
-        <!-- The map takes the arrow keys, plus and minus itself, as role="application" says;
-             Svelte's checker counts that role as non-interactive. -->
-        <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-        <svg
-          bind:this={svg}
-          viewBox="{view.x * S} {view.y * S} {view.w * S} {view.h * S}"
-          preserveAspectRatio="xMidYMid meet"
-          role="application"
-          aria-roledescription="map"
-          aria-label="{features.length} {features.length === 1 ? 'feature' : 'features'}: {summary}. Arrow keys pan, plus and minus zoom, 0 fits."
-          tabindex="0"
-          onpointerdown={down}
-          onpointermove={move}
-          onpointerup={() => (drag = null)}
-          onpointercancel={() => (drag = null)}
-          onkeydown={onKey}
-        >
-          <g class="grid">
-            {#each grid.lons as lon (lon)}
-              {@const x = project([lon, 0])[0] * S}
-              <line x1={x} x2={x} y1={view.y * S} y2={(view.y + view.h) * S} />
-              <text x={x + 4 * px} y={(view.y + view.h) * S - 6 * px} font-size={11 * px}>{degreeLabel(lon, 'lon', grid.lonStep)}</text>
-            {/each}
-            {#each grid.lats as lat (lat)}
-              {@const y = project([0, lat])[1] * S}
-              <line x1={view.x * S} x2={(view.x + view.w) * S} y1={y} y2={y} />
-              <text x={view.x * S + 6 * px} y={y - 4 * px} font-size={11 * px}>{degreeLabel(lat, 'lat', grid.latStep)}</text>
-            {/each}
-          </g>
-          {#each features as f, k (k)}
-            {@const d = drawn[k]}
-            <g class="feature" class:picked={k === picked} onclick={() => (picked = k)} role="presentation">
-              {#if d.areas}<path class="area" d={d.areas} fill={fillOf(f, k)} stroke={strokeOf(f, k)}><title>{f.name}</title></path>{/if}
-              {#if d.lines}<path class="line" d={d.lines} stroke={strokeOf(f, k)}><title>{f.name}</title></path>{/if}
-              {#each d.points as [cx, cy], n (n)}<circle {cx} {cy} r={k === picked ? 7 * px : 5 * px} fill={fillOf(f, k)} stroke-width={2 * px}><title>{f.name}</title></circle>{/each}
+      <div class="frame stage-frame">
+        <div class="stage-head" role="toolbar" aria-label="Map" use:roving>
+          <Stepper
+            label="Zoom"
+            value="{percent}%"
+            valueName="Zoom: {percent} percent. Choose a zoom"
+            less={{ label: 'Zoom out', key: '−', off: view.w >= FURTHEST ? 'Zoomed out as far as it goes' : false, run: () => zoomAt(1 / 0.7, middle()) }}
+            more={{ label: 'Zoom in', key: '+', off: view.w <= CLOSEST ? 'Zoomed in as far as it goes' : false, run: () => zoomAt(0.7, middle()) }}
+            items={zoomItems}
+          >
+            <button class="step" aria-label="Fit: all of it in view" aria-pressed={fitted} title="Fit (0)" onclick={fit}><Icon name="fit" size={16} /></button>
+          </Stepper>
+        </div>
+        <div class="stage" bind:clientWidth={width} bind:clientHeight={height}>
+          <!-- The map takes the arrow keys, plus and minus itself, as role="application" says;
+               Svelte's checker counts that role as non-interactive. -->
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+          <svg
+            bind:this={svg}
+            viewBox="{view.x * S} {view.y * S} {view.w * S} {view.h * S}"
+            preserveAspectRatio="xMidYMid meet"
+            role="application"
+            aria-roledescription="map"
+            aria-label="{features.length} {features.length === 1 ? 'feature' : 'features'}: {summary}. Arrow keys pan, plus and minus zoom, 0 fits."
+            tabindex="0"
+            onpointerdown={down}
+            onpointermove={move}
+            onpointerup={() => (drag = null)}
+            onpointercancel={() => (drag = null)}
+            onkeydown={onKey}
+          >
+            <g class="grid">
+              {#each grid.lons as lon (lon)}
+                {@const x = project([lon, 0])[0] * S}
+                <line x1={x} x2={x} y1={view.y * S} y2={(view.y + view.h) * S} />
+                <text x={x + 4 * px} y={(view.y + view.h) * S - 6 * px} font-size={11 * px}>{degreeLabel(lon, 'lon', grid.lonStep)}</text>
+              {/each}
+              {#each grid.lats as lat (lat)}
+                {@const y = project([0, lat])[1] * S}
+                <line x1={view.x * S} x2={(view.x + view.w) * S} y1={y} y2={y} />
+                <text x={view.x * S + 6 * px} y={y - 4 * px} font-size={11 * px}>{degreeLabel(lat, 'lat', grid.latStep)}</text>
+              {/each}
             </g>
-          {/each}
-        </svg>
-        <div class="tools">
-          <button class="btn sm quiet" onclick={() => zoomAt(0.7, [view.x + view.w / 2, view.y + view.h / 2])} aria-label="Zoom in">+</button>
-          <button class="btn sm quiet" onclick={() => zoomAt(1 / 0.7, [view.x + view.w / 2, view.y + view.h / 2])} aria-label="Zoom out">−</button>
-          <button class="btn sm quiet" onclick={fit}>Fit</button>
+            {#each features as f, k (k)}
+              {@const d = drawn[k]}
+              <g class="feature" class:picked={k === picked} onclick={() => (picked = k)} role="presentation">
+                {#if d.areas}<path class="area" d={d.areas} fill={fillOf(f, k)} stroke={strokeOf(f, k)}><title>{f.name}</title></path>{/if}
+                {#if d.lines}<path class="line" d={d.lines} stroke={strokeOf(f, k)}><title>{f.name}</title></path>{/if}
+                {#each d.points as [cx, cy], n (n)}<circle {cx} {cy} r={k === picked ? 7 * px : 5 * px} fill={fillOf(f, k)} stroke-width={2 * px}><title>{f.name}</title></circle>{/each}
+              </g>
+            {/each}
+          </svg>
         </div>
       </div>
       <aside class="side" aria-label="Features">
@@ -257,14 +282,16 @@
     gap: 14px;
   }
 
-  .stage {
-    position: relative;
+  .frame {
     flex: 999 1 420px;
     min-width: 0;
+  }
+
+  .stage {
+    position: relative;
     height: max(360px, calc(100 * var(--vh) - 240px));
-    border: 1px solid var(--paper-edge);
-    border-radius: var(--r-sm);
     background: var(--paper-warm);
+    border-radius: 0 0 var(--r-md) var(--r-md);
     overflow: hidden;
   }
 
@@ -327,22 +354,6 @@
 
   .feature.picked .line {
     stroke-width: 3.5;
-  }
-
-  .tools {
-    position: absolute;
-    right: 8px;
-    top: 8px;
-    display: flex;
-    gap: 2px;
-    padding: 2px;
-    border-radius: var(--r-md);
-    background: color-mix(in srgb, var(--paper) 90%, transparent);
-  }
-
-  .tools .btn {
-    min-width: 0;
-    padding: 0 10px;
   }
 
   .side {

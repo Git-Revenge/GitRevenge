@@ -326,6 +326,11 @@ test.describe('the Map view', () => {
     await nodeOf(page, 'main').focus()
     await page.keyboard.press('-')
     await expect(page.getByRole('group', { name: 'Zoom' })).toContainText('Two months')
+    // Its menu goes no further either, and a level picked there is the zoom.
+    await page.getByRole('button', { name: /^Zoom: / }).click()
+    await expect(page.getByRole('menuitemradio')).toHaveText(['One week', 'Two weeks', 'Two months'])
+    await page.getByRole('menuitemradio', { name: 'Two weeks' }).click()
+    await expect(page.locator('.ringname')).toHaveText(['this week', 'last week'])
   })
 
   test('opens at the level that fits most of the repository', async ({ page }) => {
@@ -346,7 +351,7 @@ test.describe('the Map view', () => {
     await page.keyboard.press('+')
     await expect(page.getByRole('group', { name: 'Zoom' })).toContainText('Two weeks')
     await page.keyboard.press('+')
-    await expect(page.getByRole('group', { name: 'Zoom' })).toContainText('A week, day by day')
+    await expect(page.getByRole('group', { name: 'Zoom' })).toContainText('One week')
     await page.keyboard.press('-')
     await expect(page.getByRole('group', { name: 'Zoom' })).toContainText('Two weeks')
   })
