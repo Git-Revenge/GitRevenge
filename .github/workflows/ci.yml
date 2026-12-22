@@ -317,7 +317,11 @@ jobs:
     needs: [changes, wails, frontend, browser, go, rhel]
     runs-on: ubuntu-latest
     steps:
+      # Named by what's allowed, not by what isn't: a job GitHub never found a runner for comes
+      # back as "abandoned", which is neither a failure nor cancelled.
       - name: Every job passed or was skipped
+        env:
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          echo '${{ toJSON(needs) }}'
-          if [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "true" ]; then exit 1; fi
+          echo "$NEEDS"
+          jq -e 'all(.[]; .result == "success" or .result == "skipped")' <<< "$NEEDS"
