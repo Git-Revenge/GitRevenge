@@ -39,6 +39,12 @@ func TestPlaceOriginNamesWhoLastChangedEachSide(t *testing.T) {
 			t.Errorf("%s: origin = %+v, %v; want %q", side, o, err, want)
 		}
 	}
+	// A list of commits to skip that git can't read doesn't hide who (#1403).
+	fx.Git("config", "blame.ignoreRevsFile", "no-such-list")
+	if o, _ := repo.PlaceOrigin(ctx, gitDir, "f.txt", "ours", 2, 2); o.Subject != "Change two on main" {
+		t.Errorf("with an unreadable skip list: %+v", o)
+	}
+	fx.Git("config", "--unset", "blame.ignoreRevsFile")
 	// Line one was never touched after the file was added, on either side.
 	if o, _ := repo.PlaceOrigin(ctx, gitDir, "f.txt", "theirs", 1, 1); o.Subject != "Add the file" {
 		t.Errorf("line 1 on theirs: %+v", o)

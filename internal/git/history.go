@@ -185,7 +185,7 @@ func (r *Repo) blame(ctx context.Context, path, rev string, ranges []BlameRange,
 	if err := CheckRevs(rev); err != nil {
 		return nil, err
 	}
-	args := []string{"blame", "--porcelain"}
+	var args []string
 	for _, rg := range ranges {
 		if rg.From < 1 || rg.To < rg.From {
 			return nil, fmt.Errorf("lines %d to %d aren't a range", rg.From, rg.To)
@@ -196,15 +196,17 @@ func (r *Repo) blame(ctx context.Context, path, rev string, ranges []BlameRange,
 		args = append(args, rev)
 	}
 	args = append(args, "--", path)
-	c := Cmd{Args: args}
-	if !mayDownload {
-		c.Env = noLazyFetch
-	}
 	var lines []BlameLine
-	err := r.streamCmd(ctx, c, func(rd io.Reader) error {
-		var err error
-		lines, err = parseBlame(rd)
-		return err
+	err := blameAnyway(func(blame ...string) error {
+		c := Cmd{Args: append(blame, args...)}
+		if !mayDownload {
+			c.Env = noLazyFetch
+		}
+		return r.streamCmd(ctx, c, func(rd io.Reader) error {
+			var err error
+			lines, err = parseBlame(rd)
+			return err
+		})
 	})
 	var gerr *Error
 	if errors.As(err, &gerr) {
@@ -217,6 +219,24 @@ func (r *Repo) blame(ctx context.Context, path, rev string, ranges []BlameRange,
 	}
 	return lines, err
 }
+
+// blameAnyway runs a blame, given how its command starts. When git stops because it can't read
+// a list of commits to skip, it runs again without the lists: who wrote each line is worth more
+// than which commits to look past (#1403). Git 2.98 reads .git-blame-ignore-revs from the
+// repository by itself, so one bad line in that file would stop every blame there. A
+// blame.ignoreRevsFile that's gone or broken does the same on any git.
+func blameAnyway(run func(blame ...string) error) error {
+	err := run("blame", "--porcelain")
+	var gerr *Error
+	if errors.As(err, &gerr) && skipListUnread.MatchString(gerr.Stderr) {
+		return run("blame", "--porcelain", "--no-ignore-revs-file")
+	}
+	return err
+}
+
+// skipListUnread is how blame says a list of commits to skip has a line that isn't a whole
+// commit ID, or isn't there. A bad revision or path is worded differently.
+var skipListUnread = regexp.MustCompile(`(?m)^fatal: (?:invalid object name|could not open object name list): `)
 
 // markEdge marks the lines blame gives a shallow clone's edge commits (#1006). git can't look
 // past the edge, so such a line was written there or earlier: the view says "before" its date

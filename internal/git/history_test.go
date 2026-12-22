@@ -73,3 +73,40 @@ func TestBlame(t *testing.T) {
 		t.Fatalf("blame at first commit = %d lines", len(lines))
 	}
 }
+
+// #1403: a list of commits for blame to skip that git can't read doesn't stop blame. Git 2.98
+// reads .git-blame-ignore-revs by itself; any git reads the file blame.ignoreRevsFile names.
+func TestBlameWithAnUnreadableSkipList(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	fx := gittest.New(t)
+	first := fx.CommitFile("f.txt", "one\ntwo\n", "add")
+	second := fx.CommitFile("f.txt", "ONE\ntwo\n", "reformat")
+	repo := OpenRepo(newTestRunner(t), fx.Dir)
+	credited := func(name, want string) {
+		t.Helper()
+		lines, err := repo.Blame(ctx, "f.txt", "", false)
+		if err != nil || len(lines) != 2 || lines[0].Commit != want || lines[1].Commit != first {
+			t.Errorf("%s: %+v, %v; want line 1 from %s", name, lines, err, want)
+		}
+		part, err := repo.BlameRanges(ctx, "f.txt", second, []BlameRange{{From: 1, To: 1}})
+		if err != nil || len(part) != 1 || part[0].Commit != want {
+			t.Errorf("%s, line 1 only: %+v, %v; want %s", name, part, err, want)
+		}
+	}
+
+	fx.WriteFile(".git-blame-ignore-revs", second[:7]+"\n")
+	credited("a short ID in git 2.98's own file", second)
+	fx.RemoveFile(".git-blame-ignore-revs")
+
+	fx.Git("config", "blame.ignoreRevsFile", "skip.txt")
+	credited("a list that isn't there", second)
+	fx.WriteFile("skip.txt", "not a commit\n")
+	credited("a list with a line that's no ID", second)
+	fx.WriteFile("skip.txt", second+"\n")
+	credited("a good list still counts", first)
+
+	if _, err := repo.Blame(ctx, "gone.txt", "", false); err == nil {
+		t.Error("a file that isn't there should still fail")
+	}
+}

@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 ### Fixed
 
 - The data diagram no longer draws `null` for values it has folded away. A folded object or list keeps its count, such as `{3 keys}`, and is marked with three dots, and nothing inside it is drawn until it's unfolded. The false `null`s showed beside changed and found rows, and in lists of objects. (#1411, #1412)
+- Blame works in a repository whose list of commits to skip can't be read. Git 2.98 reads `.git-blame-ignore-revs` by itself, and one shortened or mistyped ID in it stopped blame for every file. So did a `blame.ignoreRevsFile` that's missing or broken, on any version of git. Blame now leaves the lists out when git can't read one. (#1403, #1413)
 
 ### Security
 
