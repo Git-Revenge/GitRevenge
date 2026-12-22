@@ -78,7 +78,7 @@ export function changedLines(blocks: Pick<{ newStart: number; newEnd: number }, 
 // mm/slub.c, against 168 to 385 ms for the few lines a step changed.
 
 /** A blamed line, as git.BlameLine has it. */
-export type Blamed = Pick<git.BlameLine, 'commit' | 'author' | 'time' | 'summary' | 'line' | 'origLine'> & { edge?: boolean }
+export type Blamed = Pick<git.BlameLine, 'commit' | 'author' | 'time' | 'summary' | 'line' | 'origLine'> & { edge?: boolean; past?: boolean; added?: boolean }
 /** One place a version changed, old lines [oldStart, oldEnd) for new [newStart, newEnd). */
 type Block = { oldStart: number; oldEnd: number; newStart: number; newEnd: number }
 

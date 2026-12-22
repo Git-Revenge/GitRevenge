@@ -19,7 +19,7 @@ func TestHistoryAndBlameBindings(t *testing.T) {
 	if err != nil || len(hist) != 2 || hist[0].Subject != "second" || res.Stop != nil {
 		t.Fatalf("history = %+v, %v", hist, err)
 	}
-	lines, err := a.Blame(tab.Path, "a.txt", "")
+	lines, err := a.Blame(tab.Path, "a.txt", "", true)
 	if err != nil || len(lines) != 2 || lines[1].Summary != "second" {
 		t.Fatalf("blame = %+v, %v", lines, err)
 	}

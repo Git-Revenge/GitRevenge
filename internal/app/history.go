@@ -101,7 +101,8 @@ func (a *App) BlameTrack(path, file, rev string) (BlameTrack, error) {
 // only those, which the view asks for when it works out the rest from a version next to it.
 // Asking for another step stops this one, which then answers with nothing; the view's own
 // blame goes on. It downloads nothing: in a partial clone, a version it lacks is an error.
-func (a *App) BlameStep(path, file, commit string, ranges []git.BlameRange) ([]git.BlameLine, error) {
+// skip looks past the commits BlameSkips counts, as in Blame.
+func (a *App) BlameStep(path, file, commit string, ranges []git.BlameRange, skip bool) ([]git.BlameLine, error) {
 	r, err := a.openRepo(path)
 	if err != nil {
 		return nil, err
@@ -111,7 +112,14 @@ func (a *App) BlameStep(path, file, commit string, ranges []git.BlameRange) ([]g
 	}
 	ctx, done := a.latest.start("blame-step", r.Path)
 	defer done()
-	lines, err := r.Git.BlameRanges(ctx, file, commit, ranges)
+	list, err := skipList(ctx, r.Git, skip)
+	if errors.Is(err, context.Canceled) {
+		return []git.BlameLine{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	lines, err := r.Git.BlameRanges(ctx, file, commit, ranges, list)
 	if errors.Is(err, context.Canceled) {
 		return []git.BlameLine{}, nil
 	}
@@ -141,26 +149,72 @@ func (a *App) BlameBlock(path, file, commit string, from, to int) ([]git.BlockVe
 // Blame attributes each line of file at rev ("" for the work tree) to a commit. Asking for
 // another blame stops this one, which then answers with nothing. In a partial clone it
 // downloads nothing: BlameNeeds says what it would need, and the view asks before
-// BlameDownloading (#1003).
-func (a *App) Blame(path, file, rev string) ([]git.BlameLine, error) {
-	return a.blame(path, file, rev, false)
+// BlameDownloading (#1003). With skip it looks past the commits BlameSkips counts (#1403).
+func (a *App) Blame(path, file, rev string, skip bool) ([]git.BlameLine, error) {
+	return a.blame(path, file, rev, skip, false)
 }
 
 // BlameDownloading blames as Blame does, letting git download any version a partial clone
 // still lacks: for after the view has asked, and the versions BlameNeeds named have come in
 // one download.
-func (a *App) BlameDownloading(path, file, rev string) ([]git.BlameLine, error) {
-	return a.blame(path, file, rev, true)
+func (a *App) BlameDownloading(path, file, rev string, skip bool) ([]git.BlameLine, error) {
+	return a.blame(path, file, rev, skip, true)
 }
 
-func (a *App) blame(path, file, rev string, mayDownload bool) ([]git.BlameLine, error) {
+// BlameSkips is the commits the project, or its config, lists for blame to look past, and what's
+// wrong with the lists (#1403). An old version is blamed with today's lists too: a project lists
+// a formatter's run after making it.
+func (a *App) BlameSkips(path string) (git.SkipList, error) {
+	r, err := a.openRepo(path)
+	if err != nil {
+		return git.SkipList{}, err
+	}
+	return r.Git.SkipList(context.Background())
+}
+
+// BlameSkipped names the commit blame looked past at one line of file at rev ("" for the work
+// tree): the line's blame with nothing skipped. git marks such a line, but doesn't say which
+// commit it was. Asking about another line stops this one, which then answers with nothing.
+func (a *App) BlameSkipped(path, file, rev string, line int) (git.BlameLine, error) {
+	r, err := a.openRepo(path)
+	if err != nil {
+		return git.BlameLine{}, err
+	}
+	ctx, done := a.latest.start("blame-skipped", r.Path)
+	defer done()
+	lines, err := r.Git.BlameRanges(ctx, file, rev, []git.BlameRange{{From: line, To: line}}, git.SkipList{})
+	if errors.Is(err, context.Canceled) {
+		return git.BlameLine{}, nil
+	}
+	if err != nil || len(lines) == 0 {
+		return git.BlameLine{}, err
+	}
+	return lines[0], nil
+}
+
+// skipList is the commits to look past, or none when the view has skipping turned off.
+func skipList(ctx context.Context, r *git.Repo, skip bool) (git.SkipList, error) {
+	if !skip {
+		return git.SkipList{}, nil
+	}
+	return r.SkipList(ctx)
+}
+
+func (a *App) blame(path, file, rev string, skip, mayDownload bool) ([]git.BlameLine, error) {
 	r, err := a.openRepo(path)
 	if err != nil {
 		return nil, err
 	}
 	ctx, done := a.latest.start("blame", r.Path)
 	defer done()
-	lines, err := r.Git.Blame(ctx, file, rev, mayDownload)
+	list, err := skipList(ctx, r.Git, skip)
+	if errors.Is(err, context.Canceled) {
+		return []git.BlameLine{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	lines, err := r.Git.Blame(ctx, file, rev, list, mayDownload)
 	if errors.Is(err, context.Canceled) {
 		return []git.BlameLine{}, nil // superseded, or the repository closed
 	}

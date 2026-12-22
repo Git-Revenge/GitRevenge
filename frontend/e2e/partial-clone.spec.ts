@@ -57,7 +57,7 @@ test.describe('blame in a partial clone', () => {
     await expect(page.locator('.who')).toHaveText('Ana Cruz')
     const [[repo, , ids]] = (await calls(page, 'DownloadFiles')) as [string, string, string[]][]
     expect([repo, ids]).toEqual(['/r', IDS])
-    expect(await calls(page, 'BlameDownloading')).toEqual([['/r', 'a.txt', '']])
+    expect(await calls(page, 'BlameDownloading')).toEqual([['/r', 'a.txt', '', true]])
     expect(await calls(page, 'Blame')).toEqual([])
   })
 
