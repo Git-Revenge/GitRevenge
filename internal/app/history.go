@@ -235,3 +235,32 @@ func (a *App) blame(path, file, rev string, skip, mayDownload bool) ([]git.Blame
 	}
 	return lines, err
 }
+
+// BlameSkipPlace says whether blame looks past commit, a full ID, and which list a change would
+// go to (#1418), for its menu.
+func (a *App) BlameSkipPlace(path, commit string) (git.SkipPlace, error) {
+	r, err := a.openRepo(path)
+	if err != nil {
+		return git.SkipPlace{}, err
+	}
+	return r.Git.SkipPlace(context.Background(), commit)
+}
+
+// SetBlameSkip adds commit to the project's list of commits for blame to look past, or takes it
+// off (#1418). The list is a file in the working tree, which is all that changes: it's the
+// person's to commit.
+func (a *App) SetBlameSkip(path, commit string, skip bool) (git.SkipPlace, error) {
+	r, err := a.openRepo(path)
+	if err != nil {
+		return git.SkipPlace{}, err
+	}
+	change := r.Git.UnskipCommit
+	if skip {
+		change = r.Git.SkipCommit
+	}
+	p, err := change(context.Background(), commit)
+	if errors.Is(err, git.ErrSkipPlace) {
+		return p, userError(p.File + " can't be changed now, so nothing was written. Open the commit's menu again to see why.")
+	}
+	return p, writeErr(err)
+}

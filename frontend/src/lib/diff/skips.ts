@@ -80,6 +80,24 @@ export function problemText(p: git.SkipProblem, commits: number): string {
   }
 }
 
+/** Why a commit can't go on or off a list from here (#1418), or "" when it can. */
+export function placeText(p: Pick<git.SkipPlace, 'listed' | 'file' | 'why'>): string {
+  switch (p.why) {
+    case '':
+      return ''
+    case 'outside':
+      return `It’s listed in ${p.file}, which isn’t one of this project’s files. Take it out there.`
+    case 'link':
+      return `${p.file} is a link, and git doesn’t follow one here.`
+    case 'missing':
+      return `${p.file} is part of the project, but isn’t in your working tree. Bring it back first.`
+    case 'large':
+      return `${p.file} is too big for a list of commits.`
+    default:
+      return `${p.file} can’t be read.`
+  }
+}
+
 /** Whether the list is a file of the repository, which Open in editor can open. */
 export function inRepository(p: Pick<git.SkipProblem, 'file' | 'kind'>): boolean {
   return (p.kind === 'line' || p.kind === 'large') && !/^([a-z]:|[\\/~])/i.test(p.file) && !p.file.split(/[\\/]/).includes('..')

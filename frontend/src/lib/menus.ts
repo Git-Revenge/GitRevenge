@@ -1,4 +1,4 @@
-import { FetchBranch, SetBranchPushRemote, DeleteBranchAndWorktree, DeleteStack, PushStack, RebaseStack, RestoreStack, StackDeletePlan, StackPushPlan, Unstack, UpdateStack, BranchAction, BranchCaseTwin, BranchMergeState, HideBranch, Integrate, MarkBranchKind, Pull, PullBranch, PushBranch, PushRef, Refs, Restack, SetGraphFocus, SetStackParent, StashAction, Worktrees } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
+import { FetchBranch, SetBranchPushRemote, DeleteBranchAndWorktree, DeleteStack, PushStack, RebaseStack, RestoreStack, StackDeletePlan, StackPushPlan, Unstack, UpdateStack, BranchAction, BranchCaseTwin, BranchMergeState, HideBranch, SetBlameSkip, Integrate, MarkBranchKind, Pull, PullBranch, PushBranch, PushRef, Refs, Restack, SetGraphFocus, SetStackParent, StashAction, Worktrees } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
 import { CONFIRM_DELETE, CONFIRM_FORCE_PUSH, KINDS, kindWarning } from './branchKinds'
 import type { MenuItem } from './ContextMenu.svelte'
 import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
@@ -12,6 +12,7 @@ import { openInBrowser, copyText } from './native'
 import { remoteBranchHint, type RefExtras } from './branchWeb'
 import { ago, earlierTips } from './versions'
 import { linkStore } from './links/links.svelte'
+import { loadSkip, placeText } from './diff/skips'
 import { copyAsPatches, EDGE_REASON, type PatchStart } from './patches'
 
 /** What the menus need from the view that opens them. */
@@ -48,6 +49,9 @@ export interface MenuContext {
   openFold?: (commit: string, label: string) => void
   /** Commits the staged changes as a fixup! for commit (#1238). */
   commitFixup?: (commit: string) => void
+  /** Called once a commit goes on or off the list blame looks past (#1418), so an open blame
+   * view reads it again; absent where nothing can be told, and then the menu doesn't offer it. */
+  skipsChanged?: () => void
 }
 
 /**
@@ -106,6 +110,38 @@ function patchItems(row: Row, ctx: MenuContext): MenuItem[] {
 /** Save as an archive… (#936): a merge too, since an archive is a commit's files. */
 function archiveItems(rev: string, label: string, text: string, ctx: MenuContext): MenuItem[] {
   return ctx.openArchive ? [{ label: text, icon: 'package', run: () => ctx.openArchive?.(rev, label) }] : []
+}
+
+/**
+ * Skip this commit in blame, or Stop skipping it (#1418). place is what the backend says about
+ * the lists (BlameSkipPlace). A merge isn't offered: blame seldom names one. One that's listed
+ * can still come off.
+ */
+export function skipItems(row: Row, ctx: MenuContext, place?: git.SkipPlace | null): MenuItem[] {
+  if (!place || !ctx.skipsChanged || place.why === 'bare' || (row.parents > 1 && !place.listed)) return []
+  const why = placeText(place)
+  return [
+    {
+      label: place.listed ? 'Stop skipping this commit in blame' : 'Skip this commit in blame',
+      icon: 'hop',
+      ...(why ? { disabled: true, hint: why } : { hint: place.listed ? `Takes it out of ${place.file}` : `Adds it to ${place.file}` }),
+      run: () => setBlameSkip(row.id, !place.listed, ctx),
+    },
+  ]
+}
+
+async function setBlameSkip(id: string, skip: boolean, ctx: MenuContext) {
+  const { path } = ctx
+  const short = id.slice(0, 7)
+  const done = await session.run(() => SetBlameSkip(path, id, skip))
+  if (!done) return
+  ctx.skipsChanged?.()
+  if (!skip) {
+    toasts.show(`Blame no longer skips ${short}. The change to ${done.file} is yours to commit.`)
+    return
+  }
+  const off = loadSkip(path, localStorage) ? '' : ' Skip commits is off in the blame view, so it still shows there.'
+  toasts.show(`Blame now skips ${short}. The change to ${done.file} is yours to commit.${off}`, { label: 'Undo', run: () => setBlameSkip(id, false, ctx) })
 }
 
 /** Joins groups of items, drawing a rule between non-empty groups. */
@@ -568,7 +604,7 @@ export function refItems(ref: Ref, ctx: MenuContext, extras?: RefExtras): MenuIt
 
 /** Menu items for a commit row, before the items for refs pointing at it. fold is what the
  * backend says about folding the staged changes into it, when anything is staged. */
-export function commitItems(row: Row, refs: Ref[], ctx: MenuContext, fold?: app.FoldTarget | null): MenuItem[] {
+export function commitItems(row: Row, refs: Ref[], ctx: MenuContext, fold?: app.FoldTarget | null, skip?: git.SkipPlace | null): MenuItem[] {
   const { path, openDialog } = ctx
   if (refs.some((r) => r.kind === 'stash')) return []
   const short = row.id.slice(0, 7)
@@ -606,6 +642,7 @@ export function commitItems(row: Row, refs: Ref[], ctx: MenuContext, fold?: app.
       : []),
     ...foldItems(row, ctx, fold),
     ...(ctx.openBisect ? [{ label: 'Find what broke it, up to here…', icon: 'search' as const, run: () => ctx.openBisect?.(row.id) }] : []),
+    ...skipItems(row, ctx, skip),
     ...patchItems(row, ctx),
     ...archiveItems(row.id, short, 'Save as an archive…', ctx),
     {
@@ -669,8 +706,8 @@ const REF_ICONS = { local: 'branch', remote: 'remote', tag: 'tag', stash: 'stash
  * items, since a commit can carry several refs and a flat list runs to 30 items. A stash has no
  * commit items, so its own go straight in the menu.
  */
-export function commitMenuItems(row: Row, refs: Ref[], ctx: MenuContext, extras?: Map<string, RefExtras>, fold?: app.FoldTarget | null): MenuItem[] {
-  const own = commitItems(row, refs, ctx, fold)
+export function commitMenuItems(row: Row, refs: Ref[], ctx: MenuContext, extras?: Map<string, RefExtras>, fold?: app.FoldTarget | null, skip?: git.SkipPlace | null): MenuItem[] {
+  const own = commitItems(row, refs, ctx, fold, skip)
   if (own.length === 0) return groups(...refs.map((r) => refItems(r, ctx, extras?.get(r.short))))
   return groups(
     own,

@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Ref, Row } from './graph/rowCache'
 import type * as app from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/models.js'
+import type * as git from '../../bindings/github.com/git-revenge/gitrevenge/internal/git/models.js'
 import { BranchCaseTwin, Pull, PullBranch, PushBranch } from '../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
 import { session } from './session.svelte'
-import { stackItems, commitItems, commitMenuItems, foldItems, deleteBranchDialog, deleteWorktreeBranchDialog, dropItems, groups, newBranchDialog, refItems, upstreamDialog, type MenuContext } from './menus'
+import { stackItems, commitItems, commitMenuItems, foldItems, deleteBranchDialog, deleteWorktreeBranchDialog, dropItems, groups, newBranchDialog, refItems, skipItems, upstreamDialog, type MenuContext } from './menus'
 
 vi.mock('../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js', async (original) => ({
   ...(await original<typeof import('../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js')>()),
@@ -507,6 +508,41 @@ describe('Always push … to', () => {
     expect(labels(refItems(local, ctx('main'), extras({ remote: 'fork', ref: 'feature', ask: false, refusal: '' })))).toContain('Push feature to fork')
     expect(labels(refItems(local, ctx('main'), extras({ remote: 'origin', ref: 'topic', ask: false, refusal: '' })))).toContain('Push feature to origin/topic')
     expect(labels(refItems(local, ctx('main')))).toContain('Push feature to origin')
+  })
+})
+
+describe('skipItems', () => {
+  const id = 'c'.repeat(40)
+  const file = '.git-blame-ignore-revs'
+  const place = (over: Partial<git.SkipPlace> = {}): git.SkipPlace => ({ listed: false, file, why: '', ...over })
+  const told = (): MenuContext => ({ ...ctx('main'), skipsChanged: () => {} })
+
+  it('offers to skip a commit, or to stop, and says which file changes', () => {
+    expect(skipItems(row(id), told(), place())).toMatchObject([{ label: 'Skip this commit in blame', hint: `Adds it to ${file}` }])
+    expect(skipItems(row(id), told(), place({ listed: true, file: 'tools/skip.txt' }))).toMatchObject([{ label: 'Stop skipping this commit in blame', hint: 'Takes it out of tools/skip.txt' }])
+    expect(labels(commitItems(row(id), [], told(), null, place()))).toContain('Skip this commit in blame')
+  })
+
+  it('is off, with the reason, where the list can’t be changed', () => {
+    const hint = (over: Partial<git.SkipPlace>) => {
+      const [item] = skipItems(row(id), told(), place(over))
+      expect(item.disabled).toBe(true)
+      return item.hint
+    }
+    expect(hint({ listed: true, file: '~/skip', why: 'outside' })).toBe('It’s listed in ~/skip, which isn’t one of this project’s files. Take it out there.')
+    expect(hint({ why: 'link' })).toContain('is a link')
+    expect(hint({ why: 'missing' })).toContain('isn’t in your working tree')
+    expect(hint({ why: 'large' })).toContain('too big')
+    expect(hint({ why: 'unreadable' })).toContain('can’t be read')
+  })
+
+  it('leaves out merges that aren’t listed, a bare repository, and an answer that didn’t come', () => {
+    const merge = { ...row(id), parents: 2 }
+    expect(skipItems(merge, told(), place())).toEqual([])
+    expect(skipItems(merge, told(), place({ listed: true }))).toHaveLength(1)
+    expect(skipItems(row(id), told(), place({ file: '', why: 'bare' }))).toEqual([])
+    expect(skipItems(row(id), told(), null)).toEqual([])
+    expect(skipItems(row(id), ctx('main'), place())).toEqual([])
   })
 })
 

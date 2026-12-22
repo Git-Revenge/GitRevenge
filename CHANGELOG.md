@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 ### Added
 
 - Blame looks past the commits a project lists in `.git-blame-ignore-revs`, such as a formatter's run, with every version of git, and past those in the files `blame.ignoreRevsFile` names. A mark beside a line says that a listed commit changed it or added it, and pressing the mark names that commit. **Skip commits**, at the top of the blame view, turns this off and on. A line of the list that isn't a full commit ID is left out, and a notice says which. The track through a file's versions, **Rewind these lines** and who last changed each side of a conflict follow the same list. (#1403)
+- **Skip this commit in blame**, in a commit's menu, adds it to `.git-blame-ignore-revs` with its subject as a comment, and makes the file if there isn't one. A commit that's listed has **Stop skipping this commit in blame** instead. The rest of the file is left as it was, and the change is yours to commit. (#1418)
 - A GitHub Actions workflow can be shown as its **Jobs**, and a Compose file as its **Services**, beside **Tree** and **Diagram** in File › Rendered: a box for each one, with an arrow to what waits for it. A job says what it runs on, its steps, its matrix and its condition; a service its image or build, its ports and its profiles. What a version changed is marked, as in the data diagram. [Docs](https://gitrevenge.com/docs/guide/history#jobs-and-services). (#1386)
 
 ### Fixed

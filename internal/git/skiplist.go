@@ -5,7 +5,6 @@ import (
 	"context"
 	"io"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 )
@@ -52,26 +51,8 @@ type SkipProblem struct {
 // as they do in git 2.98.
 func (r *Repo) SkipList(ctx context.Context) (SkipList, error) {
 	list := SkipList{Files: []string{}, Problems: []SkipProblem{}}
-	type source struct {
-		name, path string
-		setting    bool
-	}
-	var sources []source
-	named := r.skipFilesNamed(ctx)
-	own := filepath.Join(r.dir, SkipFile)
-	for _, name := range named {
-		path := filepath.FromSlash(name)
-		if !filepath.IsAbs(path) {
-			path = filepath.Join(r.dir, path)
-		}
-		sources = append(sources, source{name: name, path: path, setting: true})
-	}
-	// Many projects have the setting name the same file, which is one list and not two.
-	if !slices.ContainsFunc(sources, func(s source) bool { return filepath.Clean(s.path) == own }) {
-		sources = append(sources, source{name: SkipFile, path: own})
-	}
 	idLen := 0
-	for _, s := range sources {
+	for _, s := range r.skipSources(ctx) {
 		text, kind := readSkipFile(s.path, s.setting)
 		if kind != "" {
 			list.Problems = append(list.Problems, SkipProblem{File: s.name, Setting: s.setting, Kind: kind})

@@ -195,6 +195,14 @@ export function BlameNeeds(path: string, file: string, rev: string): $Cancellabl
 }
 
 /**
+ * BlameSkipPlace says whether blame looks past commit, a full ID, and which list a change would
+ * go to (#1418), for its menu.
+ */
+export function BlameSkipPlace(path: string, commit: string): $CancellablePromise<git$0.SkipPlace> {
+    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.BlameSkipPlace", path, commit);
+}
+
+/**
  * BlameSkipped names the commit blame looked past at one line of file at rev ("" for the work
  * tree): the line's blame with nothing skipped. git marks such a line, but doesn't say which
  * commit it was. Asking about another line stops this one, which then answers with nothing.
@@ -2107,6 +2115,15 @@ export function SelectionFiles(path: string, ids: string[] | null): $Cancellable
  */
 export function SetActiveRepo(path: string): $CancellablePromise<void> {
     return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.SetActiveRepo", path);
+}
+
+/**
+ * SetBlameSkip adds commit to the project's list of commits for blame to look past, or takes it
+ * off (#1418). The list is a file in the working tree, which is all that changes: it's the
+ * person's to commit.
+ */
+export function SetBlameSkip(path: string, commit: string, skip: boolean): $CancellablePromise<git$0.SkipPlace> {
+    return $Call.ByName("github.com/git-revenge/gitrevenge/internal/app.App.SetBlameSkip", path, commit, skip);
 }
 
 /**
