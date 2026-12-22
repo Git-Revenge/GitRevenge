@@ -82,6 +82,8 @@ export const ICONS = {
   // Actions
   plus: ['M12 5v14M5 12h14'],
   minus: ['M5 12h14'],
+  // Four corners: everything in view (Fit in the diagram's Zoom).
+  fit: ['M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'],
   check: ['M5 12.5l4.5 4.5L19 7.5'],
   // Help: a spark in a ring, as the graph draws it on a commit that says an AI tool helped (#1366).
   help: [c(12, 12, 9), 'M12 7.5Q12.9 11.1 16.5 12 12.9 12.9 12 16.5 11.1 12.9 7.5 12 11.1 11.1 12 7.5z'],

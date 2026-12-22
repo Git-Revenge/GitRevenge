@@ -1811,6 +1811,41 @@ html.busy * {
   transition: none;
 }
 
+/* A panel showing one thing (a data diagram, a data tree) under a header of its own controls
+   (#1395). The header is a role="toolbar" with roving focus (ui/roving.ts); .summary ends it. */
+.stage-frame {
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--r-md);
+  background: var(--paper);
+}
+
+.stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--paper-edge);
+  border-radius: var(--r-md) var(--r-md) 0 0;
+  background: var(--paper-warm);
+}
+
+.stage-head .sep {
+  width: 1px;
+  height: 20px;
+  background: var(--paper-edge);
+}
+
+.stage-head .summary {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: calc(12px * var(--ui-scale));
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+  white-space: nowrap;
+}
+
 /* An on/off switch: a real checkbox inside, the track drawn after it. It is the app's only switch:
    its rules reach any .track inside a .switch, so a switch of other markup gets a second knob
    (#1032). Use this one. */

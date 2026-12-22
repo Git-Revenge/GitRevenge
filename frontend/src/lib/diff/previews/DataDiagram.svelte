@@ -8,6 +8,10 @@
   import { drawMermaid, svgAddress } from '../../markdown/mermaidDraw'
   import { mermaidProblem } from '../../markdown/mermaidError'
   import { LookAt } from '../../markdown/diagramLook.svelte'
+  import type { MenuItem } from '../../ContextMenu.svelte'
+  import Icon from '../../ui/Icon.svelte'
+  import { roving } from '../../ui/roving'
+  import Stepper from '../../ui/Stepper.svelte'
   import { boxesAbove, changesBetween, deepest, diagramText, drawable, drawingSummary, markStatements, matching, MAX_ROWS, MAX_TEXT, MAX_ZOOM, MIN_ZOOM, openingLevel, openingScale, pruned, rowsAt, rowsDrawn, shapeOf, sizeOf } from './diagram'
 
   let {
@@ -216,6 +220,8 @@
       '=': () => zoomBy(1.25),
       '-': () => zoomBy(0.8),
       '0': fit,
+      '[': () => fewer !== undefined && setLevel(fewer),
+      ']': () => more !== undefined && canMore && setLevel(more),
       ArrowLeft: () => scroll(-1, 0),
       ArrowRight: () => scroll(1, 0),
       ArrowUp: () => scroll(0, -1),
@@ -226,78 +232,152 @@
     keys[e.key]()
   }
 
-    let levelText = $derived(level === null ? 'All' : String(level + 1))
+  // The bar (#1395). Levels show from 1; there are bottom + 1 of them, the last being all.
+  const levelsWord = (n: number) => (n === 1 ? '1 level' : `${n.toLocaleString()} levels`)
+  let count = $derived(bottom + 1)
+  let levelText = $derived(level === -1 ? '–' : level === null ? (count === 1 ? '1 of 1' : `All ${count}`) : `${level + 1} of ${count}`)
+  let levelSaid = $derived(level === -1 ? 'none can be drawn' : level === null ? `all ${count}` : `${level + 1} of ${count}`)
+  let fewerOff = $derived<string | false>(level === -1 ? 'The top box alone has too many rows to draw' : fewer === undefined ? 'Only the top box is showing' : false)
+  let moreOff = $derived.by<string | false>(() => {
+    if (level === -1) return 'The top box alone has too many rows to draw'
+    if (more === undefined) return 'Every level is showing'
+    if (canMore) return false
+    return `${more === null ? 'Every level' : levelsWord(more + 1)} would draw ${rowsAt(shape, more).toLocaleString()} rows, and a drawing holds ${MAX_ROWS.toLocaleString()}. Tree shows all of it.`
+  })
+  function levelItems(): MenuItem[] {
+    const choices: (number | null)[] = [...Array.from({ length: bottom }, (_, i) => i), null]
+    return choices.map((l) => {
+      const ok = drawable(shape, l)
+      return {
+        label: l === null ? (count === 1 ? '1 level' : `All ${count} levels`) : levelsWord(l + 1),
+        hint: ok ? drawingSummary(shape, l) : `Too many to draw: ${rowsAt(shape, l).toLocaleString()} rows`,
+        disabled: !ok,
+        checked: level === l,
+        run: () => {
+          setLevel(l)
+        },
+      }
+    })
+  }
+
+  let percent = $derived(Math.round(scale * 100))
+  // Pressed while all of it is in view; a resize then fits it again.
+  let fitted = $derived(!!src && Math.abs(scale - fitScale()) < 0.002)
+  function zoomItems(): MenuItem[] {
+    const at = (z: number) => !fitted && Math.abs(scale - z) < 0.005
+    return [
+      { label: 'Fit', hint: `All of it in view, ${Math.round(fitScale() * 100)}%`, checked: fitted, run: fit },
+      { label: '50%', checked: at(0.5), run: () => void zoomTo(0.5) },
+      { label: '100%', hint: 'Actual size', checked: at(1), run: () => void zoomTo(1) },
+      { label: '200%', checked: at(2), run: () => void zoomTo(2) },
+    ]
+  }
+
+  // Rows marked (changed or found) that a level folds away and keeping their boxes open would
+  // draw too much: a button opens enough levels, if that can be drawn.
+  let folded = $derived.by(() => {
+    if (fits || level === null || level === -1) return null
+    const lvl = level
+    const found = new Set(matches)
+    const hidden = [...changeMarks, ...matches].filter((m) => m.boxes.length > lvl)
+    if (!hidden.length) return null
+    const finds = hidden.filter((m) => found.has(m)).length
+    const word = finds === hidden.length ? ['match', 'matches'] : finds === 0 ? ['change', 'changes'] : ['row', 'rows']
+    const what = `${hidden.length.toLocaleString()} ${hidden.length === 1 ? word[0] : word[1]}`
+    let to: number | null = hidden.reduce((d, m) => Math.max(d, m.boxes.length), 0)
+    for (; to > lvl; to--) if (drawable(shape, to >= bottom ? null : to)) break
+    if (to <= lvl) return { what, to: undefined }
+    return { what, to: to >= bottom ? null : to }
+  })
+
+  // Said once, after the last step has been drawn, rather than at each press.
+  let said = $state('')
+  $effect(() => {
+    if (drawing || !src || level === -1) return
+    const text = `${level === null ? 'All levels' : levelsWord(level + 1)}: ${drawingSummary(shape, level).replaceAll(' · ', ', ')}`
+    const t = setTimeout(() => (said = text), 500)
+    return () => clearTimeout(t)
+  })
 </script>
 
 <div class="diagram" bind:this={root}>
-  <div class="bar">
-    {@render lead?.()}
-    <span class="levels" role="group" aria-label="Levels">
-      Levels
-      <button class="btn sm quiet" onclick={() => fewer !== undefined && setLevel(fewer)} disabled={fewer === undefined} aria-label="Fewer levels">−</button>
-      <span class="level" aria-live="polite" aria-label="Showing {level === null ? 'every level' : `${levelText} ${levelText === '1' ? 'level' : 'levels'}`}">{level === -1 ? '–' : levelText}</span>
-      <button
-        class="btn sm quiet"
-        onclick={() => more !== undefined && setLevel(more)}
-        disabled={!canMore}
-        aria-label="More levels"
-        title={more !== undefined && !canMore ? `More than ${MAX_ROWS.toLocaleString()} rows: too many to draw` : undefined}>+</button
+  {#if lead}<div class="top">{@render lead()}</div>{/if}
+
+  <div class="stage-frame">
+    <div class="stage-head" role="toolbar" aria-label="Drawing" use:roving>
+      <Stepper
+        label="Levels"
+        value={levelText}
+        valueName="Levels: {levelSaid}. Choose a level"
+        less={{ label: 'Fewer levels', key: '[', off: fewerOff, run: () => fewer !== undefined && setLevel(fewer) }}
+        more={{ label: 'More levels', key: ']', off: moreOff, run: () => more !== undefined && setLevel(more) }}
+        items={levelItems}
+      />
+      <Stepper
+        label="Zoom"
+        value="{percent}%"
+        valueName="Zoom: {percent} percent. Choose a zoom"
+        less={{ label: 'Zoom out', key: '−', off: !src ? 'Nothing is drawn yet' : scale <= MIN_ZOOM ? 'Zoomed out as far as it goes' : false, run: () => zoomBy(0.8) }}
+        more={{ label: 'Zoom in', key: '+', off: !src ? 'Nothing is drawn yet' : scale >= MAX_ZOOM ? 'Zoomed in as far as it goes' : false, run: () => zoomBy(1.25) }}
+        items={zoomItems}
       >
-    </span>
-    <span class="levels" role="group" aria-label="Zoom">
-      Zoom
-      <button class="btn sm quiet" onclick={() => zoomBy(0.8)} disabled={!src || scale <= MIN_ZOOM} aria-label="Zoom out">−</button>
-      <span class="level zoom" aria-live="polite">{Math.round(scale * 100)}%</span>
-      <button class="btn sm quiet" onclick={() => zoomBy(1.25)} disabled={!src || scale >= MAX_ZOOM} aria-label="Zoom in">+</button>
-    </span>
-    <button class="btn sm quiet" onclick={fit} disabled={!src} title="All of it in view">Fit</button>
-    {#if changes}
-      <button class="btn sm quiet" aria-pressed={showChanges} onclick={() => (showChanges = !showChanges)} title="Paint the rows this version changed or added">Changes</button>
-      <span class="said"><span class="swatch changed" aria-hidden="true"></span>{changeText}</span>
+        <button class="step" aria-label="Fit: all of it in view" aria-pressed={fitted} title="Fit (0)" disabled={!src} onclick={fit}><Icon name="fit" size={16} /></button>
+      </Stepper>
+      {#if changes}
+        <span class="sep" aria-hidden="true"></span>
+        <button class="changes" aria-pressed={showChanges} onclick={() => (showChanges = !showChanges)} title="Paint the rows this version changed or added">
+          <span class="swatch" aria-hidden="true"></span>Changes <span class="counts" class:visually-hidden={width < 640}>{changeText}</span>
+        </button>
+      {/if}
+      {#if folded?.to !== undefined}
+        <button class="folded" onclick={() => folded?.to !== undefined && setLevel(folded.to)} aria-label="{folded.what} in folded boxes. Show {folded.to === null ? 'every level' : levelsWord(folded.to + 1)}">
+          <Icon name="chevron" size={14} />{folded.what} folded · Show
+        </button>
+      {:else if folded}
+        <span class="said">{folded.what} in boxes too deep to draw: Tree shows them</span>
+      {/if}
+      {#if level !== -1}<span class="summary">{drawingSummary(shape, level)}{drawing ? ' · drawing…' : ''}</span>{/if}
+    </div>
+
+    {#if level === -1}
+      <p class="problem" role="alert">
+        Too big to draw: the top box alone has {rowsAt(shape, 0).toLocaleString()} rows, and a drawing holds {MAX_ROWS.toLocaleString()} at most. Tree shows all of it.
+      </p>
+    {:else if error}
+      <p class="problem" role="alert">Couldn't draw this file: {error}. Tree shows all of it.</p>
+    {:else}
+      <!-- The drawing takes the arrow keys, plus and minus itself, as role="application" says;
+           Svelte's checker counts that role as non-interactive. -->
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+      <div
+        class="stage"
+        bind:this={stage}
+        bind:clientWidth={width}
+        bind:clientHeight={height}
+        role="application"
+        aria-roledescription="diagram"
+        aria-label="{path} as boxes of keys and values. Arrow keys scroll, plus and minus zoom, 0 fits, [ and ] show fewer or more levels."
+        tabindex="0"
+        onpointerdown={down}
+        onpointermove={move}
+        onpointerup={() => (drag = null)}
+        onpointercancel={() => (drag = null)}
+        onkeydown={onKey}
+      >
+        {#if src}
+          <!-- Drawn at its scale, not transformed, so the image stays sharp and the stage's
+               scrollbars know its size. -->
+          <div class="canvas" style:padding="{PAD}px">
+            <img bind:this={img} {src} alt="{path} drawn as boxes of keys and values" draggable="false" width={Math.max(1, Math.round(size.width * scale))} height={Math.max(1, Math.round(size.height * scale))} />
+          </div>
+        {:else}
+          <p class="muted drawing">Drawing…</p>
+        {/if}
+      </div>
     {/if}
-    {#if searched.trim()}
-      <span class="said"><span class="swatch match" aria-hidden="true"></span>{matches.length.toLocaleString()} {matches.length === 1 ? 'match' : 'matches'}</span>
-    {/if}
-    {#if !fits}<span class="said folded">Some are in folded boxes: more levels to see them</span>{/if}
-    {#if level !== -1}<span class="meta">{drawingSummary(shape, level)}{drawing ? ' · drawing…' : ''}</span>{/if}
   </div>
 
-  {#if level === -1}
-    <p class="problem" role="alert">
-      Too big to draw: the top box alone has {rowsAt(shape, 0).toLocaleString()} rows, and a drawing holds {MAX_ROWS.toLocaleString()} at most. Tree shows all of it.
-    </p>
-  {:else if error}
-    <p class="problem" role="alert">Couldn't draw this file: {error}. Tree shows all of it.</p>
-  {:else}
-    <!-- The drawing takes the arrow keys, plus and minus itself, as role="application" says;
-         Svelte's checker counts that role as non-interactive. -->
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-    <div
-      class="stage"
-      bind:this={stage}
-      bind:clientWidth={width}
-      bind:clientHeight={height}
-      role="application"
-      aria-roledescription="diagram"
-      aria-label="{path} as boxes of keys and values. Arrow keys scroll, plus and minus zoom, 0 fits."
-      tabindex="0"
-      onpointerdown={down}
-      onpointermove={move}
-      onpointerup={() => (drag = null)}
-      onpointercancel={() => (drag = null)}
-      onkeydown={onKey}
-    >
-      {#if src}
-        <!-- Drawn at its scale, not transformed, so the image stays sharp and the stage's
-             scrollbars know its size. -->
-        <div class="canvas" style:padding="{PAD}px">
-          <img bind:this={img} {src} alt="{path} drawn as boxes of keys and values" draggable="false" width={Math.max(1, Math.round(size.width * scale))} height={Math.max(1, Math.round(size.height * scale))} />
-        </div>
-      {:else}
-        <p class="muted drawing">Drawing…</p>
-      {/if}
-    </div>
-  {/if}
+  <span class="visually-hidden" aria-live="polite">{said}</span>
 </div>
 
 <style>
@@ -307,64 +387,87 @@
     gap: 10px;
   }
 
-  .bar {
+  .top {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 10px;
+    gap: 8px 12px;
   }
 
-  .levels {
+  /* Changes carries its own key: a filled swatch while the rows are painted, an outline when not. */
+  /* In a narrow panel the counts leave its face (visually-hidden) but stay in its name. */
+  .changes {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 8px;
+    height: var(--btn-h-md);
+    padding: 0 12px;
+    background: none;
+    border: none;
+    border-radius: var(--r-md);
     color: var(--ink-soft);
+    font-family: var(--font-ui);
+    font-size: var(--btn-fs-sm);
+    white-space: nowrap;
+    transition: background-color var(--dur-quick);
   }
 
-  .level {
-    min-width: 2.5em;
-    text-align: center;
-    font-family: var(--font-mono);
+  .changes:hover {
+    background: var(--wash-hover);
+    color: var(--ink);
   }
 
-  .said {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--ink-soft);
-    font-size: calc(12px * var(--ui-scale));
-  }
-
-  .folded {
-    color: var(--ink-mute);
+  .changes[aria-pressed='true'] {
+    background: var(--selected);
+    color: var(--ink);
   }
 
   .swatch {
     width: 10px;
     height: 10px;
-    border-radius: 2px;
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1.5px var(--link);
   }
 
-  .swatch.changed {
+  .changes[aria-pressed='true'] .swatch {
     background: var(--link);
   }
 
-  .swatch.match {
-    background: var(--accent-a);
-  }
-
-  .meta {
-    margin-left: auto;
+  .counts {
     font-family: var(--font-mono);
     font-size: calc(12px * var(--ui-scale));
     color: var(--ink-mute);
   }
 
+  .folded {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: var(--btn-h-sm);
+    padding: 0 10px;
+    background: color-mix(in srgb, var(--accent-a) 14%, transparent);
+    border: none;
+    border-radius: 999px;
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: var(--btn-fs-sm);
+    white-space: nowrap;
+  }
+
+  .folded:hover {
+    background: color-mix(in srgb, var(--accent-a) 22%, transparent);
+  }
+
+  .said {
+    color: var(--ink-mute);
+    font-size: calc(12px * var(--ui-scale));
+  }
+
   .stage {
     position: relative;
-    height: max(360px, calc(100 * var(--vh) - 260px));
-    border: 1px solid var(--paper-edge);
-    border-radius: var(--r-sm);
+    height: max(360px, calc(100 * var(--vh) - 300px));
+    border-radius: 0 0 var(--r-md) var(--r-md);
     background: var(--paper);
     overflow: auto;
     cursor: grab;
@@ -394,15 +497,13 @@
     user-select: none;
   }
 
-  .zoom {
-    min-width: 3.5em;
-  }
-
   .drawing {
     padding: 12px;
   }
 
   .problem {
+    margin: 0;
+    padding: 16px;
     color: var(--danger);
   }
 </style>

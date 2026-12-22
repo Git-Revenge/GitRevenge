@@ -595,7 +595,7 @@ async function diagram(p, subject, name) {
   await hidePanel(p)
   await click(p, asDiagram, { pause: 1500 })
   // All of it in view, then no focus ring on Fit.
-  await click(p, `::-p-xpath(//button[normalize-space(.)='Fit'])`, { pause: 600 })
+  await click(p, 'button[aria-label^="Fit"]', { pause: 600 })
   await p.evaluate(() => document.activeElement?.blur())
 }
 
