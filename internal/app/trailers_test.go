@@ -25,7 +25,11 @@ func trailersRead(t *testing.T, a *App, path string) trailerindex.Status {
 			return st.Status
 		}
 	}
-	t.Fatalf("the trailers were never read: %+v", st)
+	var failed error
+	if r, err := a.openRepo(path); err == nil {
+		failed = r.TrailersFailed()
+	}
+	t.Fatalf("the trailers were never read: %+v (last error: %v)", st, failed)
 	return st.Status
 }
 

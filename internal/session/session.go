@@ -207,6 +207,9 @@ func (r *Repo) close() {
 // background and kept (see trailerindex). It may still be filling.
 func (r *Repo) Trailers() *trailerindex.Index { return r.trailers.index }
 
+// TrailersFailed is why the last read of the trailers failed, or nil if it didn't.
+func (r *Repo) TrailersFailed() error { return r.trailers.err() }
+
 // Manager owns the open repositories. It is safe for concurrent use.
 type Manager struct {
 	runner   *git.Runner
@@ -486,7 +489,7 @@ func (m *Manager) add(root, gitDir, commonDir string) *Repo {
 		ahead = DefaultReadAhead
 	}
 	onTrailers := m.onTrailers
-	r.trailers = newTrailerReader(trailerindex.Open(m.trailerDir, commonDir), r.Git, func(st trailerindex.Status) {
+	r.trailers = newTrailerReader(trailerindex.Open(m.trailerDir, commonDir), r.Git, root, func(st trailerindex.Status) {
 		if onTrailers != nil {
 			onTrailers(root, st)
 		}
