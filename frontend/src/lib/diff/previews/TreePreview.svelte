@@ -1,6 +1,7 @@
 <script lang="ts">
   // A JSON, YAML or TOML file as a collapsible tree with search, or as a diagram of boxes
-  // (DataDiagram). A file that doesn't parse shows the parse error; Raw shows its text. A
+  // (DataDiagram). A workflow or a Compose file can also be shown as its jobs or services and
+  // what waits for what (MeaningDiagram, #1386). A file that doesn't parse shows the parse error; Raw shows its text. A
   // container row's menu draws the diagram from that row down, or copies its path.
   import { SvelteSet } from 'svelte/reactivity'
   import ContextMenu, { type MenuItem } from '../../ContextMenu.svelte'
@@ -11,12 +12,17 @@
   import DataDiagram from './DataDiagram.svelte'
   import { valueBefore } from './changes'
   import { matching } from './diagram'
+  import MeaningDiagram from './MeaningDiagram.svelte'
+  import { meaningOf } from './meaning'
   import type { PreviewProps } from './registry'
   import { flatten, parseStructured, stepsLabel, stepsTo, valueAt, visibleNodes, type Node, type Step } from './structured'
 
   const MAX_LINES = 5000
   // Tree or Diagram, remembered once for every data file, as Rendered is.
   const VIEW_KEY = 'gitrevenge.dataView'
+  // Whether the files that have jobs or services show them, remembered apart from the choice
+  // above, which the other data files keep.
+  const MEANING_KEY = 'gitrevenge.meaningView'
 
   let { path, text, oldText }: PreviewProps = $props()
 
@@ -29,7 +35,19 @@
   })
   let nodes = $derived(parsed.ok ? flatten(parsed.value) : [])
   let query = $state('')
-  let shownAs = $state<'tree' | 'diagram'>(readShownAs())
+  let meaning = $derived(parsed.ok ? meaningOf(path, parsed.value) : null)
+  let meaningBefore = $derived(before === undefined ? undefined : meaningOf(path, before))
+  type View = 'tree' | 'diagram' | 'meaning'
+  let data = $state<'tree' | 'diagram'>(readShownAs())
+  let meant = $state(readMeant())
+  let shownAs = $derived<View>(meaning && meant ? 'meaning' : data)
+  function readMeant(): boolean {
+    try {
+      return localStorage.getItem(MEANING_KEY) === 'on'
+    } catch {
+      return false
+    }
+  }
   function readShownAs(): 'tree' | 'diagram' {
     try {
       return localStorage.getItem(VIEW_KEY) === 'diagram' ? 'diagram' : 'tree'
@@ -37,10 +55,13 @@
       return 'tree'
     }
   }
-  function showAs(as: 'tree' | 'diagram') {
-    shownAs = as
+  function showAs(as: View) {
+    const had = !!meaning
+    if (had) meant = as === 'meaning'
+    if (as !== 'meaning') data = as
     try {
-      localStorage.setItem(VIEW_KEY, as)
+      if (had) localStorage.setItem(MEANING_KEY, as === 'meaning' ? 'on' : 'off')
+      if (as !== 'meaning') localStorage.setItem(VIEW_KEY, as)
     } catch {
       // Storage unavailable; the choice lasts for this session only.
     }
@@ -104,7 +125,7 @@
   let found = $derived.by(() => {
     const q = query.trim()
     if (!q || !parsed.ok) return ''
-    const n = shownAs === 'diagram' ? inDiagram : matching(parsed.value, q).length
+    const n = shownAs !== 'tree' ? inDiagram : matching(parsed.value, q).length
     if (n === undefined) return ''
     return n === 0 ? 'No matches' : n === 1 ? '1 match' : `${n.toLocaleString()} matches`
   })
@@ -123,6 +144,7 @@
   <span class="segmented" role="group" aria-label="Show as">
     <button aria-pressed={shownAs === 'tree'} onclick={() => showAs('tree')}>Tree</button>
     <button aria-pressed={shownAs === 'diagram'} onclick={() => showAs('diagram')}>Diagram</button>
+    {#if meaning}<button aria-pressed={shownAs === 'meaning'} onclick={() => showAs('meaning')}>{meaning.kind === 'jobs' ? 'Jobs' : 'Services'}</button>{/if}
   </span>
   <label class="search">
     <Icon name="search" size={14} />
@@ -134,6 +156,8 @@
 <div class="tree">
   {#if !parsed.ok}
     <p class="error" role="alert"><Icon name="warning" /> Couldn't parse this file: {parsed.error}. Raw shows its text.</p>
+  {:else if shownAs === 'meaning' && meaning}
+    <MeaningDiagram {meaning} {path} {lead} {query} before={meaningBefore} bind:found={inDiagram} />
   {:else if shownAs === 'diagram'}
     {#if part}
       <div class="from">

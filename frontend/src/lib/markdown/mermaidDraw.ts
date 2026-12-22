@@ -23,6 +23,8 @@ export interface DrawOptions {
   maxTextSize?: number
   /** Settings for the json diagram. */
   json?: MermaidConfig['json']
+  /** Settings for a flowchart. */
+  flowchart?: MermaidConfig['flowchart']
 }
 
 // Mermaid's settings are global, and initialize() replaces them all. Drawing one diagram at a
@@ -30,7 +32,7 @@ export interface DrawOptions {
 let queue: Promise<unknown> = Promise.resolve()
 
 /** Draws Mermaid text as SVG source. Throws Mermaid's error if it can't. */
-export function drawMermaid(code: string, { look, maxTextSize, json }: DrawOptions): Promise<string> {
+export function drawMermaid(code: string, { look, maxTextSize, json, flowchart }: DrawOptions): Promise<string> {
   const run = queue.then(async () => {
     const { default: mermaid } = await import('mermaid')
     mermaid.initialize({
@@ -42,6 +44,7 @@ export function drawMermaid(code: string, { look, maxTextSize, json }: DrawOptio
       fontFamily: String(look.variables.fontFamily),
       ...(maxTextSize ? { maxTextSize } : {}),
       ...(json ? { json } : {}),
+      ...(flowchart ? { flowchart } : {}),
     })
     const { svg } = await mermaid.render(`mermaid-${crypto.randomUUID()}`, code)
     return svg
