@@ -102,6 +102,42 @@ test.describe('HTML pages', () => {
     await expect(link).not.toHaveAttribute('href', /./)
   })
 
+  test('no link is left in a drawing, a formula, an animation or a template', async ({ page }) => {
+    const away = 'https://example.com/away'
+    const drawing = [
+      '<!doctype html><html><body>',
+      '<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="400" height="200">',
+      '<defs><linearGradient id="g"><stop offset="0" stop-color="red"></stop></linearGradient><linearGradient id="h" xlink:href="#g"></linearGradient></defs>',
+      `<a id="old" xlink:href="${away}"><rect width="400" height="50" fill="url(#h)"></rect></a>`,
+      `<a id="new" href="${away}"><rect y="50" width="400" height="50"></rect></a>`,
+      `<a id="moved"><rect y="100" width="400" height="50"></rect><set attributeName="href" to="${away}"></set><animate attributeName="xlink:href" values="${away}"></animate></a>`,
+      `<rect y="150" width="40" height="40"><animate id="grows" attributeName="width" from="40" to="80" dur="1s"></animate></rect>`,
+      `<image id="inline" href="${PIXEL}" y="150" x="100" width="9" height="9"></image><image id="web" href="${away}" y="150" x="120" width="9" height="9"></image><use id="part" href="${PIXEL}"></use>`,
+      '</svg>',
+      `<math><mi id="formula" href="${away}">x</mi></math>`,
+      `<div><template shadowrootmode="open"><a href="${away}">in the shadows</a></template></div>`,
+      '</body></html>',
+    ].join('\n')
+    await open(page, 'markdownPreview', { responses: { File: { path: 'site/drawing.html', text: drawing } } })
+    const inside = page.frameLocator('iframe')
+    await expect(inside.locator('#old')).toBeVisible()
+    const addresses = await inside.locator('*').evaluateAll((els) =>
+      els.flatMap((e) => [...e.attributes].filter((a) => /(^|:)href$/i.test(a.name)).map((a) => `${e.id} ${a.value}`)),
+    )
+    // Only a drawing's own parts and the pictures written into it.
+    expect(addresses.sort()).toEqual([`h #g`, `inline ${PIXEL}`])
+    await expect(inside.locator('set, animate')).toHaveCount(1)
+    await expect(inside.locator('#grows')).toHaveCount(1)
+    expect(await page.locator('iframe').getAttribute('srcdoc')).not.toContain('<template')
+    // Playwright looks into shadow roots, so this would find the template's link.
+    await expect(inside.getByText('in the shadows')).toHaveCount(0)
+
+    // A click on each leaves the frame where it is.
+    for (const id of ['#old', '#new', '#moved']) await inside.locator(`${id} rect`).click()
+    await expect(inside.locator('#old')).toBeVisible()
+    expect(page.frames().map((f) => f.url()).filter((u) => u.startsWith('https://example.com'))).toEqual([])
+  })
+
   test('a picture in the repository shows; one on the web is left out', async ({ page }) => {
     await open(page, 'markdownPreview', scenario)
     const inside = page.frameLocator('iframe')

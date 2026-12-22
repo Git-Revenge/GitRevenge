@@ -14,6 +14,9 @@
  * - Pictures, sound and video come from the app's files, or from data: and blob: addresses
  *   made from repository content the Go side handed over.
  * - Styles may be inline, because Svelte, CodeMirror and Mermaid all set them.
+ * - No frame may go to an address, the app's own least of all: a GET there could reach the Go
+ *   side (runtimeguard.go). The HTML preview's frame is written in place (srcdoc), which has
+ *   no address and isn't stopped.
  *
  * The app's own origin differs by platform: http://wails.localhost on Windows, wails://wails
  * on macOS and Linux. Both are named beside 'self', for a web view that doesn't count a
@@ -34,7 +37,7 @@ export function contentPolicy(dev = false): string {
     `font-src ${OWN} data: blob:`,
     `connect-src ${OWN}${reload}`,
     `worker-src ${OWN}`,
-    "frame-src 'self'",
+    "frame-src 'none'",
     "base-uri 'none'",
     "form-action 'none'",
   ].join('; ')

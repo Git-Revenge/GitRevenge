@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 - The data diagram no longer draws `null` for values it has folded away. A folded object or list keeps its count, such as `{3 keys}`, and is marked with three dots, and nothing inside it is drawn until it's unfolded. The false `null`s showed beside changed and found rows, and in lists of objects. (#1411, #1412)
 
+### Security
+
+- One click in the preview of an HTML file from a repository can no longer make Git Revenge do something you didn't ask for. On Linux, a link hidden from the preview's cleaning, in an SVG drawing, an animation or a template, could run any of the app's own actions with whatever the file said, including trusting a repository or changing the programs the app starts. The preview now leaves no link with an address, its frame can go nowhere, and the app answers only calls its own page makes. macOS is taken to be affected too; on Windows the click never reached the app. Versions 1.3.0 and 1.4.0 are affected. (GHSA-8fm2-h26q-wh4v)
+
 ## [1.4.0] - 2026-12-22
 
 ### Added

@@ -6,8 +6,18 @@ import { resolveInRepo } from './paths'
  */
 export const PAGE_POLICY = "default-src 'none'; img-src data:; media-src data:; font-src data:; style-src 'unsafe-inline'"
 
-/** Elements that run code, load something of their own, or replace the page, which go. */
-const GONE = 'script, iframe, frame, frameset, object, embed, applet, portal, base, link, meta[http-equiv]'
+/**
+ * Elements that run code, load something of their own, or replace the page, which go. So does
+ * a <template>: what's in one is out of reach of the cleaning below, and the frame would show
+ * it, links and all, if it asks to be a shadow root.
+ */
+const GONE = 'script, iframe, frame, frameset, object, embed, applet, portal, base, link, meta[http-equiv], template'
+
+/** An address to go to or load from: href, and SVG's older xlink:href. */
+const HREF = /(^|:)href$/i
+
+/** SVG's animations, which can write an attribute after the page has been cleaned. */
+const ANIMATION = /^(set|animate\w*)$/i
 
 /**
  * An HTML file from the repository, made safe to show in a sandboxed frame. The frame already
@@ -16,7 +26,9 @@ const GONE = 'script, iframe, frame, frameset, object, embed, applet, portal, ba
  *
  * - scripts, frames, plug-ins, <base>, <link> and <meta http-equiv> (a refresh) are removed,
  *   and so is every on… attribute;
- * - links keep their text and lose their address, which goes in their tooltip;
+ * - links keep their text and lose their address, which goes in their tooltip. That goes for
+ *   a link in an SVG drawing or a formula too, and for an animation that would write one back;
+ *   a drawing keeps the addresses of its own parts (#…) and of pictures inside it (data:);
  * - a picture in the repository is read at the same version and inlined; one on the web is
  *   left out, its alt text in its place;
  * - the policy above goes first in <head>, for anything a stylesheet still asks for.
@@ -32,17 +44,22 @@ export async function sandboxedPage(text: string, path: string, loadImage: (file
     removed++
   }
   for (const el of doc.querySelectorAll('*')) {
+    if (ANIMATION.test(el.localName) && HREF.test(el.getAttribute('attributeName')?.trim() ?? '')) {
+      el.remove()
+      continue
+    }
+    const link = /^(a|area)$/i.test(el.localName)
+    const picture = /^(image|feImage)$/i.test(el.localName)
     for (const attr of [...el.attributes]) {
       const name = attr.name.toLowerCase()
       if (name.startsWith('on') || name === 'srcset' || name === 'formaction' || name === 'ping') el.removeAttribute(attr.name)
       // A javascript: address anywhere is dead weight in a frame that runs no script.
       else if (/^\s*javascript:/i.test(attr.value)) el.removeAttribute(attr.name)
+      else if (HREF.test(name) && (link || !(picture ? /^\s*(#|data:image\/)/i : /^\s*#/).test(attr.value))) {
+        el.removeAttribute(attr.name)
+        if (link && attr.value && !attr.value.startsWith('#') && !el.getAttribute('title')) el.setAttribute('title', attr.value)
+      }
     }
-  }
-  for (const a of doc.querySelectorAll('a[href], area[href]')) {
-    const href = a.getAttribute('href') ?? ''
-    a.removeAttribute('href')
-    if (href && !href.startsWith('#') && !a.getAttribute('title')) a.setAttribute('title', href)
   }
   for (const form of doc.querySelectorAll('form')) form.removeAttribute('action')
   await Promise.all(

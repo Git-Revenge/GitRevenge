@@ -50,7 +50,7 @@ func main() {
 		Name:     "Git Revenge",
 		Icon:     appIcon,
 		Services: []application.Service{application.NewService(a)},
-		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
+		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets), Middleware: onlyTheRuntime},
 		// When Git Revenge is already running, this launch hands it the paths and exits here.
 		SingleInstance: singleInstance(a, cl.Requests),
 		// Closing the window or Cmd+Q quits the whole app on macOS, as it does elsewhere (#176).

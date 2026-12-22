@@ -18,6 +18,11 @@ describe('contentPolicy', () => {
     for (const open of ["'unsafe-inline'", "'unsafe-eval'", 'data:', 'blob:', '*', 'https:', 'http:']) expect(scripts).not.toContain(open)
   })
 
+  it('lets no frame go to an address, in development either', () => {
+    expect(shipped['frame-src']).toEqual(["'none'"])
+    expect(directives(contentPolicy(true))['frame-src']).toEqual(["'none'"])
+  })
+
   it('names no place on the network, in any directive', () => {
     const sources = Object.values(shipped).flat()
     // The app's own origin on Windows is the one http address there is.
