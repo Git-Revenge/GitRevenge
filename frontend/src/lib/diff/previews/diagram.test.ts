@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { asJson, boxesAbove, boxesAt, changesBetween, deepest, diagramText, drawingSummary, indexPath, keyPath, markStatements, matching, MAX_ROWS, OPEN_BOXES, openingLevel, openingScale, MIN_OPEN_SCALE, pruned, rowsAt, rowsDrawn, shapeOf, sizeOf } from './diagram'
+import { compare } from './changes'
+import { asJson, boxesAbove, boxesAt, deepest, diagramText, drawingSummary, indexPath, keyPath, markStatements, matching, MAX_ROWS, OPEN_BOXES, openingLevel, openingScale, MIN_OPEN_SCALE, pruned, rowsAt, rowsDrawn, shapeOf, sizeOf } from './diagram'
 import { parseStructured } from './structured'
 
 const pkg = {
@@ -133,46 +134,27 @@ describe('search', () => {
   })
 })
 
-describe('changes', () => {
-  const before = { name: 'tidewater', version: '1.8.0', scripts: { dev: 'vite', test: 'vitest' }, files: ['dist'], gone: { a: 1 }, kind: [1] }
-  const after = { version: '1.9.0', name: 'tidewater', scripts: { dev: 'vite', build: 'vite build' }, files: ['dist', 'src'], kind: 'one' }
-
-  it('finds what changed and was added, whatever the key order, and counts what went', () => {
-    const c = changesBetween(before, after)
-    expect(c.changed).toEqual([
-      { path: 'version', boxes: [] },
-      { path: 'kind', boxes: [] },
-    ])
-    expect(c.added).toEqual([
-      { path: 'scripts.build', boxes: ['scripts'] },
-      { path: 'files[1]', boxes: ['files'] },
-    ])
-    // scripts.test and gone, each once.
-    expect(c.removed).toBe(2)
-  })
-
-  it('finds nothing between equal data', () => {
-    expect(changesBetween(pkg, structuredClone(pkg))).toEqual({ changed: [], added: [], removed: 0 })
-    expect(changesBetween(1, '1').changed).toEqual([{ path: '$', boxes: [] }])
-  })
-})
-
-const PAINT = { changed: { fill: '#f8dbe7', stroke: '#cb0162' }, match: { fill: '#d3e7ec', stroke: '#1a5b6e' } }
+const PAINT = { changed: { stroke: '#cb0162' }, added: { fill: '#f8dbe7', stroke: '#cb0162' }, removed: { mute: '#6b625a' }, match: { fill: '#d3e7ec', stroke: '#1a5b6e' } }
 
 describe('painting', () => {
   it('keeps boxes open, paints changes, then matches over them', () => {
     const open = boxesAbove([{ path: 'files[1].glob', boxes: ['files', 'files[1]'] }])
     expect([...open]).toEqual(['files', 'files[1]'])
-    const lines = markStatements([{ path: 'version', boxes: [] }], [{ path: '["a b"]', boxes: [] }], open, PAINT)
+    const lines = markStatements(compare({ version: 1, gone: { a: { b: 1 } } }, { version: 2, extra: 1 }), [{ path: '["a b"]', boxes: [] }], open, PAINT)
     expect(lines).toEqual([
       'files@{ view: expanded }',
       'files[1]@{ view: expanded }',
-      'classDef changed fill:#f8dbe7,stroke:#cb0162',
+      'classDef changed stroke:#cb0162',
       'class version changed',
+      'classDef added fill:#f8dbe7,stroke:#cb0162',
+      'class extra added',
+      'classDef removed fill:none,stroke:#6b625a,stroke-dasharray:4 3,color:#6b625a,text-decoration:line-through',
+      'class gone removed',
+      'class gone.a removed',
       'classDef match fill:#d3e7ec,stroke:#1a5b6e',
       'class ["a b"] match',
     ])
-    expect(markStatements([], [], new Set(), PAINT)).toEqual([])
+    expect(markStatements(null, [], new Set(), PAINT)).toEqual([])
     expect(diagramText({ a: 1 }, ['class a x'])).toBe('json\ndirection LR\n\n{"a":1}\n\nclass a x')
   })
 

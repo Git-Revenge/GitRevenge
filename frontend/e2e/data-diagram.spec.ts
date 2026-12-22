@@ -191,6 +191,13 @@ test.describe('painting', () => {
   // Painted rows are outlined in the light window's --link and --accent-a (#1393).
   const ROSE = /class="json-row-bkg"[^>]*stroke="#c90060"/
   const TEAL = /class="json-row-bkg"[^>]*stroke="#1a5b6e"/
+  /** The part of the drawing that is one row. */
+  const rowOf = (svg: string, path: string) => {
+    const from = svg.indexOf(`<g class="json-row" data-id="${path}"`)
+    expect(from, path).toBeGreaterThan(-1)
+    const to = svg.indexOf('<g class="json-', from + 1)
+    return svg.slice(from, to < 0 ? undefined : to)
+  }
 
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('gitrevenge.dataView', 'diagram'))
@@ -207,6 +214,62 @@ test.describe('painting', () => {
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-pressed', 'false')
     await expect.poll(async () => ROSE.test(await svgOf(img))).toBe(false)
+  })
+
+  // #1401: each kind of change is told by more than its colour.
+  test('a changed row reads old → new, a removed one is struck through, and Changes off draws the latest', async ({ page }) => {
+    await open(page, 'markdownPreview', { responses: { File: { path: 'package.json', text: now, oldText: old } } })
+    const img = drawing(page, 'package.json')
+    const svg = await svgOf(img)
+    expect(svg).toContain('>1.8.0 → 1.9.0<')
+    expect(rowOf(svg, 'version')).toMatch(/class="json-row-bkg"[^>]*fill="none" stroke="#c90060"/)
+    expect(rowOf(svg, 'scripts.build')).toMatch(/class="json-row-bkg"[^>]*fill="#[0-9a-f]{6}" stroke="#c90060"/)
+    expect(rowOf(svg, 'scripts.test')).toMatch(/stroke-dasharray="4 3"/)
+    expect(rowOf(svg, 'scripts.test')).toMatch(/text-decoration="line-through"[^>]*>vitest</)
+    // It holds two scripts now, whatever is drawn.
+    expect(rowOf(svg, 'scripts')).toContain('>{2 keys}<')
+    // Rows drawn back in count as rows drawn.
+    await expect(page.getByText('3 boxes · 8 rows')).toBeVisible()
+
+    // The search finds what was taken out, while it's drawn.
+    const search = page.getByRole('searchbox', { name: 'Search keys and values' })
+    await search.fill('vitest')
+    await expect(page.getByText('1 match', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Changes' }).click()
+    await expect(page.getByText('No matches', { exact: true })).toBeVisible()
+    await expect(page.getByText('3 boxes · 7 rows')).toBeVisible()
+    await expect.poll(async () => (await svgOf(img)).includes('→')).toBe(false)
+    expect(await svgOf(img)).not.toContain('>vitest<')
+    await expect(page.getByRole('button', { name: /^Fit/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('taking one item out of a list marks only that item, and the rest keep their numbers', async ({ page }) => {
+    const item = (name: string, speed: number) => ({ name, speed })
+    const before = { tides: [item('M2', 28.9), item('S2', 30), item('K1', 15)], tags: ['a', 'b', 'c'], gone: { deep: { x: 1 } } }
+    const after = { tides: [item('M2', 28.9), item('K1', 15)], tags: ['b', 'c'] }
+    await open(page, 'markdownPreview', { responses: { File: { path: 'tides.json', text: JSON.stringify(after), oldText: JSON.stringify(before) } } })
+    const svg = await svgOf(drawing(page, 'tides.json'))
+    await expect(page.getByText('3 removed', { exact: true })).toBeVisible()
+    expect(svg.match(/class="json-header"[^>]*>tides\[\d\]</g)?.map((m) => [m.includes('line-through'), m.slice(-9, -1)])).toEqual([
+      [false, 'tides[0]'],
+      [true, 'tides[1]'],
+      [false, 'tides[1]'],
+    ])
+    expect(rowOf(svg, 'tags')).toContain('>[2 items]<')
+    expect(rowOf(svg, 'tags[0]')).toMatch(/line-through"[^>]*>0</)
+    expect(rowOf(svg, 'tags[1]')).toMatch(/json-index"[^>]*>0</)
+    // The row a removed box hangs from is struck through with it, and so is what's inside.
+    for (const path of ['gone', 'gone.deep', 'gone.deep.x']) expect(rowOf(svg, path)).toContain('text-decoration="line-through"')
+    expect(rowOf(svg, 'tides')).not.toContain('line-through')
+  })
+
+  test('a drawing the removed rows would make too big leaves them out and says so', async ({ page }) => {
+    const many = Object.fromEntries(Array.from({ length: 4100 }, (_, i) => [`k${i}`, i]))
+    await open(page, 'markdownPreview', { responses: { File: { path: 'big.json', text: '{"a":2}', oldText: JSON.stringify({ a: 1, ...many }) } } })
+    const svg = await svgOf(drawing(page, 'big.json'))
+    expect(svg).toContain('>1 → 2<')
+    expect(svg).not.toContain('>k7<')
+    await expect(page.getByText('1 changed · 4,100 removed, too many to draw')).toBeVisible()
   })
 
   test('a file with nothing to compare has no Changes switch', async ({ page }) => {

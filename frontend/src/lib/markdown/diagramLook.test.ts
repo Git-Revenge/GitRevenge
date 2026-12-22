@@ -61,13 +61,16 @@ describe('the look of a drawing', () => {
     expect(v.borderColorArray).toHaveLength(12)
     expect((v.borderColorArray as string[]).slice(0, 2)).toEqual(['#cb0162', '#1a5b6e'])
     expect((v.borderColorArray as string[])[6]).toBe('#cb0162')
+    // Never the rose that marks a change, at any depth.
+    expect(Array.from({ length: 12 }, (_, i) => v[`jsonBorder${i}`])).not.toContain('#cb0162')
+    expect(v.jsonBorder0).toBe('#1a5b6e')
     expect(v.pie1).toBe('#cb0162')
     expect(v.git7).toBe('#1a5b6e')
     expect(v.git8).toBeUndefined()
     // Washes for changed and found rows, over the boxes' ground.
     expect(look.paint.changed.stroke).toBe('#c90060')
     expect(look.paint.match.stroke).toBe('#1a5b6e')
-    expect(look.paint.changed.fill).toBe(hex(mix(light.link, light.raised, 0.16)))
+    expect(look.paint.added.fill).toBe(hex(mix(light.link, light.raised, 0.16)))
   })
 
   it('is dark on a dark ground', () => {

@@ -34,8 +34,8 @@ export interface Look {
   dark: boolean
   /** Mermaid's themeVariables, for theme: 'base'. */
   variables: Record<string, string | boolean | string[]>
-  /** Rows changed since the version before, and rows the search finds. */
-  paint: { changed: Wash; match: Wash }
+  /** Rows changed, added and removed since the version before, and rows the search finds. */
+  paint: { changed: { stroke: string }; added: Wash; removed: { mute: string }; match: Wash }
 }
 
 export const hex = (c: Rgb) => `#${c.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('')}`
@@ -124,6 +124,8 @@ export function lookFrom(t: Tokens, font: string): Look {
     jsonSummaryColor: hex(t.mute),
     jsonEdgeColor: line,
   }
+  // A box's outline goes by its depth, in any lane but the first: that rose is for changes.
+  twelve(t.lanes.slice(1)).forEach((c, i) => (variables[`jsonBorder${i}`] = hex(c)))
   lanes.forEach((c, i) => {
     variables[`pie${i + 1}`] = hex(c)
     variables[`cScale${i}`] = hex(mix(c, t.raised, 0.3))
@@ -137,7 +139,9 @@ export function lookFrom(t: Tokens, font: string): Look {
     dark,
     variables,
     paint: {
-      changed: { fill: hex(mix(t.link, t.raised, 0.16)), stroke: hex(t.link) },
+      changed: { stroke: hex(t.link) },
+      added: { fill: hex(mix(t.link, t.raised, 0.16)), stroke: hex(t.link) },
+      removed: { mute: hex(t.mute) },
       match: { fill: hex(mix(t.accentA, t.raised, 0.18)), stroke: hex(t.accentA) },
     },
   }

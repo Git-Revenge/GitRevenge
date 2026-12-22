@@ -9,6 +9,7 @@
   import Icon from '../../ui/Icon.svelte'
   import { roving } from '../../ui/roving'
   import DataDiagram from './DataDiagram.svelte'
+  import { valueBefore } from './changes'
   import { matching } from './diagram'
   import type { PreviewProps } from './registry'
   import { flatten, parseStructured, stepsLabel, stepsTo, valueAt, visibleNodes, type Node, type Step } from './structured'
@@ -57,8 +58,8 @@
   // The same part in the version before. Missing there, all of it is new: an empty box of its
   // kind stands in, so every row counts as added.
   let partBefore = $derived.by(() => {
-    if (!part || before === undefined) return before
-    const at = valueAt(before, part.steps)
+    if (!part || !parsed.ok || before === undefined) return before
+    const at = valueBefore(before, parsed.value, part.steps)
     return at.found ? at.value : Array.isArray(part.value) ? [] : {}
   })
 
@@ -97,11 +98,14 @@
   }
 
   let shown = $derived(visibleNodes(nodes, collapsed, query))
-  // How many rows the search finds, shown in the field: in the part drawn, or the whole file.
+  // How many rows the search finds, shown in the field. The diagram counts its own, since it
+  // may draw rows this version took out; undefined while it's still looking.
+  let inDiagram = $state<number>()
   let found = $derived.by(() => {
     const q = query.trim()
     if (!q || !parsed.ok) return ''
-    const n = matching(shownAs === 'diagram' && part ? part.value : parsed.value, q).length
+    const n = shownAs === 'diagram' ? inDiagram : matching(parsed.value, q).length
+    if (n === undefined) return ''
     return n === 0 ? 'No matches' : n === 1 ? '1 match' : `${n.toLocaleString()} matches`
   })
 
@@ -136,9 +140,9 @@
         <span class="steps" title={stepsLabel(part.steps)}>From <b>{stepsLabel(part.steps)}</b></span>
         <button class="btn sm quiet" onclick={() => (from = null)}>Whole file</button>
       </div>
-      <DataDiagram value={part.value} path="{path} › {stepsLabel(part.steps)}" {lead} {query} before={partBefore} />
+      <DataDiagram value={part.value} path="{path} › {stepsLabel(part.steps)}" {lead} {query} before={partBefore} bind:found={inDiagram} />
     {:else}
-      <DataDiagram value={parsed.value} {path} {lead} {query} {before} />
+      <DataDiagram value={parsed.value} {path} {lead} {query} {before} bind:found={inDiagram} />
     {/if}
   {:else}
     <div class="top">{@render lead()}</div>
