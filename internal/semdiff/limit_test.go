@@ -89,16 +89,26 @@ func TestAParseThatDoesntComeBackIsGivenUpOn(t *testing.T) {
 	l := byID("go")
 	src := "package p\n\nfunc f() {}\n"
 
-	for i := range maxAbandoned {
+	limit := 20 * time.Millisecond
+	for i := 0; i < maxAbandoned; {
 		start := time.Now()
-		r := readVersion(context.Background(), l, src, 20*time.Millisecond, false)
+		r := readVersion(context.Background(), l, src, limit, false)
 		if r.stop != FallbackTime {
 			t.Fatalf("read %d: stop = %q, want %q", i, r.stop, FallbackTime)
 		}
-		if took := time.Since(start); took > 20*time.Millisecond+parseGrace+5*time.Second {
+		if took := time.Since(start); took > limit+parseGrace+5*time.Second {
 			t.Errorf("read %d came back after %v", i, took)
 		}
+		// On a busy machine the time can be up before the parse starts, and then none was: read
+		// again with longer, rather than wait for a parse that never comes.
+		if int(abandoned.Load()) == i {
+			if limit *= 2; limit > time.Minute {
+				t.Fatalf("read %d never started a parse", i)
+			}
+			continue
+		}
 		<-started
+		i++
 	}
 	if n := abandoned.Load(); n != maxAbandoned {
 		t.Fatalf("%d parses counted as left running, want %d", n, maxAbandoned)
