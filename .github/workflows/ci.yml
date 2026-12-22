@@ -310,14 +310,23 @@ jobs:
         run: go build -tags "gtk3,production,$(cat build/tags)" -ldflags "-s -w" -o build/bin/gitrevenge .
 
   # One check that says whether the run passed: every job passed or was skipped as
-  # unaffected.
+  # unaffected. A macOS job GitHub never found a runner for is a warning: see the script.
   result:
     name: CI
     if: always()
     needs: [changes, wails, frontend, browser, go, rhel]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      checks: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
       - name: Every job passed or was skipped
-        run: |
-          echo '${{ toJSON(needs) }}'
-          if [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "true" ]; then exit 1; fi
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci-result.mjs
