@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { compare } from './changes'
-import { asJson, boxesAbove, boxesAt, deepest, diagramText, drawingSummary, indexPath, keyPath, markStatements, matching, MAX_ROWS, OPEN_BOXES, openingLevel, openingScale, MIN_OPEN_SCALE, pruned, rowsAt, rowsDrawn, shapeOf, sizeOf } from './diagram'
+import { asJson, boxesAbove, boxesAt, deepest, diagramText, drawingSummary, folding, indexPath, keyPath, markStatements, matching, MAX_ROWS, OPEN_BOXES, openingLevel, openingScale, MIN_OPEN_SCALE, rowsAt, rowsDrawn, shapeOf, sizeOf } from './diagram'
 import { parseStructured } from './structured'
 
 const pkg = {
@@ -79,9 +79,9 @@ describe('boxes and levels', () => {
   })
 })
 
-describe('pruning', () => {
-  it('keeps a folded box’s keys, each holding null, and drops what lies below', () => {
-    expect(pruned(pkg, 0)).toEqual({
+describe('folding', () => {
+  it('keeps a folded box’s keys, each holding null, drops what lies below, and names the box', () => {
+    expect(folding(pkg, 0).value).toEqual({
       name: 'tidewater',
       version: '1.9.0',
       scripts: { dev: null, build: null },
@@ -89,8 +89,9 @@ describe('pruning', () => {
       files: [null, null],
       empty: {},
     })
-    expect(pruned(pkg, 1)).toEqual({ ...pkg, files: ['dist', { glob: null }] })
-    expect(pruned(pkg, null)).toBe(pkg)
+    expect(folding(pkg, 0).folded).toEqual(['scripts', 'dependencies', 'files'])
+    expect(folding(pkg, 1)).toEqual({ value: { ...pkg, files: ['dist', { glob: null }] }, folded: ['files[1]'] })
+    expect(folding(pkg, null)).toEqual({ value: pkg, folded: [] })
   })
 })
 
@@ -137,13 +138,11 @@ describe('search', () => {
 const PAINT = { changed: { stroke: '#cb0162' }, added: { fill: '#f8dbe7', stroke: '#cb0162' }, removed: { mute: '#6b625a' }, match: { fill: '#d3e7ec', stroke: '#1a5b6e' } }
 
 describe('painting', () => {
-  it('keeps boxes open, paints changes, then matches over them', () => {
-    const open = boxesAbove([{ path: 'files[1].glob', boxes: ['files', 'files[1]'] }])
-    expect([...open]).toEqual(['files', 'files[1]'])
-    const lines = markStatements(compare({ version: 1, gone: { a: { b: 1 } } }, { version: 2, extra: 1 }), [{ path: '["a b"]', boxes: [] }], open, PAINT)
+  it('folds boxes, paints changes, then matches over them', () => {
+    const lines = markStatements(compare({ version: 1, gone: { a: { b: 1 } } }, { version: 2, extra: 1 }), [{ path: '["a b"]', boxes: [] }], ['files[1]', '["x y"]'], PAINT)
     expect(lines).toEqual([
-      'files@{ view: expanded }',
-      'files[1]@{ view: expanded }',
+      'files[1]@{ view: collapsed }',
+      '["x y"]@{ view: collapsed }',
       'classDef changed stroke:#cb0162',
       'class version changed',
       'classDef added fill:#f8dbe7,stroke:#cb0162',
@@ -154,13 +153,16 @@ describe('painting', () => {
       'classDef match fill:#d3e7ec,stroke:#1a5b6e',
       'class ["a b"] match',
     ])
-    expect(markStatements(null, [], new Set(), PAINT)).toEqual([])
+    expect(markStatements(null, [], [], PAINT)).toEqual([])
     expect(diagramText({ a: 1 }, ['class a x'])).toBe('json\ndirection LR\n\n{"a":1}\n\nclass a x')
   })
 
-  it('keeps an open box whole when pruning, and counts its rows', () => {
+  it('keeps a marked row’s boxes whole when folding, and counts their rows', () => {
+    expect([...boxesAbove([{ path: 'files[1].glob', boxes: ['files', 'files[1]'] }])]).toEqual(['files', 'files[1]'])
     const open = new Set(['files'])
-    expect(pruned(pkg, 0, open)).toEqual({ ...(pruned(pkg, 0) as object), files: ['dist', { glob: null }] })
+    const folds = folding(pkg, 0, open)
+    expect(folds.value).toEqual({ ...(folding(pkg, 0).value as object), files: ['dist', { glob: null }] })
+    expect(folds.folded).toEqual(['scripts', 'dependencies', 'files[1]'])
     expect(rowsDrawn(pkg, 0, new Set())).toBe(6)
     expect(rowsDrawn(pkg, 0, open)).toBe(8)
     expect(rowsDrawn(pkg, null, new Set())).toBe(12)

@@ -14,7 +14,7 @@
   import { roving } from '../../ui/roving'
   import Stepper from '../../ui/Stepper.svelte'
   import { compare, corrected } from './changes'
-  import { boxesAbove, deepest, diagramText, drawable, drawingSummary, markStatements, matching, MAX_ROWS, MAX_TEXT, MAX_ZOOM, MIN_ZOOM, openingLevel, openingScale, pruned, rowsAt, rowsDrawn, shapeOf, sizeOf } from './diagram'
+  import { boxesAbove, deepest, diagramText, drawable, drawingSummary, folding, markStatements, matching, MAX_ROWS, MAX_TEXT, MAX_ZOOM, MIN_ZOOM, openingLevel, openingScale, rowsAt, rowsDrawn, shapeOf, sizeOf } from './diagram'
 
   let {
     value,
@@ -114,7 +114,7 @@
     const l = level
     const look = looks.current
     if (!look) return
-    const statements = markStatements(marks, matches, open, look.paint)
+    const hits = matches
     const kept = open
     const mine = ++seq
     error = ''
@@ -125,9 +125,10 @@
     drawing = true
     void (async () => {
       try {
-        const text = diagramText(pruned(drawn, l, kept), statements)
+        const folds = folding(drawn, l, kept)
+        const text = diagramText(folds.value, markStatements(marks, hits, folds.folded, look.paint))
         if (text.length > MAX_TEXT) throw new Error('This file is too long to draw.')
-        const made = await drawMermaid(text, { look, maxTextSize: MAX_TEXT, json: l === null ? { useMaxWidth: false } : { useMaxWidth: false, collapseDepth: l } })
+        const made = await drawMermaid(text, { look, maxTextSize: MAX_TEXT, json: { useMaxWidth: false } })
         if (mine !== seq) return
         const svg = marks ? corrected(made, marks, look.paint.removed.mute) : made
         const wasFitted = fitted
