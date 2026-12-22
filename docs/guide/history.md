@@ -64,6 +64,17 @@ The drawing's controls sit in a header of their own, above it; in **Tree** the s
 
 A drawing holds at most 4,000 rows, which Mermaid draws in about a second. Past that, choose fewer levels or draw from a row. Removed rows count too while they're drawn; when they alone would make the file too big to draw, they're left out and **Changes** says so. If the top box alone is too big, the diagram says so, and the tree still shows everything. YAML tags, `?` keys and files of several documents draw too, since every format is drawn from the same reading the tree uses.
 
+### Jobs and services
+
+Some files describe a graph: what runs before what. For those, the preview has a third view beside **Tree** and **Diagram**, and the app remembers whether you used it, apart from the choice for other data files.
+
+- **Jobs**, for a workflow in `.github/workflows` (or Gitea's or Forgejo's folder of the same kind). Each job is a box with its name, what it runs on, how many steps it has, its matrix, its `if:`, and the workflow it calls when it calls one. An arrow goes from each job to the ones that `needs` it. The header says what starts the workflow.
+- **Services**, for a Compose file: `compose.yaml`, `docker-compose.yml` or a variant such as `compose.dev.yaml`. Each service is a box with its image or where it's built from, its ports and its profiles. An arrow goes from each service to the ones that depend on it, and says *healthy* or *finished* when they wait for more than its start, and *optional* when they can do without it.
+
+A name that `needs` or `depends_on` gives, but the file doesn't have, is drawn dashed as "not in this file". In a Compose file it may come from another file it's used with. Zoom, search and **Changes** work as they do in **Diagram**: a changed job or service is outlined, an added one washed, and a removed one drawn dashed and struck through, with its arrows. To see what changed inside one, use **Diagram**. A drawing holds at most 200 boxes and 400 arrows.
+
+The file is only read, never run, so an expression such as `${{ matrix.os }}` shows as `matrix.os`, and a matrix is one box however many jobs it makes.
+
 ## File history and blame
 
 From a file's diff, **History** lists every commit that changed it, and **Blame** shows who last changed each line and in which commit.
