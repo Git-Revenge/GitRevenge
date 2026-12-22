@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asJson, boxesAbove, boxesAt, changesBetween, deepest, diagramText, drawingSummary, indexPath, keyPath, markStatements, matching, MAX_ROWS, OPEN_BOXES, openingLevel, pruned, rowsAt, rowsDrawn, shapeOf, sizeOf } from './diagram'
+import { asJson, boxesAbove, boxesAt, changesBetween, deepest, diagramText, drawingSummary, indexPath, keyPath, markStatements, matching, MAX_ROWS, OPEN_BOXES, openingLevel, openingScale, MIN_OPEN_SCALE, pruned, rowsAt, rowsDrawn, shapeOf, sizeOf } from './diagram'
 import { parseStructured } from './structured'
 
 const pkg = {
@@ -157,11 +157,13 @@ describe('changes', () => {
   })
 })
 
+const PAINT = { changed: { fill: '#f8dbe7', stroke: '#cb0162' }, match: { fill: '#d3e7ec', stroke: '#1a5b6e' } }
+
 describe('painting', () => {
   it('keeps boxes open, paints changes, then matches over them', () => {
     const open = boxesAbove([{ path: 'files[1].glob', boxes: ['files', 'files[1]'] }])
     expect([...open]).toEqual(['files', 'files[1]'])
-    const lines = markStatements([{ path: 'version', boxes: [] }], [{ path: '["a b"]', boxes: [] }], open, false)
+    const lines = markStatements([{ path: 'version', boxes: [] }], [{ path: '["a b"]', boxes: [] }], open, PAINT)
     expect(lines).toEqual([
       'files@{ view: expanded }',
       'files[1]@{ view: expanded }',
@@ -170,7 +172,7 @@ describe('painting', () => {
       'classDef match fill:#d3e7ec,stroke:#1a5b6e',
       'class ["a b"] match',
     ])
-    expect(markStatements([], [], new Set(), true)).toEqual([])
+    expect(markStatements([], [], new Set(), PAINT)).toEqual([])
     expect(diagramText({ a: 1 }, ['class a x'])).toBe('json\ndirection LR\n\n{"a":1}\n\nclass a x')
   })
 
@@ -180,5 +182,14 @@ describe('painting', () => {
     expect(rowsDrawn(pkg, 0, new Set())).toBe(6)
     expect(rowsDrawn(pkg, 0, open)).toBe(8)
     expect(rowsDrawn(pkg, null, new Set())).toBe(12)
+  })
+})
+
+describe('opening scale', () => {
+  it('fits when the text stays readable, and stops at the smallest readable size', () => {
+    expect(openingScale(1)).toBe(1)
+    expect(openingScale(0.75)).toBe(0.75)
+    expect(openingScale(MIN_OPEN_SCALE)).toBe(MIN_OPEN_SCALE)
+    expect(openingScale(0.1)).toBe(MIN_OPEN_SCALE)
   })
 })

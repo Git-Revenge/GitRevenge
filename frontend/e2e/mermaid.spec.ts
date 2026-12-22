@@ -81,7 +81,8 @@ test('the colours of a drawing are plain ones, in light and in dark', async ({ p
 
   // The other theme draws them again, as different pictures.
   const before = await diagram.nth(0).getAttribute('src')
-  await page.emulateMedia({ colorScheme: 'dark' })
+  // As the app's theme sets it (theme.svelte.ts); a drawing takes its colours from the tokens.
+  await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'))
   await expect(diagram).toHaveCount(2, { timeout: 30000 })
   await expect(diagram.nth(0)).not.toHaveAttribute('src', before ?? '')
   const dark = [await svgOf(diagram.nth(0)), await svgOf(diagram.nth(1))]
