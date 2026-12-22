@@ -8,6 +8,7 @@
   import { BranchMap, BranchMapGroup, MapAuthorAreas, MapAuthorHistory, MapAuthors } from '../../../bindings/github.com/git-revenge/gitrevenge/internal/app/app.js'
   import { kindInfo } from '../branchKinds'
   import { errorText } from '../errors'
+  import Stepper from '../ui/Stepper.svelte'
   import Loading from '../ui/Loading.svelte'
   import { initials, LANE_COUNT, laneVar, relativeTime } from './draw'
   import Icon from '../ui/Icon.svelte'
@@ -885,10 +886,17 @@
       {/if}
     </div>
 
-    <div class="zoom" role="group" aria-label="Zoom">
-      <button class="btn sm quiet icon" aria-label="Zoom in" title="Zoom in: the rings mark less time (+)" disabled={zoom === 0} onclick={() => zoomTo(zoomBy(zoom, -1))}>+</button>
-      <span class="span" aria-live="polite">{scale.name}</span>
-      <button class="btn sm quiet icon" aria-label="Zoom out" title="Zoom out: the rings mark more time (-)" disabled={zoom >= widest} onclick={() => zoomTo(zoomBy(zoom, 1, widest))}>−</button>
+    <div class="zoom">
+      <Stepper
+        label="Zoom"
+        value={scale.name}
+        valueName="Zoom: {scale.name}. Choose how much time the rings mark"
+        less={{ label: 'Zoom out', key: '−', off: zoom < widest ? false : widest === SCALES.length - 1 ? 'Zoomed out as far as it goes' : 'Nothing here is older than the last ring', run: () => zoomTo(zoomBy(zoom, 1, widest)) }}
+        more={{ label: 'Zoom in', key: '+', off: zoom === 0 ? 'Zoomed in as far as it goes: a ring a day' : false, run: () => zoomTo(zoomBy(zoom, -1, widest)) }}
+        items={() => SCALES.slice(0, widest + 1).map((s, level) => ({ label: s.name, checked: level === zoom, run: () => zoomTo(level) }))}
+        tips="above"
+      />
+      <span class="visually-hidden" aria-live="polite">{scale.name}</span>
     </div>
 
     {#if mode === 'authors'}
@@ -1481,26 +1489,8 @@
     right: 12px;
     bottom: 10px;
     z-index: 3;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px;
-    border-radius: var(--r-md);
-    background: color-mix(in srgb, var(--paper-deep) 90%, transparent);
-  }
-
-  .zoom .btn {
-    font-size: calc(16px * var(--ui-scale));
-    line-height: 1;
-  }
-
-  .zoom .span {
-    min-width: 120px;
-    padding: 0 4px;
-    text-align: center;
-    font-size: calc(13px * var(--ui-scale));
-    color: var(--ink-soft);
-    white-space: nowrap;
+    /* As wide as its longest name, so the steps stay put under the pointer. */
+    --stepper-value: calc(114px * var(--ui-scale));
   }
 
   .legend {

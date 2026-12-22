@@ -7,6 +7,8 @@
   import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
   import Icon from '../../ui/Icon.svelte'
   import { roving } from '../../ui/roving'
+  import Stepper from '../../ui/Stepper.svelte'
+  import type { MenuItem } from '../../ContextMenu.svelte'
   import type { PreviewProps } from './registry'
 
   let { loadData }: PreviewProps = $props()
@@ -18,6 +20,10 @@
   let zoom = $state<'fit' | number>('fit')
   let canvas = $state<HTMLCanvasElement>()
   let width = $state(800)
+  /** The width of the page shown, at 100%. */
+  let pageWidth = $state(0)
+  let fitScale = $derived(pageWidth ? Math.max(0.25, (width - 32) / pageWidth) : 1)
+  let scale = $derived(zoom === 'fit' ? fitScale : zoom)
 
   $effect(() => {
     let cancelled = false
@@ -58,6 +64,7 @@
     void d.getPage(n).then((p) => {
       if (stale) return
       const base = p.getViewport({ scale: 1 })
+      pageWidth = base.width
       const scale = z === 'fit' ? Math.max(0.25, (w - 32) / base.width) : z
       const viewport = p.getViewport({ scale })
       const dpr = window.devicePixelRatio || 1
@@ -75,10 +82,18 @@
   })
 
   const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4]
-  function step(dir: 1 | -1) {
-    const cur = zoom === 'fit' ? 1 : zoom
-    const next = dir === 1 ? ZOOMS.find((z) => z > cur + 0.01) : ZOOMS.findLast((z) => z < cur - 0.01)
-    if (next) zoom = next
+  let closer = $derived(ZOOMS.find((z) => z > scale + 0.01))
+  let further = $derived(ZOOMS.findLast((z) => z < scale - 0.01))
+  let percent = $derived(Math.round(scale * 100))
+  const zoomItems = (): MenuItem[] => [
+    { label: 'Fit width', hint: `${Math.round(fitScale * 100)}%`, checked: zoom === 'fit', run: () => void (zoom = 'fit') },
+    ...ZOOMS.map((z) => ({ label: `${z * 100}%`, hint: z === 1 ? 'Actual size' : undefined, checked: zoom === z, run: () => void (zoom = z) })),
+  ]
+
+  /** Takes a page number as it's typed, once it names a page. */
+  function typed(e: Event) {
+    const n = (e.currentTarget as HTMLInputElement).valueAsNumber
+    if (doc && Number.isInteger(n) && n >= 1 && n <= doc.numPages) page = n
   }
 </script>
 
@@ -89,16 +104,26 @@
     <p class="muted">Opening…</p>
   {:else}
     <div class="bar" role="toolbar" aria-label="PDF pages and zoom" use:roving>
-      <button class="btn quiet" aria-disabled={page <= 1 || undefined} onclick={() => page > 1 && page--} aria-label="Previous page"><Icon name="back" size={14} /></button>
-      <label class="pages">
-        Page <input type="number" min="1" max={doc.numPages} bind:value={page} aria-label="Page number" /> of {doc.numPages}
-      </label>
-      <button class="btn quiet" aria-disabled={page >= doc.numPages || undefined} onclick={() => page < doc!.numPages && page++} aria-label="Next page"><Icon name="right" size={14} /></button>
-      <span class="sep" aria-hidden="true"></span>
-      <button class="btn quiet" onclick={() => step(-1)} aria-label="Zoom out"><Icon name="minus" size={14} /></button>
-      <span class="meta">{zoom === 'fit' ? 'Fit width' : `${Math.round(zoom * 100)}%`}</span>
-      <button class="btn quiet" onclick={() => step(1)} aria-label="Zoom in"><Icon name="plus" size={14} /></button>
-      <button class="btn quiet" aria-pressed={zoom === 'fit'} onclick={() => (zoom = 'fit')}>Fit</button>
+      <Stepper
+        label="Page"
+        less={{ label: 'Previous page', icon: 'back', off: page <= 1 ? 'This is the first page' : false, run: () => page-- }}
+        more={{ label: 'Next page', icon: 'right', off: page >= doc.numPages ? 'This is the last page' : false, run: () => page++ }}
+      >
+        {#snippet field()}
+          <input type="number" min="1" max={doc!.numPages} value={page} oninput={typed} onchange={(e) => (e.currentTarget.value = String(page))} aria-label="Page number" />
+          <span class="of">of {doc!.numPages.toLocaleString()}</span>
+        {/snippet}
+      </Stepper>
+      <Stepper
+        label="Zoom"
+        value="{percent}%"
+        valueName="Zoom: {percent} percent. Choose a zoom"
+        less={{ label: 'Zoom out', off: further ? false : 'Zoomed out as far as it goes', run: () => further && (zoom = further) }}
+        more={{ label: 'Zoom in', off: closer ? false : 'Zoomed in as far as it goes', run: () => closer && (zoom = closer) }}
+        items={zoomItems}
+      >
+        <button class="step" aria-label="Fit the page to the width" aria-pressed={zoom === 'fit'} title="Fit width" onclick={() => (zoom = 'fit')}><Icon name="fit" size={16} /></button>
+      </Stepper>
     </div>
     <div class="page"><canvas bind:this={canvas} aria-label="Page {page} of {doc.numPages}"></canvas></div>
   {/if}
@@ -106,6 +131,9 @@
 
 <style>
   .pdf {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
     padding: 12px 16px 24px;
   }
 
@@ -116,29 +144,26 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 6px;
+    gap: 6px 12px;
     padding: 4px 0 8px;
     background: var(--paper);
   }
 
-  .bar .btn[aria-disabled='true'] {
-    opacity: 0.45;
-    cursor: default;
+  .bar input {
+    width: 60px;
+    height: var(--btn-h-sm);
+    padding: 0 4px 0 8px;
+    box-sizing: border-box;
+    font-family: var(--font-mono);
+    font-size: calc(12.5px * var(--ui-scale));
   }
 
-  .pages {
-    font-size: calc(13px * var(--ui-scale));
-  }
-
-  .pages input {
-    width: 56px;
-  }
-
-  .sep {
-    width: 1px;
-    height: 18px;
-    margin: 0 6px;
-    background: var(--paper-edge);
+  .of {
+    padding: 0 6px 0 4px;
+    font-family: var(--font-mono);
+    font-size: calc(12.5px * var(--ui-scale));
+    color: var(--ink-soft);
+    white-space: nowrap;
   }
 
   .page {

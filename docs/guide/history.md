@@ -14,11 +14,11 @@ Some files read better rendered than as text. In the **File** layout, these get 
 | JSON, YAML and TOML | a tree you can expand and search, or [a diagram](#data-files-as-diagrams). Comments and trailing commas are read where the file allows them: `.jsonc`, `tsconfig.json`, `jsconfig.json`, VS Code's `.vscode/*.json` and dev container files. Any other `.json` file is read strictly |
 | LaTeX (`.tex`, `.latex`) | typeset math |
 | Mermaid (`.mmd`, `.mermaid`) | the diagram |
-| PDF | the document |
+| PDF | the document, a page at a time. **Page** steps through it or takes a page number, and **Zoom** starts fitted to the width |
 | AsciiDoc (`.adoc`, `.asciidoc`, `.asc`) and reStructuredText (`.rst`, `.rest`) | formatted text: titles, sections, lists, links, images, code blocks, quotes, admonitions and tables. Anything else stays as text, and an include names the file it would have brought in |
 | Jupyter notebooks (`.ipynb`) | the Markdown cells formatted, and each code cell with the outputs the notebook stored: text, images, errors and tables. Nothing runs |
 | HTML (`.html`, `.htm`, `.xhtml`) | the page, in a frame where no script, form or link works. Images from the repository show; anything it would fetch from the web shows as its alt text instead |
-| GeoJSON (`.geojson`) | its shapes, drawn over lines of latitude and longitude, with a list of features beside them. Click one for its properties. The wheel zooms and a drag pans. There's no map underneath, since that would mean fetching tiles from someone's server |
+| GeoJSON (`.geojson`) | its shapes, drawn over lines of latitude and longitude, with a list of features beside them. Click one for its properties. **Zoom** or the wheel zooms, and a drag pans. There's no map underneath, since that would mean fetching tiles from someone's server |
 | Audio and video (MP3, WAV, Ogg, Opus, FLAC, M4A, AAC, MP4, WebM, MOV and more) | a player, with the length, frame size and file size. It plays only when you press play, and whether a format plays depends on your system |
 
 ![A README shown rendered](../img/preview-markdown-light.webp#gh-light-mode-only)

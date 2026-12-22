@@ -185,3 +185,18 @@ export async function pickView(page: Page, name: string | RegExp): Promise<void>
   await page.getByRole('button', { name: /^Graph view/ }).click()
   await page.getByRole('menuitemradio', { name }).click()
 }
+
+/** A PDF of blank pages, as base64. */
+export function blankPDF(pages: number): string {
+  const kids = Array.from({ length: pages }, (_, i) => `${i + 3} 0 R`).join(' ')
+  const objects = ['<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Count ${pages} /Kids [${kids}] >>`, ...Array(pages).fill('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] >>')]
+  let out = '%PDF-1.4\n'
+  const at = objects.map((o, i) => {
+    const start = out.length
+    out += `${i + 1} 0 obj\n${o}\nendobj\n`
+    return start
+  })
+  const xref = out.length
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${at.map((n) => `${String(n).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  return btoa(out)
+}
