@@ -69,6 +69,7 @@
   import { diffTools, diffToolItems } from './difftool.svelte'
   import { ignoreRules } from './ignorerules/ignoreRules.svelte'
   import Icon, { type IconName } from './ui/Icon.svelte'
+  import { roving } from './ui/roving'
   import InkButton from './ui/InkButton.svelte'
 
   let {
@@ -1388,7 +1389,7 @@
     {/if}
   </div>
   {#if selectedPaths.length}
-    <div class="selbar" role="toolbar" aria-label="Selected files">
+    <div class="selbar" role="toolbar" aria-label="Selected files" use:roving>
       {#if confirmDiscard?.at === 'selection' && discardSelection.length}
         <span class="ask">{discardQuestion}</span>
         <button class="btn sm danger" disabled={busy} onclick={discardSelected}>Yes</button>

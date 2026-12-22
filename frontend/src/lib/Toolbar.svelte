@@ -17,6 +17,7 @@
   import { network, NETWORK_LABELS } from './network.svelte'
   import Busy from './ui/Busy.svelte'
   import Icon from './ui/Icon.svelte'
+  import { roving } from './ui/roving'
   import { SQUEEZE } from './barSqueeze'
 
   let {
@@ -164,7 +165,7 @@
   )
 </script>
 
-<div class="toolbar" role="toolbar" aria-label="Repository actions">
+<div class="toolbar" role="toolbar" aria-label="Repository actions" use:roving>
   <button class="btn quiet" class:icon={!undoWords} aria-label="Undo" disabled={!undoLabel || !!running} onclick={undo} title={undoLabel ? `Undo: ${undoLabel} (${formatShortcut('Mod+Z')})` : 'Nothing to undo'}>
     <Icon name="undo" />{#if undoWords}Undo{/if}
   </button>

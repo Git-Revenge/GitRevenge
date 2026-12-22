@@ -5,11 +5,18 @@
  * one with the disabled attribute, or hidden, is passed over.
  *
  * Arrow keys pressed inside a text field, or in a control that opens a menu while the menu has
- * the key, are left alone.
+ * the key, are left alone. A number field gives up ← and →, or there'd be no way past it: it
+ * keeps ↑ ↓ for its value, and Home and End.
+ *
+ * A control that's disabled while its own work runs, as Fetch is, drops the keyboard's focus.
+ * It gets it back when it can be used again, unless focus has gone somewhere else by then.
  */
 export function roving(toolbar: HTMLElement) {
+  // In a tab that isn't showing, nothing is on screen: which controls are hidden themselves
+  // can't be told, so all count, and there's one tab stop when the tab comes back.
+  const onScreen = () => toolbar.offsetParent !== null
   const controls = () =>
-    [...toolbar.querySelectorAll<HTMLElement>('button, input, select, [role="switch"]')].filter((el) => !(el as HTMLButtonElement).disabled && el.offsetParent !== null && !el.closest('[role="menu"]'))
+    [...toolbar.querySelectorAll<HTMLElement>('button, input, select, [role="switch"]')].filter((el) => !(el as HTMLButtonElement).disabled && (el.offsetParent !== null || !onScreen()) && !el.closest('[role="menu"]'))
 
   /** Makes el the toolbar's one tab stop. */
   const settle = (el: HTMLElement | undefined) => {
@@ -18,11 +25,20 @@ export function roving(toolbar: HTMLElement) {
     for (const c of all) c.tabIndex = c === stop ? 0 : -1
   }
 
-  const onFocus = (e: FocusEvent) => settle(e.target as HTMLElement)
+  /** The control the keyboard was on, until focus leaves it for something else. */
+  let last: HTMLElement | null = null
+  const onFocus = (e: FocusEvent) => {
+    const el = e.target as HTMLElement
+    settle(el)
+    last = el.matches(':focus-visible') ? el : null
+  }
+  const onBlur = (e: FocusEvent) => {
+    if (e.target === last && !(last as HTMLButtonElement).disabled) last = null
+  }
   const onKey = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     const here = e.target as HTMLElement
-    if (here instanceof HTMLInputElement && here.type !== 'checkbox') return
+    if (here instanceof HTMLInputElement && here.type !== 'checkbox' && !(here.type === 'number' && e.key.startsWith('Arrow'))) return
     const all = controls()
     const i = all.indexOf(here)
     if (i < 0) return
@@ -37,15 +53,18 @@ export function roving(toolbar: HTMLElement) {
   const watch = new MutationObserver(() => {
     const all = controls()
     settle(all.find((c) => c.tabIndex === 0) ?? all[0])
+    if (last && document.activeElement === document.body && all.includes(last)) last.focus()
   })
   watch.observe(toolbar, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden'] })
   settle(undefined)
   toolbar.addEventListener('focusin', onFocus)
+  toolbar.addEventListener('focusout', onBlur)
   toolbar.addEventListener('keydown', onKey)
   return {
     destroy() {
       watch.disconnect()
       toolbar.removeEventListener('focusin', onFocus)
+      toolbar.removeEventListener('focusout', onBlur)
       toolbar.removeEventListener('keydown', onKey)
     },
   }
