@@ -1,4 +1,5 @@
-import type { Look, Wash } from '../../markdown/diagramLook.svelte'
+import type { Look } from '../../markdown/diagramLook.svelte'
+import type { Comparison } from './changes'
 import { scalar } from './structured'
 
 // A JSON, YAML or TOML file drawn by Mermaid's json diagram: nested boxes of keys and values,
@@ -35,6 +36,8 @@ export interface Shape {
   /** rows[d]: the rows in those boxes, one per key or item. */
   rows: number[]
 }
+
+export const isContainer = (v: unknown): v is Record<string, unknown> | unknown[] => v !== null && typeof v === 'object' && !(v instanceof Date)
 
 const isBox = (v: unknown): v is Record<string, unknown> | unknown[] =>
   v !== null && typeof v === 'object' && !(v instanceof Date) && Object.keys(v).length > 0
@@ -116,7 +119,7 @@ export function rowsDrawn(value: unknown, level: number | null, open: ReadonlySe
 // Paths, as Mermaid's json diagram writes them in a class or fold statement: $ for the top,
 // then .key for a key that is an identifier, ["a key"] for one that isn't, and [0] for an item.
 // The same rules as its keyPath and indexPath.
-const ROOT = '$'
+export const ROOT = '$'
 const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/
 
 export function keyPath(parent: string, key: string): string {
@@ -152,57 +155,26 @@ export function matching(value: unknown, query: string): Mark[] {
   return out
 }
 
-/** What one version of a file changed in its data from the version before. */
-export interface Changes {
-  changed: Mark[]
-  added: Mark[]
-  /** Keys and items gone, each counted once with all that was under it. */
-  removed: number
-}
-
-const isContainer = (v: unknown): v is Record<string, unknown> | unknown[] => v !== null && typeof v === 'object' && !(v instanceof Date)
-const kindOf = (v: unknown) => (Array.isArray(v) ? 'array' : isContainer(v) ? 'object' : 'scalar')
-
 /**
- * The rows of after that differ from before. Objects are compared key by key, whatever their
- * order; lists item by item. A row whose value changed kind (a list that became a string) is
- * changed, not looked inside.
+ * The statements that paint rows, in the theme's colours (diagramLook.svelte.ts), and keep
+ * their boxes open. No kind of change is told by its colour alone: a changed row is outlined
+ * and reads "old → new", an added one is washed, and a removed one is dashed and struck
+ * through. A match is painted last, in teal, so the search shows on a row that is both.
  */
-export function changesBetween(before: unknown, after: unknown): Changes {
-  const out: Changes = { changed: [], added: [], removed: 0 }
-  const compare = (b: unknown, a: unknown, path: string, boxes: string[]) => {
-    if (kindOf(a) !== kindOf(b)) {
-      out.changed.push({ path, boxes })
-      return
-    }
-    if (!isContainer(a) || !isContainer(b)) {
-      if (scalar(a) !== scalar(b) || typeof a !== typeof b) out.changed.push({ path, boxes })
-      return
-    }
-    const inside = path === ROOT ? boxes : [...boxes, path]
-    const old = b as Record<string, unknown>
-    for (const [k, c] of Object.entries(a)) {
-      const p = Array.isArray(a) ? indexPath(path, Number(k)) : keyPath(path, k)
-      if (Object.hasOwn(old, k)) compare(old[k], c, p, inside)
-      else out.added.push({ path: p, boxes: inside })
-    }
-    for (const k of Object.keys(old)) if (!Object.hasOwn(a, k)) out.removed++
-  }
-  compare(before, after, ROOT, [])
-  return out
-}
-
-
-/**
- * The statements that paint rows, in the theme's washes (diagramLook.svelte.ts: rose for
- * changes, teal for matches), and keep their boxes open. A match is painted after a change,
- * so the search wins where a row is both.
- */
-export function markStatements(changes: Mark[], matches: Mark[], open: ReadonlySet<string>, paint: Look['paint']): string[] {
-  const style = (w: Wash) => `fill:${w.fill},stroke:${w.stroke}`
+export function markStatements(changes: Comparison | null, matches: Mark[], open: ReadonlySet<string>, paint: Look['paint']): string[] {
   const out = [...[...open].map((p) => `${p}@{ view: expanded }`)]
-  if (changes.length) out.push(`classDef changed ${style(paint.changed)}`, ...changes.map((m) => `class ${m.path} changed`))
-  if (matches.length) out.push(`classDef match ${style(paint.match)}`, ...matches.map((m) => `class ${m.path} match`))
+  const mark = (name: string, style: string, paths: string[]) => {
+    if (paths.length) out.push(`classDef ${name} ${style}`, ...paths.map((p) => `class ${p} ${name}`))
+  }
+  const paths = (marks: Mark[]) => marks.map((m) => m.path)
+  if (changes) {
+    mark('changed', `stroke:${paint.changed.stroke}`, paths(changes.changed))
+    mark('added', `fill:${paint.added.fill},stroke:${paint.added.stroke}`, paths(changes.added))
+    // A box's style reaches its own rows, so only the boxes inside one need naming too.
+    const { mute } = paint.removed
+    mark('removed', `fill:none,stroke:${mute},stroke-dasharray:4 3,color:${mute},text-decoration:line-through`, [...new Set([...paths(changes.removed), ...changes.gone])])
+  }
+  mark('match', `fill:${paint.match.fill},stroke:${paint.match.stroke}`, paths(matches))
   return out
 }
 

@@ -51,10 +51,12 @@ test.describe('the data diagram', () => {
     let svg = await svgOf(img(page))
     expect(svg).toContain(await token(page, '--paper-warm'))
     expect(svg).toContain(await token(page, '--accent-a'))
-    expect(svg).toContain(await token(page, '--lane-0'))
+    expect(svg).toContain(await token(page, '--lane-1'))
+    // The first lane's rose is kept for what changed (#1401).
+    expect(svg).not.toContain(await token(page, '--lane-0'))
 
     await setRoot(page, { theme: 'dark' })
-    const lane = await token(page, '--lane-0')
+    const lane = await token(page, '--lane-1')
     await expect.poll(async () => (svg = await svgOf(img(page))).includes(lane), { timeout: 30000 }).toBe(true)
     expect(svg).toContain(await token(page, '--paper-warm'))
   })
@@ -63,7 +65,7 @@ test.describe('the data diagram', () => {
     await setRoot(page, { theme: 'light' })
     const ink = await svgOf(img(page))
     await setRoot(page, { uiTheme: 'corporate' })
-    const lane = await token(page, '--lane-0')
+    const lane = await token(page, '--lane-1')
     expect(ink).not.toContain(lane)
     await expect.poll(async () => (await svgOf(img(page))).includes(lane), { timeout: 30000 }).toBe(true)
   })

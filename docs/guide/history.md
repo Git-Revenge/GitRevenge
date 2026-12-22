@@ -51,13 +51,18 @@ The drawing's controls sit in a header of their own, above it; in **Tree** the s
 
 - **Levels.** A file with more than 40 boxes opens folded, at the deepest level that keeps it to 40. A folded box shows how many keys or items it holds. − and + fold or unfold one level at a time, up to **All**. Click the level, or press ↓ on it, to pick any level: each says how many boxes and rows it draws, and one too big to draw says so. **Zoom**'s value works the same way, with **Fit**, 50%, 100% and 200%.
 - **Search.** The search box is the tree's, and keeps its text when you switch. Rows whose key or value holds the text are washed teal and counted in the search box, and a folded box that holds one opens. When opening every such box would draw too much, a button says how many are folded away and opens enough levels to show them.
-- **Changes.** Rows this version changed or added, compared with the version before, are washed rose. **Changes** counts them, with the rows taken out. Only the data counts: quotes, comments, spacing and the order of keys don't, so a diff of nine lines can be four rows here. **Changes** turns the wash off. A new file has nothing to compare, so it has no **Changes**.
+- **Changes.** What this version changed, compared with the version before, is marked in the drawing, and **Changes** counts it:
+  - A changed row is outlined in rose and reads `old → new`. A value that became an object or a list is outlined and shows only what it is now.
+  - An added row is washed rose.
+  - A removed row is drawn where it was, dashed and struck through, with everything under it. It has the number it had in the old list; the items after it keep the numbers they have now.
+
+  Items of a list are matched by what they hold, so putting one in at the top marks only that one. Only the data counts: quotes, comments, spacing and the order of keys don't, so a diff of nine lines can be four rows here. Turn **Changes** off to draw only the latest version. A new file has nothing to compare, so it has no **Changes**.
 - **From here.** In the tree, right-click an object or a list, or press the menu key or Shift+F10 on it. **Show as a diagram from here** draws only that part, such as one package of a lock file, and **Whole file** goes back. **Copy path** copies the row's path, such as `$.packages["node_modules/mermaid"]`.
 
-![A workflow's nightly check drawn as boxes, with the changed schedule and the three added settings washed rose](../img/preview-yaml-changes-light.webp#gh-light-mode-only)
-![A workflow's nightly check drawn as boxes, with the changed schedule and the three added settings washed rose](../img/preview-yaml-changes-dark.webp#gh-dark-mode-only)
+![A workflow's nightly check drawn as boxes, with the old and new schedule in an outlined row and the three added settings washed rose](../img/preview-yaml-changes-light.webp#gh-light-mode-only)
+![A workflow's nightly check drawn as boxes, with the old and new schedule in an outlined row and the three added settings washed rose](../img/preview-yaml-changes-dark.webp#gh-dark-mode-only)
 
-A drawing holds at most 4,000 rows, which Mermaid draws in about a second. Past that, choose fewer levels or draw from a row. If the top box alone is too big, the diagram says so, and the tree still shows everything. YAML tags, `?` keys and files of several documents draw too, since every format is drawn from the same reading the tree uses.
+A drawing holds at most 4,000 rows, which Mermaid draws in about a second. Past that, choose fewer levels or draw from a row. Removed rows count too while they're drawn; when they alone would make the file too big to draw, they're left out and **Changes** says so. If the top box alone is too big, the diagram says so, and the tree still shows everything. YAML tags, `?` keys and files of several documents draw too, since every format is drawn from the same reading the tree uses.
 
 ## File history and blame
 
