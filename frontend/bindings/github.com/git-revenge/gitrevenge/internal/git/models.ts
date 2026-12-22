@@ -1408,6 +1408,12 @@ export interface PlaceOrigin {
     "commit": string;
     "author": string;
     "subject": string;
+
+    /**
+     * Past means a commit on the skip list changed the lines since, and this is git's best
+     * match for who had them before (#1403).
+     */
+    "past"?: boolean;
 }
 
 /**

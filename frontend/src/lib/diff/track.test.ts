@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ageBucket, along, authorInks, blameBackward, blameForward, changedLines, changeRows, churnText, fillBlame, loadWay, markHeight, saveWay, stepIndex, stepLabel, textLines, trackSteps, yearMarks, type Blamed } from './track'
+import { ageBucket, along, authorInks, blameBackward, blameForward, blameForwardSkipped, changedLines, changeRows, churnText, fillBlame, loadWay, markHeight, saveWay, stepIndex, stepLabel, textLines, trackSteps, yearMarks, type Blamed } from './track'
 
 const v = (id: string, author: string, time: number, added = 1, removed = 0, binary = false) => ({ id, author, time, subject: id, added, removed, binary, merge: false })
 const at = (y: number, m: number) => Math.floor(new Date(y, m - 1, 15).getTime() / 1000)
@@ -11,6 +11,7 @@ describe('trackSteps', () => {
     const steps = trackSteps({ versions, workTree: true })
     expect(steps.map((s) => s.id)).toEqual(['a', 'b', ''])
     expect(steps[2].subject).toBe('Not committed yet')
+    expect(trackSteps({ versions, workTree: true, skipped: ['b'] }).map((s) => !!s.skipped)).toEqual([false, true, false])
   })
 })
 
@@ -88,6 +89,16 @@ describe('blame worked out from a neighbour', () => {
     // Too few or too many lines blamed: not to be trusted.
     expect(fillBlame(back!.known, [])).toBeNull()
     expect(fillBlame(back!.known, [bl('z', 'two'), bl('z', 'extra')])).toBeNull()
+  })
+
+  it('steps forward onto a version blame skips, leaving the lines it changed to blame', () => {
+    const got = blameForwardSkipped(blameA, blocksB, 4)
+    expect(got?.ranges).toEqual([
+      { from: 2, to: 2 },
+      { from: 4, to: 4 },
+    ])
+    expect(got?.known.map((l) => l?.line ?? null)).toEqual(['one', null, 'three', null])
+    expect(blameForwardSkipped(blameA.slice(0, 2), blocksB, 4)).toBeNull()
   })
 
   it('gives up when the blame and the change don’t line up', () => {

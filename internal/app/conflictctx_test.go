@@ -29,7 +29,7 @@ func TestConflictContextOriginAndMergeTool(t *testing.T) {
 	if err != nil || ctx.MergeTool != "" || len(ctx.Clean) != 1 || ctx.Clean[0] != "clean.txt" {
 		t.Fatalf("context = %+v, %v", ctx, err)
 	}
-	o, err := a.ConflictOrigin(tab.Path, "f.txt", "theirs", 2, 2)
+	o, err := a.ConflictOrigin(tab.Path, "f.txt", "theirs", 2, 2, true)
 	if err != nil || o.Subject != "Change two on topic" {
 		t.Fatalf("origin = %+v, %v", o, err)
 	}

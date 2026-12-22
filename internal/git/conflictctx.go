@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -19,6 +20,9 @@ type PlaceOrigin struct {
 	Commit  string `json:"commit"`
 	Author  string `json:"author"`
 	Subject string `json:"subject"`
+	// Past means a commit on the skip list changed the lines since, and this is git's best
+	// match for who had them before (#1403).
+	Past bool `json:"past,omitempty"`
 }
 
 // conflictRevs returns the commits the three sides of a conflict come from, by the operation
@@ -59,19 +63,20 @@ func (r *Repo) conflictRevs(ctx context.Context, gitDir string) (ours, base, the
 
 // PlaceOrigin names the commit that last changed lines start to end (1-based, inclusive) of
 // path on one side of the conflict in progress: "ours", "base" or "theirs". It returns a zero
-// PlaceOrigin when that can't be worked out, such as for lines a side doesn't have.
-func (r *Repo) PlaceOrigin(ctx context.Context, gitDir, path, side string, start, end int) (PlaceOrigin, error) {
+// PlaceOrigin when that can't be worked out, such as for lines a side doesn't have. It looks
+// past the commits on skip, and names one only when it added every line, so there's no one else.
+func (r *Repo) PlaceOrigin(ctx context.Context, gitDir, path, side string, start, end int, skip SkipList) (PlaceOrigin, error) {
 	ours, base, theirs := r.conflictRevs(ctx, gitDir)
 	rev := map[string]string{"ours": ours, "base": base, "theirs": theirs}[side]
 	if rev == "" || start < 1 || end < start {
 		return PlaceOrigin{}, nil
 	}
-	var out []byte
-	err := blameAnyway(func(blame ...string) error {
-		var err error
-		out, err = r.Read(ctx, append(blame, "-L", fmt.Sprintf("%d,%d", start, end), rev, "--", path)...)
-		return err
-	})
+	skipping, done, err := skip.args()
+	if err != nil {
+		return PlaceOrigin{}, err
+	}
+	defer done()
+	out, err := r.Read(ctx, slices.Concat(blameMarked, skipping, []string{"-L", fmt.Sprintf("%d,%d", start, end), rev, "--", path})...)
 	if err != nil {
 		// The file isn't there on that side, or has fewer lines: nothing to name.
 		var gerr *Error
@@ -80,37 +85,63 @@ func (r *Repo) PlaceOrigin(ctx context.Context, gitDir, path, side string, start
 		}
 		return PlaceOrigin{}, err
 	}
-	// Each commit's details follow its first line; keep the newest by when it was written.
-	var best PlaceOrigin
-	var bestTime int64 = -1
-	var cur PlaceOrigin
-	var curTime int64
-	keep := func() {
-		if cur.Commit != "" && cur.Subject != "" && curTime > bestTime {
-			best, bestTime = cur, curTime
-		}
+	return newestOrigin(out), nil
+}
+
+// newestOrigin picks from a marked blame the commit written last. A line a skipped commit
+// added has no one to credit, so that commit counts only when it's every line's.
+func newestOrigin(out []byte) PlaceOrigin {
+	type origin struct {
+		PlaceOrigin
+		time  int64
+		added bool // it brought in every line it's credited with, as a skipped commit
 	}
+	// Each commit's details follow its first line only.
+	seen := map[string]*origin{}
+	var order []*origin
+	var cur *origin
+	past, added := false, false
 	for line := range strings.SplitSeq(string(out), "\n") {
 		if strings.HasPrefix(line, "\t") {
+			// The line's own text ends what's said about it.
+			if cur != nil {
+				cur.Past = cur.Past || past
+				cur.added = cur.added && added
+			}
+			past, added = false, false
 			continue
 		}
 		key, value, _ := strings.Cut(line, " ")
 		switch {
 		case IsCommitID(key):
-			keep()
-			if key != cur.Commit {
-				cur, curTime = PlaceOrigin{Commit: key}, 0
+			if cur = seen[key]; cur == nil {
+				cur = &origin{PlaceOrigin: PlaceOrigin{Commit: key}, added: true}
+				seen[key] = cur
+				order = append(order, cur)
 			}
+		case cur == nil:
+		case line == "ignored":
+			past = true
+		case line == "unblamable":
+			added = true
 		case key == "author":
 			cur.Author = value
 		case key == "author-time":
-			curTime, _ = strconv.ParseInt(value, 10, 64)
+			cur.time, _ = strconv.ParseInt(value, 10, 64)
 		case key == "summary":
 			cur.Subject = value
 		}
 	}
-	keep()
-	return best, nil
+	var best *origin
+	for _, o := range order {
+		if o.Subject != "" && (best == nil || best.added && !o.added || best.added == o.added && o.time > best.time) {
+			best = o
+		}
+	}
+	if best == nil {
+		return PlaceOrigin{}
+	}
+	return best.PlaceOrigin
 }
 
 // IsCommitID reports whether s is a full commit ID as git prints it: 40 lowercase hex digits

@@ -218,3 +218,21 @@ func (l SkipList) args() (args []string, done func(), err error) {
 	}
 	return append(args, "--ignore-revs-file="+f.Name()), done, nil
 }
+
+// Among returns which of ids are on the list, in their order.
+func (l SkipList) Among(ids []string) []string {
+	out := []string{}
+	if len(l.ids) == 0 {
+		return out
+	}
+	on := make(map[string]bool, len(l.ids))
+	for _, id := range l.ids {
+		on[id] = true
+	}
+	for _, id := range ids {
+		if on[id] {
+			out = append(out, id)
+		}
+	}
+	return out
+}
