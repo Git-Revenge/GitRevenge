@@ -71,6 +71,17 @@ From a file's diff, **History** lists every commit that changed it, and **Blame*
 ![Blame: each line with the commit and author that last changed it, under the track through the file's versions](../img/blame-light.webp#gh-light-mode-only)
 ![Blame: each line with the commit and author that last changed it, under the track through the file's versions](../img/blame-dark.webp#gh-dark-mode-only)
 
+### Commits blame looks past
+
+Some commits only move code around: a formatter's run, a change of indentation. A project can list them in a file called `.git-blame-ignore-revs` at the top of the repository, one full commit ID on each line, with `#` starting a comment. Blame then credits each line they touched to whoever had it before. The files that `blame.ignoreRevsFile` names in your git config count too.
+
+- **Skip commits**, at the top of the blame view, says it's on. Press it to blame every commit, the listed ones too. It's there only when there's a list, and the choice is kept for each repository on this computer.
+- **A hop** beside a line's number marks a line that a skipped commit changed. Who had it before is git's best match, so it can be wrong.
+- **A ring** marks a line that a skipped commit added. There's nobody earlier to credit, so it keeps that commit's ID.
+- Press a mark to see which commit was skipped, and **Show in graph** to go to it.
+
+Git 2.98 and newer reads `.git-blame-ignore-revs` by itself, and stops at a line it can't read. Git Revenge reads it with every version of git, and leaves out only that line: a notice above the code says which one, and **Open the list** opens it in your editor. The file isn't used when it's a link to another file.
+
 ### Blame through time
 
 Above the code, a track runs through the file's versions: one mark for each commit that changed it, coloured by its author and taller the more lines it changed, with the years under it. Drag the handle, use the buttons either side or the arrow keys on it, Home and End, or **[** and **]** from anywhere in the view, to read the file as it was at each version. Each step washes what that version changed and brings it into view, and says which version it is ("Version 9 of 24"), with the commit, its author and date, and how many lines it added and took out. Changes not committed yet are the last step.

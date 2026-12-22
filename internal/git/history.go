@@ -154,16 +154,21 @@ type BlameLine struct {
 	// Edge means Commit is at a shallow clone's edge (#1006): the line is as old as it, or
 	// older, from history the clone didn't fetch.
 	Edge bool `json:"edge,omitempty"`
+	// Past means a commit on the skip list changed the line, and Commit is git's best match for
+	// who had it before (#1403). Added means a commit on the list, Commit, brought the line in,
+	// so there's no one earlier to credit.
+	Past  bool `json:"past,omitempty"`
+	Added bool `json:"added,omitempty"`
 	// boundary is blame's word that it looked no further back than Commit.
 	boundary bool
 }
 
 // Blame attributes each line of path (at rev, or the work tree when rev is "") to the
-// commit that last changed it. Blame reads every version of the file: in a partial clone,
+// commit that last changed it, looking past the ones on skip. Blame reads every version of the file: in a partial clone,
 // only mayDownload lets git fetch the ones never downloaded, one at a time (#1003);
 // otherwise it stops at the first and says which (a NotDownloadedError).
-func (r *Repo) Blame(ctx context.Context, path, rev string, mayDownload bool) ([]BlameLine, error) {
-	return r.blame(ctx, path, rev, nil, mayDownload)
+func (r *Repo) Blame(ctx context.Context, path, rev string, skip SkipList, mayDownload bool) ([]BlameLine, error) {
+	return r.blame(ctx, path, rev, nil, skip, mayDownload)
 }
 
 // BlameRange is lines From to To of a file, counting from 1, both included.
@@ -177,15 +182,22 @@ type BlameRange struct {
 // neighbour it has blamed (#1079). On the Linux kernel's mm/slub.c a few ranges took 168 to
 // 385 ms, against 1.4 s for every line. The lines come back in file order. No ranges is
 // every line.
-func (r *Repo) BlameRanges(ctx context.Context, path, rev string, ranges []BlameRange) ([]BlameLine, error) {
-	return r.blame(ctx, path, rev, ranges, false)
+func (r *Repo) BlameRanges(ctx context.Context, path, rev string, ranges []BlameRange, skip SkipList) ([]BlameLine, error) {
+	return r.blame(ctx, path, rev, ranges, skip, false)
 }
 
-func (r *Repo) blame(ctx context.Context, path, rev string, ranges []BlameRange, mayDownload bool) ([]BlameLine, error) {
+func (r *Repo) blame(ctx context.Context, path, rev string, ranges []BlameRange, skip SkipList, mayDownload bool) ([]BlameLine, error) {
 	if err := CheckRevs(rev); err != nil {
 		return nil, err
 	}
-	var args []string
+	// With these set, --porcelain says which lines the list had a part in (since git 2.50).
+	args := []string{"-c", "blame.markIgnoredLines=true", "-c", "blame.markUnblamableLines=true", "blame", "--porcelain"}
+	skipping, done, err := skip.args()
+	if err != nil {
+		return nil, err
+	}
+	defer done()
+	args = append(args, skipping...)
 	for _, rg := range ranges {
 		if rg.From < 1 || rg.To < rg.From {
 			return nil, fmt.Errorf("lines %d to %d aren't a range", rg.From, rg.To)
@@ -197,16 +209,14 @@ func (r *Repo) blame(ctx context.Context, path, rev string, ranges []BlameRange,
 	}
 	args = append(args, "--", path)
 	var lines []BlameLine
-	err := blameAnyway(func(blame ...string) error {
-		c := Cmd{Args: append(blame, args...)}
-		if !mayDownload {
-			c.Env = noLazyFetch
-		}
-		return r.streamCmd(ctx, c, func(rd io.Reader) error {
-			var err error
-			lines, err = parseBlame(rd)
-			return err
-		})
+	c := Cmd{Args: args}
+	if !mayDownload {
+		c.Env = noLazyFetch
+	}
+	err = r.streamCmd(ctx, c, func(rd io.Reader) error {
+		var err error
+		lines, err = parseBlame(rd)
+		return err
 	})
 	var gerr *Error
 	if errors.As(err, &gerr) {
@@ -270,11 +280,13 @@ func parseBlame(rd io.Reader) ([]BlameLine, error) {
 	lines := []BlameLine{}
 	var cur string
 	var orig int
+	var past, added bool
 	for sc.Scan() {
 		line := sc.Text()
 		if strings.HasPrefix(line, "\t") {
 			c := commits[cur]
-			bl := BlameLine{Commit: cur, OrigLine: orig, Line: strings.TrimSuffix(line[1:], "\r")}
+			bl := BlameLine{Commit: cur, OrigLine: orig, Line: strings.TrimSuffix(line[1:], "\r"), Past: past, Added: added}
+			past, added = false, false
 			if c != nil {
 				bl.Author, bl.Time, bl.Summary, bl.boundary = c.author, c.time, c.summary, c.boundary
 			}
@@ -307,6 +319,11 @@ func parseBlame(rd io.Reader) ([]BlameLine, error) {
 			c.summary = val
 		case "boundary":
 			c.boundary = true
+		// These two are about the line, and not its commit: git says them again for each.
+		case "ignored":
+			past = true
+		case "unblamable":
+			added = true
 		}
 	}
 	return lines, sc.Err()

@@ -47,7 +47,7 @@ func TestBlame(t *testing.T) {
 	second := fx.CommitFile("f.go", "package main\n\nfunc a() {}\nfunc b() {}\n", "add b")
 	repo := OpenRepo(newTestRunner(t), fx.Dir)
 
-	lines, err := repo.Blame(context.Background(), "f.go", "", false)
+	lines, err := repo.Blame(context.Background(), "f.go", "", SkipList{}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,12 +63,12 @@ func TestBlame(t *testing.T) {
 
 	// Uncommitted edits are attributed to the work tree.
 	fx.WriteFile("f.go", "package main\n\nfunc a() {}\nfunc b() {}\nfunc c() {}\n")
-	lines, _ = repo.Blame(context.Background(), "f.go", "", false)
+	lines, _ = repo.Blame(context.Background(), "f.go", "", SkipList{}, false)
 	if last := lines[len(lines)-1]; !strings.HasPrefix(last.Commit, "0000000") {
 		t.Fatalf("uncommitted line = %+v", last)
 	}
 	// At a revision.
-	lines, _ = repo.Blame(context.Background(), "f.go", first, false)
+	lines, _ = repo.Blame(context.Background(), "f.go", first, SkipList{}, false)
 	if len(lines) != 3 {
 		t.Fatalf("blame at first commit = %d lines", len(lines))
 	}
@@ -85,11 +85,12 @@ func TestBlameWithAnUnreadableSkipList(t *testing.T) {
 	repo := OpenRepo(newTestRunner(t), fx.Dir)
 	credited := func(name, want string) {
 		t.Helper()
-		lines, err := repo.Blame(ctx, "f.txt", "", false)
+		skip := must(repo.SkipList(ctx))
+		lines, err := repo.Blame(ctx, "f.txt", "", skip, false)
 		if err != nil || len(lines) != 2 || lines[0].Commit != want || lines[1].Commit != first {
 			t.Errorf("%s: %+v, %v; want line 1 from %s", name, lines, err, want)
 		}
-		part, err := repo.BlameRanges(ctx, "f.txt", second, []BlameRange{{From: 1, To: 1}})
+		part, err := repo.BlameRanges(ctx, "f.txt", second, []BlameRange{{From: 1, To: 1}}, skip)
 		if err != nil || len(part) != 1 || part[0].Commit != want {
 			t.Errorf("%s, line 1 only: %+v, %v; want %s", name, part, err, want)
 		}
@@ -105,8 +106,12 @@ func TestBlameWithAnUnreadableSkipList(t *testing.T) {
 	credited("a list with a line that's no ID", second)
 	fx.WriteFile("skip.txt", second+"\n")
 	credited("a good list still counts", first)
+	// With skipping turned off no list counts, whichever way git would have found it.
+	if lines, err := repo.Blame(ctx, "f.txt", "", SkipList{}, false); err != nil || lines[0].Commit != second || lines[0].Past {
+		t.Errorf("not skipping: %+v, %v; want line 1 from %s", lines, err, second)
+	}
 
-	if _, err := repo.Blame(ctx, "gone.txt", "", false); err == nil {
+	if _, err := repo.Blame(ctx, "gone.txt", "", SkipList{}, false); err == nil {
 		t.Error("a file that isn't there should still fail")
 	}
 }

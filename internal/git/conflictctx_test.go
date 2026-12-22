@@ -65,7 +65,7 @@ func TestPlaceOriginNamesWhoLastChangedEachSide(t *testing.T) {
 	}
 }
 
-func must(o PlaceOrigin, err error) PlaceOrigin {
+func must[T any](o T, err error) T {
 	if err != nil {
 		panic(err)
 	}

@@ -143,7 +143,7 @@ func TestBlameMarksLinesFromBeforeTheEdge(t *testing.T) {
 	src.CommitFile("f.txt", "old\nmiddle\nnew\n", "three")
 	src.Git("config", "uploadpack.allowFilter", "true")
 	repo := cloneShaped(t, src, "--depth=2")
-	lines, err := repo.Blame(ctx, "f.txt", "", false)
+	lines, err := repo.Blame(ctx, "f.txt", "", SkipList{}, false)
 	if err != nil || len(lines) != 3 {
 		t.Fatalf("blame %+v, %v", lines, err)
 	}
@@ -152,7 +152,7 @@ func TestBlameMarksLinesFromBeforeTheEdge(t *testing.T) {
 		t.Fatalf("edge marks: %v %v %v; want the first two", lines[0].Edge, lines[1].Edge, lines[2].Edge)
 	}
 	// In a whole clone the first commit isn't an edge.
-	whole, err := cloneShaped(t, src).Blame(ctx, "f.txt", "", false)
+	whole, err := cloneShaped(t, src).Blame(ctx, "f.txt", "", SkipList{}, false)
 	if err != nil || whole[0].Edge {
 		t.Fatalf("whole clone: %+v, %v", whole[0], err)
 	}

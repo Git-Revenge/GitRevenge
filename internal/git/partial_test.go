@@ -95,14 +95,14 @@ func TestBlameInAPartialCloneDownloadsOnlyWhenAllowed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = repo.Blame(ctx, "old.txt", "", false)
+	_, err = repo.Blame(ctx, "old.txt", "", SkipList{}, false)
 	if ids, ok := NotDownloaded(err); !ok || !slices.Equal(ids, []string{old}) {
 		t.Fatalf("err = %v; want old.txt's first version named", err)
 	}
 	if !stillMissing(t, repo) {
 		t.Fatal("blame downloaded without being allowed")
 	}
-	lines, err := repo.Blame(ctx, "old.txt", "", true)
+	lines, err := repo.Blame(ctx, "old.txt", "", SkipList{}, true)
 	if err != nil || len(lines) != 1 {
 		t.Fatalf("allowed: %v, %v", lines, err)
 	}

@@ -87,6 +87,8 @@ export type {
     Signature,
     SignatureCheck,
     Signing,
+    SkipList,
+    SkipProblem,
     SparseShape,
     Status,
     Submodule,
