@@ -3,7 +3,7 @@
   // that scrolls, under a header with its controls. It opens fitted to the stage; the wheel and
   // scrollbars scroll, Ctrl or ⌘ with the wheel (or a pinch) zooms, and a drag pans. The data
   // diagram and the drawings of jobs and services (#1386) are both in one.
-  import { tick, untrack, type Snippet } from 'svelte'
+  import { tick, type Snippet } from 'svelte'
   import { svgAddress } from '../../markdown/mermaidDraw'
   import type { MenuItem } from '../../ContextMenu.svelte'
   import Icon from '../../ui/Icon.svelte'
@@ -93,13 +93,17 @@
   }
   const zoomBy = (factor: number) => void zoomTo(scale * factor)
 
-  // The stage resized (a panel put away, the window made bigger): open again to the new room.
+  // The stage resized (a panel put away, the window made bigger): open again to the new room, in
+  // the next frame. Sized in this one, the drawing could add or take a scrollbar, and so resize
+  // the stage while the browser is still telling of the first change, which WebKit reports as an
+  // error ("ResizeObserver loop").
   $effect(() => {
     void width
     void height
-    untrack(() => {
+    const frame = requestAnimationFrame(() => {
       if (auto && src) void place()
     })
+    return () => cancelAnimationFrame(frame)
   })
 
   function onWheel(e: WheelEvent) {
@@ -208,9 +212,10 @@
     >
       {#if src}
         <!-- Drawn at its scale, not transformed, so the image stays sharp and the stage's
-             scrollbars know its size. -->
+             scrollbars know its size. Rounded down: a pixel over would give a fitted drawing
+             scrollbars. -->
         <div class="canvas" style:padding="{PAD}px">
-          <img bind:this={img} {src} {alt} draggable="false" width={Math.max(1, Math.round(size.width * scale))} height={Math.max(1, Math.round(size.height * scale))} />
+          <img bind:this={img} {src} {alt} draggable="false" width={Math.max(1, Math.floor(size.width * scale))} height={Math.max(1, Math.floor(size.height * scale))} />
         </div>
       {:else}
         <p class="muted drawing">Drawing…</p>
