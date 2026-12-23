@@ -3,6 +3,7 @@ const { existsSync, globSync } = require('node:fs');
 const path = require('node:path');
 const { internalsGlobs, internalsUrl, slug, sourceFile } = require('./src/places');
 const risInk = require('./src/prism/ris-ink');
+const parseFrontMatter = require('./src/front-matter');
 const lastChanged = require('./src/remark/last-changed');
 const repoLinks = require('./src/remark/repo-links');
 
@@ -36,10 +37,10 @@ const moved = globSync(internalsGlobs, { cwd: docs })
   .map((file) => file.split(path.sep).join('/'))
   .filter((file) => file.endsWith('.md'));
 const docsRoots = ['/docs', ...(versions.length > 0 ? ['/docs/next'] : []), ...versions.map((v) => `/docs/${v}`)];
-const redirects = [
-  { from: '/internals', to: internalsUrl('PLAN.md') },
-  ...moved.map((file) => ({ from: docsRoots.map((at) => `${at}/${slug(file)}`), to: internalsUrl(file) })),
-];
+const redirects = moved.map((file) => ({
+  from: docsRoots.map((at) => `${at}/${slug(file)}`),
+  to: internalsUrl(file),
+}));
 
 const editDocs = 'https://github.com/Git-Revenge/GitRevenge/edit/main/docs';
 
@@ -62,6 +63,7 @@ const config = {
     // Read .md files as CommonMark, not MDX: the docs are written for GitHub, and their
     // prose holds <kbd>, {…} and the like.
     format: 'detect',
+    parseFrontMatter,
     hooks: {
       onBrokenMarkdownLinks: 'throw',
     },
@@ -84,6 +86,7 @@ const config = {
 
   plugins: [
     require.resolve('./src/plugins/sidebar-complete.js'),
+    require.resolve('./src/plugins/front-pages.js'),
     // Internals, the papers about building the app: one copy, from main, which
     // scripts/internals.mjs makes from docs/.
     [

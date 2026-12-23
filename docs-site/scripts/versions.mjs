@@ -207,6 +207,11 @@ for (const tag of tags) {
         pointers.slice(0, 5).map((p) => path.relative(site, p)).join('\n  '),
     );
   }
+  // The front of its docs, which src/components/DocsHome.js draws. Releases up to 1.4.1 have
+  // no such file.
+  if (!existsSync(path.join(dir, 'README.md'))) {
+    writeFileSync(path.join(dir, 'README.md'), '# Docs\n');
+  }
   writeFileSync(path.join(sidebarsOut, `version-${version}-sidebars.json`), sidebarJson(dir));
 }
 

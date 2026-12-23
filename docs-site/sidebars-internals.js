@@ -7,6 +7,7 @@
 /** @type {import('@docusaurus/plugin-content-docs').SidebarsConfig} */
 const sidebars = {
   internalsSidebar: [
+    { type: 'doc', id: 'index', label: 'Everything here' },
     { type: 'doc', id: 'plan', label: 'The plan' },
     { type: 'doc', id: 'releasing', label: 'Releasing' },
     {

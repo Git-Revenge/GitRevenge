@@ -19,6 +19,7 @@ const sidebars = {
       label: 'Start',
       collapsed: false,
       items: [
+        { type: 'doc', id: 'README', label: 'What are you trying to do?' },
         { type: 'doc', id: 'guide/README', label: 'Introduction' },
         { type: 'doc', id: 'guide/install', label: 'Installing' },
         { type: 'doc', id: 'guide/tour', label: 'A tour of the window' },

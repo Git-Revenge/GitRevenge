@@ -27,7 +27,7 @@ The workflow then does the following:
 6. For a stable release, tells [Git-Revenge/packages](https://github.com/Git-Revenge/packages) (the apt and dnf repos at packages.gitrevenge.com) and [Git-Revenge/homebrew-tap](https://github.com/Git-Revenge/homebrew-tap) to update. Both also check every six hours, so a missed notice only delays them.
 7. For a stable release, opens a pull request on [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) to update `GitRevenge.GitRevenge`. Microsoft's checks and reviewers take it from there, usually within a day or two.
 
-The tag also runs the `docs` workflow, which republishes [gitrevenge.com](https://gitrevenge.com). For a stable release, the site's docs then open on the new release, built from the tag's `docs/`, and the version before it moves to the version menu. `main`'s docs stay the version called Next. Nothing needs doing by hand: the versions come from the tags.
+The tag also runs the `docs` workflow, which republishes [gitrevenge.com](https://gitrevenge.com). For a stable release, the site's docs then open on the new release, built from the tag's `docs/`, and the version before it moves to the version menu. `main`'s docs stay the version called Next. The versions come from the tags. One thing is by hand, before the tag: what the release added, in `docs-site/src/whats-new.js`, for the front of its docs.
 
 ## Versions between releases
 

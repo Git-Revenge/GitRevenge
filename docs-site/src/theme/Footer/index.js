@@ -4,8 +4,8 @@ import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 
 const source = 'https://github.com/Git-Revenge/GitRevenge';
 const groups = [
-  ['Use it', [['Docs', '/docs/guide'], ['Walkthroughs', '/docs/walkthroughs'], ['Releases', `${source}/releases`]]],
-  ['Build it', [['Internals', '/internals/plan'], ['Source', source], ['Issues', `${source}/issues`]]],
+  ['Use it', [['Docs', '/docs'], ['Walkthroughs', '/docs/walkthroughs'], ['Releases', `${source}/releases`]]],
+  ['Build it', [['Internals', '/internals'], ['Source', source], ['Issues', `${source}/issues`]]],
   [
     'Trust it',
     [
