@@ -1021,7 +1021,8 @@ code {
 }
 
 @media (max-width: 996px) {
-  :root {
+  :root,
+  html[data-theme='dark'] {
     --ifm-navbar-padding-horizontal: 16px;
   }
 
