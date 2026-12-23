@@ -273,9 +273,9 @@
   >
     {#each rows as row, i (row.id)}
       {#if row.type === 'key'}
-        {@const key = row.k.key}
-        {@const parts = matchParts(key.label, filter)}
-        {@const pinned = pins.includes(key.id)}
+        {const key = $derived(row.k.key)}
+        {const parts = $derived(matchParts(key.label, filter))}
+        {const pinned = $derived(pins.includes(key.id))}
         <li
           id={rowId(i)}
           role="treeitem"
@@ -314,8 +314,8 @@
           <span class="meta count" aria-label={commitsText(key.commits)}>{key.commits.toLocaleString()}</span>
         </li>
       {:else if row.type === 'value'}
-        {@const picked = hasPick(picks, row.k.key.id, row.v.id)}
-        {@const parts = matchParts(row.label, filter)}
+        {const picked = $derived(hasPick(picks, row.k.key.id, row.v.id))}
+        {const parts = $derived(matchParts(row.label, filter))}
         <li
           id={rowId(i)}
           role="treeitem"

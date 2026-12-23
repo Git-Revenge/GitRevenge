@@ -624,7 +624,7 @@
           <button class="btn sm quiet icon" onclick={onNewBranch} title="New branch from HEAD" aria-label="New branch"><Icon name="plus" size={14} /></button>
         {:else if ui.panel === 'remotes'}
           {#if onMenu}
-            {@const g = GROUPINGS.find((x) => x.id === ui.remoteGrouping) ?? GROUPINGS[0]}
+            {const g = $derived(GROUPINGS.find((x) => x.id === ui.remoteGrouping) ?? GROUPINGS[0])}
             <button class="btn sm quiet group" aria-haspopup="menu" title="Grouped by {g.label.toLowerCase()}: {g.says}. Sorted by {ui.sort === 'name' ? 'name' : 'most recently updated'}. Click to change." aria-label="Grouped by {g.label.toLowerCase()}, sorted by {ui.sort === 'name' ? 'name' : 'most recently updated'}. Change how remotes are grouped and sorted." onclick={groupMenu}
               >{g.label}<Icon name="chevron" size={10} /></button
             >
@@ -670,7 +670,7 @@
         onfocus={() => showRow(activeIndex)}
       >
         {#each rows.slice(range.start, range.end) as row, offset (rowKey(row))}
-          {@const index = range.start + offset}
+          {const index = $derived(range.start + offset)}
           <li
             id={rowId(index)}
             role="treeitem"

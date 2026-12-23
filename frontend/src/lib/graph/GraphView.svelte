@@ -2673,7 +2673,7 @@
       <span style:left="{columns.textX}px">Message</span>
       {#each columns.pinX as x, i (pins[i]?.key ?? i)}
         {#if pins[i]}
-          {@const chip = selectedChip(pins[i].key)}
+          {const chip = $derived(selectedChip(pins[i].key))}
           <span class="pin-head" style:left="{x}px" style:width="{columns.pinW - 8}px">
             <span class="pin-name" title="{pins[i].label}, pinned to rows">{pins[i].label}</span>
             {#if onFilterPick}
@@ -2879,11 +2879,11 @@
          SHA, and the same menu right-click opens. Nothing here changes the repository on one
          click, since the card sits where a click can land. Tab reaches them after the grid. -->
     {#if actions}
-      {@const row = cache.get(actions.index)}
+      {const row = $derived(cache.get(actions.index))}
       {#if row}
-        {@const short = row.id.slice(0, 7)}
-        {@const i = actions.index}
-        {@const labelCount = actions.labels}
+        {const short = $derived(row.id.slice(0, 7))}
+        {const i = $derived(actions.index)}
+        {const labelCount = $derived(actions.labels)}
         <div
           class="row-actions"
           role="group"
@@ -2979,7 +2979,7 @@
     <!-- The same list, asked for from the row's label button: here each label is a button that
          opens its own menu, and Escape closes the list. Tab reaches it after the row's actions. -->
     {#if pinned}
-      {@const at = pinned.index}
+      {const at = $derived(pinned.index)}
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
       <div
         class="ref-expand pinned"

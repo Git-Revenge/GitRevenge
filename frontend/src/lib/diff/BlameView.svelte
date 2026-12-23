@@ -642,7 +642,7 @@
   {#if marked}
     <td class="mark-cell">
       {#if l?.past || l?.added}
-        {@const said = l.added ? 'Added by a skipped commit' : 'Credited past a skipped commit'}
+        {const said = $derived(l.added ? 'Added by a skipped commit' : 'Credited past a skipped commit')}
         <button class="skip-mark" class:added={l.added} onclick={() => askPassed(l, n)} aria-expanded={passed?.line === n} aria-label="Line {n}: {said.toLowerCase()}. Say which" title={said}><Icon name={l.added ? 'ring' : 'hop'} size={14} /></button>
       {/if}
     </td>
@@ -708,7 +708,7 @@
       <table class="changes" class:wrap={wrap.on}>
         <tbody>
           {#each changes as row, k (k)}
-            {@const toks = row.at < 0 ? undefined : newest ? tokens[row.at] : older?.tokens[row.at]}
+            {const toks = $derived(row.at < 0 ? undefined : newest ? tokens[row.at] : older?.tokens[row.at])}
             <tr class={row.kind} {@attach arrived && k === firstChange ? toChange(newest ? home : (older?.at ?? -1)) : undefined}>
               <td class="sign" aria-hidden="true">{row.kind === 'add' ? '+' : row.kind === 'del' ? '−' : ''}</td>
               <td class="num">{row.num || ''}</td>
@@ -753,8 +753,8 @@
         <table class:wrap={wrap.on} class:dim={older.at !== at}>
           <tbody>
             {#each older.lines as text, i (i)}
-              {@const changed = older.changed.has(i)}
-              {@const b = olderBlame?.[i]}
+              {const changed = $derived(older.changed.has(i))}
+              {const b = $derived(olderBlame?.[i])}
               <tr data-line={i + 1} class={way === 'age' ? 'age-' + ageOf(b) : ''} class:changed={changed && way !== 'age'} class:start={!!b && (i === 0 || olderBlame?.[i - 1]?.commit !== b.commit)} {@attach stepped && i === older.first ? toChange(older.at) : undefined}>
                 {#if b}{@render gutter(b, i === 0 || olderBlame?.[i - 1]?.commit !== b.commit, blockAt(olderBlame ?? [], i))}{:else}<td class="gutter"></td>{/if}
                 {@render mark(b, i + 1)}
@@ -774,7 +774,7 @@
       <table class:wrap={wrap.on}>
         <tbody>
           {#each lines as l, i (i)}
-            {@const start = i === 0 || lines[i - 1].commit !== l.commit}
+            {const start = $derived(i === 0 || lines[i - 1].commit !== l.commit)}
             <tr
               data-line={i + 1}
               class:start
@@ -795,7 +795,7 @@
       </table>
     {/if}
     {#if passed}
-      {@const by = passed.by}
+      {const by = $derived(passed.by)}
       <div class="picked passed" role="status">
         {#if by}
           <span

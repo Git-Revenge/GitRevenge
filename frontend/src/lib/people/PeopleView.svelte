@@ -221,8 +221,8 @@
             </div>
           {/if}
           {#if asking && t.suggestions}
-            {@const sg = t.suggestions}
-            {@const offers = sg.offers ?? []}
+            {const sg = $derived(t.suggestions)}
+            {const offers = $derived(sg.offers ?? [])}
             <section class="suggest" aria-label="Likely the same person">
               {#if sg.offered}
                 <div class="shead">
@@ -328,9 +328,9 @@
             {/if}
           {/if}
           {#each lines as line, i (i)}
-            {@const n = i + 1}
-            {@const note = t.notes[i] && t.notes[i].line === n ? t.notes[i] : undefined}
-            {@const said = note ? describeNote(note) : { text: '', tone: '' }}
+            {const n = $derived(i + 1)}
+            {const note = $derived(t.notes[i] && t.notes[i].line === n ? t.notes[i] : undefined)}
+            {const said = $derived(note ? describeNote(note) : { text: '', tone: '' })}
             <div class="rule k-{note?.kind ?? 'map'} t-{said.tone}" data-line={n}>
               <span class="ln">{n}</span>
               {#if editing === n}

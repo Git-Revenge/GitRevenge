@@ -72,7 +72,7 @@
   {#if data}
     <ul class="rules" aria-label="AI tool rules">
       {#each data.rules as r (r.tool)}
-        {@const on = !r.off}
+        {const on = $derived(!r.off)}
         <li class="rule" class:off={!on}>
           <span class="t">
             <span class="tool">{r.tool}{#if r.maker && r.maker !== r.tool}<span class="maker">, {r.maker}</span>{/if}</span>
@@ -109,7 +109,7 @@
       {/each}
     </ul>
     {#if editing}
-      {@const d = editing.draft}
+      {const d = $derived(editing.draft)}
       <form
         class="rule-form"
         aria-label={editing.tool ? `${editing.builtIn ? 'Add to' : 'Edit'} the ${editing.tool} rule` : 'A rule for this repository'}

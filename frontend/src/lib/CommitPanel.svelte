@@ -531,7 +531,7 @@
 </script>
 
 {#snippet trailerValue(key: string, value: string)}
-  {@const who = asPerson(value)}
+  {const who = $derived(asPerson(value))}
   {#if who}
     {who.name}<span class="email" title={who.email}>{who.email}</span>
   {:else}
@@ -545,8 +545,8 @@
 <!-- The pin beside a key: its values show on the graph's rows while it's pinned. -->
 {#snippet pinFor(key: string)}
   {#if onPin}
-    {@const pinned = pinnedKeys.includes(keyId(key))}
-    {@const written = keyAsWritten(key)}
+    {const pinned = $derived(pinnedKeys.includes(keyId(key)))}
+    {const written = $derived(keyAsWritten(key))}
     <button class="pin" class:on={pinned} aria-pressed={pinned} aria-label={pinLabel(written, pinned)} title={pinLabel(written, pinned)} onclick={() => onPin(written, !pinned)}><Icon name="pin" size={12} /></button>
   {/if}
 {/snippet}
@@ -573,8 +573,8 @@
     </div>
     <ul class="changed-here" aria-label="Where {history.options.text} changed">
       {#each historyChanges as c (c.file)}
-        {@const m = fileMark(c)}
-        {@const f = fileAt(c.file)}
+        {const m = $derived(fileMark(c))}
+        {const f = $derived(fileAt(c.file))}
         <li>
           <button
             class="file-row"
@@ -611,7 +611,7 @@
   <div class="files" style:margin-top={toolsGap}>
     <ul use:fileWindow.follow style:height="{fileWindow.height}px">
       {#each fileWindow.drawn as index (rows[index].key)}
-        {@const r = rows[index]}
+        {const r = $derived(rows[index])}
         {#if r.type === 'folder'}
           <li class="folder-row" data-row={index} aria-posinset={index + 1} aria-setsize={rows.length} style:--depth={r.depth} style:top="{fileWindow.tops[index]}px" style:height="{rowHeight(r)}px">
             {#if r.collapsible}
@@ -622,7 +622,7 @@
             {/if}
           </li>
         {:else}
-          {@const f = r.file}
+          {const f = $derived(r.file)}
           <li data-row={index} aria-posinset={index + 1} aria-setsize={rows.length} style:--depth={r.depth} style:top="{fileWindow.tops[index]}px" style:height="{rowHeight(r)}px">
             <button
               class="file-row"
@@ -663,11 +663,11 @@
   {#if !info}
     <Loading />
   {:else}
-    {@const c = info.commit}
-    {@const author = shownAs(info.author, c.author)}
-    {@const committer = shownAs(info.committer, c.committer)}
-    {@const authorSays = writtenAs(info.author, c.author)}
-    {@const committerSays = writtenAs(info.committer, c.committer)}
+    {const c = $derived(info.commit)}
+    {const author = $derived(shownAs(info.author, c.author))}
+    {const committer = $derived(shownAs(info.committer, c.committer))}
+    {const authorSays = $derived(writtenAs(info.author, c.author))}
+    {const committerSays = $derived(writtenAs(info.committer, c.committer))}
     <header>
       <h2>{#each linker.parts(c.subject, 'message') as part, k (k)}{#if part.href}<a href={part.href} title={linkTitle(part)} class:smart={!!part.rule} onclick={(e) => openLink(e, part.href!)} oncontextmenu={(e) => linkMenu(e, part)}>{part.text}</a>{:else}{part.text}{/if}{/each}</h2>
       <div class="who">
@@ -744,7 +744,7 @@
               {/each}
             </dl>
           {:else}
-            {@const g = groupTrailers(c.trailers)}
+            {const g = $derived(groupTrailers(c.trailers))}
             {#if g.related.length}{@render trailerSection('Related', g.related)}{/if}
             {#if g.people.length || g.cc.length}
               <section class="trailer-section">

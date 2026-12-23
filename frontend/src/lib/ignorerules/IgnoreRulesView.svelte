@@ -210,8 +210,8 @@
             {#if t.source.exists}<Empty note="a blank page">This file is empty.</Empty>{:else}<Empty note="not yet">This file doesn't exist yet. Add a rule and save to create it.</Empty>{/if}
           {/if}
           {#each lines as l (l.n)}
-            {@const s = stats.get(l.n)}
-            {@const what = isDirty ? '' : describe(l, s, t.stats?.truncated ?? false)}
+            {const s = $derived(stats.get(l.n))}
+            {const what = $derived(isDirty ? '' : describe(l, s, t.stats?.truncated ?? false))}
             <div class="rule k-{l.kind}" class:picked={picked === l.n} class:warn={!!s?.tracked && l.kind === 'rule'} data-line={l.n}>
               <span class="ln">{l.n}</span>
               {#if editing === l.n}

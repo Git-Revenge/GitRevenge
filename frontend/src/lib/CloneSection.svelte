@@ -116,7 +116,7 @@
   </div>
   <ul class="parts">
     {#if shape.shallow}
-      {@const l = shallowLines(shape.shallow)}
+      {const l = $derived(shallowLines(shape.shallow))}
       <li>
         <p class="what">{l.what}</p>
         <p class="kind">{l.tag}</p>
@@ -135,7 +135,7 @@
       </li>
     {/if}
     {#if shape.sparse}
-      {@const l = sparseLines(shape.sparse)}
+      {const l = $derived(sparseLines(shape.sparse))}
       <li>
         <p class="what">{l.what}</p>
         <p class="kind">{l.tag}</p>

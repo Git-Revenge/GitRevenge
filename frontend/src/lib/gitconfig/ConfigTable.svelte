@@ -201,8 +201,8 @@
   {/if}
 
   {#each shown as s (s.name)}
-    {@const open = !collapsed[s.name]}
-    {@const own = s.rows.filter((r) => r.values.length > 0).length}
+    {const open = $derived(!collapsed[s.name])}
+    {const own = $derived(s.rows.filter((r) => r.values.length > 0).length)}
     <section class="section">
       <h2>
         <button class="toggle" aria-expanded={open} onclick={() => (collapsed[s.name] = open)}>
@@ -219,11 +219,11 @@
       </h2>
       {#if open}
         {#each s.rows as r (canonicalKey(r.key))}
-          {@const info = keyInfo(r.key)}
-          {@const id = canonicalKey(r.key)}
-          {@const own = r.values.length > 0}
-          {@const hidden = r.values.some((v) => maskValue(r.key, v.value) !== v.value) && !revealed[id]}
-          {@const changed = change(r)}
+          {const info = $derived(keyInfo(r.key))}
+          {const id = $derived(canonicalKey(r.key))}
+          {const own = $derived(r.values.length > 0)}
+          {const hidden = $derived(r.values.some((v) => maskValue(r.key, v.value) !== v.value) && !revealed[id])}
+          {const changed = $derived(change(r))}
           <div class="row" class:inherited={!own} class:changed data-key={id}>
             <div class="key">
               <code>{name(r.key)}</code>

@@ -494,7 +494,7 @@
     {/if}
     <!-- The file as it is in the working tree, in other apps (#1236). -->
     {#if contents && contents.kind !== 'submodule' && contents.new?.exists !== false}
-      {@const said = editorLabel(editorLine)}
+      {const said = $derived(editorLabel(editorLine))}
       <button class="btn quiet icon" aria-label={said} title={said} onclick={() => void openInEditor(path, target.file, editorLine)}><Icon name="edit" /></button>
     {/if}
     <button class="btn quiet icon" aria-label={SHOW_IN} title={SHOW_IN} onclick={() => void showInFileManager(path, target.file)}><Icon name="folder-open" /></button>
@@ -539,7 +539,7 @@
     <p class="fallback" role="status"><Icon name="info" size={15} />Shown as Windows-1252: the file isn’t UTF-8.</p>
   {/if}
   {#if contents?.kind === 'text' && contents.endings}
-    {@const own = contents.endings === '\r\n' ? 'CRLF' : 'LF'}
+    {const own = $derived(contents.endings === '\r\n' ? 'CRLF' : 'LF')}
     <!-- git sets the difference aside, and the other side came with the file's endings (#1223). -->
     <p class="fallback" role="status"><Icon name="info" size={15} />The file’s lines end in {own}, where git checks it out with {own === 'LF' ? 'CRLF' : 'LF'}. Git doesn’t count that as a change, and neither does this diff.</p>
   {/if}
@@ -595,7 +595,7 @@
       {/key}
     {:else if contents.kind === 'submodule'}
       <!-- A repository of its own, recorded by the commit it's on: not a file to read (#1222). -->
-      {@const name = target.file.split('/').pop()}
+      {const name = $derived(target.file.split('/').pop())}
       <div class="notice submodule">
         <p><strong>{name}</strong> is a submodule: a repository of its own, recorded here by the commit it’s on.</p>
         <!-- Its hashes in mono, as everywhere else. -->
@@ -623,7 +623,7 @@
         <previewer.component path={target.file} text="" {loadImage} openFile={openRelated} {loadData} />
       {/key}
     {:else if contents.kind === 'binary'}
-      {@const utf16 = [contents.old.charset, contents.new.charset].some((c) => c?.startsWith('utf-16'))}
+      {const utf16 = $derived([contents.old.charset, contents.new.charset].some((c) => c?.startsWith('utf-16')))}
       <p class="muted">
         {utf16 ? 'Text in UTF-16, which git compares as binary' : 'Binary file'}. Sizes: {contents.old.exists ? contents.old.size : '—'} → {contents.new.exists ? contents.new.size : '—'} bytes.
       </p>
@@ -642,7 +642,7 @@
       {#if !contents.new.exists}
         <p class="muted hint">Deleted here. Showing the file as it was before.</p>
       {/if}
-      {@const text = contents.new.exists ? contents.new.text : contents.old.text}
+      {const text = $derived(contents.new.exists ? contents.new.text : contents.old.text)}
       {#if previewer && rendered}
         {#if pictures.length}
           <div class="pictures-note">

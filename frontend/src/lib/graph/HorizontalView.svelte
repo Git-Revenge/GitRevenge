@@ -503,7 +503,7 @@
       <div class="cell" style:height="{TAGS_H}px" title="Tags, and branches that sit on another branch's lane"><span class="meta">Tags</span></div>
       <div class="lane-names" role="list" aria-label="Branches, by lane">
         {#each laneRows as r (r.lane)}
-          {@const first = r.labels[0]}
+          {const first = $derived(r.labels[0])}
           <div class="lane-name" class:later={r.later} role="listitem" style:top="{laneY(r.lane, pitch) - laneScroll - pitch / 2}px" style:height="{pitch}px">
             {#if first}
               {#if first.ref.stackParent}<span class="stacked" title="Stacked on {first.ref.stackParent}{first.ref.stackSize ? `: ${first.ref.stackDepth} of ${first.ref.stackSize}` : ''}"><Icon name="stack" size={12} /><span class="visually-hidden">Stacked on {first.ref.stackParent}</span></span>{/if}
@@ -566,8 +566,8 @@
     >
       <div class="days" style:height="{DAY_BAND}px">
         {#each days as d (d.first)}
-          {@const seen = Math.max(0, d.width + Math.min(0, d.x))}
-          {@const says = dayBandText(d.label, d.count, d.time, seen)}
+          {const seen = $derived(Math.max(0, d.width + Math.min(0, d.x)))}
+          {const says = $derived(dayBandText(d.label, d.count, d.time, seen))}
           <!-- The day's name stays at the left edge while its day scrolls under it. -->
           <div class="day" title={d.count ? `${d.label} · ${d.count}` : d.label} style:left="{Math.max(0, d.x)}px" style:width="{seen}px">
             <span class="meta">{says.label}</span>{#if says.count}<span class="count">{says.count}</span>{/if}
@@ -584,8 +584,8 @@
           <div class="col wip" class:selected={wip.active} id="{id}-wip" role="option" aria-selected={wip.active} aria-label="{wipText}. The working tree." style:left="{wipSpot.x}px" style:width="{COL}px"></div>
         {/if}
         {#each cols as c (c.i)}
-          {@const names = c.refs.length ? refLabels(c.refs, mainRemote) : []}
-          {@const folded = !!c.fold && !c.fold.open && c.i !== selected && !!folds?.hidden(c.i)}
+          {const names = $derived(c.refs.length ? refLabels(c.refs, mainRemote) : [])}
+          {const folded = $derived(!!c.fold && !c.fold.open && c.i !== selected && !!folds?.hidden(c.i))}
           <div
             class="col"
             class:selected={c.i === selected}
@@ -630,7 +630,7 @@
         <svg class="lanes" aria-hidden="true" style:transform="translateY({-laneScroll}px)" {width} height={extent}>
           {#each cols as c (c.i)}
             {#if c.row}
-              {@const cx = c.x + COL / 2}
+              {const cx = $derived(c.x + COL / 2)}
               <g class:muted={c.row.kind === 'docs'} class:dimmed={c.i !== selected && dimmed?.(c.i)}>
                 <!-- Lanes passing by, so a lane is one line from commit to commit (#1200). -->
                 {#each passing(c.row, inView.first, inView.last) as s (s.lane)}<path class:muted={s.kind === 'docs'} d={passPath(s.lane, cx, pitch)} stroke={laneVar(s.color)} />{/each}
@@ -641,9 +641,9 @@
           {/each}
           {#each cols as c (c.i)}
             {#if c.row}
-              {@const cx = c.x + COL / 2}
-              {@const cy = laneY(c.row.col, pitch)}
-              {@const color = laneVar(c.row.color)}
+              {const cx = $derived(c.x + COL / 2)}
+              {const cy = $derived(laneY(c.row.col, pitch))}
+              {const color = $derived(laneVar(c.row.color))}
               <g class:muted={c.row.kind === 'docs'} class:dimmed={c.i !== selected && dimmed?.(c.i)}>
                 {#if c.head}<circle class="halo" {cx} {cy} r="16" fill={color} />{/if}
                 {#if c.fold && !c.fold.open && c.i !== selected && folds?.hidden(c.i)}

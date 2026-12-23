@@ -124,8 +124,8 @@
       <span class="pill">built in</span>
     </div>
     {#each cfg.rules as r (key(r))}
-      {@const siblings = inScope(r.scope)}
-      {@const at = siblings.findIndex((x) => x.name === r.name)}
+      {const siblings = $derived(inScope(r.scope))}
+      {const at = $derived(siblings.findIndex((x) => x.name === r.name))}
       <div class="rule" class:off={!r.enabled || r.shadowed}>
         <input type="checkbox" checked={r.enabled} disabled={r.shadowed} aria-label="{r.name} on" onchange={(e) => toggle(r, e.currentTarget.checked)} />
         <span class="t">

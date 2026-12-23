@@ -68,7 +68,7 @@
   <input class="filter" placeholder="Filter folders" aria-label="Filter folders" spellcheck="false" bind:value={filter} />
   <ul class="folders" aria-label="Folders">
     {#each rows as r (r.folder.path)}
-      {@const inside = within(r.folder.path, picked) && !picked.includes(r.folder.path)}
+      {const inside = $derived(within(r.folder.path, picked) && !picked.includes(r.folder.path))}
       <li class="row" class:picked={within(r.folder.path, picked)} style:padding-left="{8 + r.depth * 20}px">
         {#if r.kids}
           <button class="twisty" aria-label="{open.includes(r.folder.path) ? 'Hide' : 'Show'} the folders in {r.folder.path}" aria-expanded={open.includes(r.folder.path)} onclick={() => expand(r.folder.path)}

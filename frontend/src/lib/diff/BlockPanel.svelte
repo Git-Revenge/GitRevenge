@@ -63,7 +63,7 @@
   {:else}
     <ol>
       {#each versions as v, i (v.id)}
-        {@const lines = v.lines ?? []}
+        {const lines = $derived(v.lines ?? [])}
         <li>
           <span class="meta">{versions.length - i} of {versions.length} · {formatTime(v.time)}{i === versions.length - 1 ? ' · where they began' : ''}</span>
           <span class="what">

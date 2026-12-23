@@ -73,7 +73,7 @@
       </thead>
       <tbody>
         {#each rows as r (r.path)}
-          {@const res = results[r.path]}
+          {const res = $derived(results[r.path])}
           <!-- The row opens the repository, as rows do elsewhere; the Open button at its end is the
                same action for the keyboard. -->
           <tr

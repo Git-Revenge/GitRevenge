@@ -288,9 +288,9 @@
       {/if}
       <ol class="plan" bind:this={list} class:dragging={dragging >= 0}>
         {#each items as it, i (it.commit)}
-          {@const into = foldTarget(items, i)}
-          {@const folds = it.action === 'squash' || it.action === 'fixup'}
-          {@const gone = droppedBy.get(it.commit)}
+          {const into = $derived(foldTarget(items, i))}
+          {const folds = $derived(it.action === 'squash' || it.action === 'fixup')}
+          {const gone = $derived(droppedBy.get(it.commit))}
           <!-- A row takes focus so its keys work on it: a letter, Alt and an arrow. -->
           <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
           <li class={[it.action, folds && into >= 0 && 'child', dragging === i && 'held']} tabindex="0" aria-label="{i + 1}. {actionLabel(it.action)}: {it.subject}" use:keys={(e) => rowKey(e, i)}>
@@ -391,7 +391,7 @@
           <div class="card">
             <strong>{count(after.dropped.length, 'commit', 'commits')} dropped</strong>
             {#each after.dropped as d (d.commit)}
-              {@const gone = droppedBy.get(d.commit)}
+              {const gone = $derived(droppedBy.get(d.commit))}
               <p>
                 <span class="mono">{short(d.commit)}</span>
                 {d.subject}{#if gone?.fileCount}: {count(gone.added + gone.deleted, 'line', 'lines')} in {filesOf(gone)} {gone.added + gone.deleted === 1 ? 'goes' : 'go'} with it.{/if}

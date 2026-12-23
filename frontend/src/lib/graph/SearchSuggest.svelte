@@ -80,7 +80,7 @@
       {:else}
         <span class="key">{item.keyLabel}</span>
         {#if item.kind === 'person'}
-          {@const who = personParts(item.label)}
+          {const who = $derived(personParts(item.label))}
           <span class="value"
             >{#each markParts(who.name, match) as p, i (i)}{#if p.hit}<mark>{p.text}</mark>{:else}{p.text}{/if}{/each}{#if who.email}<span class="email"
                 >{#each markParts(who.email, match) as p, i (i)}{#if p.hit}<mark>{p.text}</mark>{:else}{p.text}{/if}{/each}</span

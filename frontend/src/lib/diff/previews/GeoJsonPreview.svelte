@@ -205,18 +205,18 @@
           >
             <g class="grid">
               {#each grid.lons as lon (lon)}
-                {@const x = project([lon, 0])[0] * S}
+                {const x = $derived(project([lon, 0])[0] * S)}
                 <line x1={x} x2={x} y1={view.y * S} y2={(view.y + view.h) * S} />
                 <text x={x + 4 * px} y={(view.y + view.h) * S - 6 * px} font-size={11 * px}>{degreeLabel(lon, 'lon', grid.lonStep)}</text>
               {/each}
               {#each grid.lats as lat (lat)}
-                {@const y = project([0, lat])[1] * S}
+                {const y = $derived(project([0, lat])[1] * S)}
                 <line x1={view.x * S} x2={(view.x + view.w) * S} y1={y} y2={y} />
                 <text x={view.x * S + 6 * px} y={y - 4 * px} font-size={11 * px}>{degreeLabel(lat, 'lat', grid.latStep)}</text>
               {/each}
             </g>
             {#each features as f, k (k)}
-              {@const d = drawn[k]}
+              {const d = $derived(drawn[k])}
               <g class="feature" class:picked={k === picked} onclick={() => (picked = k)} role="presentation">
                 {#if d.areas}<path class="area" d={d.areas} fill={fillOf(f, k)} stroke={strokeOf(f, k)}><title>{f.name}</title></path>{/if}
                 {#if d.lines}<path class="line" d={d.lines} stroke={strokeOf(f, k)}><title>{f.name}</title></path>{/if}
@@ -234,7 +234,7 @@
           {#if features.length > LISTED}<li class="more">and {(features.length - LISTED).toLocaleString()} more</li>{/if}
         </ul>
         {#if picked >= 0 && features[picked]}
-          {@const props = Object.entries(features[picked].properties)}
+          {const props = $derived(Object.entries(features[picked].properties))}
           <div class="props" role="group" aria-label="Properties of {features[picked].name}">
             <b>{features[picked].name}</b>
             {#if props.length}

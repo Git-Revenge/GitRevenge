@@ -646,8 +646,8 @@
 </script>
 
 {#snippet nodeButton(n: Placed)}
-  {@const key = keyOf(n)}
-  {@const au = n.kind === 'author' ? authorOf.get(n.id ?? '') : undefined}
+  {const key = $derived(keyOf(n))}
+  {const au = $derived(n.kind === 'author' ? authorOf.get(n.id ?? '') : undefined)}
   <button
     class="node is-{shapeOf(n)}"
     class:picked={picked === key}
@@ -723,7 +723,7 @@
         <span>{plural(au.moreBranches, 'more branch', 'more branches')} of theirs, less recently moved, {au.moreBranches === 1 ? "isn't" : "aren't"} shown.</span>
       {/if}
       {#if au && isOpen(au.key) && by === 'area'}
-        {@const more = areasOf(au.key, '')?.more ?? 0}
+        {const more = $derived(areasOf(au.key, '')?.more ?? 0)}
         {#if areaState(au) === 'failed'}
           <span role="alert">Couldn't read the folders they worked in.</span>
         {:else if more}
@@ -732,7 +732,7 @@
       {/if}
       <span class="acts">
         {#if au && opens(au)}
-          {@const what = by === 'area' ? 'areas' : 'branches'}
+          {const what = $derived(by === 'area' ? 'areas' : 'branches')}
           <button class="btn sm text" disabled={isOpen(au.key) && areaState(au) === 'reading' && by === 'area'} onclick={() => toggleAuthor(au.key)}>
             {!isOpen(au.key) ? `Show their ${what}` : by === 'area' && areaState(au) === 'reading' ? 'Reading their folders…' : `Fold their ${what} away`}
           </button>
@@ -742,8 +742,8 @@
       </span>
     </div>
   {:else if picked === key && n.kind === 'folder'}
-    {@const owner = authorOf.get(n.owner ?? '')}
-    {@const under = owner && !n.files ? areaData[areaKey(owner.key, n.path ?? '')] : undefined}
+    {const owner = $derived(authorOf.get(n.owner ?? ''))}
+    {const under = $derived(owner && !n.files ? areaData[areaKey(owner.key, n.path ?? '')] : undefined)}
     <div class="card" style={cardPlace(n)} role="group" aria-label="About {spoken(n)}">
       <b>{owner?.name ?? ''} in {folderWords(n)}</b>
       <span>{about(n)}</span>
@@ -803,7 +803,7 @@
         <circle class="ring" cx={placed.rings.cx} cy={placed.rings.cy} r={ring.r} />
       {/each}
       {#each placed.nodes as n (keyOf(n))}
-        {@const from = holderOf(n) ?? placed.trunk}
+        {const from = $derived(holderOf(n) ?? placed.trunk)}
         <line class:tagline={n.kind === 'tag' || n.kind === 'tags'} class:stackline={n.stacked} class:farline={n.kind === 'remote' || n.kind === 'group'} x1={from.x} y1={from.y} x2={n.x} y2={n.y} stroke={colorOf(n)} />
       {/each}
     </svg>
@@ -811,11 +811,11 @@
     {#if keyShows(width, height)}
     <!-- Each ring's name sits on its ring, along whichever direction is clearest of nodes;
          what's past the last ring is "older". -->
-    {@const ray = (placed.nameAngle * Math.PI) / 180}
+    {const ray = $derived((placed.nameAngle * Math.PI) / 180)}
     {#each placed.rings.marks as ring (ring.days)}
       <span class="ringname" style:left="{placed.rings.cx + Math.cos(ray) * ring.r}px" style:top="{placed.rings.cy + Math.sin(ray) * ring.r}px">{ring.name}</span>
     {/each}
-    {@const last = placed.rings.marks[placed.rings.marks.length - 1].r + 30}
+    {const last = $derived(placed.rings.marks[placed.rings.marks.length - 1].r + 30)}
 {#if placed.older}
       <!-- What's older than the last ring isn't drawn at this zoom: it's counted here, past the
            last ring, and a click zooms out to bring it in. -->
@@ -900,7 +900,7 @@
     </div>
 
     {#if mode === 'authors'}
-      {@const left = authorData && who !== 'bots' ? authorData.people - shown.filter((a) => !a.bot).length : 0}
+      {const left = $derived(authorData && who !== 'bots' ? authorData.people - shown.filter((a) => !a.bot).length : 0)}
       <div class="legend">
         <div><i class="k-person"></i>A person</div>
         <div><i class="k-bot"></i>A bot</div>

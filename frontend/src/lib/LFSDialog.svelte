@@ -106,7 +106,7 @@
     </div>
     <ul class="files">
       {#each lfs.status.files as f (f.name)}
-        {@const lock = locks?.[f.name]}
+        {const lock = $derived(locks?.[f.name])}
         <li>
           <span class="name" title={f.name}>{f.name}</span>
           {#if !f.downloaded}<span class="badge" title="Only the pointer is here; the content isn't downloaded">pointer</span>{/if}

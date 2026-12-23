@@ -143,7 +143,7 @@
             {#if r.pushUrl && r.pushUrl !== r.fetchUrl}<span class="url" title={r.pushUrl}>push: {r.pushUrl}</span>{/if}
           </div>
           {#if confirmRemove === r.name}
-            {@const followers = followersOf(r.name)}
+            {const followers = $derived(followersOf(r.name))}
             {#if followers.length}
               <label class="stop"><input type="checkbox" bind:checked={stopFollowers} /> Stop {followers.map((f) => f.name).join(' and ')} pushing there</label>
             {/if}
@@ -161,14 +161,14 @@
   {#if editing !== null}
     <form onsubmit={save}>
       {#if editing}
-        {@const r = remotes.find((x) => x.name === editing)}
+        {const r = $derived(remotes.find((x) => x.name === editing))}
         {#if r}<p class="where"><PlaceGlyph look={placeLook(places[r.fetchUrl])} brand={prefs.forgeColors} /><span class="url">{r.fetchUrl}</span></p>{/if}
       {/if}
       <label class="form-field"><span>Name</span><input bind:value={name} placeholder="origin" /></label>
       <label class="form-field"><span>URL</span><input bind:value={url} placeholder="git@github.com:you/repo.git" /></label>
       {#if rules}<FetchRulesEditor remote={editing || name} bind:rules />{/if}
       {#if editing}
-        {@const r = remotes.find((x) => x.name === editing)}
+        {const r = $derived(remotes.find((x) => x.name === editing))}
         {#if r}
           <PushURLsEditor remote={name || editing} fetchUrl={r.fetchUrl} bind:urls={pushUrls} others={remotes.filter((x) => x.name !== editing).map((x) => ({ name: x.name, url: x.fetchUrl }))} {places} brand={prefs.forgeColors} />
         {/if}

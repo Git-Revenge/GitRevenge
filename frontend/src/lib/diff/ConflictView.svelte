@@ -458,7 +458,7 @@
         {#if panes.length}
           <div class="panes code-ground" style:--cols={panes.length} aria-label="The versions of this place, read-only">
             {#each panes as pane (pane.side)}
-              {@const origin = origins[`${current}:${pane.side}`]}
+              {const origin = $derived(origins[`${current}:${pane.side}`])}
               <section class="pane {pane.side}">
                 <h4>
                   <span class="name">{SIDE_NAME[pane.side]}</span>
