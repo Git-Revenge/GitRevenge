@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunkgitrevenge_docs||=[]).push([[9092],{30132(s){s.exports=JSON.parse('{"name":"docusaurus-plugin-content-docs","id":"internals"}')}}]);
