@@ -135,7 +135,8 @@ test.describe('HTML pages', () => {
     // A click on each leaves the frame where it is.
     for (const id of ['#old', '#new', '#moved']) await inside.locator(`${id} rect`).click()
     await expect(inside.locator('#old')).toBeVisible()
-    expect(page.frames().map((f) => f.url()).filter((u) => u.startsWith('https://example.com'))).toEqual([])
+    // Compared as hosts: about:srcdoc, the frame's own address, has none.
+    expect(page.frames().map((f) => new URL(f.url()).hostname)).not.toContain('example.com')
   })
 
   test('a picture in the repository shows; one on the web is left out', async ({ page }) => {

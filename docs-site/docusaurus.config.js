@@ -83,6 +83,8 @@ const config = {
             version === 'current' ? `https://github.com/Git-Revenge/GitRevenge/edit/main/docs/${docPath}` : undefined,
           beforeDefaultRemarkPlugins: [repoLinks],
         },
+        // Turning the blog on needs package.json's css-select and domutils overrides looked at
+        // first: its feeds use cheerio, which doesn't work with them.
         blog: false,
         theme: {
           customCss: require.resolve('./src/css/custom.css'),
