@@ -720,7 +720,6 @@
         if (to) {
           if (node.parentNode !== to) to.appendChild(node)
         } else if (home && node.parentNode !== home) home.insertBefore(node, before)
-        node.classList.toggle('hosted', !!to)
       }
       place(untrack(host))
       $effect(() => place(host()))
@@ -2553,7 +2552,7 @@
 </script>
 
 <div class="graph" bind:clientWidth={ownWidth}>
-  <div class="status" class:searching={searchIconOnly && (searchOpen || !!query.trim())} {@attach hosted(() => toolsHost)}>
+  <div class={['status', searchIconOnly && (searchOpen || !!query.trim()) && 'searching', toolsHost && 'hosted']} {@attach hosted(() => toolsHost)}>
     {#if mapView}
       {#if level < SQUEEZE.count}<span class="meta">{mapSummary}{historySince ? ` · since ${day(historySince)}` : ''}</span>{/if}
     {:else if error || rowError}
@@ -2594,7 +2593,7 @@
       <button class="btn sm quiet icon search-open" aria-label="Search commits" title="Search commits" aria-expanded="false" onclick={focusSearch}><Icon name="search" size={14} /></button>
     {/if}
     <!-- The map has no commits to search: the field keeps its place, out of sight and out of reach. -->
-    <span class="search" class:closed={searchIconOnly && !searchOpen && !query.trim()} class:over={searchIconOnly} class:suggesting={suggestShown} class:away={mapView} inert={mapView}>
+    <span class={['search', searchIconOnly && !searchOpen && !query.trim() && 'closed', searchIconOnly && 'over', suggestShown && 'suggesting', mapView && 'away']} inert={mapView}>
       <Icon name="search" size={14} />
       <input
         bind:this={searchInput}
@@ -2879,7 +2878,7 @@
       onwheel={(e) => scrollBy(e.deltaY)}
     >
       <canvas bind:this={rulerCanvas}></canvas>
-      <div class="ruler-box" class:dragging={!!dragMonth} style:top="{box.top}px" style:height="{box.height}px"></div>
+      <div class={['ruler-box', dragMonth && 'dragging']} style:top="{box.top}px" style:height="{box.height}px"></div>
       {#if dragMonth}<span class="ruler-when" style:top="{box.top + box.height / 2}px">{dragMonth}</span>{/if}
     </div>
     <!-- The hovered row's actions, or the selected row's while the graph has focus: copy the
@@ -2958,7 +2957,7 @@
         title="Go to the checked-out commit ({formatShortcut('Alt+Home')})"
         onclick={goToHead}
       >
-        <span class="arrow" class:down={goHead.dir === 'down'}><Icon name="chevron" size={14} /></span>
+        <span class={['arrow', goHead.dir === 'down' && 'down']}><Icon name="chevron" size={14} /></span>
         <span class="name">{goHead.label}</span>
         {#if goHead.count}<span class="new">{goHead.count.toLocaleString()} new</span>{/if}
       </button>
@@ -3107,7 +3106,7 @@
   }
 
   /* In the caller's bar: no rule or room of its own, since the bar has both. */
-  .status:global(.hosted) {
+  .status.hosted {
     flex: 1;
     min-width: 0;
     min-height: 0;

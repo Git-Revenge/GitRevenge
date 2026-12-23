@@ -69,7 +69,7 @@
       <h2 class="meta">Files</h2>
       {#each gitConfig.scopes as s (s.path)}
         {const on = $derived(s.path === scope?.path)}
-        <button class="item" class:on aria-current={on ? 'page' : undefined} title={s.path} onclick={() => gitConfig.select(s.path)}>
+        <button class={['item', on && 'on']} aria-current={on ? 'page' : undefined} title={s.path} onclick={() => gitConfig.select(s.path)}>
           <span class="names">
             <span>{gitConfig.label(s).replace(/^File · /, '')}</span>
             <span class="path">{shortPath(s)}</span>
@@ -81,7 +81,7 @@
     <div class="group">
       <h2 class="meta">View</h2>
       {#each VIEWS as v (v.id)}
-        <button class="item" class:on={gitConfig.view === v.id} aria-current={gitConfig.view === v.id ? 'page' : undefined} onclick={() => (gitConfig.view = v.id)}
+        <button class={['item', gitConfig.view === v.id && 'on']} aria-current={gitConfig.view === v.id ? 'page' : undefined} onclick={() => (gitConfig.view = v.id)}
           >{v.label}{#if v.id === 'aliases' && aliasCount > 0}<span class="count">{aliasCount}</span>{/if}</button
         >
       {/each}

@@ -784,7 +784,7 @@
       <Toolbar {path} squeeze={barSqueeze} />
       <!-- The graph's own tools join the bar while the graph is showing; a file or the rebase
            editor has its own header, so they step aside for it. -->
-      <div class="graph-tools" class:hidden={diff || rebaseBase} bind:this={toolsHost}></div>
+      <div class={['graph-tools', (diff || rebaseBase) && 'hidden']} bind:this={toolsHost}></div>
       <button class="btn sm quiet icon panel-toggle" aria-pressed={!right.hidden} aria-label={right.hidden ? 'Show the right panel' : 'Hide the right panel'} title={right.hidden ? 'Show the right panel' : 'Hide the right panel'} onclick={() => (right.hidden = !right.hidden)}><Icon name="sidebar" size={14} /></button>
     </div>
     <!-- The graph stays mounted while a diff is open, so scroll position and selection
@@ -809,7 +809,7 @@
     {#snippet shallowTail()}
       <ShallowBand {path} since={shallowSince} />
     {/snippet}
-    <div class="graph" class:hidden={diff || rebaseBase}>
+    <div class={['graph', (diff || rebaseBase) && 'hidden']}>
       <GraphView bind:this={graph} {path} {toolsHost} onFocusPath={(p: string) => (focusPath = p)} onChipWidth={(w: number) => (chipWidth = w)} tail={shallowSince ? shallowTail : undefined} historySince={shallowSince} wip={{ changes, active: view === 'wip', open: openWip }} squeeze={barSqueeze} bisect={bisectMarks} {onSelect} onNote={() => (noteAsk += 1)} sparse={only && filterOn} {highlight} {trailersUnread} {pins} filterPicks={filter.picks} onFilterPick={(key, value) => setFilter(togglePick(filter.picks, key, value))} onFilterAdd={addPick} onFindInFiles={(text) => findAsk.show(path, text)} onHistorySearch={(text) => setHistory(inFocus(historyOptions(text), focusPath))} onFileHistory={(file: string) => (diff = { mode: 'history', file })} history={historyOn} onFilterDrop={dropLastFilter} onAuthor={(row, x, y, above) => (authorCard = { sha: row.id, name: row.author, x, y, above })} onSelectedRefs={(r) => (selectedRefs = r)} onSelection={(s) => (several = s)} onSelectionMenu={(x, y) => openMenu(selectionMenu(several?.count ?? 0, several?.info ?? null, ctx, squashState), x, y)} onContext={(row, refs, x, y) => commitMenu(row, refs, x, y)}
         onDrop={(source, sourceRefs, target, targetRefs, x, y) => {
           const items = dropItems(source, sourceRefs, target, targetRefs, ctx)
@@ -823,13 +823,12 @@
              one, with its mark on the first lane and its words where the messages start. -->
         {#snippet lead(at: { nodeX: number; textX: number })}
           <button
-            class="wip"
-            class:active={view === 'wip'}
+            class={['wip', view === 'wip' && 'active']}
             aria-pressed={view === 'wip'}
             style:padding-left="{at.textX}px"
             onclick={openWip}
           >
-            <span class="dot" class:dirty={!!wtRow.changes} style:left="{at.nodeX - 8}px">{#if wtRow.changes && wtRow.changes > 0}<span class="ring"></span>{:else if wtRow.changes !== null}<Icon name="check" />{/if}</span>
+            <span class={['dot', wtRow.changes && 'dirty']} style:left="{at.nodeX - 8}px">{#if wtRow.changes && wtRow.changes > 0}<span class="ring"></span>{:else if wtRow.changes !== null}<Icon name="check" />{/if}</span>
             <span class="wip-title">{wtRow.title}</span>
             {#if wtRow.changes && session.activeTab?.head}
               <span class="where">{session.activeTab.head.startsWith('detached') ? session.activeTab.head : `on ${session.activeTab.head}`}</span>

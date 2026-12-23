@@ -84,11 +84,11 @@
                   <span class="clean">clean</span>
                 {/if}
               </td>
-              <td class="num"><span class="val" class:over={s.flags.includes('stale')}>{days(s.staleDays)}</span></td>
-              <td class="num"><span class="val" class:over={s.flags.includes('long-lived')}>{days(s.ageDays)}</span></td>
-              <td class="num"><span class="val" class:over={s.flags.includes('drifting')}>{s.behind}</span></td>
+              <td class="num"><span class={['val', s.flags.includes('stale') && 'over']}>{days(s.staleDays)}</span></td>
+              <td class="num"><span class={['val', s.flags.includes('long-lived') && 'over']}>{days(s.ageDays)}</span></td>
+              <td class="num"><span class={['val', s.flags.includes('drifting') && 'over']}>{s.behind}</span></td>
               <td class="num">
-                {#if s.linesUnknown}<span class="val" title="This partial clone hasn’t downloaded the files the lines need">—</span>{:else}<span class="val" class:over={s.flags.includes('big-batch')}>{s.added + s.removed}</span>{/if}
+                {#if s.linesUnknown}<span class="val" title="This partial clone hasn’t downloaded the files the lines need">—</span>{:else}<span class={['val', s.flags.includes('big-batch') && 'over']}>{s.added + s.removed}</span>{/if}
               </td>
             </tr>
           {/each}

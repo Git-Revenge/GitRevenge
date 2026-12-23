@@ -54,7 +54,7 @@
 
 {#snippet output(o: Output)}
   {#if o.kind === 'text'}
-    <pre class="out" class:stderr={o.stream === 'stderr'}>{o.text}</pre>
+    <pre class={['out', o.stream === 'stderr' && 'stderr']}>{o.text}</pre>
   {:else if o.kind === 'image'}
     <img class="out-img" src={o.src} alt={o.alt} />
   {:else if o.kind === 'markdown'}

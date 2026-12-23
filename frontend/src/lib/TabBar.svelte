@@ -68,12 +68,12 @@
 
 <nav class="tabs" aria-label="Open repositories">
   <div class="scroll" bind:this={scroller}>
-    <button class="tab home" class:active={session.active === ''} onclick={() => session.select('')} title="Start page" aria-label="Start page">
+    <button class={['tab home', session.active === '' && 'active']} onclick={() => session.select('')} title="Start page" aria-label="Start page">
       <Mark size={18} />
     </button>
     {#each session.tabs as tab (tab.path)}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div class="tab" class:active={session.active === tab.path} title={tab.path} oncontextmenu={(e) => tabMenu(e, tab.path)}>
+      <div class={['tab', session.active === tab.path && 'active']} title={tab.path} oncontextmenu={(e) => tabMenu(e, tab.path)}>
         <button class="label" onclick={() => session.select(tab.path)} onauxclick={(e) => onAuxClick(e, tab.path)}>
           {tab.name}
           {#if bisect.of(tab.path)}<span class="head">bisecting{bisect.of(tab.path)?.current ? ` · ${bisect.of(tab.path)?.current.slice(0, 7)}` : ''}</span>{:else if tab.head}<span class="head">{tab.head}</span>{/if}
@@ -84,7 +84,7 @@
       </div>
     {/each}
     {#if gitConfig.open}
-      <div class="tab" class:active={session.active === session.configTabId} title="Git config">
+      <div class={['tab', session.active === session.configTabId && 'active']} title="Git config">
         <button
           class="label"
           onclick={() => session.select(session.configTabId)}
@@ -100,7 +100,7 @@
       </div>
     {/if}
     {#if insights.open}
-      <div class="tab" class:active={session.active === session.insightsTabId} title="Insights">
+      <div class={['tab', session.active === session.insightsTabId && 'active']} title="Insights">
         <button class="label" onclick={() => session.select(session.insightsTabId)} onauxclick={(e) => e.button === 1 && insights.close()}>
           <Icon name="timeline" size={14} />
           Insights
@@ -111,7 +111,7 @@
       </div>
     {/if}
     {#if ignoreRules.open}
-      <div class="tab" class:active={session.active === session.ignoreTabId} title="Ignore rules">
+      <div class={['tab', session.active === session.ignoreTabId && 'active']} title="Ignore rules">
         <button class="label" onclick={() => session.select(session.ignoreTabId)} onauxclick={(e) => e.button === 1 && ignoreRules.requestClose()}>
           <Icon name="eye" size={14} />
           Ignore rules{#if ignoreRules.repoName}<span class="head">{ignoreRules.repoName}</span>{/if}
@@ -123,7 +123,7 @@
       </div>
     {/if}
     {#if peopleTab.open}
-      <div class="tab" class:active={session.active === session.peopleTabId} title="People">
+      <div class={['tab', session.active === session.peopleTabId && 'active']} title="People">
         <button class="label" onclick={() => session.select(session.peopleTabId)} onauxclick={(e) => e.button === 1 && peopleTab.requestClose()}>
           <Icon name="people" size={14} />
           People{#if peopleTab.repoName}<span class="head">{peopleTab.repoName}</span>{/if}
@@ -135,7 +135,7 @@
       </div>
     {/if}
     {#if bar}
-      <span class="ink-bar" class:ready={barReady} aria-hidden="true" style:width="{bar.w}px" style:transform="translateX({bar.x}px)"></span>
+      <span class={['ink-bar', barReady && 'ready']} aria-hidden="true" style:width="{bar.w}px" style:transform="translateX({bar.x}px)"></span>
     {/if}
     <button class="tab add" onclick={() => session.choose()} title="Open repository" aria-label="Open repository">
       <Icon name="plus" />

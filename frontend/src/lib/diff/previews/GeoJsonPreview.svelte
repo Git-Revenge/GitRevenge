@@ -217,7 +217,7 @@
             </g>
             {#each features as f, k (k)}
               {const d = $derived(drawn[k])}
-              <g class="feature" class:picked={k === picked} onclick={() => (picked = k)} role="presentation">
+              <g class={['feature', k === picked && 'picked']} onclick={() => (picked = k)} role="presentation">
                 {#if d.areas}<path class="area" d={d.areas} fill={fillOf(f, k)} stroke={strokeOf(f, k)}><title>{f.name}</title></path>{/if}
                 {#if d.lines}<path class="line" d={d.lines} stroke={strokeOf(f, k)}><title>{f.name}</title></path>{/if}
                 {#each d.points as [cx, cy], n (n)}<circle {cx} {cy} r={k === picked ? 7 * px : 5 * px} fill={fillOf(f, k)} stroke-width={2 * px}><title>{f.name}</title></circle>{/each}

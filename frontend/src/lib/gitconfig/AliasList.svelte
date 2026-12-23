@@ -137,7 +137,7 @@
         {#if editing === a.name && a.own}
           {@render form()}
         {:else}
-          <div class="alias" class:inherited={!a.own}>
+          <div class={['alias', !a.own && 'inherited']}>
             <code class="name">{a.name}</code>
             <div class="body">
               {#if a.shell}

@@ -229,17 +229,14 @@
           >
         {/if}
       </header>
-      <table class:wrap={wrap.on}>
+      <table class={[wrap.on && 'wrap']}>
         <tbody>
           {#each opIndexes(h) as i (i)}
             {const op = $derived(ops[i])}
             {const moved = $derived(op.kind === 'eq' ? null : moveOf(i))}
             {const note = $derived(op.kind === 'eq' ? null : noteOf(i, moved))}
             <tr
-              class={[op.kind, op.kind !== 'eq' && !moved && kindAt(i) !== 'change' && kindAt(i), moved && `t${moveTone(moved.k)}`]}
-              class:moved={!!moved}
-              class:current={isCurrent(i)}
-              class:sel={selected.has(i)}
+              class={[op.kind, op.kind !== 'eq' && !moved && kindAt(i) !== 'change' && kindAt(i), moved && `t${moveTone(moved.k)}`, moved && 'moved', isCurrent(i) && 'current', selected.has(i) && 'sel']}
               onclick={(e) => op.kind !== 'eq' && toggle(i, e)}
             >
               <td class="num">{op.oldIndex >= 0 ? op.oldIndex + 1 : ''}</td>

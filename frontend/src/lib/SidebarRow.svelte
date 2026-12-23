@@ -65,8 +65,7 @@
   {const k = $derived(kindInfo(row.kind))}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div
-    class="row folder"
-    class:stack-row={row.stack}
+    class={['row folder', row.stack && 'stack-row']}
     style:--depth={row.depth}
     oncontextmenu={(e) => {
       if (row.remote && onRemoteContext) {
@@ -81,7 +80,7 @@
     title={remote ? remote.tooltip : row.remotes !== undefined ? `${row.label}: ${row.remotes} ${row.remotes === 1 ? 'remote' : 'remotes'}, ${row.count.toLocaleString()} ${row.count === 1 ? 'branch' : 'branches'}` : row.stack ? `A stack of ${row.count} branches${row.note ? `, all ${row.note}` : ''}` : `${row.label}/`}
     onclick={() => onFolderClick(row)}
   >
-    <span class="caret" class:open={row.open}><Icon name="right" size={10} /></span>
+    <span class={['caret', row.open && 'open']}><Icon name="right" size={10} /></span>
     {#if k}
       <span class="kind-icon" style:color="var({k.token})" title={k.label}><Icon name={k.icon} size={14} /><span class="visually-hidden">{k.label}</span></span>
     {:else if hostLook}
@@ -91,7 +90,7 @@
     {/if}
     <span class="name">{#if row.stack}<span class="visually-hidden">{STACK_PREFIX}</span>{/if}{row.label}</span>
     {#if remote}
-      <span class="host" class:bare={!remote.host}>
+      <span class={['host', !remote.host && 'bare']}>
         <PlaceGlyph look={remote.look} size={13} {brand} />{#if remote.host}<span class="host-name">{remote.host}</span>{/if}<span class="visually-hidden">, {remote.look.says}</span>
       </span>
       {#if remote.fan.length}
@@ -102,7 +101,7 @@
     {#if row.holdsHead && !row.open}<span class="dot" title="The checked-out branch is in here"><span class="visually-hidden">Holds the checked-out branch</span></span>{/if}
     {#if row.note}<span class="meta note">{row.note}</span>{/if}
     {#if remote?.age}
-      <span class="meta age" class:stale={remote.stale}><span aria-hidden="true">{remote.ageShort}</span><span class="visually-hidden">{remote.stale ? 'Stale, fetched ' : 'Fetched '}{remote.age}</span></span>
+      <span class={['meta age', remote.stale && 'stale']}><span aria-hidden="true">{remote.ageShort}</span><span class="visually-hidden">{remote.stale ? 'Stale, fetched ' : 'Fetched '}{remote.age}</span></span>
       <span class="visually-hidden">, {row.count.toLocaleString()} {row.count === 1 ? 'branch' : 'branches'}</span>
     {:else if row.remotes !== undefined}
       <span class="meta note">{row.remotes} {row.remotes === 1 ? 'remote' : 'remotes'}</span>
@@ -153,14 +152,7 @@
   {const isSelected = $derived(!!selectedCommit && r.commit === selectedCommit)}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div
-    class="row ref"
-    class:head={r.head}
-    class:selected={isSelected}
-    class:hidden-ref={r.hidden}
-    class:stacked={row.stacked}
-    class:railed={row.railed}
-    class:context={row.context}
-    class:gone={status?.text === 'gone'}
+    class={['row ref', r.head && 'head', isSelected && 'selected', r.hidden && 'hidden-ref', row.stacked && 'stacked', row.railed && 'railed', row.context && 'context', status?.text === 'gone' && 'gone']}
     style:--depth={row.depth}
     onclick={() => onRefClick(row)}
     ondblclick={() => onActivate?.(r)}
@@ -178,7 +170,7 @@ ${capitalize(tidyStatus(tidyMark)!.spoken)}: Tidy can delete it` : '')}
     {#if row.onRemotes}
       <!-- Only the first few fit; screen readers hear them all. -->
       <span class="chips" aria-hidden="true"
-        >{#each row.onRemotes.slice(0, CHIPS) as o (o.short)}{const name = $derived(o.short.slice(0, o.short.indexOf('/')))}<span class="chip t{remoteTones[name] ?? 0}" class:differs={o.commit !== r.commit}
+        >{#each row.onRemotes.slice(0, CHIPS) as o (o.short)}{const name = $derived(o.short.slice(0, o.short.indexOf('/')))}<span class={[`chip t${remoteTones[name] ?? 0}`, o.commit !== r.commit && 'differs']}
             >{#if o.commit !== r.commit}≠{/if}{name}</span
           >{/each}</span
       >{#if row.onRemotes.length > 1}<span class="chip more-chips" aria-hidden="true">{row.onRemotes.length}</span>{/if}

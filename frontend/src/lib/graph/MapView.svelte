@@ -649,12 +649,7 @@
   {const key = $derived(keyOf(n))}
   {const au = $derived(n.kind === 'author' ? authorOf.get(n.id ?? '') : undefined)}
   <button
-    class="node is-{shapeOf(n)}"
-    class:picked={picked === key}
-    class:quiet={n.kind !== 'trunk' && !n.named}
-    class:owned={!!n.owner}
-    class:landed={!!n.landed}
-    class:echo={!!pointed && sharedKey(n) === pointed}
+    class={[`node is-${shapeOf(n)}`, picked === key && 'picked', n.kind !== 'trunk' && !n.named && 'quiet', n.owner && 'owned', n.landed && 'landed', !!pointed && sharedKey(n) === pointed && 'echo', n.pinned && 'pinned']}
     data-node={key}
     aria-pressed={picked === key}
     aria-expanded={n.kind === 'author' && au && opens(au) ? isOpen(au.key) : folderOpens(n) ? folderOpen(n) : undefined}
@@ -668,7 +663,6 @@
     style:--c={colorOf(n)}
     style:--size="{n.size}px"
     style:--reach="{n.r}px"
-    class:pinned={n.pinned}
     onclick={() => {
       // The release at the end of a drag isn't a click on the node.
       if (dragged === key) return void (dragged = '')
@@ -700,7 +694,7 @@
     </span>
     {#if n.worktree}<span class="badge" title="Checked out in the worktree at {n.worktree}"><Icon name="worktree" size={12} /></span>{/if}
     {#if n.kind !== 'trunk'}
-      <span class="name" class:above={n.above}><b>{n.name}</b><small>{sizeLine(n)}</small>{#if n.head}<i>{hereWords(n)}</i>{/if}</span>
+      <span class={['name', n.above && 'above']}><b>{n.name}</b><small>{sizeLine(n)}</small>{#if n.head}<i>{hereWords(n)}</i>{/if}</span>
     {/if}
   </button>
   {#if picked === key && n.kind === 'author'}
@@ -804,7 +798,7 @@
       {/each}
       {#each placed.nodes as n (keyOf(n))}
         {const from = $derived(holderOf(n) ?? placed.trunk)}
-        <line class:tagline={n.kind === 'tag' || n.kind === 'tags'} class:stackline={n.stacked} class:farline={n.kind === 'remote' || n.kind === 'group'} x1={from.x} y1={from.y} x2={n.x} y2={n.y} stroke={colorOf(n)} />
+        <line class={[(n.kind === 'tag' || n.kind === 'tags') && 'tagline', n.stacked && 'stackline', (n.kind === 'remote' || n.kind === 'group') && 'farline']} x1={from.x} y1={from.y} x2={n.x} y2={n.y} stroke={colorOf(n)} />
       {/each}
     </svg>
     <!-- A narrow panel has no room for the rings' names or the key: the nodes come first. -->
@@ -852,7 +846,7 @@
     {#if keyShows(width, height)}
     {#if wip && wipAt}
       <!-- What isn't a commit yet, against the branch it would be committed to. -->
-      <button class="wip" class:dirty={!!wip.changes} class:picked={wip.active} aria-pressed={wip.active} aria-label="{wipText}. The working tree, on {wipAt.on}." title="{wipText}, on {wipAt.on}" style:left="{wipAt.x}px" style:top="{wipAt.y}px" style:--size="{WIP_R * 2}px" onclick={() => wip.open()}>
+      <button class={['wip', wip.changes && 'dirty', wip.active && 'picked']} aria-pressed={wip.active} aria-label="{wipText}. The working tree, on {wipAt.on}." title="{wipText}, on {wipAt.on}" style:left="{wipAt.x}px" style:top="{wipAt.y}px" style:--size="{WIP_R * 2}px" onclick={() => wip.open()}>
         {#if wip.changes}<span>{wip.changes > 99 ? '99+' : wip.changes}</span>{/if}
       </button>
     {/if}

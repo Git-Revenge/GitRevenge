@@ -508,7 +508,7 @@
       </div>
       <ul class="list">
         {#each conflicted as f (f)}
-          <li class:on={f === file}>
+          <li class={[f === file && 'on']}>
             <span class="ic warn"><Icon name="warning" size={16} /></span>
             {#if f === file || !onOpen}<span class="mono name" title={f}>{f}</span>{:else}<button class="btn sm text name" title="Open {f}" onclick={() => onOpen(f)}>{f}</button>{/if}
             {#if reused.includes(f)}<span class="note" title="git's rerere resolved it as this conflict was resolved before">resolved as before</span>{:else if f === file && !wholeOnly && total}<span class="note">{total - left} of {count(total, 'place', 'places')}</span>{:else if f !== file && fileNote(f)}<span class="note">{fileNote(f)}</span>{/if}

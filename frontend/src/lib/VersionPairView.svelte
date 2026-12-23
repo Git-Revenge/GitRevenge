@@ -70,8 +70,8 @@
       </div>
       <div class="tools">
         <div class="toggle" role="group" aria-label="How to read it">
-          <button class:on={view === 'marked'} aria-pressed={view === 'marked'} onclick={() => choose('marked')}>Marked</button>
-          <button class:on={view === 'side'} aria-pressed={view === 'side'} onclick={() => choose('side')}>Side by side</button>
+          <button class={[view === 'marked' && 'on']} aria-pressed={view === 'marked'} onclick={() => choose('marked')}>Marked</button>
+          <button class={[view === 'side' && 'on']} aria-pressed={view === 'side'} onclick={() => choose('side')}>Side by side</button>
         </div>
         <button class="btn sm quiet" disabled={prev < 0} onclick={() => onStep(prev)}>← Previous pair</button>
         <button class="btn sm quiet" disabled={next < 0} onclick={() => onStep(next)}>Next pair →</button>

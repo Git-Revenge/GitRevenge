@@ -224,7 +224,7 @@
       {#if changes}
         <span class="sep" aria-hidden="true"></span>
         <button class="changes" aria-pressed={showChanges} onclick={() => (showChanges = !showChanges)} title="Show what this version changed: changed rows are outlined, added ones washed, removed ones struck through">
-          <span class="swatch" aria-hidden="true"></span>Changes <span class="counts" class:visually-hidden={width < 640}>{changeText}</span>
+          <span class="swatch" aria-hidden="true"></span>Changes <span class={['counts', width < 640 && 'visually-hidden']}>{changeText}</span>
         </button>
       {/if}
       {#if folded?.to !== undefined}

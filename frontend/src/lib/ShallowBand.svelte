@@ -35,7 +35,7 @@
   }
 </script>
 
-<div class="band" class:inline={!!file || !!why} role="note" aria-label="Where this history stops">
+<div class={['band', (!!file || !!why) && 'inline']} role="note" aria-label="Where this history stops">
   <p class="head">
     <span class="hand stops">history stops here</span>
     <span class="kind">a shallow clone · since {day(since)}</span>
@@ -51,7 +51,7 @@
   </p>
   <div class="acts">
     {#each choices as c, i (c.label)}
-      <button type="button" class="btn sm" class:secondary={i < 2} class:quiet={i === 2} disabled={busy} title={c.title} onclick={() => void fetchMore(c.more)}>{c.label}</button>
+      <button type="button" class={['btn sm', i < 2 && 'secondary', i === 2 && 'quiet']} disabled={busy} title={c.title} onclick={() => void fetchMore(c.more)}>{c.label}</button>
     {/each}
   </div>
 </div>

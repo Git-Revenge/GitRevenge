@@ -90,14 +90,14 @@
     Remotes on GitHub, GitLab.com, Gitea.com, Codeberg, Bitbucket and Azure DevOps open on the web. For a server of your own, say what it runs: Git Revenge never guesses from a host's name.
   </p>
   {#each rules as r (key(r))}
-    <div class="rule" class:off={r.shadowed}>
+    <div class={['rule', r.shadowed && 'off']}>
       <span class="t">
         <span class="n mono">{r.host}</span>
         <span class="d">{kindLabel(r.forge)}{r.web ? ` · pages at ${r.web}` : ''}</span>
         {#if r.problem}<span class="warn">{r.problem}</span>{/if}
         {#if r.shadowed}<span class="d">Replaced here by {repoName}'s own rule for {r.host}.</span>{/if}
       </span>
-      <span class="pill" class:repo={r.scope === 'local'}>{r.scope === 'local' ? repoName || 'this repo' : 'global config'}</span>
+      <span class={['pill', r.scope === 'local' && 'repo']}>{r.scope === 'local' ? repoName || 'this repo' : 'global config'}</span>
       <span class="acts">
         <button type="button" class="btn sm quiet" onclick={() => start(r)}>Edit</button>
         {#if confirmDelete === key(r)}

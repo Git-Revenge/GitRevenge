@@ -77,8 +77,7 @@
           <!-- The row opens the repository, as rows do elsewhere; the Open button at its end is the
                same action for the keyboard. -->
           <tr
-            class:missing={!r.exists}
-            class:openable={r.exists}
+            class={[!r.exists && 'missing', r.exists && 'openable']}
             onclick={(e) => {
               if (r.exists && !(e.target as HTMLElement).closest('button')) void session.open(r.path)
             }}

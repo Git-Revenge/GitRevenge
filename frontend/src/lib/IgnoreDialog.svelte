@@ -118,13 +118,13 @@
       <fieldset>
         <legend>What to ignore</legend>
         {#each choices as c, i (c.pattern)}
-          <label class="opt" class:on={picked === i} class:off={!fits(i)}>
+          <label class={['opt', picked === i && 'on', !fits(i) && 'off']}>
             <input type="radio" name="{id}-what" checked={picked === i} disabled={!fits(i)} onchange={() => (picked = i)} />
             <span class="what">{c.label}</span>
             <code>{patternIn(c.pattern, target) ?? c.pattern}</code>
           </label>
         {/each}
-        <label class="opt" class:on={picked === 'custom'}>
+        <label class={['opt', picked === 'custom' && 'on']}>
           <input type="radio" name="{id}-what" checked={picked === 'custom'} onchange={pickCustom} />
           <span class="what">A pattern of my own</span>
         </label>
@@ -153,7 +153,7 @@
             Applies to every repository on this computer{globalFile ? `, from ${globalFile}` : ''}.
           {/if}
         </p>
-        <div class="preview" aria-live="polite" class:stale={previewing}>
+        <div class={['preview', previewing && 'stale']} aria-live="polite">
           {#if !pattern}
             <span class="meta">Type a pattern to see what it hides.</span>
           {:else if pattern.startsWith('!')}

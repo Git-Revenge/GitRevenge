@@ -25,6 +25,8 @@
   let newKeyValue = $state('')
   let known = $state<string[]>([])
   let tableEl = $state<HTMLDivElement>()
+  /** The row we were just sent to, by canonical key, while it flashes. */
+  let flashing = $state('')
 
   let scope = $derived(gitConfig.scope)
   let doc = $derived(gitConfig.doc)
@@ -72,9 +74,11 @@
         return
       }
       row.scrollIntoView({ block: 'center' })
-      row.classList.add('flash')
+      flashing = id
       row.querySelector<HTMLElement>('input, select, .segmented button, button')?.focus({ preventScroll: true })
-      setTimeout(() => row.classList.remove('flash'), 1600)
+      setTimeout(() => {
+        if (flashing === id) flashing = ''
+      }, 1600)
     })
   })
 
@@ -207,7 +211,7 @@
       <h2>
         <button class="toggle" aria-expanded={open} onclick={() => (collapsed[s.name] = open)}>
           <Icon name={open ? 'chevron' : 'right'} size={14} />
-          <code class:quiet={own === 0}>[{maskUrls(s.name)}]</code>
+          <code class={[own === 0 && 'quiet']}>[{maskUrls(s.name)}]</code>
         </button>
         <span class="meta">{own === 0 ? 'inherited' : own === 1 ? '1 key' : `${own} keys`}</span>
         <span class="spacer"></span>
@@ -224,7 +228,7 @@
           {const own = $derived(r.values.length > 0)}
           {const hidden = $derived(r.values.some((v) => maskValue(r.key, v.value) !== v.value) && !revealed[id])}
           {const changed = $derived(change(r))}
-          <div class="row" class:inherited={!own} class:changed data-key={id}>
+          <div class={['row', !own && 'inherited', changed && 'changed', flashing === id && 'flash']} data-key={id}>
             <div class="key">
               <code>{name(r.key)}</code>
               {#if r.key.split('.').length > 2}<span class="full">{shownKey(r)}</span>{/if}
@@ -469,7 +473,7 @@
   }
 
   /* A row another part of the app sent us to. */
-  .row:global(.flash) {
+  .row.flash {
     animation: flash 1.6s var(--ease-ink);
   }
 
@@ -615,7 +619,7 @@
     transition: none;
   }
 
-  :global(:root[data-less-motion]) .row:global(.flash) {
+  :global(:root[data-less-motion]) .row.flash {
     animation: none;
     background: color-mix(in srgb, var(--link) 12%, transparent);
   }

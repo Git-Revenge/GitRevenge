@@ -70,7 +70,7 @@
     {:else}
       {#each commits as c (c.id)}
         <li>
-          <button class:active={selected?.id === c.id} onclick={() => (selected = c)}>
+          <button class={[selected?.id === c.id && 'active']} onclick={() => (selected = c)}>
             <span class="sha">{c.id.slice(0, 7)}</span>
             <span class="subject">{c.subject}</span>
             {#if c.oldPath}<span class="badge" title="Renamed from {c.oldPath}">renamed</span>{/if}

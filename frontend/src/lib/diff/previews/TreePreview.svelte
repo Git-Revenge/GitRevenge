@@ -149,7 +149,7 @@
   <label class="search">
     <Icon name="search" size={14} />
     <input type="search" placeholder="Search keys and values" aria-label="Search keys and values" bind:value={query} />
-    <span class="found" class:shown={!!found} aria-live="polite">{found}</span>
+    <span class={['found', found && 'shown']} aria-live="polite">{found}</span>
   </label>
 {/snippet}
 

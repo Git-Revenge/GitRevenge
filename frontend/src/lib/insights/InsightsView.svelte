@@ -136,7 +136,7 @@
     <div class="group views">
       <h2 class="meta">View</h2>
       {#each VIEWS as v (v.id)}
-        <button class="item" class:on={insights.view === v.id} aria-current={insights.view === v.id ? 'page' : undefined} onclick={() => insights.setView(v.id)}
+        <button class={['item', insights.view === v.id && 'on']} aria-current={insights.view === v.id ? 'page' : undefined} onclick={() => insights.setView(v.id)}
           >{v.label}{#if v.id === 'shipped' && w}<span class="count">{insights.items.length}</span>{:else if v.id === 'attention' && w}<span class="count"
               >{t.attention}</span
             >{/if}</button
@@ -149,7 +149,7 @@
       {#each insights.repos as repo (repo)}
         {const at = $derived(insights.data[repo]?.fetchedAt ?? 0)}
         {const old = $derived(!at || Date.now() / 1000 - at > 86400)}
-        <span class="fresh-line" class:old>{multi ? `${repoName(repo)}: ` : ''}{at ? `fetched ${ago(at)}` : 'never fetched'}</span>
+        <span class={['fresh-line', old && 'old']}>{multi ? `${repoName(repo)}: ` : ''}{at ? `fetched ${ago(at)}` : 'never fetched'}</span>
       {/each}
       <button class="btn secondary fetch" disabled={insights.fetching} onclick={() => insights.fetch()}>{insights.fetching ? 'Fetching…' : multi ? 'Fetch all' : 'Fetch'}</button>
     </div>
@@ -236,7 +236,7 @@
         <h2 id="per-day" class="app-title">Shipped per day <span class="meta">UTC</span></h2>
         <div class="strip" role="img" aria-label="Items shipped per day: {days.map((d) => `${utcDay(d.day)} ${d.count}`).join(', ')}">
           {#each days as d (d.day)}
-            <span class="bar" class:none={d.count === 0} style:height={d.count ? `${(d.count / peak) * 100}%` : undefined} title="{utcDay(d.day)}: {d.count}"></span>
+            <span class={['bar', d.count === 0 && 'none']} style:height={d.count ? `${(d.count / peak) * 100}%` : undefined} title="{utcDay(d.day)}: {d.count}"></span>
           {/each}
         </div>
         {#if days.length}

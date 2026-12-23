@@ -79,7 +79,7 @@
   >
     <Icon name={step.icon ?? (which === 'less' ? 'minus' : 'plus')} size={15} />
   </button>
-  {#if step.off}<span class="tip" class:above={tips === 'above'} class:shown={tip === which} role="tooltip" id="{id}-{which}">{step.off}</span>{/if}
+  {#if step.off}<span class={['tip', tips === 'above' && 'above', tip === which && 'shown']} role="tooltip" id="{id}-{which}">{step.off}</span>{/if}
 {/snippet}
 
 <span class="stepper" role="group" aria-label={label}>

@@ -187,7 +187,7 @@
       {#if run.firstBad}Found it in {run.steps} {run.steps === 1 ? 'step' : 'steps'}{:else if done}It's one of {run.candidates?.length ?? 0} commits{:else}Bisecting{/if}
     </strong>
     <span class="beads" aria-hidden="true">
-      {#each beads as i (i)}<i class:done={done || i < run.steps} class:now={!done && i === run.steps}></i>{/each}
+      {#each beads as i (i)}<i class={[(done || i < run.steps) && 'done', !done && i === run.steps && 'now']}></i>{/each}
     </span>
     <span class="meta">
       {#if run.firstBad}The first bad commit is {short(run.firstBad)}{:else if done}Skipped commits hide which{:else}Step {run.steps + 1} of about {total} · {run.remaining === 1 ? '1 commit' : `${run.remaining} commits`} left after this{/if}

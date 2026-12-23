@@ -7,8 +7,7 @@
 <div class="tools">
   <input type="search" bind:value={query} placeholder="Filter files" aria-label="Filter files" />
   <button
-    class="btn sm quiet"
-    class:on={tree}
+    class={['btn sm quiet', tree && 'on']}
     aria-pressed={tree}
     title="Switch between a flat list and a folder tree"
     onclick={() => {

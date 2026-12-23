@@ -62,7 +62,7 @@
 
 <div class="strip" role="group" aria-label="Smart filter">
   <!-- A filter by help says what it keeps, and that the rest don't say (#1369). -->
-  <span class="meta count" class:said={!!helpStripText(filter.picks ?? [], filter.kept, filter.total, only)} role="status">{helpStripText(filter.picks ?? [], filter.kept, filter.total, only) || keptText(filter.kept, filter.total)}</span>
+  <span class={['meta count', helpStripText(filter.picks ?? [], filter.kept, filter.total, only) && 'said']} role="status">{helpStripText(filter.picks ?? [], filter.kept, filter.total, only) || keptText(filter.kept, filter.total)}</span>
   {#if history && onHistorySearch && onHistoryRemove}
     <HistoryChip bind:this={chip} options={history.options} {counts} onSearch={onHistorySearch} onRemove={onHistoryRemove} />
   {/if}

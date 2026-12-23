@@ -73,7 +73,7 @@
 {#snippet links(value: string)}{#each linker.parts(value, 'message') as part, k (k)}{#if part.href}<a
         href={part.href}
         title={linkTitle(part)}
-        class:smart={!!part.rule}
+        class={[part.rule && 'smart']}
         onclick={(e) => open(e, part.href!)}
         oncontextmenu={(e) => onLinkMenu?.(e, part)}>{part.text}</a
       >{:else}{part.text}{/if}{/each}{/snippet}
@@ -128,7 +128,7 @@
           {#each l.items as item, k (k)}<li>{@render blocks(item.tokens)}</li>{/each}
         </ol>
       {:else}
-        <ul class:tasks={l.items.some((it) => it.task)}>
+        <ul class={[l.items.some((it) => it.task) && 'tasks']}>
           {#each l.items as item, k (k)}<li>{@render blocks(item.tokens)}</li>{/each}
         </ul>
       {/if}
@@ -160,7 +160,7 @@
   {/each}
 {/snippet}
 
-<div class="markdown" class:document>{@render blocks(tokens)}</div>
+<div class={['markdown', document && 'document']}>{@render blocks(tokens)}</div>
 
 <style>
   .markdown {

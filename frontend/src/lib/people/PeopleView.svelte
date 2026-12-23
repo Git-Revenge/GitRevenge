@@ -160,7 +160,7 @@
     {/if}
     <span class="eb hand">this repository</span>
     {#if t.shared}
-      <button class="src" class:on={editable} aria-current={editable ? 'true' : undefined} onclick={() => t.select(WORK_TREE)} title={t.shared.path}>
+      <button class={['src', editable && 'on']} aria-current={editable ? 'true' : undefined} onclick={() => t.select(WORK_TREE)} title={t.shared.path}>
         <span class="name">.mailmap</span>
         {#if t.dirty}<span class="dot" title="Unsaved edits">●</span>{/if}
         <span class="n">{t.exists ? t.shared.lines : 'none'}</span>
@@ -169,7 +169,7 @@
     {#if others.length}
       <span class="eb hand">from your git config</span>
       {#each others as s (s.source)}
-        <button class="src" class:on={t.source?.source === s.source} aria-current={t.source?.source === s.source ? 'true' : undefined} onclick={() => (t.select(s.source), (t.view = 'text'))} title={s.path}>
+        <button class={['src', t.source?.source === s.source && 'on']} aria-current={t.source?.source === s.source ? 'true' : undefined} onclick={() => (t.select(s.source), (t.view = 'text'))} title={s.path}>
           <span class="name">{s.source}</span>
           <span class="n">{s.exists ? s.lines : 'missing'}</span>
         </button>
@@ -235,7 +235,7 @@
               {/if}
               {#if sg.sharedCount}
                 <button class="fold" aria-expanded={openShared} onclick={() => (openShared = !openShared)}>
-                  <span class="turn" class:open={openShared}><Icon name="chevron" size={12} /></span>
+                  <span class={['turn', openShared && 'open']}><Icon name="chevron" size={12} /></span>
                   <span>Bots and shared addresses</span>
                   <span class="count">{sg.sharedCount.toLocaleString()}</span>
                   <span class="mute">not suggested; open to join them yourself</span>
@@ -244,7 +244,7 @@
               {/if}
               {#if sg.apartCount}
                 <button class="fold" aria-expanded={openApart} onclick={() => (openApart = !openApart)}>
-                  <span class="turn" class:open={openApart}><Icon name="chevron" size={12} /></span>
+                  <span class={['turn', openApart && 'open']}><Icon name="chevron" size={12} /></span>
                   <span>Kept apart</span>
                   <span class="count">{sg.apartCount.toLocaleString()}</span>
                   <span class="mute">you said these are different people</span>
@@ -276,7 +276,7 @@
             {/if}
             <ul class="list" aria-label="People">
               {#each t.people as p (p.name + '\n' + p.email)}
-                <li class="person" class:first={!!t.picking && same(t.picking, p)}>
+                <li class={['person', !!t.picking && same(t.picking, p) && 'first']}>
                   <span class="face" style:--c={colorOf(p.name)} aria-hidden="true">{initials(p.name)}</span>
                   <div class="who">
                     <div class="id">

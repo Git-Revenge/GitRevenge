@@ -218,10 +218,7 @@
       aria-checked={item.checked}
       data-index={i}
       tabindex="-1"
-      class="item"
-      class:active={active === i}
-      class:danger={item.danger}
-      class:armed={armed === i}
+      class={['item', active === i && 'active', item.danger && 'danger', armed === i && 'armed']}
       aria-disabled={item.disabled || undefined}
       aria-haspopup={item.items ? 'menu' : undefined}
       aria-expanded={item.items ? sub?.index === i : undefined}

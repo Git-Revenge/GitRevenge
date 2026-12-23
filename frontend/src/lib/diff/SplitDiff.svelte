@@ -508,7 +508,7 @@
   }
 </script>
 
-<div class="split" class:ribbon>
+<div class={['split', ribbon && 'ribbon']}>
   {#if ribbon}
     <div class="heads">
       <span class="head" title={labels.before}>{labels.before}</span>
@@ -532,7 +532,7 @@
           </linearGradient>
         </defs>
         {#each bands as b (b.key)}
-          <g class="band {b.kind} {b.tone}" class:current={b.current} data-band={b.key}>
+          <g class={[`band ${b.kind} ${b.tone}`, b.current && 'current']} data-band={b.key}>
             <path class="fill" d={b.d} style:fill={b.kind === 'change' ? `url(#${gradient})` : undefined}></path>
             <path class="edge" d={b.top}></path>
             <path class="edge" d={b.bottom}></path>

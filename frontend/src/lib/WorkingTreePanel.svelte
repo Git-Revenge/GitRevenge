@@ -1082,12 +1082,12 @@
   {const st = $derived(status(f, side === 'staged'))}
   {const lines = $derived((side === 'staged' ? f.stagedLines : f.unstagedLines) ?? f)}
   {const key = $derived(selKey(side, f.path))}
-  <li class:active={isOpen(f, side)} class:picked={selected.has(key)} class:landed={landed?.has(key)} data-row={index} aria-posinset={index + 1} aria-setsize={rowsOf(side).length} style:--depth={r.depth} style:top="{windowOf(side).tops[index]}px" style:height="{rowHeight(r)}px">
+  <li class={[isOpen(f, side) && 'active', selected.has(key) && 'picked', landed?.has(key) && 'landed']} data-row={index} aria-posinset={index + 1} aria-setsize={rowsOf(side).length} style:--depth={r.depth} style:top="{windowOf(side).tops[index]}px" style:height="{rowHeight(r)}px">
     <!-- A click from the keyboard, Shift+Space on the checkbox, carries Shift too. -->
     <input type="checkbox" class="tick" aria-label="Select {f.path}, {side}" checked={selected.has(key)} onclick={(e) => tickRow(side, f.path, e.shiftKey)} />
     <button class="name" data-file-row onkeydown={(e) => rowKey(e, side, f.path)} onclick={() => show(f, side)} oncontextmenu={(e) => fileMenu(e, f)} title={f.origPath ? `${f.origPath} → ${f.path}` : f.path}>
       <span class="code s-{st.kind}" title={st.label}><Icon name={st.icon} size={14} /><span class="visually-hidden">{st.label}</span></span>
-      <span class="path" class:whole={f.submodule}>{fileName(f.path)}</span>
+      <span class={['path', f.submodule && 'whole']}>{fileName(f.path)}</span>
       {#if f.origPath}<span class="from">from {f.origPath}</span>{/if}
       {#if tickOf(f) === 'part'}<span class="partly" title={side === 'staged' ? 'The rest of its changes are unstaged' : 'The rest of its changes are staged'}>{side === 'staged' ? 'part · rest below' : 'part · rest above'}</span>{/if}
       {#if formatOnly.has(f.path)}<span class="fmt-only" title="Only how the code is written changed">formatting only</span>{/if}
@@ -1159,8 +1159,8 @@
       <h2>{wt && files.length ? `${plural(files.length, 'file')} changed` : 'Uncommitted changes'}</h2>
       {#if wt && files.length}<p class="next">{nextStep}</p>{/if}
     </div>
-    <button class="btn quiet" aria-pressed={showIgnored} class:pressed={showIgnored} onclick={toggleIgnored} title={showIgnored ? 'Hide ignored files' : 'Show ignored files'}><Icon name="eye" />Ignored</button>
-    <button class="btn quiet" aria-pressed={stashing} class:pressed={stashing} disabled={busy || stashable.length === 0} onclick={() => openStash()} title="Set changes aside in a stash"
+    <button class={['btn quiet', showIgnored && 'pressed']} aria-pressed={showIgnored} onclick={toggleIgnored} title={showIgnored ? 'Hide ignored files' : 'Show ignored files'}><Icon name="eye" />Ignored</button>
+    <button class={['btn quiet', stashing && 'pressed']} aria-pressed={stashing} disabled={busy || stashable.length === 0} onclick={() => openStash()} title="Set changes aside in a stash"
       ><Icon name="stash" />{selectedPaths.length && !stashing ? `Stash ${selectedPaths.length}…` : 'Stash…'}</button
     >
   </div>
@@ -1242,7 +1242,7 @@
         <header><span class="meta">Fix these first · {conflicted.length}</span></header>
         <ul>
           {#each conflicted as f (f.path)}
-            <li class:active={current?.mode === 'conflict' && current.file === f.path}>
+            <li class={[current?.mode === 'conflict' && current.file === f.path && 'active']}>
               <button class="name" onclick={() => openFile({ mode: 'conflict', file: f.path })} title="Open the conflict tool">
                 <span class="code c-!">!</span>
                 <span class="path">{f.path}</span>
@@ -1281,7 +1281,7 @@
               {:else}
                 {const f = $derived(r.file)}
                 {const st = $derived(STATUS[f.status] ?? STATUS.M)}
-                <li class:active={current?.mode === 'commit' && current.commit === id && current.file === f.path} data-row={index} aria-posinset={index + 1} aria-setsize={lastRows.length} style:--depth={r.depth} style:top="{lastWindow.tops[index]}px" style:height="{rowHeight(r)}px">
+                <li class={[current?.mode === 'commit' && current.commit === id && current.file === f.path && 'active']} data-row={index} aria-posinset={index + 1} aria-setsize={lastRows.length} style:--depth={r.depth} style:top="{lastWindow.tops[index]}px" style:height="{rowHeight(r)}px">
                   <button class="name" data-file-row onclick={() => openFile({ mode: 'commit', commit: id, file: f.path, oldPath: f.oldPath })} title={f.oldPath ? `${f.oldPath} → ${f.path}` : f.path}>
                     <span class="code s-{st.kind}" title={st.label}><Icon name={st.icon} size={14} /><span class="visually-hidden">{st.label}</span></span>
                     <span class="path">{fileName(f.path)}</span>
@@ -1422,11 +1422,11 @@
     <label class="what" for="commit-summary">What does this commit do?</label>
     <div class="summary">
       <input id="commit-summary" bind:this={summaryBox} bind:value={summary} aria-label="Commit summary" />
-      <span class="count" class:long={summary.length > 72} title="Keep summaries under about 72 characters"
+      <span class={['count', summary.length > 72 && 'long']} title="Keep summaries under about 72 characters"
         >{summary.length}</span
       >
     </div>
-    <textarea bind:this={bodyBox} class:folded={!showBody && !body} bind:value={body} placeholder="Why, and anything a reviewer should know" rows="4" aria-label="Commit description"></textarea>
+    <textarea bind:this={bodyBox} class={[!showBody && !body && 'folded']} bind:value={body} placeholder="Why, and anything a reviewer should know" rows="4" aria-label="Commit description"></textarea>
     <div class="row">
       {#if !showBody && !body}
         <button type="button" class="btn sm quiet add-body" onclick={() => (showBody = true)}><Icon name="plus" size={13} />Description</button>

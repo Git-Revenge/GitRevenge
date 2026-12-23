@@ -114,12 +114,12 @@
         <div class="lead">
           {@render mark?.()}
           <div class="titles">
-            <h2 id="{id}-title" class:large={!!mark} class:app-title={appTitle}>{title}</h2>
+            <h2 id="{id}-title" class={[mark && 'large', appTitle && 'app-title']}>{title}</h2>
             {@render subtitle?.()}
           </div>
         </div>
       {:else}
-        <h2 id="{id}-title" class:app-title={appTitle}>{title}</h2>
+        <h2 id="{id}-title" class={[appTitle && 'app-title']}>{title}</h2>
       {/if}
     </header>
     {@render children()}

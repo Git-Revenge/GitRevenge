@@ -54,7 +54,7 @@
   const size = (n: number) => (n < 1024 ? `${n} B` : n < 1 << 20 ? `${(n / 1024).toFixed(1)} KB` : `${(n / (1 << 20)).toFixed(1)} MB`)
 </script>
 
-<div class="images" class:zoomed={zoom !== 'fit'}>
+<div class={['images', zoom !== 'fit' && 'zoomed']}>
   <div class="modes">
     <span class="segmented" role="group" aria-label="Image view">
       {#if both}

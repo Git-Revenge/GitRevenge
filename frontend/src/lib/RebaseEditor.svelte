@@ -283,7 +283,7 @@
           <span class="note keys">Drag to reorder · <kbd>Alt</kbd>+<kbd>↑</kbd><kbd>↓</kbd> moves a commit · a letter sets what happens to it</span>
         </div>
       {/if}
-      <ol class="plan" bind:this={list} class:dragging={dragging >= 0}>
+      <ol class={['plan', dragging >= 0 && 'dragging']} bind:this={list}>
         {#each items as it, i (it.commit)}
           {const into = $derived(foldTarget(items, i))}
           {const folds = $derived(it.action === 'squash' || it.action === 'fixup')}
@@ -306,12 +306,12 @@
             <span class="pick">
               <button class="sel a-{it.action}" aria-haspopup="listbox" aria-expanded={open === i} aria-label="What to do with {it.subject}: {actionLabel(it.action)}" onclick={() => toggle(i)}>
                 {actionLabel(it.action)}
-                <span class="caret" class:up={open === i}><Icon name="chevron" size={14} /></span>
+                <span class={['caret', open === i && 'up']}><Icon name="chevron" size={14} /></span>
               </button>
               {#if open === i}
                 <div class="menu" role="listbox" tabindex="-1" aria-label="What to do with this commit" onkeydown={(e) => menuKey(e, i)}>
                   {#each ACTIONS as a (a.action)}
-                    <button role="option" aria-selected={it.action === a.action} class:danger={a.action === 'drop'} onclick={() => choose(i, a.action)}>
+                    <button role="option" aria-selected={it.action === a.action} class={[a.action === 'drop' && 'danger']} onclick={() => choose(i, a.action)}>
                       <b>{a.label}</b><span>{a.does}</span><kbd>{a.key}</kbd>
                     </button>
                   {/each}
