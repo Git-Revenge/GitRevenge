@@ -6,7 +6,6 @@
   --slab-ink: #f0e6d2;
   --slab-mute: #c8b89a;
   --slab-rose: #e8659a;
-  --slab-teal: #7fc0d3;
   --slab-line: rgba(240, 230, 210, 0.18);
 }
 
@@ -262,8 +261,11 @@ html[data-theme='dark'] {
   align-items: start;
 }
 
-.two--below {
-  margin-top: 40px;
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  gap: 28px 40px;
+  margin-top: 48px;
 }
 
 .reasons h3 {
@@ -358,7 +360,7 @@ html[data-theme='dark'] {
   line-height: 1;
 }
 
-/* ─── The command and the diff ──────────────────────── */
+/* ─── The command ───────────────────────────────────── */
 .get .meta {
   margin-top: 14px;
 }
@@ -412,48 +414,6 @@ html[data-theme='dark'] {
   color: inherit;
   font: inherit;
   line-height: 1.7;
-}
-
-.home .term__name {
-  padding: 14px 20px;
-  border-bottom: 1px solid var(--slab-line);
-  color: var(--slab-mute);
-  font-size: 0.9rem;
-}
-
-.home .diff {
-  padding: 10px 0;
-  font-size: 0.9rem;
-  line-height: 1.55;
-}
-
-.diff li {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
-  padding: 5px 16px 5px 0;
-}
-
-.diff li::before {
-  text-align: center;
-}
-
-.diff__del {
-  background: rgba(232, 101, 154, 0.13);
-  color: #eec3d2;
-}
-
-.diff__del::before {
-  content: '\2212' / 'instead of';
-  color: var(--slab-rose);
-}
-
-.diff__add {
-  background: rgba(91, 163, 184, 0.2);
-}
-
-.diff__add::before {
-  content: '+' / 'you get';
-  color: var(--slab-teal);
 }
 
 /* ─── Jobs ──────────────────────────────────────────── */

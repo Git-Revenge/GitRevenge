@@ -5,6 +5,7 @@ import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Layout from '@theme/Layout';
 import ThemedImage from '@theme/ThemedImage';
 import Recording from '../components/Recording';
+import Ribbon from '../components/Ribbon';
 
 // The homepage is drawn as a history (#1434): the trunk runs down the left, each section is a
 // commit, and three of them are branches that leave it and come back. It reads newest first,
@@ -37,13 +38,14 @@ const systems = {
   },
 };
 
+// gone: nothing takes its place, so its band closes to a point.
 const trades = [
-  ['A subscription for private repositories, or for the “pro” features', 'Free, for everything'],
-  ['An account before you can open a repository', 'No account, ever'],
-  ['Usage analytics, on unless you find the switch', 'No telemetry to switch off'],
-  ['A bundled git with settings of its own', 'The git you already use'],
-  ['A long wait on a big monorepo', 'A first screen in under a second'],
-  ['An assistant that sends your code somewhere', 'No AI'],
+  { theirs: 'A subscription for private repositories', ours: 'Free, for everything' },
+  { theirs: 'An account before you can start', ours: 'No account, ever', gone: true },
+  { theirs: 'Usage analytics, on by default', ours: 'No telemetry to switch off', gone: true },
+  { theirs: 'A bundled git with its own settings', ours: 'The git you already use' },
+  { theirs: 'A long wait on a big monorepo', ours: 'A first screen in under a second' },
+  { theirs: 'An assistant that sends your code away', ours: 'No AI', gone: true },
 ];
 
 const jobs = [
@@ -259,33 +261,23 @@ function Why() {
       <Title note="why this one">
         Most git clients are good at git. The trouble is <em>what comes with them.</em>
       </Title>
-      <div className="two two--below">
-        <div className="term">
-          <p className="term__name">what you may be used to → Git Revenge</p>
-          <ul className="diff">
-            {trades.map(([theirs, ours]) => (
-              <React.Fragment key={ours}>
-                <li className="diff__del">
-                  <span>{theirs}</span>
-                </li>
-                <li className="diff__add">
-                  <span>{ours}</span>
-                </li>
-              </React.Fragment>
-            ))}
-          </ul>
-        </div>
-        <div className="reasons">
+      <Ribbon before="What you may be used to" after="Git Revenge" rows={trades} />
+      <div className="facts reasons">
+        <div>
           <h3>One request, and you can switch it off</h3>
           <p>
             At startup the app asks GitHub whether a newer release exists. That’s all it sends on
             its own. <Link to="/docs/privacy">Privacy, in full</Link>
           </p>
+        </div>
+        <div>
           <h3>It’s your git, not a copy of it</h3>
           <p>
             Your config, hooks, aliases, signing keys and SSH agent all work as they do in a
             terminal. Commit in a terminal and the app shows it within a second.
           </p>
+        </div>
+        <div>
           <h3>It tells you first, and lets you take it back</h3>
           <p>
             A merge or rebase says which files will conflict before it runs. Commits, merges,
