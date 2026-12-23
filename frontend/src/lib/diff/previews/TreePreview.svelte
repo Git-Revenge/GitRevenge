@@ -171,7 +171,7 @@
   {:else}
     <div class="top">{@render lead()}</div>
     <div class="stage-frame">
-      <div class="stage-head" role="toolbar" aria-label="Tree" use:roving>
+      <div class="stage-head" role="toolbar" aria-label="Tree" {@attach roving}>
         <button class="btn sm quiet" onclick={() => collapsed.clear()}>Expand all</button>
         <button class="btn sm quiet" onclick={collapseAll}>Collapse all</button>
         <span class="summary">{shown.length.toLocaleString()} of {nodes.length.toLocaleString()} lines</span>

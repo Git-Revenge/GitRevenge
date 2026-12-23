@@ -31,7 +31,7 @@
   function drawnWidth(img: HTMLImageElement) {
     const watch = new ResizeObserver(() => (widths[img.src] = img.clientWidth))
     watch.observe(img)
-    return { destroy: () => watch.disconnect() }
+    return () => watch.disconnect()
   }
   const pixels = (url: string) => (dims[url] ? ` · ${dims[url].w} × ${dims[url].h}` : '')
   /** The width an image is drawn at, once zoomed: until it has loaded, its own. */
@@ -81,11 +81,11 @@
       <figcaption class="meta">
         {contents.new.exists ? 'This version' : 'Deleted · last version'} · {size(shown.size)}{pixels(src(shown))}
       </figcaption>
-      <img src={src(shown)} alt={contents.path} onload={measured} use:drawnWidth style:width={zoomed(src(shown))} />
+      <img src={src(shown)} alt={contents.path} onload={measured} {@attach drawnWidth} style:width={zoomed(src(shown))} />
     </figure>
   {:else if mode === 'swipe' && both}
     <div class="swipe">
-      <img src={src(contents.new)} alt="New version" onload={measured} use:drawnWidth style:width={zoomed(src(contents.new))} />
+      <img src={src(contents.new)} alt="New version" onload={measured} {@attach drawnWidth} style:width={zoomed(src(contents.new))} />
       <img class="over" src={src(contents.old)} alt="Old version" onload={measured} style:width={zoomed(src(contents.old))} style:clip-path="inset(0 {100 - swipe}% 0 0)" />
     </div>
   {:else}
@@ -94,7 +94,7 @@
         {const side = $derived(s as git.Side)}
         <figure>
           <figcaption class="meta">{label}{side.exists ? ` · ${size(side.size)}` : ''}{side.exists ? pixels(src(side)) : ''}</figcaption>
-          {#if side.exists}<img src={src(side)} alt="{label} version" onload={measured} use:drawnWidth style:width={zoomed(src(side))} />{:else}<p class="muted">Not present</p>{/if}
+          {#if side.exists}<img src={src(side)} alt="{label} version" onload={measured} {@attach drawnWidth} style:width={zoomed(src(side))} />{:else}<p class="muted">Not present</p>{/if}
         </figure>
       {/each}
     </div>

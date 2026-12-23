@@ -128,13 +128,10 @@
   }
 
   /** Listens for keys on a row. */
-  function keys(node: HTMLElement, handler: (e: KeyboardEvent) => void) {
-    let current = handler
-    const listen = (e: KeyboardEvent) => current(e)
-    node.addEventListener('keydown', listen)
-    return {
-      update: (next: (e: KeyboardEvent) => void) => void (current = next),
-      destroy: () => node.removeEventListener('keydown', listen),
+  function keys(handler: (e: KeyboardEvent) => void) {
+    return (node: HTMLElement) => {
+      node.addEventListener('keydown', handler)
+      return () => node.removeEventListener('keydown', handler)
     }
   }
 
@@ -293,7 +290,7 @@
           {const gone = $derived(droppedBy.get(it.commit))}
           <!-- A row takes focus so its keys work on it: a letter, Alt and an arrow. -->
           <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-          <li class={[it.action, folds && into >= 0 && 'child', dragging === i && 'held']} tabindex="0" aria-label="{i + 1}. {actionLabel(it.action)}: {it.subject}" use:keys={(e) => rowKey(e, i)}>
+          <li class={[it.action, folds && into >= 0 && 'child', dragging === i && 'held']} tabindex="0" aria-label="{i + 1}. {actionLabel(it.action)}: {it.subject}" {@attach keys((e) => rowKey(e, i))}>
             <span
               class="grip"
               title="Drag to reorder"

@@ -60,12 +60,10 @@ export function roving(toolbar: HTMLElement) {
   toolbar.addEventListener('focusin', onFocus)
   toolbar.addEventListener('focusout', onBlur)
   toolbar.addEventListener('keydown', onKey)
-  return {
-    destroy() {
-      watch.disconnect()
-      toolbar.removeEventListener('focusin', onFocus)
-      toolbar.removeEventListener('focusout', onBlur)
-      toolbar.removeEventListener('keydown', onKey)
-    },
+  return () => {
+    watch.disconnect()
+    toolbar.removeEventListener('focusin', onFocus)
+    toolbar.removeEventListener('focusout', onBlur)
+    toolbar.removeEventListener('keydown', onKey)
   }
 }

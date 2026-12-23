@@ -165,7 +165,7 @@
   )
 </script>
 
-<div class="toolbar" role="toolbar" aria-label="Repository actions" use:roving>
+<div class="toolbar" role="toolbar" aria-label="Repository actions" {@attach roving}>
   <button class="btn quiet" class:icon={!undoWords} aria-label="Undo" disabled={!undoLabel || !!running} onclick={undo} title={undoLabel ? `Undo: ${undoLabel} (${formatShortcut('Mod+Z')})` : 'Nothing to undo'}>
     <Icon name="undo" />{#if undoWords}Undo{/if}
   </button>

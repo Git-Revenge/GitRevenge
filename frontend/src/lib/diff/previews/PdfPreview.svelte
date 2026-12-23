@@ -103,7 +103,7 @@
   {:else if !doc}
     <p class="muted">Opening…</p>
   {:else}
-    <div class="bar" role="toolbar" aria-label="PDF pages and zoom" use:roving>
+    <div class="bar" role="toolbar" aria-label="PDF pages and zoom" {@attach roving}>
       <Stepper
         label="Page"
         less={{ label: 'Previous page', icon: 'back', off: page <= 1 ? 'This is the first page' : false, run: () => page-- }}

@@ -1139,7 +1139,7 @@
 {#snippet fileList(side: Side)}
   {const list = $derived(rowsOf(side))}
   {const win = $derived(windowOf(side))}
-  <ul class="windowed" use:win.follow style:height="{win.height}px">
+  <ul class="windowed" {@attach win.follow} style:height="{win.height}px">
     {#each win.drawn as index (list[index].key)}
       {const r = $derived(list[index])}
       {#if r.type === 'folder'}
@@ -1206,7 +1206,7 @@
             <span class="meta">{stashFiles.length === stashable.length ? `All ${stashable.length}` : `${stashFiles.length} of ${stashable.length}`}</span>
           </label>
         </header>
-        <ul class="windowed" use:stashWindow.follow style:height="{stashWindow.height}px">
+        <ul class="windowed" {@attach stashWindow.follow} style:height="{stashWindow.height}px">
           {#each stashWindow.drawn as index (stashRows[index].key)}
             {const r = $derived(stashRows[index])}
             {#if r.type === 'folder'}
@@ -1267,7 +1267,7 @@
           <p class="empty-side">It changed no files.</p>
         {:else}
           {const id = $derived(last.id)}
-          <ul class="windowed" use:lastWindow.follow style:height="{lastWindow.height}px">
+          <ul class="windowed" {@attach lastWindow.follow} style:height="{lastWindow.height}px">
             {#each lastWindow.drawn as index (lastRows[index].key)}
               {const r = $derived(lastRows[index])}
               {#if r.type === 'folder'}
@@ -1361,7 +1361,7 @@
         {:else if !ignoredList.files.length}
           <Empty note="nothing hidden" compact>Nothing here is ignored.</Empty>
         {:else}
-          <ul class="windowed" use:ignoredWindow.follow style:height="{ignoredWindow.height}px">
+          <ul class="windowed" {@attach ignoredWindow.follow} style:height="{ignoredWindow.height}px">
             {#each ignoredWindow.drawn as index (ignoredRows[index].key)}
               {const r = $derived(ignoredRows[index])}
               {#if r.type === 'folder'}
@@ -1389,7 +1389,7 @@
     {/if}
   </div>
   {#if selectedPaths.length}
-    <div class="selbar" role="toolbar" aria-label="Selected files" use:roving>
+    <div class="selbar" role="toolbar" aria-label="Selected files" {@attach roving}>
       {#if confirmDiscard?.at === 'selection' && discardSelection.length}
         <span class="ask">{discardQuestion}</span>
         <button class="btn sm danger" disabled={busy} onclick={discardSelected}>Yes</button>
