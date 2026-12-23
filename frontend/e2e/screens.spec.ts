@@ -653,6 +653,9 @@ test.describe('commit graph', () => {
     const clickAt = async (page: Page, y: number) => {
       const box = (await page.locator('.scroller').boundingBox())!
       await page.mouse.click(box.x + 400, box.y + y)
+      // A click finds its row in what's painted, and one on a fold's line moves the rows at the
+      // next frame. This frame, asked for after the graph's, comes once it has drawn.
+      await page.evaluate(() => new Promise(requestAnimationFrame))
       return selected(page)
     }
     // Today, top to bottom: the day line (26), main's tip (52), the docs lane's tip (52: it
