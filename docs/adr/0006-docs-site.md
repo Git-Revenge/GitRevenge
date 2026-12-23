@@ -35,3 +35,13 @@ The site showed `main`'s docs, so it described features no release had yet, and 
 - **A release's pages are as they shipped**, with that release's sidebar and screenshots, and their links that leave `docs/` point at the files at that release's tag, not at `main`. Only Next has an "Edit this page" link. A fix to an old release's docs isn't published, since tags don't move; the docs on `main` are where fixes go.
 - **The docs workflow fetches every release's screenshots** from LFS and caches them under the list of releases. `versions.mjs` fails the build if one is still a pointer.
 - Cost: each build renders every version, and the number of versions grows by one per release. With seven releases and Next, the build takes about two minutes. If it grows too long, the menu can keep only the newest patch of each minor release.
+
+## Addendum: Docs and Internals (2026-12-23, #1438)
+
+The docs menu held 57 pages, and 21 of them were papers about building the app: these decisions, the research, the plan and the release process. Someone looking for how to stash a file had to read past them.
+
+- **Two sets of pages, from one folder.** Docs, at `/docs/`, is the guide, the walkthroughs and the privacy policy, for people using the app. Internals, at `/internals/`, is for people building it. The files stay together in `docs/`, so links between them work on GitHub. `docs-site/src/places.js` says which file belongs to which set, and `repo-links.js` turns a link from one to the other into the page's address.
+- **Internals isn't versioned.** It has one copy, from `main`. A decision carries its own dates and is amended in place, so an old release's copy says less than today's. That copy is still in the repository at the release's tag.
+- **The old addresses redirect**, in every version, with `@docusaurus/plugin-client-redirects`. GitHub Pages can't redirect, so each is a small page that does.
+- **Every version uses today's menu**, less the pages it doesn't have. This replaces "with that release's sidebar" above, so the docs are arranged the same way whichever version you read. The pages themselves are still as they shipped.
+- Cost: a released guide page can link to a heading in Internals, and that page can't change any more. Renaming the heading then fails the build. Give the renamed heading the old id, or leave it alone.
