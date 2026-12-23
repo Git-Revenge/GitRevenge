@@ -83,8 +83,11 @@ const sidebars = {
       type: 'category',
       label: 'Looking things up',
       items: [
-        { type: 'doc', id: 'guide/settings', label: 'Settings and shortcuts' },
+        { type: 'doc', id: 'guide/shortcuts', label: 'Keyboard shortcuts' },
+        // By the page's own title: up to 1.4.1 it's Settings and shortcuts.
+        { type: 'doc', id: 'guide/settings' },
         { type: 'doc', id: 'guide/git-config', label: 'Git config' },
+        { type: 'doc', id: 'guide/command-line', label: 'The gitrevenge command' },
         { type: 'doc', id: 'privacy', label: 'Privacy policy' },
       ],
     },
