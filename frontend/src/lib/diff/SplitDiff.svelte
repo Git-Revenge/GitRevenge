@@ -553,7 +553,7 @@
         {@render buttons('lines', (i) => chosen.has(i), 'lines')}
         <button class="btn sm text" onclick={clearSelection}>Clear</button>
       {:else if stop && inView}
-        {@const s = stop}
+        {const s = $derived(stop)}
         <span class="what">Change {current + 1} of {stops.length}</span>
         {@render buttons('change', (i) => inStop(ops[i], s, moved), `stop${current}`)}
       {:else}

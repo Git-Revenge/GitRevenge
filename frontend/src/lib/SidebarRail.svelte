@@ -31,7 +31,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <nav class="rail" aria-label="Sidebar panels" bind:this={rail} onkeydown={railKey}>
   {#each tabs as t, i (t.key)}
-    {@const b = t.badge}
+    {const b = $derived(t.badge)}
     <button
       class="tab"
       class:on={t.key === panel && !collapsed}

@@ -1078,10 +1078,10 @@
 </script>
 
 {#snippet fileRow(r: Extract<FileRow<git.FileStatus>, { type: 'file' }>, index: number, side: Side)}
-  {@const f = r.file}
-  {@const st = status(f, side === 'staged')}
-  {@const lines = (side === 'staged' ? f.stagedLines : f.unstagedLines) ?? f}
-  {@const key = selKey(side, f.path)}
+  {const f = $derived(r.file)}
+  {const st = $derived(status(f, side === 'staged'))}
+  {const lines = $derived((side === 'staged' ? f.stagedLines : f.unstagedLines) ?? f)}
+  {const key = $derived(selKey(side, f.path))}
   <li class:active={isOpen(f, side)} class:picked={selected.has(key)} class:landed={landed?.has(key)} data-row={index} aria-posinset={index + 1} aria-setsize={rowsOf(side).length} style:--depth={r.depth} style:top="{windowOf(side).tops[index]}px" style:height="{rowHeight(r)}px">
     <!-- A click from the keyboard, Shift+Space on the checkbox, carries Shift too. -->
     <input type="checkbox" class="tick" aria-label="Select {f.path}, {side}" checked={selected.has(key)} onclick={(e) => tickRow(side, f.path, e.shiftKey)} />
@@ -1137,11 +1137,11 @@
 {/snippet}
 
 {#snippet fileList(side: Side)}
-  {@const list = rowsOf(side)}
-  {@const win = windowOf(side)}
+  {const list = $derived(rowsOf(side))}
+  {const win = $derived(windowOf(side))}
   <ul class="windowed" use:win.follow style:height="{win.height}px">
     {#each win.drawn as index (list[index].key)}
-      {@const r = list[index]}
+      {const r = $derived(list[index])}
       {#if r.type === 'folder'}
         {@render folderRow(r, index, side)}
       {:else}
@@ -1208,13 +1208,13 @@
         </header>
         <ul class="windowed" use:stashWindow.follow style:height="{stashWindow.height}px">
           {#each stashWindow.drawn as index (stashRows[index].key)}
-            {@const r = stashRows[index]}
+            {const r = $derived(stashRows[index])}
             {#if r.type === 'folder'}
               <li class="folder-row" style:--depth={r.depth} style:top="{stashWindow.tops[index]}px" style:height="{rowHeight(r)}px">
                 <div class="folder" title={r.path}>{r.name}</div>
               </li>
             {:else}
-              {@const f = r.file}
+              {const f = $derived(r.file)}
               <li data-row={index} style:--depth={r.depth} style:top="{stashWindow.tops[index]}px" style:height="{rowHeight(r)}px">
                 <label class="pick" title={f.path}>
                   <input type="checkbox" class="tick" data-file-row checked={stashPick.has(f.path)} onchange={() => togglePick(f.path)} />
@@ -1266,10 +1266,10 @@
         {:else if !last.info.files.length}
           <p class="empty-side">It changed no files.</p>
         {:else}
-          {@const id = last.id}
+          {const id = $derived(last.id)}
           <ul class="windowed" use:lastWindow.follow style:height="{lastWindow.height}px">
             {#each lastWindow.drawn as index (lastRows[index].key)}
-              {@const r = lastRows[index]}
+              {const r = $derived(lastRows[index])}
               {#if r.type === 'folder'}
                 <li class="folder-row" data-row={index} aria-posinset={index + 1} aria-setsize={lastRows.length} style:--depth={r.depth} style:top="{lastWindow.tops[index]}px" style:height="{rowHeight(r)}px">
                   {#if r.collapsible}
@@ -1279,8 +1279,8 @@
                   {/if}
                 </li>
               {:else}
-                {@const f = r.file}
-                {@const st = STATUS[f.status] ?? STATUS.M}
+                {const f = $derived(r.file)}
+                {const st = $derived(STATUS[f.status] ?? STATUS.M)}
                 <li class:active={current?.mode === 'commit' && current.commit === id && current.file === f.path} data-row={index} aria-posinset={index + 1} aria-setsize={lastRows.length} style:--depth={r.depth} style:top="{lastWindow.tops[index]}px" style:height="{rowHeight(r)}px">
                   <button class="name" data-file-row onclick={() => openFile({ mode: 'commit', commit: id, file: f.path, oldPath: f.oldPath })} title={f.oldPath ? `${f.oldPath} → ${f.path}` : f.path}>
                     <span class="code s-{st.kind}" title={st.label}><Icon name={st.icon} size={14} /><span class="visually-hidden">{st.label}</span></span>
@@ -1330,7 +1330,7 @@
           <span class="meta unstaged-head"><span class="dot unstaged" aria-hidden="true"></span>Unstaged · not yet · {unstaged.length}</span>
           {#if unstaged.length}
             {#if confirmDiscard?.at === 'all'}
-              {@const all = confirmDiscard.paths}
+              {const all = $derived(confirmDiscard.paths)}
               <span class="confirm">
                 Discard all unstaged changes?
                 <button class="btn sm danger" onclick={() => discard(all)}>Yes</button>
@@ -1363,7 +1363,7 @@
         {:else}
           <ul class="windowed" use:ignoredWindow.follow style:height="{ignoredWindow.height}px">
             {#each ignoredWindow.drawn as index (ignoredRows[index].key)}
-              {@const r = ignoredRows[index]}
+              {const r = $derived(ignoredRows[index])}
               {#if r.type === 'folder'}
                 <li class="folder-row" data-row={index} aria-posinset={index + 1} aria-setsize={ignoredRows.length} style:--depth={r.depth} style:top="{ignoredWindow.tops[index]}px" style:height="{ignoredHeight(r)}px">
                   {#if r.collapsible}
@@ -1373,7 +1373,7 @@
                   {/if}
                 </li>
               {:else}
-                {@const item = r.file.item}
+                {const item = $derived(r.file.item)}
                 <li data-row={index} aria-posinset={index + 1} aria-setsize={ignoredRows.length} style:--depth={r.depth} style:top="{ignoredWindow.tops[index]}px" style:height="{ignoredHeight(r)}px">
                   <button class="name ig" data-file-row title="{item.path}: ignored by {item.rule.pattern} ({where(item.rule.source)} line {item.rule.line})" oncontextmenu={(e) => ignoredMenu(e, item)}>
                     <span class="path">{fileName(r.file.path)}{item.path.endsWith('/') ? '/' : ''}</span>
@@ -1482,7 +1482,7 @@
 </aside>
 
 {#if pushedUndo}
-  {@const p = pushedUndo}
+  {const p = $derived(pushedUndo)}
   <PushedUndoDialog {path} verb="Undo" label={p.done.undo} shared={p.shared} onConfirm={takeBack} onClose={() => (pushedUndo = null)} />
 {/if}
 

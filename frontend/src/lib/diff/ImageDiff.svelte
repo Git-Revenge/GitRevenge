@@ -91,7 +91,7 @@
   {:else}
     <div class="side">
       {#each [['Before', contents.old], ['After', contents.new]] as [label, s] (label)}
-        {@const side = s as git.Side}
+        {const side = $derived(s as git.Side)}
         <figure>
           <figcaption class="meta">{label}{side.exists ? ` · ${size(side.size)}` : ''}{side.exists ? pixels(src(side)) : ''}</figcaption>
           {#if side.exists}<img src={src(side)} alt="{label} version" onload={measured} use:drawnWidth style:width={zoomed(src(side))} />{:else}<p class="muted">Not present</p>{/if}

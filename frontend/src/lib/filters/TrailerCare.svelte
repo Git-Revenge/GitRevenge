@@ -251,7 +251,7 @@
           </thead>
           <tbody>
             {#each rows.slice(0, shown) as k (k.key.id)}
-              {@const also = alsoWritten(k)}
+              {const also = $derived(alsoWritten(k))}
               <tr>
                 <th scope="row">
                   <span class="key-name">{k.key.label}</span>

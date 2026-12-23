@@ -280,7 +280,7 @@
   {/if}
 
   {#if searched && !running && result && result.lines === 0}
-    {@const asked = searched}
+    {const asked = $derived(searched)}
     <Empty note="not found" compact
       >“{asked.text}” isn't in any file of {whereSaid}.{#if onHistory}
         <button class="btn sm text" onclick={() => onHistory(historyFor(asked, asked.paths))}>When was it in the history?</button>{/if}</Empty
@@ -303,15 +303,15 @@
   >
     <div class="rows" style:height="{rows.length * ROW}px" style:padding-top="{range.start * ROW}px">
       {#each rows.slice(range.start, range.end) as r, k (range.start + k)}
-        {@const i = range.start + k}
+        {const i = $derived(range.start + k)}
         {#if r.type === 'file'}
-          {@const p = splitPath(r.file)}
+          {const p = $derived(splitPath(r.file))}
           <div id={rowId(i)} class="row file" class:active={i === active} role="option" aria-selected={i === active} aria-label="{r.file}, {r.count} {r.count === 1 ? 'line' : 'lines'}" title={r.file} tabindex="-1" onclick={() => openRow(i)} oncontextmenu={(e) => rowMenu(e, r)} onkeydown={() => {}}>
             <span class="name"><span class="folder">{p.folder}</span>{p.name}</span>
             <span class="count meta">{r.count.toLocaleString()}</span>
           </div>
         {:else}
-          {@const shown = inView(r.found)}
+          {const shown = $derived(inView(r.found))}
           <div id={rowId(i)} class="row line" class:active={i === active} class:open={isOpen(r.found)} role="option" aria-selected={i === active} title={r.found.text.trim()} tabindex="-1" onclick={() => openRow(i)} oncontextmenu={(e) => rowMenu(e, r)} onkeydown={() => {}}>
             <span class="num">{r.found.line}</span>
             <span class="text"

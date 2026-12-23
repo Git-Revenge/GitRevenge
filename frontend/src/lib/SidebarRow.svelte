@@ -62,7 +62,7 @@
 </script>
 
 {#if row.type === 'folder'}
-  {@const k = kindInfo(row.kind)}
+  {const k = $derived(kindInfo(row.kind))}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div
     class="row folder"
@@ -126,7 +126,7 @@
       }}><Icon name="more" size={14} /></button
     >
   {:else if row.members && onStackContext}
-    {@const members = row.members}
+    {const members = $derived(row.members)}
     <button
       class="more"
       tabindex="-1"
@@ -146,11 +146,11 @@
     <span class="tidy-text">{row.label}<span class="visually-hidden"> on {row.remote}. Open Tidy</span></span><span class="tidy-arrow" aria-hidden="true">→</span>
   </div>
 {:else}
-  {@const r = row.ref}
-  {@const k = kindInfo(row.mark)}
-  {@const status = (r.kind === 'remote' ? tidyStatus(tidyMark) : undefined) ?? refStatus(r, mergedInto)}
-  {@const parts = matchParts(row.label, filter)}
-  {@const isSelected = !!selectedCommit && r.commit === selectedCommit}
+  {const r = $derived(row.ref)}
+  {const k = $derived(kindInfo(row.mark))}
+  {const status = $derived((r.kind === 'remote' ? tidyStatus(tidyMark) : undefined) ?? refStatus(r, mergedInto))}
+  {const parts = $derived(matchParts(row.label, filter))}
+  {const isSelected = $derived(!!selectedCommit && r.commit === selectedCommit)}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div
     class="row ref"
@@ -178,7 +178,7 @@ ${capitalize(tidyStatus(tidyMark)!.spoken)}: Tidy can delete it` : '')}
     {#if row.onRemotes}
       <!-- Only the first few fit; screen readers hear them all. -->
       <span class="chips" aria-hidden="true"
-        >{#each row.onRemotes.slice(0, CHIPS) as o (o.short)}{@const name = o.short.slice(0, o.short.indexOf('/'))}<span class="chip t{remoteTones[name] ?? 0}" class:differs={o.commit !== r.commit}
+        >{#each row.onRemotes.slice(0, CHIPS) as o (o.short)}{const name = $derived(o.short.slice(0, o.short.indexOf('/')))}<span class="chip t{remoteTones[name] ?? 0}" class:differs={o.commit !== r.commit}
             >{#if o.commit !== r.commit}≠{/if}{name}</span
           >{/each}</span
       >{#if row.onRemotes.length > 1}<span class="chip more-chips" aria-hidden="true">{row.onRemotes.length}</span>{/if}

@@ -216,12 +216,12 @@
 {/if}
 
 {#if pushedStep}
-  {@const s = pushedStep}
+  {const s = $derived(pushedStep)}
   <PushedUndoDialog {path} verb={s.undo ? 'Undo' : 'Redo'} label={s.label} shared={s.shared} onConfirm={() => take(s.undo)} onClose={() => (pushedStep = null)} />
 {/if}
 
 {#if askFirst}
-  {@const a = askFirst}
+  {const a = $derived(askFirst)}
   <Modal title="Push {a.branch}" eyebrow="first push" onClose={() => (askFirst = null)}>
     <p class="confirm-text">{a.branch} hasn't been pushed, and nothing says where its first push goes. It goes to the remote you choose, under the same name, and tracks the branch it makes there.</p>
     <label class="form-field">
@@ -245,7 +245,7 @@
 {/if}
 
 {#if confirmForce}
-  {@const c = confirmForce}
+  {const c = $derived(confirmForce)}
   <Modal title="Force push {c.branch}?" eyebrow="careful" onClose={() => (confirmForce = null)}>
     <p class="confirm-text">{c.warning} Force pushing replaces its history on the remote for everyone, as long as nobody has pushed since you last fetched.</p>
     {#if c.loss}

@@ -614,7 +614,7 @@
             <input type="search" bind:this={searchBox} bind:value={query} onkeydown={searchKey} placeholder="Search settings" aria-label="Search settings" spellcheck="false" autocomplete="off" />
           </label>
           {#each SECTIONS as s (s.id)}
-            {@const n = foundIn(s.id)}
+            {const n = $derived(foundIn(s.id))}
             <button type="button" class:empty={searching && n === 0} aria-current={!searching && section === s.id ? 'page' : undefined} onclick={() => show(s.id)}
               >{s.label}{#if searching}<span class="count" aria-label="{n} found">{n || ''}</span>{/if}</button
             >
@@ -646,7 +646,7 @@
               >
               <div class="families themes" role="group" aria-labelledby="ui-theme-label" aria-describedby="ui-theme-hint">
                 {#each UI_THEMES as t (t.id)}
-                  {@const on = (p.uiTheme ?? '') === t.id}
+                  {const on = $derived((p.uiTheme ?? '') === t.id)}
                   <button type="button" class="family" aria-pressed={on} title={t.line} onclick={() => setApp('uiTheme', t.id, 'Theme')}>
                     <span class="swatch" aria-hidden="true" style:background={`linear-gradient(90deg, ${t.swatch.light[0]} 0 50%, ${t.swatch.dark[0]} 50% 100%)`}
                       >{#each [t.swatch.light[1], t.swatch.light[2], t.swatch.dark[1], t.swatch.dark[2]] as c, i (i)}<i style:background={c}></i>{/each}</span
@@ -686,7 +686,7 @@
               >
               <div class="segmented" role="group" aria-labelledby="text-size-label" aria-describedby="text-size-hint">
                 {#each TEXT_SIZES as t (t.value)}
-                  {@const on = String(p.textSize || 100) === t.value}
+                  {const on = $derived(String(p.textSize || 100) === t.value)}
                   <button type="button" aria-pressed={on} tabindex={on ? 0 : -1} title={t.title} onclick={() => setApp('textSize', Number(t.value), 'Interface text')} onkeydown={(e) => pick(e, TEXT_SIZES, String(p?.textSize || 100), (v) => setApp('textSize', Number(v), 'Interface text'))}
                     >{t.label}</button
                   >
@@ -697,7 +697,7 @@
             </div>
             {/if}
             {#if shows('codeSize')}
-            {@const code = p.codeSize || CODE_SIZE.default}
+            {const code = $derived(p.codeSize || CODE_SIZE.default)}
             <div class="setting">
               <span class="what"
                 ><span class="name" id="code-size-label">Code text</span><span class="hint" id="code-size-hint">File contents: diffs, blame, the conflict tool, patches and the Git config editor.</span></span
@@ -718,9 +718,9 @@
               >
               <div class="families" role="group" aria-labelledby="code-theme-label" aria-describedby="code-theme-hint">
                 {#each codeChoices as c (c.value)}
-                  {@const f = c.family}
-                  {@const on = (p.codeTheme ?? '') === c.value}
-                  {@const sw = f.swatch.dark}
+                  {const f = $derived(c.family)}
+                  {const on = $derived((p.codeTheme ?? '') === c.value)}
+                  {const sw = $derived(f.swatch.dark)}
                   <button type="button" class="family" aria-pressed={on} title={f.versions.light ? `${f.versions.light} and ${f.versions.dark}` : f.versions.dark} onclick={() => setApp('codeTheme', c.value, 'Code colours')}>
                     <span class="swatch" aria-hidden="true" style:background={f.swatch.light ? `linear-gradient(90deg, ${f.swatch.light.ground} 0 50%, ${sw.ground} 50% 100%)` : sw.ground}
                       >{#each [sw.keyword, sw.string, sw.func, sw.number] as k, i (i)}<i style:background={k}></i>{/each}</span
@@ -736,7 +736,7 @@
               <span class="what"><span class="name" id="code-ground-label">Ground</span><span class="hint" id="code-ground-hint">{groundHint}</span></span>
               <div class="segmented" role="group" aria-labelledby="code-ground-label" aria-describedby="code-ground-hint">
                 {#each GROUNDS as g (g.value)}
-                  {@const current = p.codeGround ?? ''}
+                  {const current = $derived(p.codeGround ?? '')}
                   <button type="button" aria-pressed={current === g.value} tabindex={current === g.value ? 0 : -1} title={g.title} disabled={!codeFamily.versions.light} onclick={() => setApp('codeGround', g.value, 'Ground')} onkeydown={(e) => pick(e, GROUNDS, p?.codeGround ?? '', (v) => setApp('codeGround', v, 'Ground'))}
                     >{g.label}</button
                   >
@@ -878,8 +878,8 @@
                     of characters.
                   </p>
                   {#each repo.kinds as k (k.kind)}
-                    {@const custom = !sameList(splitPatterns(kindText[k.kind] ?? ''), k.defaults ?? [])}
-                    {@const kindName = KIND_LABELS[k.kind]?.label ?? k.kind}
+                    {const custom = $derived(!sameList(splitPatterns(kindText[k.kind] ?? ''), k.defaults ?? []))}
+                    {const kindName = $derived(KIND_LABELS[k.kind]?.label ?? k.kind)}
                     <!-- The label names the box by its for: wrapped round the row, it named the
                          Use defaults button instead, the first control in it. -->
                     <div class="form-field">
@@ -1134,7 +1134,7 @@
         <Icon name="check" size={14} />
         <span>{status?.text ?? 'Changes are saved as you make them.'}</span>
         {#if status?.undo}
-          {@const undo = status.undo}
+          {const undo = $derived(status.undo)}
           <button type="button" class="btn sm text" onclick={undo}>Undo</button>
         {/if}
       </footer>
@@ -1159,7 +1159,7 @@
 
 <!-- Why a setting's last change didn't save. -->
 {#snippet fontChoice(f: FontField, kind: FontKind, label: string)}
-  {@const picked = fontPick(f)}
+  {const picked = $derived(fontPick(f))}
   <div class="font">
     <label class="font-pick"
       ><span>Font</span>

@@ -196,7 +196,7 @@
 </script>
 
 {#snippet line(tokens: Token[] | undefined, fallback: string, lineMarks: Mark[] | undefined)}
-  {@const shown = find?.text && !tokens ? [{ text: fallback.replace(/\r?\n$/, ''), cls: '' }] : tokens}
+  {const shown = $derived(find?.text && !tokens ? [{ text: fallback.replace(/\r?\n$/, ''), cls: '' }] : tokens)}
   {#if shown}{#each foundIn(withMarks(shown, lineMarks)) as t, k (k)}<span
         class={[t.cls, t.changed && 'chg', t.kind, t.rename && `r${renameTone(t.rename)}`, t.rename && t.rename === hot && 'hot', t.found && 'found']}
         data-rename={t.rename || undefined}
@@ -232,9 +232,9 @@
       <table class:wrap={wrap.on}>
         <tbody>
           {#each opIndexes(h) as i (i)}
-            {@const op = ops[i]}
-            {@const moved = op.kind === 'eq' ? null : moveOf(i)}
-            {@const note = op.kind === 'eq' ? null : noteOf(i, moved)}
+            {const op = $derived(ops[i])}
+            {const moved = $derived(op.kind === 'eq' ? null : moveOf(i))}
+            {const note = $derived(op.kind === 'eq' ? null : noteOf(i, moved))}
             <tr
               class={[op.kind, op.kind !== 'eq' && !moved && kindAt(i) !== 'change' && kindAt(i), moved && `t${moveTone(moved.k)}`]}
               class:moved={!!moved}

@@ -122,7 +122,7 @@
     {:else if t.type === 'blockquote'}
       <blockquote>{@render blocks((t as Tokens.Blockquote).tokens)}</blockquote>
     {:else if t.type === 'list'}
-      {@const l = t as Tokens.List}
+      {const l = $derived(t as Tokens.List)}
       {#if l.ordered}
         <ol start={Number(l.start) || 1}>
           {#each l.items as item, k (k)}<li>{@render blocks(item.tokens)}</li>{/each}
@@ -133,7 +133,7 @@
         </ul>
       {/if}
     {:else if t.type === 'table'}
-      {@const tb = t as Tokens.Table}
+      {const tb = $derived(t as Tokens.Table)}
       <div class="table">
         <table>
           <thead>

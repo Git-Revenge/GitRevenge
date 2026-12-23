@@ -301,7 +301,7 @@
                   <h3>{g.name}</h3>
                   <ul class="repos">
                     {#each g.paths as p, ri (p)}
-                      {@const inThis = !!drag && drag.repo && drag.group === g.name}
+                      {const inThis = $derived(!!drag && drag.repo && drag.group === g.name)}
                       <li data-repo class:dragging={inThis && drag?.from === ri} class:gap-before={inThis && drag?.gap === ri} class:gap-after={inThis && drag?.gap === g.paths.length && ri === g.paths.length - 1}>
                         {#if g.paths.length > 1}
                           <!-- Alt+Up and Alt+Down on the row do this from the keyboard. -->

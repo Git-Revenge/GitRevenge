@@ -66,7 +66,7 @@
         </thead>
         <tbody>
           {#each flagged as b (b.repo + b.value.name)}
-            {@const s = b.value}
+            {const s = $derived(b.value)}
             <tr>
               <td>
                 <code class="branch">{s.name}</code>

@@ -88,7 +88,7 @@
       <section class="group" aria-label={g.ref || 'No reference'}>
         <h2>
           {#if g.ref}
-            {@const link = refLink(g.ref, g.items.map((i) => i.repo))}
+            {const link = $derived(refLink(g.ref, g.items.map((i) => i.repo)))}
             {#if link}
               <a class="ref" href={link.href} title={linkTitle(link)} onclick={(e) => (e.preventDefault(), openInBrowser(link.href))}>{g.ref}</a>
               <span class="src">{link.rule}</span>

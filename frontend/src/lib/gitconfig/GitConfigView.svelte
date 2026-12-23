@@ -68,7 +68,7 @@
     <div class="group">
       <h2 class="meta">Files</h2>
       {#each gitConfig.scopes as s (s.path)}
-        {@const on = s.path === scope?.path}
+        {const on = $derived(s.path === scope?.path)}
         <button class="item" class:on aria-current={on ? 'page' : undefined} title={s.path} onclick={() => gitConfig.select(s.path)}>
           <span class="names">
             <span>{gitConfig.label(s).replace(/^File · /, '')}</span>

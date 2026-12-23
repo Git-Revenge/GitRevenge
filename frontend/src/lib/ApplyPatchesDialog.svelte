@@ -208,7 +208,7 @@
   {#if v}
     <ol class="rows" aria-label="The patches, in the order they apply">
       {#each v.patches as i (i)}
-        {@const s = status(i)}
+        {const s = $derived(status(i))}
         <li class:off={off.has(i)}>
           <input type="checkbox" checked={!off.has(i)} disabled={busy} aria-label="Apply {msgs[i].subject}" onchange={() => toggle(i)} />
           <span class="n">{n(i)}</span>

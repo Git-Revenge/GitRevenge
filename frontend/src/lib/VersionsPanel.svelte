@@ -154,7 +154,7 @@
   {:else if pairs.length}
     <ol class="rows" aria-label="What became of each commit">
       {#each shown as { p, i } (i)}
-        {@const k = kindOf(p)}
+        {const k = $derived(kindOf(p))}
         <li>
           <button class={['row', picked === i && 'picked']} onclick={() => pick(i, p)}>
             <span class="places mono">{placesOf(p)}</span>

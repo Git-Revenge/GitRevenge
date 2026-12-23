@@ -79,7 +79,7 @@
     </div>
     {#if error}<p class="form-error" role="alert">{error}</p>{/if}
     {#if data}
-      {@const pd = row('remote.pushDefault')}
+      {const pd = $derived(row('remote.pushDefault'))}
       <label class="row">
         <span class="t"><span>Push goes to</span><span class="d">{pd?.here ? '' : untouched('remote.pushDefault', 'the remote each branch tracks', (v) => v)}</span></span>
         <select value={pd?.here ?? ''} onchange={(e) => set('remote.pushDefault', e.currentTarget.value)}>
@@ -90,8 +90,8 @@
         <code>remote.pushDefault</code>
       </label>
 
-      {@const pdef = row('push.default')}
-      {@const odd = pdef?.here === 'matching' || pdef?.here === 'nothing'}
+      {const pdef = $derived(row('push.default'))}
+      {const odd = $derived(pdef?.here === 'matching' || pdef?.here === 'nothing')}
       <label class="row">
         <span class="t"
           ><span>On the remote, the branch is named</span><span class="d"
@@ -108,7 +108,7 @@
         <code>push.default</code>
       </label>
 
-      {@const auto = row('push.autoSetupRemote')}
+      {const auto = $derived(row('push.autoSetupRemote'))}
       <label class="row">
         <span class="t"><span>A branch's first push</span><span class="d">{auto?.here ? '' : untouched('push.autoSetupRemote', "publish it and track the branch it creates (Git Revenge's default)", firstPush)}</span></span>
         <select value={auto?.here ?? ''} onchange={(e) => set('push.autoSetupRemote', e.currentTarget.value)}>
@@ -119,7 +119,7 @@
         <code>push.autoSetupRemote</code>
       </label>
 
-      {@const ft = row('push.followTags')}
+      {const ft = $derived(row('push.followTags'))}
       <label class="row">
         <span class="t"><span>Send tags with the commits they mark</span><span class="d">{ft?.here ? '' : untouched('push.followTags', 'no', tags)}</span></span>
         <select value={ft?.here ?? ''} onchange={(e) => set('push.followTags', e.currentTarget.value)}>

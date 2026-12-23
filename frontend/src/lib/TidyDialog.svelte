@@ -113,7 +113,7 @@
     <div class="form-actions"><InkButton onclick={onClose}>Close</InkButton></div>
   {:else if report}
     {#each sections as sec (sec.kind)}
-      {@const items = of(sec.kind)}
+      {const items = $derived(of(sec.kind))}
       <section>
         <h3 class="meta">{sec.title} <span class="n">{items.length}</span></h3>
         {#if sec.kind === 'quiet'}

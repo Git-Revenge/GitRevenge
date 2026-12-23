@@ -60,7 +60,7 @@
   {:else if o.kind === 'markdown'}
     <div class="out-md"><Markdown text={o.text} math /></div>
   {:else if o.kind === 'html'}
-    {@const table = tableOf(o.html)}
+    {const table = $derived(tableOf(o.html))}
     {#if table && (table.head.length || table.body.length)}
       <div class="out-table">
         <table>

@@ -147,8 +147,8 @@
     <div class="fresh">
       <span class="meta">Remote branches</span>
       {#each insights.repos as repo (repo)}
-        {@const at = insights.data[repo]?.fetchedAt ?? 0}
-        {@const old = !at || Date.now() / 1000 - at > 86400}
+        {const at = $derived(insights.data[repo]?.fetchedAt ?? 0)}
+        {const old = $derived(!at || Date.now() / 1000 - at > 86400)}
         <span class="fresh-line" class:old>{multi ? `${repoName(repo)}: ` : ''}{at ? `fetched ${ago(at)}` : 'never fetched'}</span>
       {/each}
       <button class="btn secondary fetch" disabled={insights.fetching} onclick={() => insights.fetch()}>{insights.fetching ? 'Fetching…' : multi ? 'Fetch all' : 'Fetch'}</button>
@@ -180,7 +180,7 @@
       <p class="banner" role="alert"><Icon name="warning" size={16} />{repoName(repo)}: {insights.data[repo].error}</p>
     {/each}
     {#if insights.partial.length}
-      {@const names = insights.partial.map(repoName).join(', ')}
+      {const names = $derived(insights.partial.map(repoName).join(', '))}
       <div class="banner note" role="status">
         {#if insights.download.phase === 'downloading'}
           <Busy />

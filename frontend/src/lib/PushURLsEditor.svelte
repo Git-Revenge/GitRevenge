@@ -44,8 +44,8 @@
   <legend class="meta">Pushing</legend>
   <p class="lead">Pushing to {remote} sends to:</p>
   {#each urls as u (u)}
-    {@const own = same(u, fetchUrl)}
-    {@const f = own ? undefined : follows(u)}
+    {const own = $derived(same(u, fetchUrl))}
+    {const f = $derived(own ? undefined : follows(u))}
     <div class="dest">
       <PlaceGlyph look={placeLook(places[u])} size={14} {brand} />
       <span class="t">
