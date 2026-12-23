@@ -10,6 +10,7 @@
 @import '@fontsource-variable/caveat/index.css';
 @import '@fontsource-variable/jetbrains-mono/index.css';
 @import './homepage.css';
+@import './ribbon.css';
 @import './front.css';
 @import './search.css';
 

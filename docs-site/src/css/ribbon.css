@@ -1,0 +1,300 @@
+/* What you may be used to, joined to what Git Revenge does instead (src/components/Ribbon.js).
+   The colours and strengths are the app's own ribbon's, in SplitDiff.svelte. */
+.ribbon-box {
+  container-type: inline-size;
+  margin-top: 44px;
+}
+
+.ribbon {
+  --add: #4d7c43;
+  --del: #cb0162;
+  --line: #675e56;
+  --old: 41%;
+  --gap: 14%;
+  --new: 45%;
+  --unit: 0.0625rem;
+
+  overflow: hidden;
+  border: 1px solid var(--paper-edge);
+  border-radius: 6px;
+}
+
+html[data-theme='dark'] .ribbon {
+  --add: #7fae6a;
+  --del: #e8659a;
+  --line: #c8b89a;
+}
+
+.ribbon p {
+  margin: 0;
+  font-size: 1.06rem;
+}
+
+.ribbon__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.ribbon__from {
+  stop-color: color-mix(in srgb, var(--del) 34%, transparent);
+}
+
+.ribbon__to {
+  stop-color: color-mix(in srgb, var(--add) 34%, transparent);
+}
+
+.ribbon__count {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 26px;
+  padding: 12px 22px;
+  border-bottom: 1px solid var(--paper-edge);
+  color: var(--ink-soft);
+}
+
+.ribbon__count span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.ribbon__count i {
+  width: 24px;
+  height: 14px;
+  border-radius: 3px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--del) 40%, transparent),
+    color-mix(in srgb, var(--add) 45%, transparent)
+  );
+  forced-color-adjust: none;
+}
+
+.ribbon__count .is-gone {
+  background: color-mix(in srgb, var(--del) 50%, transparent);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.ribbon__heads {
+  display: grid;
+  grid-template-columns: var(--old) var(--gap) var(--new);
+  align-items: end;
+  border-bottom: 1px solid var(--paper-edge);
+  background: var(--paper-warm);
+}
+
+.ribbon__heads p {
+  padding: 10px 22px;
+  color: var(--ink-mute);
+}
+
+.ribbon__heads p:last-child {
+  grid-column: 3;
+  color: var(--ink);
+}
+
+.home .ribbon__rows {
+  position: relative;
+  height: calc(var(--wide) * var(--unit));
+  margin: 0;
+  padding: 0;
+  background: linear-gradient(
+    90deg,
+    transparent var(--old),
+    var(--paper-warm) var(--old) calc(100% - var(--new)),
+    transparent calc(100% - var(--new))
+  );
+  list-style: none;
+}
+
+.ribbon__old,
+.ribbon__new,
+.ribbon__gone {
+  position: absolute;
+  top: calc(var(--wide-new-top) * var(--unit));
+  right: 0;
+  display: flex;
+  align-items: center;
+  width: var(--new);
+  height: calc(var(--wide-new-height) * var(--unit));
+  padding: 0 22px;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.ribbon__old {
+  top: calc(var(--wide-old-top) * var(--unit));
+  right: auto;
+  left: 0;
+  width: var(--old);
+  height: calc(var(--wide-old-height) * var(--unit));
+  background: color-mix(in srgb, var(--del) 9%, transparent);
+  color: var(--ink-soft);
+  font-size: 1.19rem;
+  line-height: 1.32;
+}
+
+.ribbon__new {
+  background: color-mix(in srgb, var(--add) 13%, transparent);
+  font-size: 1.88rem;
+  line-height: 1.15;
+}
+
+.ribbon__gone {
+  padding-left: 12px;
+  color: var(--ink-soft);
+  font-size: 1.31rem;
+  font-style: italic;
+  line-height: 1.25;
+}
+
+/* Heard, not seen: which side the second half of a pair is. */
+.ribbon__say {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.ribbon__gap {
+  position: absolute;
+  top: calc(8 * var(--unit));
+  left: var(--old);
+  width: var(--gap);
+  height: calc(100% - 16 * var(--unit));
+  pointer-events: none;
+}
+
+.ribbon__gap.is-narrow {
+  display: none;
+}
+
+.band__fill {
+  fill: url('#ribbon-change');
+}
+
+.band__edge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--line) 55%, transparent);
+  vector-effect: non-scaling-stroke;
+}
+
+.band--gone .band__fill {
+  fill: color-mix(in srgb, var(--del) 30%, transparent);
+}
+
+.band--gone .band__edge {
+  stroke: color-mix(in srgb, var(--del) 85%, transparent);
+}
+
+.ribbon__rows li:hover .band__edge {
+  stroke: var(--ink);
+  stroke-width: 1.8;
+}
+
+/* By the room the ribbon has, not the window's: the trunk beside it takes some. */
+@container (max-width: 42.5rem) {
+  .ribbon {
+    --old: 43%;
+    --gap: 11%;
+    --new: 46%;
+  }
+
+  .ribbon p {
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+
+  .ribbon__count,
+  .ribbon__heads p {
+    padding-right: 8px;
+    padding-left: 10px;
+  }
+
+  .home .ribbon__rows {
+    height: calc(var(--narrow) * var(--unit));
+  }
+
+  .ribbon__gap.is-wide {
+    display: none;
+  }
+
+  .ribbon__gap.is-narrow {
+    display: block;
+  }
+
+  .ribbon__old,
+  .ribbon__new,
+  .ribbon__gone {
+    top: calc(var(--narrow-new-top) * var(--unit));
+    height: calc(var(--narrow-new-height) * var(--unit));
+    padding: 0 8px 0 10px;
+  }
+
+  .ribbon__old {
+    top: calc(var(--narrow-old-top) * var(--unit));
+    height: calc(var(--narrow-old-height) * var(--unit));
+    font-size: 1rem;
+    line-height: 1.28;
+  }
+
+  .ribbon__new {
+    font-size: 1.31rem;
+    line-height: 1.18;
+  }
+
+  .ribbon__gone {
+    padding: 0 6px 0 8px;
+    font-size: 1.06rem;
+    line-height: 1.2;
+  }
+}
+
+@container (max-width: 18rem) {
+  .ribbon__old {
+    padding-right: 3px;
+    font-size: 0.94rem;
+    line-height: 1.24;
+  }
+
+  .ribbon__new {
+    font-size: 1.19rem;
+  }
+}
+
+/* A phone with its text doubled: no room for two sides, so each pair is stacked. */
+@container (max-width: 14rem) {
+  .home .ribbon__rows {
+    height: auto;
+    background: none;
+  }
+
+  .ribbon__old,
+  .ribbon__new,
+  .ribbon__gone {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: 8px 10px;
+  }
+
+  .ribbon__heads,
+  .ribbon__gap.is-narrow {
+    display: none;
+  }
+}
+
+/* Forced colours drop the washes, so the lines are told apart by their edges. */
+@media (forced-colors: active) {
+  .ribbon__old,
+  .ribbon__new {
+    border: 1px solid;
+  }
+
+  .band__edge,
+  .band--gone .band__edge {
+    stroke: CanvasText;
+  }
+}
