@@ -209,7 +209,7 @@ html[data-theme='dark'] {
 .hand {
   display: inline-block;
   color: var(--accent-a);
-  font-family: var(--hand);
+  font-family: var(--font-hand);
   font-size: 1.6rem;
   line-height: 1.1;
   transform: rotate(-1.5deg);
@@ -353,7 +353,7 @@ html[data-theme='dark'] {
 }
 
 .btn__arrow {
-  font-family: var(--hand);
+  font-family: var(--font-hand);
   font-size: 1.5rem;
   line-height: 1;
 }
@@ -368,7 +368,7 @@ html[data-theme='dark'] {
   border-radius: 6px;
   background: var(--slab);
   color: var(--slab-ink);
-  font-family: var(--mono);
+  font-family: var(--font-mono);
   font-size: 0.94rem;
 }
 
@@ -384,7 +384,7 @@ html[data-theme='dark'] {
   border: 0;
   background: none;
   color: var(--slab-mute);
-  font-family: var(--serif);
+  font-family: var(--font-serif);
   font-size: 1rem;
   cursor: pointer;
 }
@@ -662,7 +662,7 @@ html[data-theme='dark'] {
 .systems thead th {
   border-bottom: 1px solid var(--paper-edge);
   color: var(--ink-mute);
-  font-family: var(--mono);
+  font-family: var(--font-mono);
   font-size: 0.8rem;
   font-weight: 400;
   letter-spacing: 0.06em;
