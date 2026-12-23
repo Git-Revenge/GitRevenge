@@ -41,8 +41,10 @@ jobs:
         include:
           - name: Windows
             os: windows-latest
+          # An Intel Mac: GitHub often has no Apple silicon one free (#1426). The app is built for
+          # both either way, and joined into one (scripts/build.mjs).
           - name: macOS
-            os: macos-latest
+            os: macos-26-intel
           # Each Linux package is built on the oldest system it supports. The .deb's glibc and
           # WebKitGTK suit newer Ubuntu and Debian too. RHEL 10 has WebKitGTK 4.1 from EPEL;
           # RHEL 9, with only 4.0, isn't built since Wails 3 (#1301). AlmaLinux stands in for RHEL.
