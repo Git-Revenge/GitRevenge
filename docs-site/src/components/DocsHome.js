@@ -3,6 +3,7 @@ import Link from '@docusaurus/Link';
 import { useDoc, useDocsSidebar, useDocsVersion } from '@docusaurus/plugin-content-docs/client';
 import DocVersionBanner from '@theme/DocVersionBanner';
 import Heading from '@theme/Heading';
+import { useSearchKeys, useSearchUrl } from './search';
 import VersionMenu from './VersionMenu';
 import whatsNew from '../whats-new';
 
@@ -56,7 +57,9 @@ const patch = (version) => Number(version.split('.')[2]);
 const withCode = (text) => text.split('`').map((part, i) => (i % 2 ? <code key={part}>{part}</code> : part));
 
 export default function DocsHome() {
-  const { version } = useDocsVersion();
+  const { version, label } = useDocsVersion();
+  const searchUrl = useSearchUrl();
+  const searchKeys = useSearchKeys();
   const { frontMatter } = useDoc();
   const { items } = useDocsSidebar();
   const groups = items.filter(({ type }) => type === 'category');
@@ -85,6 +88,14 @@ export default function DocsHome() {
           <h1>
             What are you <em>trying to do?</em>
           </h1>
+          <Link className="ask" to={searchUrl}>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M16.5 16.5 L21 21" />
+            </svg>
+            <span>Search the docs for {label}</span>
+            <kbd>{searchKeys}</kbd>
+          </Link>
         </div>
       </header>
 

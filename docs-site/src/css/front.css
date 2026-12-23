@@ -1,11 +1,11 @@
 /* The front pages of Docs and Internals (src/components/DocsHome.js, InternalsHome.js). They
    have the menu's pages laid out on them, so the menu itself stays away. */
-.docs-wrapper:has(.front) .theme-doc-sidebar-container {
+div[class*='docRoot_']:has(.front) .theme-doc-sidebar-container {
   display: none;
 }
 
-.docs-wrapper:has(.front) [class*='docRoot_'],
-.docs-wrapper:has(.front) main {
+div[class*='docRoot_']:has(.front),
+div[class*='docRoot_']:has(.front) main {
   max-width: none;
 }
 
