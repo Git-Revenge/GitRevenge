@@ -407,7 +407,7 @@ function NotSection() {
           turn a ticket key in a commit message into a link, and that link opens in your browser.
         </p>
         <p>
-          It also needs git 2.40 or newer on your machine, because it doesn’t bring its own. If
+          It also needs git 2.50 or newer on your machine, because it doesn’t bring its own. If
           you want pull requests inside your git client, or an assistant to write commit messages,
           another client will suit you better.
         </p>
