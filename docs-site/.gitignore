@@ -5,3 +5,5 @@ build/
 versioned_docs/
 versioned_sidebars/
 versions.json
+# Made from docs/ by scripts/internals.mjs before each build.
+internals/

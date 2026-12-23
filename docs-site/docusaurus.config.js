@@ -1,4 +1,7 @@
 // @ts-check
+const { globSync } = require('node:fs');
+const path = require('node:path');
+const { internalsGlobs, internalsUrl, slug, sourceFile } = require('./src/places');
 const risInk = require('./src/prism/ris-ink');
 const repoLinks = require('./src/remark/repo-links');
 
@@ -22,6 +25,21 @@ const version = versions.length > 0 ? `v${versions[0]}` : 'dev';
 // The site is served at the root of gitrevenge.com (GitHub Pages, with static/CNAME naming
 // the domain), so every build uses /. BASE_URL overrides it.
 const baseUrl = process.env.BASE_URL || '/';
+
+// Internals' pages used to be in the docs, in every version (#1432). Each of those addresses
+// leads to the page's one copy now. GitHub Pages can't redirect, so the plugin makes a small
+// page at each address that does.
+const docs = path.join(__dirname, '..', 'docs');
+const moved = globSync(internalsGlobs, { cwd: docs })
+  .map((file) => file.split(path.sep).join('/'))
+  .filter((file) => file.endsWith('.md'));
+const docsRoots = ['/docs', ...(versions.length > 0 ? ['/docs/next'] : []), ...versions.map((v) => `/docs/${v}`)];
+const redirects = [
+  { from: '/internals', to: internalsUrl('PLAN.md') },
+  ...moved.map((file) => ({ from: docsRoots.map((at) => `${at}/${slug(file)}`), to: internalsUrl(file) })),
+];
+
+const editDocs = 'https://github.com/Git-Revenge/GitRevenge/edit/main/docs';
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
@@ -60,7 +78,23 @@ const config = {
     locales: ['en'],
   },
 
-  plugins: [require.resolve('./src/plugins/sidebar-complete.js')],
+  plugins: [
+    require.resolve('./src/plugins/sidebar-complete.js'),
+    // Internals, the papers about building the app: one copy, from main, which
+    // scripts/internals.mjs makes from docs/.
+    [
+      '@docusaurus/plugin-content-docs',
+      {
+        id: 'internals',
+        path: 'internals',
+        routeBasePath: 'internals',
+        sidebarPath: require.resolve('./sidebars-internals.js'),
+        editUrl: ({ docPath }) => `${editDocs}/${sourceFile(docPath)}`,
+        beforeDefaultRemarkPlugins: [repoLinks],
+      },
+    ],
+    ['@docusaurus/plugin-client-redirects', { redirects }],
+  ],
 
   presets: [
     [
@@ -69,6 +103,8 @@ const config = {
       ({
         docs: {
           path: '../docs',
+          // In every version. Internals has them.
+          exclude: internalsGlobs,
           sidebarPath: require.resolve('./sidebars.js'),
           lastVersion: versions[0] || 'current',
           versions: {
@@ -80,7 +116,7 @@ const config = {
           },
           // Only Next can be edited: a released version's docs are what its tag holds.
           editUrl: ({ version, docPath }) =>
-            version === 'current' ? `https://github.com/Git-Revenge/GitRevenge/edit/main/docs/${docPath}` : undefined,
+            version === 'current' ? `${editDocs}/${docPath}` : undefined,
           beforeDefaultRemarkPlugins: [repoLinks],
         },
         // Turning the blog on needs package.json's css-select and domutils overrides looked at
@@ -114,6 +150,13 @@ const config = {
             sidebarId: 'mainSidebar',
             position: 'left',
             label: 'Docs',
+          },
+          {
+            type: 'docSidebar',
+            sidebarId: 'internalsSidebar',
+            docsPluginId: 'internals',
+            position: 'left',
+            label: 'Internals',
           },
           {
             href: 'https://github.com/Git-Revenge/GitRevenge/releases',

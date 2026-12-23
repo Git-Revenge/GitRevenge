@@ -1499,3 +1499,8 @@ details summary {
 [data-theme='dark'] .features-eyebrow {
   color: #5ba3b8;
 }
+
+/* Internals has one copy, so no version to pick there. */
+.plugin-id-internals .navbar-version-dropdown {
+  display: none;
+}

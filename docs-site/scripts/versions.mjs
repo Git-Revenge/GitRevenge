@@ -2,10 +2,14 @@
 //
 // The site shows the newest stable release at /docs/, and main's docs, which may describe
 // things no release has yet, as "Next" at /docs/next/. Each stable tag from v1.0.0 on is a
-// version: this takes that tag's docs/ and its sidebar into the folders Docusaurus reads
-// versions from (versioned_docs/, versioned_sidebars/ and versions.json). They are made on
-// every build and never committed, so a release needs no step here: once its tag exists, the
-// next build shows it.
+// version: this takes that tag's docs/ into the folder Docusaurus reads versions from
+// (versioned_docs/), with a menu for it (versioned_sidebars/) and the list of them all
+// (versions.json). They are made on every build and never committed, so a release needs no
+// step here: once its tag exists, the next build shows it.
+//
+// A version's menu is today's sidebars.js without the pages that release doesn't have, so the
+// docs are arranged the same way whichever version you read (#1432). The tag's own menu isn't
+// used.
 //
 // A checkout without tags (a shallow clone) gets no versions, and the site shows main's docs
 // alone.
@@ -14,9 +18,8 @@
 // objects are in the local LFS store; the docs workflow fetches them for every tag first. A
 // pointer file left behind fails the build here, rather than publishing broken images.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, globSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +29,10 @@ const docsOut = path.join(site, 'versioned_docs');
 const sidebarsOut = path.join(site, 'versioned_sidebars');
 const versionsFile = path.join(site, 'versions.json');
 const root = path.resolve(site, '..');
+
+const require = createRequire(import.meta.url);
+const menu = require('../sidebars.js');
+const { internalsFile } = require('../src/places.js');
 
 // The oldest release with docs worth reading on the site.
 const oldest = [1, 0, 0];
@@ -94,13 +101,35 @@ function lfsPointers(dir) {
   return found;
 }
 
-// Reads the tag's sidebars.js as Docusaurus would, and returns it as JSON, the form a
-// versioned sidebar takes.
-function sidebarJson(tag, scratch) {
-  const file = path.join(scratch, `sidebars-${tag}.cjs`);
-  writeFileSync(file, git(['show', `${tag}:docs-site/sidebars.js`]));
-  const sidebars = createRequire(import.meta.url)(file);
-  return JSON.stringify(sidebars, null, 2) + '\n';
+// The menu for the docs in dir, as JSON, the form a versioned sidebar takes: today's, less the
+// pages that aren't there and any group that leaves empty. A page the release has and today's
+// menu doesn't, since it was removed or renamed, goes in a group of its own at the end.
+function sidebarJson(dir) {
+  const left = new Set(
+    globSync('**/*.md', { cwd: dir })
+      .map((file) => file.split(path.sep).join('/'))
+      .filter((file) => !internalsFile(file))
+      .map((file) => file.replace(/\.md$/, '')),
+  );
+  const keep = (items) =>
+    items.flatMap((item) => {
+      if (item.type === 'doc') {
+        return left.delete(item.id) ? [item] : [];
+      }
+      const { link, ...group } = item;
+      const linked = link && left.delete(link.id) ? { link } : {};
+      const inside = keep(group.items);
+      return inside.length > 0 ? [{ ...group, ...linked, items: inside }] : [];
+    });
+  const items = keep(menu.mainSidebar);
+  if (left.size > 0) {
+    items.push({
+      type: 'category',
+      label: 'Only in this version',
+      items: [...left].sort().map((id) => ({ type: 'doc', id })),
+    });
+  }
+  return JSON.stringify({ mainSidebar: items }, null, 2) + '\n';
 }
 
 rmSync(docsOut, { recursive: true, force: true });
@@ -113,27 +142,21 @@ if (tags.length === 0) {
   process.exit(0);
 }
 
-const scratch = path.join(tmpdir(), `gitrevenge-docs-versions-${process.pid}`);
-mkdirSync(scratch, { recursive: true });
 mkdirSync(sidebarsOut, { recursive: true });
-try {
-  for (const tag of tags) {
-    const version = tag.slice(1);
-    const dir = path.join(docsOut, `version-${version}`);
-    extractDocs(tag, dir);
-    const img = path.join(dir, 'img');
-    const pointers = existsSync(img) ? lfsPointers(img) : [];
-    if (pointers.length > 0) {
-      throw new Error(
-        `${tag}'s screenshots are LFS pointers, not images (fetch them with ` +
-          `git lfs fetch origin ${tag} --include "docs/img/**"):\n  ` +
-          pointers.slice(0, 5).map((p) => path.relative(site, p)).join('\n  '),
-      );
-    }
-    writeFileSync(path.join(sidebarsOut, `version-${version}-sidebars.json`), sidebarJson(tag, scratch));
+for (const tag of tags) {
+  const version = tag.slice(1);
+  const dir = path.join(docsOut, `version-${version}`);
+  extractDocs(tag, dir);
+  const img = path.join(dir, 'img');
+  const pointers = existsSync(img) ? lfsPointers(img) : [];
+  if (pointers.length > 0) {
+    throw new Error(
+      `${tag}'s screenshots are LFS pointers, not images (fetch them with ` +
+        `git lfs fetch origin ${tag} --include "docs/img/**"):\n  ` +
+        pointers.slice(0, 5).map((p) => path.relative(site, p)).join('\n  '),
+    );
   }
-} finally {
-  rmSync(scratch, { recursive: true, force: true });
+  writeFileSync(path.join(sidebarsOut, `version-${version}-sidebars.json`), sidebarJson(dir));
 }
 
 writeFileSync(versionsFile, JSON.stringify(tags.map((tag) => tag.slice(1)), null, 2) + '\n');
