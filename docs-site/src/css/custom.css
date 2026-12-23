@@ -11,6 +11,7 @@
 @import '@fontsource-variable/jetbrains-mono/index.css';
 @import './homepage.css';
 @import './front.css';
+@import './search.css';
 
 /* ─── Colours and type ──────────────────────────────── */
 :root {
@@ -311,7 +312,9 @@ kbd {
 }
 
 /* ─── The menu of pages ─────────────────────────────── */
-.docs-wrapper [class*='docRoot_'] {
+/* Docusaurus puts .docs-wrapper and .plugin-docs on <html> a moment after it draws a page, which
+   is after it has scrolled to a heading. So nothing that moves the page can depend on them. */
+div[class*='docRoot_'] {
   max-width: 1480px;
   margin: 0 auto;
 }
@@ -510,7 +513,7 @@ kbd {
 }
 
 /* ─── A page ────────────────────────────────────────── */
-.docs-wrapper main > .container {
+main[class*='docMainContainer'] > .container {
   max-width: none !important;
   padding: 0 !important;
 }
@@ -623,7 +626,7 @@ kbd {
 }
 
 /* A guide page opens with what it's about, then which release last changed it. */
-.plugin-id-default .markdown > h1 + p {
+.markdown--guide > header + p {
   color: var(--ink-soft);
   font-size: 1.3rem;
   line-height: 1.5;

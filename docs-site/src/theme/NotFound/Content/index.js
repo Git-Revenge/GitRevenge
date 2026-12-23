@@ -21,7 +21,7 @@ export default function NotFoundContent() {
       </h1>
       <p>
         There is no page at this address. It may have moved when the docs were reorganised; one of
-        these is probably what you were after.
+        these is probably what you were after, or you can <Link to="/search">search for it</Link>.
       </p>
       <ul>
         {places.map(({ title, desc, to }) => (

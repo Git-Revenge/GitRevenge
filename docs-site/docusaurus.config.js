@@ -87,6 +87,7 @@ const config = {
   plugins: [
     require.resolve('./src/plugins/sidebar-complete.js'),
     require.resolve('./src/plugins/front-pages.js'),
+    require.resolve('./src/plugins/search-index.js'),
     // Internals, the papers about building the app: one copy, from main, which
     // scripts/internals.mjs makes from docs/.
     [
@@ -173,6 +174,7 @@ const config = {
             label: 'Releases',
             position: 'left',
           },
+          { type: 'search', position: 'right' },
           {
             href: 'https://github.com/Git-Revenge/GitRevenge',
             position: 'right',

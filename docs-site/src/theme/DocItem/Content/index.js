@@ -1,5 +1,6 @@
 import React from 'react';
-import { useDoc } from '@docusaurus/plugin-content-docs/client';
+import clsx from 'clsx';
+import { useDoc, useDocsVersion } from '@docusaurus/plugin-content-docs/client';
 import Link from '@docusaurus/Link';
 import Heading from '@theme/Heading';
 import MDXContent from '@theme/MDXContent';
@@ -15,9 +16,15 @@ function DecisionOpening({ decision }) {
         {heading.split('`').map((part, i) => (i % 2 ? <code key={part}>{part}</code> : part))}
       </Heading>
       <div className="decision__facts">
-        <span className="ref">✓ {status}</span>
+        <span className="ref" data-pagefind-ignore>
+          ✓ {status}
+        </span>
         <span className="meta">
-          ADR {number} · {shortDate(date)}
+          {/* So a search for its number finds it first, and shows it (src/pages/search.js). */}
+          <span data-pagefind-meta="adr" data-pagefind-weight="10">
+            ADR {number}
+          </span>{' '}
+          · {shortDate(date)}
           {amended && ` · last amended ${shortDate(amended)}`}
         </span>
       </div>
@@ -41,8 +48,9 @@ function DecisionOpening({ decision }) {
 // from here.
 export default function DocItemContent({ children }) {
   const { frontMatter, contentTitle, metadata } = useDoc();
+  const { pluginId } = useDocsVersion();
   return (
-    <div className="theme-doc-markdown markdown">
+    <div className={clsx('theme-doc-markdown markdown', pluginId === 'default' && 'markdown--guide')}>
       {frontMatter.decision && <DecisionOpening decision={frontMatter.decision} />}
       {!frontMatter.decision && contentTitle === undefined && <Heading as="h1">{metadata.title}</Heading>}
       <MDXContent>{children}</MDXContent>
