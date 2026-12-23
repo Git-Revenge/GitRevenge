@@ -73,7 +73,7 @@
     <ul class="rules" aria-label="AI tool rules">
       {#each data.rules as r (r.tool)}
         {const on = $derived(!r.off)}
-        <li class="rule" class:off={!on}>
+        <li class={['rule', !on && 'off']}>
           <span class="t">
             <span class="tool">{r.tool}{#if r.maker && r.maker !== r.tool}<span class="maker">, {r.maker}</span>{/if}</span>
             <span class="d">{matchesOf(r)}</span>
@@ -97,7 +97,7 @@
         </li>
       {/each}
       {#each data.keys as k (k.key)}
-        <li class="rule" class:off={k.off}>
+        <li class={['rule', k.off && 'off']}>
           <span class="t">
             <span class="tool"><code class="key">{k.key}</code> trailers</span>
             <span class="d">Name whatever tool helped: <code>{k.key}: Codex</code>.</span>

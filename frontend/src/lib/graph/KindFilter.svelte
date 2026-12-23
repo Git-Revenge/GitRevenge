@@ -43,8 +43,7 @@
 <div class="kinds" bind:this={root} onkeydown={onKey}>
   <button
     bind:this={button}
-    class="btn sm quiet"
-    class:icon={iconOnly}
+    class={['btn sm quiet', iconOnly && 'icon']}
     aria-expanded={open}
     aria-haspopup="true"
     aria-label={iconOnly ? (hiddenCount ? `Kinds, ${hiddenCount} hidden` : 'Kinds') : undefined}
@@ -64,8 +63,7 @@
           </label>
           {#if r.foldable}
             <button
-              class="btn sm quiet fold"
-              class:pressed={r.folded && !r.hidden}
+              class={['btn sm quiet fold', r.folded && !r.hidden && 'pressed']}
               aria-pressed={r.folded && !r.hidden}
               aria-label="Fold {r.label} lanes to one line a day"
               title={r.folded ? `${r.label} lanes take one line a day. Press to show every commit.` : `Every ${r.label} commit shows. Press to fold each lane to one line a day.`}

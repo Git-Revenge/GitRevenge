@@ -586,7 +586,7 @@
     </div>
   {/if}
 
-  <div class="body code-ground" class:fill={layout === 'split' && contents?.kind === 'text'} bind:this={body}>
+  <div class={['body code-ground', layout === 'split' && contents?.kind === 'text' && 'fill']} bind:this={body}>
     {#if !contents}
       <Loading />
     {:else if contents.kind === 'missing'}

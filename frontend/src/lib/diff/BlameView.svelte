@@ -643,7 +643,7 @@
     <td class="mark-cell">
       {#if l?.past || l?.added}
         {const said = $derived(l.added ? 'Added by a skipped commit' : 'Credited past a skipped commit')}
-        <button class="skip-mark" class:added={l.added} onclick={() => askPassed(l, n)} aria-expanded={passed?.line === n} aria-label="Line {n}: {said.toLowerCase()}. Say which" title={said}><Icon name={l.added ? 'ring' : 'hop'} size={14} /></button>
+        <button class={['skip-mark', l.added && 'added']} onclick={() => askPassed(l, n)} aria-expanded={passed?.line === n} aria-label="Line {n}: {said.toLowerCase()}. Say which" title={said}><Icon name={l.added ? 'ring' : 'hop'} size={14} /></button>
       {/if}
     </td>
   {/if}
@@ -705,7 +705,7 @@
     {:else if changes}
       <!-- What changed (#1080): the version against the one before, what it took out struck
            through where it was. + and − say which, not colour alone. -->
-      <table class="changes" class:wrap={wrap.on}>
+      <table class={['changes', wrap.on && 'wrap']}>
         <tbody>
           {#each changes as row, k (k)}
             {const toks = $derived(row.at < 0 ? undefined : newest ? tokens[row.at] : older?.tokens[row.at])}
@@ -750,12 +750,12 @@
         <!-- An older version: its text, the lines it changed, and once the handle has settled,
              who wrote each line (#1079). -->
         {#if !olderBlame && older.at === at}<p class="reading" role="status">Reading who wrote each line…</p>{:else if way === 'age'}{@render ageKey()}{/if}
-        <table class:wrap={wrap.on} class:dim={older.at !== at}>
+        <table class={[wrap.on && 'wrap', older.at !== at && 'dim']}>
           <tbody>
             {#each older.lines as text, i (i)}
               {const changed = $derived(older.changed.has(i))}
               {const b = $derived(olderBlame?.[i])}
-              <tr data-line={i + 1} class={way === 'age' ? 'age-' + ageOf(b) : ''} class:changed={changed && way !== 'age'} class:start={!!b && (i === 0 || olderBlame?.[i - 1]?.commit !== b.commit)} {@attach stepped && i === older.first ? toChange(older.at) : undefined}>
+              <tr data-line={i + 1} class={[way === 'age' ? 'age-' + ageOf(b) : '', changed && way !== 'age' && 'changed', !!b && (i === 0 || olderBlame?.[i - 1]?.commit !== b.commit) && 'start']} {@attach stepped && i === older.first ? toChange(older.at) : undefined}>
                 {#if b}{@render gutter(b, i === 0 || olderBlame?.[i - 1]?.commit !== b.commit, blockAt(olderBlame ?? [], i))}{:else}<td class="gutter"></td>{/if}
                 {@render mark(b, i + 1)}
                 <td class="num">{i + 1}</td>
@@ -771,16 +771,13 @@
       <Loading />
     {:else}
       {#if way === 'age' && steps.length > 1}{@render ageKey()}{/if}
-      <table class:wrap={wrap.on}>
+      <table class={[wrap.on && 'wrap']}>
         <tbody>
           {#each lines as l, i (i)}
             {const start = $derived(i === 0 || lines[i - 1].commit !== l.commit)}
             <tr
               data-line={i + 1}
-              class:start
-              class:at={i + 1 === line}
-              class={way === 'age' ? 'age-' + ageOf(l) : ''}
-              class:changed={arrived && way !== 'age' && newestChanged.has(i)}
+              class={[way === 'age' ? 'age-' + ageOf(l) : '', start && 'start', i + 1 === line && 'at', arrived && way !== 'age' && newestChanged.has(i) && 'changed']}
               {@attach i + 1 === line ? scrollHere : arrived && i === newestFirst ? toChange(at) : undefined}
             >
               {@render gutter(l, start, start ? blockAt(lines, i) : null)}

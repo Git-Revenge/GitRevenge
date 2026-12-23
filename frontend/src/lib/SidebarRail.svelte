@@ -33,8 +33,7 @@
   {#each tabs as t, i (t.key)}
     {const b = $derived(t.badge)}
     <button
-      class="tab"
-      class:on={t.key === panel && !collapsed}
+      class={['tab', t.key === panel && !collapsed && 'on']}
       aria-pressed={t.key === panel && !collapsed}
       tabindex={i === stop ? 0 : -1}
       aria-label={b.count ? `${t.label}, ${b.text}` : t.label}
@@ -42,7 +41,7 @@
       onclick={() => onPick(t.key)}
     >
       <Icon name={t.icon} size={18} />
-      {#if b.count}<span class="pip" class:dot={b.dot} aria-hidden="true">{b.dot ? '' : b.count > 99 ? '99+' : b.count}</span>{/if}
+      {#if b.count}<span class={['pip', b.dot && 'dot']} aria-hidden="true">{b.dot ? '' : b.count > 99 ? '99+' : b.count}</span>{/if}
     </button>
   {/each}
   <button

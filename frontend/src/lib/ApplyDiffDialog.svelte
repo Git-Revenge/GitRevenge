@@ -130,7 +130,7 @@
   <ul class="rows" aria-label="The files it changes">
     {#each files as x (x.path)}
       {const s = $derived(status(x))}
-      <li class:off={off.has(x.path) || !s.can}>
+      <li class={[(off.has(x.path) || !s.can) && 'off']}>
         <input type="checkbox" checked={!off.has(x.path) && s.can} disabled={busy || !s.can} aria-label="Apply to {name(x)}" onchange={() => toggle(x.path)} />
         <span class="path mono" title={x.path}>{name(x)}</span>
         <span class="counts">{#if x.binary}binary{:else}+{x.added} −{x.deleted}{/if}</span>

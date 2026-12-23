@@ -615,7 +615,7 @@
           </label>
           {#each SECTIONS as s (s.id)}
             {const n = $derived(foundIn(s.id))}
-            <button type="button" class:empty={searching && n === 0} aria-current={!searching && section === s.id ? 'page' : undefined} onclick={() => show(s.id)}
+            <button type="button" class={[searching && n === 0 && 'empty']} aria-current={!searching && section === s.id ? 'page' : undefined} onclick={() => show(s.id)}
               >{s.label}{#if searching}<span class="count" aria-label="{n} found">{n || ''}</span>{/if}</button
             >
           {/each}

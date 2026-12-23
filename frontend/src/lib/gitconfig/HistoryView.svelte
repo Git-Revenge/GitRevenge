@@ -80,7 +80,7 @@
         {#each groups as g (g.day)}
           <h2 class="meta">{g.day}</h2>
           {#each g.items as b (b.id)}
-            <button role="option" aria-selected={b.id === selected} class="backup" class:on={b.id === selected} onclick={() => pick(b.id)}>
+            <button role="option" aria-selected={b.id === selected} class={['backup', b.id === selected && 'on']} onclick={() => pick(b.id)}>
               <span>{time(b)}</span>
               <span class="detail">{b.id === selected ? (differs === 0 ? 'same as now' : `${differs} ${differs === 1 ? 'line differs' : 'lines differ'}`) : size(b.size)}</span>
             </button>
@@ -104,7 +104,7 @@
           {#if differs === 0}
             <p class="same"><span class="hand">identical</span> This backup matches the file as it is now.</p>
           {:else}
-            <div class="diff code-ground" class:split role="region" aria-label="Changes">
+            <div class={['diff code-ground', split && 'split']} role="region" aria-label="Changes">
               {#each rows as r, i (i)}
                 {#if r.kind === 'gap'}
                   <div class="gap" aria-hidden="true">⋯</div>

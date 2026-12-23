@@ -139,8 +139,8 @@
         </button>
       {/each}
       {#if problem.output}
-        <button class="btn sm quiet" class:on={open} aria-expanded={open} aria-controls="{id}-details" onclick={() => (open = !open)}>
-          Details<span class="chevron" class:up={open}><Icon name="chevron" size={14} /></span>
+        <button class={['btn sm quiet', open && 'on']} aria-expanded={open} aria-controls="{id}-details" onclick={() => (open = !open)}>
+          Details<span class={['chevron', open && 'up']}><Icon name="chevron" size={14} /></span>
         </button>
       {/if}
       <button class="btn sm quiet icon" aria-label="Dismiss" title="Dismiss" onclick={() => (session.error = '')}><Icon name="close" /></button>

@@ -51,27 +51,27 @@
 
 <!-- A click must not take the focus from the box: the list closes when the box loses it. -->
 <div class="suggest" {id} role="listbox" aria-label="Search suggestions" tabindex="-1" onmousedown={(e) => e.preventDefault()}>
-  <div class="row text" id="{id}-0" role="option" tabindex="-1" aria-selected={active === 0} class:active={active === 0} onclick={onSearch} onkeydown={() => {}}>
+  <div class={['row text', active === 0 && 'active']} id="{id}-0" role="option" tabindex="-1" aria-selected={active === 0} onclick={onSearch} onkeydown={() => {}}>
     <span class="what">Search for</span>
     <span class="value">“{query.trim()}”</span>
     <span class="count">Enter: next match</span>
   </div>
   {#if find}
-    <div class="row text find" id="{id}-1" role="option" tabindex="-1" aria-selected={active === 1} class:active={active === 1} onclick={() => onFind?.()} onkeydown={() => {}}>
+    <div class={['row text find', active === 1 && 'active']} id="{id}-1" role="option" tabindex="-1" aria-selected={active === 1} onclick={() => onFind?.()} onkeydown={() => {}}>
       <span class="what">Find</span>
       <span class="value">“{query.trim()}” in the files</span>
       <span class="count">{find.count ?? '…'}</span>
     </div>
   {/if}
   {#if history}
-    <div class="row text history" id="{id}-{historyAt}" role="option" tabindex="-1" aria-selected={active === historyAt} class:active={active === historyAt} onclick={() => onHistory?.()} onkeydown={() => {}}>
+    <div class={['row text history', active === historyAt && 'active']} id="{id}-{historyAt}" role="option" tabindex="-1" aria-selected={active === historyAt} onclick={() => onHistory?.()} onkeydown={() => {}}>
       <span class="what">Commits</span>
       <span class="value">that add or remove “{query.trim()}”</span>
       <span class="count">filter</span>
     </div>
   {/if}
   {#each items as item, n (item.key + '\n' + item.value)}
-    <div class="row" id="{id}-{n + first}" role="option" tabindex="-1" aria-selected={active === n + first} aria-label={suggestionLabel(item)} class:active={active === n + first} onclick={() => onPick(item)} onkeydown={() => {}}>
+    <div class={['row', active === n + first && 'active']} id="{id}-{n + first}" role="option" tabindex="-1" aria-selected={active === n + first} aria-label={suggestionLabel(item)} onclick={() => onPick(item)} onkeydown={() => {}}>
       {#if isKey(item)}
         <span class="key own"
           >{#each markParts(item.keyLabel, match) as p, i (i)}{#if p.hit}<mark>{p.text}</mark>{:else}{p.text}{/if}{/each}:</span

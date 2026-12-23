@@ -57,7 +57,7 @@
   <fieldset class="as">
     <legend>Show them as</legend>
     {#each who as p, i (p.name + '\n' + p.email)}
-      <label class="one" class:on={chosen === i}>
+      <label class={['one', chosen === i && 'on']}>
         <input type="radio" name="shown-as" checked={chosen === i} onchange={() => pick(i)} />
         <span class="id"><span class="pname">{p.name || '(no name)'}</span> <span class="mail">{p.email}</span></span>
         <span class="n">{wrote(p.commits, p.coAuthored)}</span>

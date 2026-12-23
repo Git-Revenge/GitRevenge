@@ -165,7 +165,7 @@
       {#each shownTrees as w (w.path)}
         {const status = $derived(worktreeStatus(w))}
         <li>
-          <button class="row" class:current={w.current} disabled={!canOpenWorktree(w) && !w.current} title={worktreeTooltip(w)} onclick={() => canOpenWorktree(w) && session.open(w.path)} oncontextmenu={(e) => worktreeMenu(e, w)}>
+          <button class={['row', w.current && 'current']} disabled={!canOpenWorktree(w) && !w.current} title={worktreeTooltip(w)} onclick={() => canOpenWorktree(w) && session.open(w.path)} oncontextmenu={(e) => worktreeMenu(e, w)}>
             {#if w.current}<span class="here"><span class="visually-hidden">This window: </span></span>{/if}
             <span class="name">{folderName(w.path)}</span>
             <span class="status {status.tone}">{status.text}</span>

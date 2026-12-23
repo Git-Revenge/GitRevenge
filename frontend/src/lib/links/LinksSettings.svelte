@@ -126,7 +126,7 @@
     {#each cfg.rules as r (key(r))}
       {const siblings = $derived(inScope(r.scope))}
       {const at = $derived(siblings.findIndex((x) => x.name === r.name))}
-      <div class="rule" class:off={!r.enabled || r.shadowed}>
+      <div class={['rule', (!r.enabled || r.shadowed) && 'off']}>
         <input type="checkbox" checked={r.enabled} disabled={r.shadowed} aria-label="{r.name} on" onchange={(e) => toggle(r, e.currentTarget.checked)} />
         <span class="t">
           <span class="n">{r.name}</span>
@@ -134,7 +134,7 @@
           {#if r.problem}<span class="warn">{r.problem}</span>{/if}
           {#if r.shadowed}<span class="d">Replaced here by {repoName}'s own {r.name}.</span>{/if}
         </span>
-        <span class="pill" class:repo={r.scope === 'local'}>{r.scope === 'local' ? repoName || 'this repo' : 'global config'}</span>
+        <span class={['pill', r.scope === 'local' && 'repo']}>{r.scope === 'local' ? repoName || 'this repo' : 'global config'}</span>
         <span class="acts">
           <button type="button" class="btn sm quiet icon" aria-label="Move {r.name} up" title="Move up" disabled={at <= 0} onclick={() => move(r, -1)}><span class="up"><Icon name="chevron" size={14} /></span></button>
           <button type="button" class="btn sm quiet icon" aria-label="Move {r.name} down" title="Move down" disabled={at < 0 || at === siblings.length - 1} onclick={() => move(r, 1)}><Icon name="chevron" size={14} /></button>

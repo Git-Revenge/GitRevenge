@@ -103,7 +103,7 @@
         {#each offered as p, i (p)}
           <li id="{id}-{i}" role="option" aria-selected={i === at}>
             <!-- The keys reach it through the box: the arrows pick it, Enter takes it. -->
-            <span class="path" class:folder={p.endsWith('/')} onclick={() => void focusOn(p)} role="presentation">{p}</span>
+            <span class={['path', p.endsWith('/') && 'folder']} onclick={() => void focusOn(p)} role="presentation">{p}</span>
           </li>
         {/each}
       </ul>

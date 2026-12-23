@@ -7,7 +7,7 @@
   let { note, compact = false, children }: { note: string; compact?: boolean; children: Snippet } = $props()
 </script>
 
-<p class="empty" class:compact>
+<p class={['empty', compact && 'compact']}>
   <span class="hand" aria-hidden="true">{note}</span>
   <span class="text">{@render children()}</span>
 </p>

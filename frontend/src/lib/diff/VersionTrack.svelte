@@ -82,7 +82,7 @@
       {/if}
       <span class="line" aria-hidden="true"></span>
       {#each steps as s, i (s.id || 'worktree')}
-        <span class="mark" class:here={i === at} class:tree={!s.id} class:skipped={skipping && s.skipped} style:--mark={markColor(s)} style:left={left(i)} style:height="{markHeight(s)}px" style:background={markColor(s)} aria-hidden="true"></span>
+        <span class={['mark', i === at && 'here', !s.id && 'tree', skipping && s.skipped && 'skipped']} style:--mark={markColor(s)} style:left={left(i)} style:height="{markHeight(s)}px" style:background={markColor(s)} aria-hidden="true"></span>
       {/each}
       <input type="range" min="0" max={last} step="1" value={at} oninput={(e) => onAt(Number(e.currentTarget.value))} onkeydown={stepKey} aria-label="Version of the file" aria-valuetext={valueText} />
     </div>

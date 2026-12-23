@@ -166,16 +166,16 @@
 </script>
 
 <div class="toolbar" role="toolbar" aria-label="Repository actions" {@attach roving}>
-  <button class="btn quiet" class:icon={!undoWords} aria-label="Undo" disabled={!undoLabel || !!running} onclick={undo} title={undoLabel ? `Undo: ${undoLabel} (${formatShortcut('Mod+Z')})` : 'Nothing to undo'}>
+  <button class={['btn quiet', !undoWords && 'icon']} aria-label="Undo" disabled={!undoLabel || !!running} onclick={undo} title={undoLabel ? `Undo: ${undoLabel} (${formatShortcut('Mod+Z')})` : 'Nothing to undo'}>
     <Icon name="undo" />{#if undoWords}Undo{/if}
   </button>
-  <button class="btn quiet" class:icon={!undoWords} aria-label="Redo" disabled={!redoLabel || !!running} onclick={redo} title={redoLabel ? `Redo: ${redoLabel} (${formatShortcut('Mod+Shift+Z')})` : 'Nothing to redo'}>
+  <button class={['btn quiet', !undoWords && 'icon']} aria-label="Redo" disabled={!redoLabel || !!running} onclick={redo} title={redoLabel ? `Redo: ${redoLabel} (${formatShortcut('Mod+Shift+Z')})` : 'Nothing to redo'}>
     <Icon name="redo" />{#if undoWords}Redo{/if}
   </button>
   <span class="sep" aria-hidden="true"></span>
-  <button class="btn quiet" class:icon={!netWords} aria-label="Fetch" disabled={!!running} onclick={fetchAll} title="Fetch all remotes ({formatShortcut('Mod+Shift+F')})"><Icon name="fetch" />{#if netWords}Fetch{/if}</button>
+  <button class={['btn quiet', !netWords && 'icon']} aria-label="Fetch" disabled={!!running} onclick={fetchAll} title="Fetch all remotes ({formatShortcut('Mod+Shift+F')})"><Icon name="fetch" />{#if netWords}Fetch{/if}</button>
   <span class="split">
-    <button class="btn quiet" class:icon={!netWords} aria-label="Pull" disabled={!!running} onclick={() => pull('')} title="Pull using your git config (pull.rebase) ({formatShortcut('Mod+Shift+L')})"
+    <button class={['btn quiet', !netWords && 'icon']} aria-label="Pull" disabled={!!running} onclick={() => pull('')} title="Pull using your git config (pull.rebase) ({formatShortcut('Mod+Shift+L')})"
       ><Icon name="pull" />{#if netWords}Pull{/if}</button
     >
     <button
@@ -191,7 +191,7 @@
     >
   </span>
   <span class="split">
-    <button class="btn quiet" class:icon={!netWords} aria-label={words.spoken} disabled={!!running} onclick={() => push(false)} title="{words.title} ({formatShortcut('Mod+Shift+U')})"
+    <button class={['btn quiet', !netWords && 'icon']} aria-label={words.spoken} disabled={!!running} onclick={() => push(false)} title="{words.title} ({formatShortcut('Mod+Shift+U')})"
       ><Icon name="push" />{#if netWords}{words.label}{/if}</button
     >
     <button

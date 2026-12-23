@@ -140,7 +140,7 @@
 </script>
 
 {#snippet sourceButton(s: git.IgnoreSource, label: string)}
-  <button class="src" class:on={t.source?.source === s.source} aria-current={t.source?.source === s.source ? 'true' : undefined} onclick={() => t.select(s.source)} title={s.path}>
+  <button class={['src', t.source?.source === s.source && 'on']} aria-current={t.source?.source === s.source ? 'true' : undefined} onclick={() => t.select(s.source)} title={s.path}>
     <span class="name">{label}</span>
     {#if t.dirty.includes(s.source)}<span class="dot" title="Unsaved edits">●</span>{/if}
     <span class="n">{s.exists ? s.rules : 'new'}</span>
@@ -212,7 +212,7 @@
           {#each lines as l (l.n)}
             {const s = $derived(stats.get(l.n))}
             {const what = $derived(isDirty ? '' : describe(l, s, t.stats?.truncated ?? false))}
-            <div class="rule k-{l.kind}" class:picked={picked === l.n} class:warn={!!s?.tracked && l.kind === 'rule'} data-line={l.n}>
+            <div class={[`rule k-${l.kind}`, picked === l.n && 'picked', !!s?.tracked && l.kind === 'rule' && 'warn']} data-line={l.n}>
               <span class="ln">{l.n}</span>
               {#if editing === l.n}
                 <!-- svelte-ignore a11y_autofocus -->
@@ -220,7 +220,7 @@
               {:else}
                 <button class="pat" onclick={() => (picked = l.n)} ondblclick={() => startEdit(l.n, l.text)} title="Double-click to edit">{l.text || ' '}</button>
               {/if}
-              <span class="what" class:none={what.includes('nothing')}>{what}</span>
+              <span class={['what', what.includes('nothing') && 'none']}>{what}</span>
               <span class="acts">
                 <button class="btn sm quiet icon" aria-label="Edit line {l.n}" title="Edit" onclick={() => startEdit(l.n, l.text)}><Icon name="edit" size={14} /></button>
                 <button class="btn sm quiet icon" aria-label="Move line {l.n} up" title="Move up" disabled={l.n === 1} onclick={() => t.edit(moveLine(t.doc?.text ?? '', l.n, -1))}><span class="turn up"><Icon name="chevron" size={14} /></span></button>

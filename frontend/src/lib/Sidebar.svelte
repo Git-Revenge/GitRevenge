@@ -607,7 +607,7 @@
     onToggle={() => (ui.collapsed = !ui.collapsed)}
   />
 
-  <div class="panel" class:collapsed={ui.collapsed} style:width="{ui.width}px" hidden={ui.collapsed}>
+  <div class={['panel', ui.collapsed && 'collapsed']} style:width="{ui.width}px" hidden={ui.collapsed}>
     <header>
       <div class="heading">
         <h2 class="app-title">{tab.label}</h2>
@@ -657,7 +657,7 @@
       {/if}
     </header>
 
-    <div class="scroll" class:narrowed={filtering || careOn} bind:this={list} bind:clientHeight={viewHeight} onscroll={(e) => (scrollTop = e.currentTarget.scrollTop)} hidden={ui.panel === 'repo' || ui.panel === 'filters' || ui.panel === 'find'}>
+    <div class={['scroll', (filtering || careOn) && 'narrowed']} bind:this={list} bind:clientHeight={viewHeight} onscroll={(e) => (scrollTop = e.currentTarget.scrollTop)} hidden={ui.panel === 'repo' || ui.panel === 'filters' || ui.panel === 'find'}>
       <ul
         bind:this={tree}
         role="tree"
@@ -674,8 +674,7 @@
           <li
             id={rowId(index)}
             role="treeitem"
-            class:group={row.startsGroup}
-            class:active={index === activeIndex}
+            class={[row.startsGroup && 'group', index === activeIndex && 'active']}
             aria-level={row.depth + 1}
             aria-posinset={positions[index]?.pos}
             aria-setsize={positions[index]?.size}

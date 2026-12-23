@@ -270,7 +270,7 @@
           </h3>
           <ol class="rows scroll">
             {#each rebase.commits as c, i (c.id)}
-              <li class:stops={c.id === rebase.stopsAt || (rebase.stopsOnStaged && i === 0)}>
+              <li class={[(c.id === rebase.stopsAt || (rebase.stopsOnStaged && i === 0)) && 'stops']}>
                 <span class="meta n">{i + 1}</span><span class="mono sha">{short(c.id)}</span><span class="subject">{c.subject}</span>
                 {#if kind === 'fold' && i === 0}<span class="tag plum">gets {plural(rebase.staged ?? 0, 'staged file', 'staged files')}</span>{/if}
                 {#if c.fixupOf}<span class="tag plum">fixup</span>{/if}

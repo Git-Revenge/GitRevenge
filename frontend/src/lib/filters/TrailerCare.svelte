@@ -122,9 +122,9 @@
 </script>
 
 {#snippet header(by: SortBy, label: string, numeric = false)}
-  <th scope="col" aria-sort={sorted(by)} class:numeric>
+  <th scope="col" aria-sort={sorted(by)} class={[numeric && 'numeric']}>
     <button class="sort" onclick={() => sort(by)} title="Sort by {label.toLowerCase()}">
-      {label}{#if sortBy === by}<span class="arrow" class:up={sorted(by) === 'ascending'}><Icon name="chevron" size={11} /></span>{/if}
+      {label}{#if sortBy === by}<span class={['arrow', sorted(by) === 'ascending' && 'up']}><Icon name="chevron" size={11} /></span>{/if}
     </button>
   </th>
 {/snippet}
@@ -203,7 +203,7 @@
     <section aria-labelledby="care-joined">
       <h3 id="care-joined">
         <button class="fold" aria-expanded={joinedOpen} onclick={() => (joinedOpen = !joinedOpen)}>
-          <span class="caret" class:open={joinedOpen}><Icon name="right" size={11} /></span>Joined without asking
+          <span class={['caret', joinedOpen && 'open']}><Icon name="right" size={11} /></span>Joined without asking
         </button>
       </h3>
       {#if joinedOpen}

@@ -76,7 +76,7 @@
   let what = $derived(about ?? `${ids.length === 1 ? 'this version' : 'both versions'} of the file`)
 </script>
 
-<div class="not-downloaded" class:inline role="status">
+<div class={['not-downloaded', inline && 'inline']} role="status">
   {#if phase === 'downloading'}
     <p class="line"><Busy /> This partial clone hasn’t got {what} yet. Downloading…</p>
     <button class="btn secondary" onclick={stop}>Stop</button>

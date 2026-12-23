@@ -242,7 +242,7 @@
 </script>
 
 <div class="find">
-  <div class="box" class:error={!!error}>
+  <div class={['box', error && 'error']}>
     <input bind:this={input} bind:value={text} aria-label="Text to find" placeholder="Find in the files" spellcheck="false" />
     <button class="opt" aria-pressed={matchCase} title="Match case" aria-label="Match case" onclick={() => (matchCase = !matchCase)}>Aa</button>
     <button class="opt word" aria-pressed={wholeWord} title="Whole word" aria-label="Whole word" onclick={() => (wholeWord = !wholeWord)}>ab</button>
@@ -306,13 +306,13 @@
         {const i = $derived(range.start + k)}
         {#if r.type === 'file'}
           {const p = $derived(splitPath(r.file))}
-          <div id={rowId(i)} class="row file" class:active={i === active} role="option" aria-selected={i === active} aria-label="{r.file}, {r.count} {r.count === 1 ? 'line' : 'lines'}" title={r.file} tabindex="-1" onclick={() => openRow(i)} oncontextmenu={(e) => rowMenu(e, r)} onkeydown={() => {}}>
+          <div id={rowId(i)} class={['row file', i === active && 'active']} role="option" aria-selected={i === active} aria-label="{r.file}, {r.count} {r.count === 1 ? 'line' : 'lines'}" title={r.file} tabindex="-1" onclick={() => openRow(i)} oncontextmenu={(e) => rowMenu(e, r)} onkeydown={() => {}}>
             <span class="name"><span class="folder">{p.folder}</span>{p.name}</span>
             <span class="count meta">{r.count.toLocaleString()}</span>
           </div>
         {:else}
           {const shown = $derived(inView(r.found))}
-          <div id={rowId(i)} class="row line" class:active={i === active} class:open={isOpen(r.found)} role="option" aria-selected={i === active} title={r.found.text.trim()} tabindex="-1" onclick={() => openRow(i)} oncontextmenu={(e) => rowMenu(e, r)} onkeydown={() => {}}>
+          <div id={rowId(i)} class={['row line', i === active && 'active', isOpen(r.found) && 'open']} role="option" aria-selected={i === active} title={r.found.text.trim()} tabindex="-1" onclick={() => openRow(i)} oncontextmenu={(e) => rowMenu(e, r)} onkeydown={() => {}}>
             <span class="num">{r.found.line}</span>
             <span class="text"
               >{#if shown.cutStart}…{/if}{#each markedParts(shown) as part, n (n)}{#if part.hit}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}{#if shown.cutEnd}…{/if}</span

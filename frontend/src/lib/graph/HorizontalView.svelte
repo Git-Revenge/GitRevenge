@@ -504,7 +504,7 @@
       <div class="lane-names" role="list" aria-label="Branches, by lane">
         {#each laneRows as r (r.lane)}
           {const first = $derived(r.labels[0])}
-          <div class="lane-name" class:later={r.later} role="listitem" style:top="{laneY(r.lane, pitch) - laneScroll - pitch / 2}px" style:height="{pitch}px">
+          <div class={['lane-name', r.later && 'later']} role="listitem" style:top="{laneY(r.lane, pitch) - laneScroll - pitch / 2}px" style:height="{pitch}px">
             {#if first}
               {#if first.ref.stackParent}<span class="stacked" title="Stacked on {first.ref.stackParent}{first.ref.stackSize ? `: ${first.ref.stackDepth} of ${first.ref.stackSize}` : ''}"><Icon name="stack" size={12} /><span class="visually-hidden">Stacked on {first.ref.stackParent}</span></span>{/if}
               <span class="one" title={r.labels.map((l) => l.text).join(', ') + (r.later ? ' (starts further right)' : '')}><RefChip label={first} lane={laneVar(r.color)} /></span>
@@ -523,7 +523,7 @@
     </div>
 
     <div
-      class="plot"
+      class={['plot', dragFrom >= 0 && 'dragging']}
       bind:this={field}
       bind:clientWidth={width}
       bind:clientHeight={height}
@@ -534,7 +534,6 @@
       aria-label="Commit history, newest first"
       aria-activedescendant={wip?.active ? `${id}-wip` : cols.some((c) => c.i === selected) ? `${id}-${selected}` : undefined}
       onkeydown={onKey}
-      class:dragging={dragFrom >= 0}
       onmousedown={dragDown}
       onmousemove={(e) => {
         dragMove(e)
@@ -581,20 +580,13 @@
         {/each}
         {#if wip && wipSpot}
           <!-- What isn't a commit yet: always the first column, before the newest commit. -->
-          <div class="col wip" class:selected={wip.active} id="{id}-wip" role="option" aria-selected={wip.active} aria-label="{wipText}. The working tree." style:left="{wipSpot.x}px" style:width="{COL}px"></div>
+          <div class={['col wip', wip.active && 'selected']} id="{id}-wip" role="option" aria-selected={wip.active} aria-label="{wipText}. The working tree." style:left="{wipSpot.x}px" style:width="{COL}px"></div>
         {/if}
         {#each cols as c (c.i)}
           {const names = $derived(c.refs.length ? refLabels(c.refs, mainRemote) : [])}
           {const folded = $derived(!!c.fold && !c.fold.open && c.i !== selected && !!folds?.hidden(c.i))}
           <div
-            class="col"
-            class:selected={c.i === selected}
-            class:picked={c.i !== selected && picks.length > 0 && has(picks, c.i)}
-            class:dimmed={c.i !== selected && dimmed?.(c.i)}
-            class:waiting={!c.row}
-            class:fold={folded}
-            class:lifted={c.i === dragFrom}
-            class:drop={c.i === dropOn}
+            class={['col', c.i === selected && 'selected', c.i !== selected && picks.length > 0 && has(picks, c.i) && 'picked', c.i !== selected && dimmed?.(c.i) && 'dimmed', !c.row && 'waiting', folded && 'fold', c.i === dragFrom && 'lifted', c.i === dropOn && 'drop']}
             id="{id}-{c.i}"
             role="option"
             aria-selected={c.i === selected || (picks.length > 0 && has(picks, c.i))}
@@ -610,9 +602,9 @@
           {/if}
         {/each}
         {#each marks as m (m.i)}
-          <span class="mark" class:bare={m.room < CHIP_MIN} style:left="{m.x + 3}px" style:top="0px" style:height="{TAGS_H}px" style:max-width="{Math.max(COL - 6, m.room)}px" title={m.labels.map((l) => l.text).join(', ')}>
+          <span class={['mark', m.room < CHIP_MIN && 'bare']} style:left="{m.x + 3}px" style:top="0px" style:height="{TAGS_H}px" style:max-width="{Math.max(COL - 6, m.room)}px" title={m.labels.map((l) => l.text).join(', ')}>
             {#if m.room < CHIP_MIN}
-              <i class:diamond={m.labels[0].ref.kind === 'tag'} style:--lane={laneVar(m.color)}></i>
+              <i class={[m.labels[0].ref.kind === 'tag' && 'diamond']} style:--lane={laneVar(m.color)}></i>
             {:else}
               <RefChip label={m.labels[0]} lane={laneVar(m.color)} />{#if m.labels.length > 1}<span class="more">+{m.labels.length - 1}</span>{/if}
             {/if}
@@ -625,15 +617,15 @@
         {#if wip && wipSpot}
           <!-- The working tree's node: dashed, as in the timeline, and joined to the checked-out
                commit when that's the newest. -->
-          <span class="wip-node" class:dirty={!!wip.changes} class:joined={wipJoins} style:--lane={laneVar(0)} style:transform="translate({wipSpot.x + COL / 2}px, {laneY(wipLane, pitch) - laneScroll}px)"></span>
+          <span class={['wip-node', wip.changes && 'dirty', wipJoins && 'joined']} style:--lane={laneVar(0)} style:transform="translate({wipSpot.x + COL / 2}px, {laneY(wipLane, pitch) - laneScroll}px)"></span>
         {/if}
         <svg class="lanes" aria-hidden="true" style:transform="translateY({-laneScroll}px)" {width} height={extent}>
           {#each cols as c (c.i)}
             {#if c.row}
               {const cx = $derived(c.x + COL / 2)}
-              <g class:muted={c.row.kind === 'docs'} class:dimmed={c.i !== selected && dimmed?.(c.i)}>
+              <g class={[c.row.kind === 'docs' && 'muted', c.i !== selected && dimmed?.(c.i) && 'dimmed']}>
                 <!-- Lanes passing by, so a lane is one line from commit to commit (#1200). -->
-                {#each passing(c.row, inView.first, inView.last) as s (s.lane)}<path class:muted={s.kind === 'docs'} d={passPath(s.lane, cx, pitch)} stroke={laneVar(s.color)} />{/each}
+                {#each passing(c.row, inView.first, inView.last) as s (s.lane)}<path class={[s.kind === 'docs' && 'muted']} d={passPath(s.lane, cx, pitch)} stroke={laneVar(s.color)} />{/each}
                 {#each c.row.up as s, n (n)}<path d={segPath(s, cx, 'up', pitch)} stroke={laneVar(s.color)} />{/each}
                 {#each c.row.down as s, n (n)}<path d={segPath(s, cx, 'down', pitch)} stroke={laneVar(s.color)} />{/each}
               </g>
@@ -644,7 +636,7 @@
               {const cx = $derived(c.x + COL / 2)}
               {const cy = $derived(laneY(c.row.col, pitch))}
               {const color = $derived(laneVar(c.row.color))}
-              <g class:muted={c.row.kind === 'docs'} class:dimmed={c.i !== selected && dimmed?.(c.i)}>
+              <g class={[c.row.kind === 'docs' && 'muted', c.i !== selected && dimmed?.(c.i) && 'dimmed']}>
                 {#if c.head}<circle class="halo" {cx} {cy} r="16" fill={color} />{/if}
                 {#if c.fold && !c.fold.open && c.i !== selected && folds?.hidden(c.i)}
                   <!-- A fold: how many commits are in it, where the newest's node would be. -->
@@ -671,7 +663,7 @@
       {#if card}
         <!-- Kept to the bottom of the plot, clear of the trunk's lanes at the top. Pointer only:
              the keyboard moves the selection, which the bar below names. -->
-        <div class="card" class:quiet={card.quiet} role="tooltip" aria-hidden="true" style:left="{cardLeft(card.x, width)}px" style:width="{CARD.w}px">
+        <div class={['card', card.quiet && 'quiet']} role="tooltip" aria-hidden="true" style:left="{cardLeft(card.x, width)}px" style:width="{CARD.w}px">
           <span class="title">{card.title}</span>
           {#if !card.quiet}
             <span class="by">

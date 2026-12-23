@@ -101,7 +101,7 @@
     <table>
       <tbody>
         {#each list as c (c.id)}
-          <tr class:recording={recording === c.id}>
+          <tr class={[recording === c.id && 'recording']}>
             <td class="group meta">{c.group}</td>
             <td class="title">{c.title}</td>
             <td class="keys">

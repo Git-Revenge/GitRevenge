@@ -107,7 +107,7 @@
   {#if results}
     <ul class="results" aria-label="What happened">
       {#each results as r (r.name)}
-        <li class:failed={!r.ok}><span class="name">{r.name}</span><span class="state">{r.ok ? 'DONE' : 'FAILED'}</span><span class="says">{r.says}</span></li>
+        <li class={[!r.ok && 'failed']}><span class="name">{r.name}</span><span class="state">{r.ok ? 'DONE' : 'FAILED'}</span><span class="says">{r.says}</span></li>
       {/each}
     </ul>
     <div class="form-actions"><InkButton onclick={onClose}>Close</InkButton></div>

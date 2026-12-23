@@ -535,7 +535,7 @@
   {#if who}
     {who.name}<span class="email" title={who.email}>{who.email}</span>
   {:else}
-    {#each valueParts(value, linker) as part, k (k)}{#if part.href}<a href={part.href} title={linkTitle(part)} class:smart={!!part.rule} onclick={(e) => openLink(e, part.href!)} oncontextmenu={(e) => linkMenu(e, part)}>{part.text}</a>{:else}{part.text}{/if}{/each}
+    {#each valueParts(value, linker) as part, k (k)}{#if part.href}<a href={part.href} title={linkTitle(part)} class={[part.rule && 'smart']} onclick={(e) => openLink(e, part.href!)} oncontextmenu={(e) => linkMenu(e, part)}>{part.text}</a>{:else}{part.text}{/if}{/each}
   {/if}
   {#if onSearch && key !== 'stable'}
     <button class="find" title="Find commits with this trailer" aria-label="Find commits with {trailerQuery(key, value)}" onclick={() => onSearch(trailerQuery(key, value))}><Icon name="search" size={13} /></button>
@@ -547,7 +547,7 @@
   {#if onPin}
     {const pinned = $derived(pinnedKeys.includes(keyId(key)))}
     {const written = $derived(keyAsWritten(key))}
-    <button class="pin" class:on={pinned} aria-pressed={pinned} aria-label={pinLabel(written, pinned)} title={pinLabel(written, pinned)} onclick={() => onPin(written, !pinned)}><Icon name="pin" size={12} /></button>
+    <button class={['pin', pinned && 'on']} aria-pressed={pinned} aria-label={pinLabel(written, pinned)} title={pinLabel(written, pinned)} onclick={() => onPin(written, !pinned)}><Icon name="pin" size={12} /></button>
   {/if}
 {/snippet}
 
@@ -558,7 +558,7 @@
       {#each rows as row (row.key)}
         <dt class="meta">{row.label}{@render pinFor(row.key)}</dt>
         <dd class="trailer-values">
-          {#each row.values as v, i (i)}<span class="trailer" class:picked={isPicked(row.key, v)} class:helped={helpTrailer(info?.help, row.key, v)} title={isPicked(row.key, v) ? PICKED : undefined}>{@render trailerValue(row.key, v)}</span>{/each}
+          {#each row.values as v, i (i)}<span class={['trailer', isPicked(row.key, v) && 'picked', helpTrailer(info?.help, row.key, v) && 'helped']} title={isPicked(row.key, v) ? PICKED : undefined}>{@render trailerValue(row.key, v)}</span>{/each}
         </dd>
       {/each}
     </dl>
@@ -577,8 +577,7 @@
         {const f = $derived(fileAt(c.file))}
         <li>
           <button
-            class="file-row"
-            class:active={current?.mode === 'commit' && current.commit === commitId && current.file === c.file}
+            class={['file-row', current?.mode === 'commit' && current.commit === commitId && current.file === c.file && 'active']}
             disabled={!f}
             title={c.file}
             onclick={() => f && showFile(f)}
@@ -625,9 +624,8 @@
           {const f = $derived(r.file)}
           <li data-row={index} aria-posinset={index + 1} aria-setsize={rows.length} style:--depth={r.depth} style:top="{fileWindow.tops[index]}px" style:height="{rowHeight(r)}px">
             <button
-              class="file-row"
+              class={['file-row', current?.mode === 'commit' && current.commit === commitId && current.file === f.path && 'active']}
               data-file-row
-              class:active={current?.mode === 'commit' && current.commit === commitId && current.file === f.path}
               onclick={() => showFile(f)}
               oncontextmenu={(e) => fileMenu(e, f)}
               title={f.oldPath ? `${f.oldPath} → ${f.path}` : f.path}
@@ -636,7 +634,7 @@
               <span class="file">{fileName(f.path)}</span>
               {#if f.oldPath}<span class="from">from {f.oldPath}</span>{/if}
               {#if formatOnly.has(f.path)}
-                <span class="fmt-only" class:hidden={prefs.diffHideFormatting} title={prefs.diffHideFormatting ? 'Nothing left once formatting is hidden' : 'Only how the code is written changed'}
+                <span class={['fmt-only', prefs.diffHideFormatting && 'hidden']} title={prefs.diffHideFormatting ? 'Nothing left once formatting is hidden' : 'Only how the code is written changed'}
                   >{prefs.diffHideFormatting ? 'nothing once formatting is hidden' : 'formatting only'}</span
                 >
               {/if}
@@ -669,7 +667,7 @@
     {const authorSays = $derived(writtenAs(info.author, c.author))}
     {const committerSays = $derived(writtenAs(info.committer, c.committer))}
     <header>
-      <h2>{#each linker.parts(c.subject, 'message') as part, k (k)}{#if part.href}<a href={part.href} title={linkTitle(part)} class:smart={!!part.rule} onclick={(e) => openLink(e, part.href!)} oncontextmenu={(e) => linkMenu(e, part)}>{part.text}</a>{:else}{part.text}{/if}{/each}</h2>
+      <h2>{#each linker.parts(c.subject, 'message') as part, k (k)}{#if part.href}<a href={part.href} title={linkTitle(part)} class={[part.rule && 'smart']} onclick={(e) => openLink(e, part.href!)} oncontextmenu={(e) => linkMenu(e, part)}>{part.text}</a>{:else}{part.text}{/if}{/each}</h2>
       <div class="who">
         {#if onAuthor}
           <button class="author" aria-haspopup="dialog" onclick={(e) => onAuthor(c.id, author.name, e.currentTarget)} title="About {author.name}">{author.name}</button>
@@ -713,11 +711,11 @@
 
     <div class="tabs" role="tablist" aria-label="Commit">
       {#each tabs as t (t)}
-        <button role="tab" id="commit-tab-{t}" class="tab" class:active={tab === t} aria-selected={tab === t} aria-controls="commit-panel" tabindex={tab === t ? 0 : -1} onclick={() => chooseTab(t)} onkeydown={(e) => tabKey(e, t)}>{TAB_LABELS[t]}</button>
+        <button role="tab" id="commit-tab-{t}" class={['tab', tab === t && 'active']} aria-selected={tab === t} aria-controls="commit-panel" tabindex={tab === t ? 0 : -1} onclick={() => chooseTab(t)} onkeydown={(e) => tabKey(e, t)}>{TAB_LABELS[t]}</button>
       {/each}
     </div>
 
-    <div class="content" class:wide>
+    <div class={['content', wide && 'wide']}>
       <div class="tabpanel" id="commit-panel" role="tabpanel" aria-labelledby="commit-tab-{tab}" tabindex="-1">
         {#if tab === 'message'}
           {#if c.body}
@@ -740,7 +738,7 @@
             <dl class="trailers as-written" aria-label="Trailers">
               {#each c.trailers as t, i (i)}
                 <dt class="meta">{t.key}</dt>
-                <dd class="trailer" class:picked={isPicked(t.key, t.value)} class:helped={helpTrailer(info?.help, t.key, t.value)} title={isPicked(t.key, t.value) ? PICKED : undefined}>{@render trailerValue(t.key, t.value)}</dd>
+                <dd class={['trailer', isPicked(t.key, t.value) && 'picked', helpTrailer(info?.help, t.key, t.value) && 'helped']} title={isPicked(t.key, t.value) ? PICKED : undefined}>{@render trailerValue(t.key, t.value)}</dd>
               {/each}
             </dl>
           {:else}
@@ -753,13 +751,13 @@
                   {#each g.people as row (row.key)}
                     <dt class="meta">{row.label}{@render pinFor(row.key)}</dt>
                     <dd class="trailer-values">
-                      {#each row.values as v, i (i)}<span class="trailer" class:picked={isPicked(row.key, v)} class:helped={helpTrailer(info?.help, row.key, v)} title={isPicked(row.key, v) ? PICKED : undefined}>{@render trailerValue(row.key, v)}</span>{/each}
+                      {#each row.values as v, i (i)}<span class={['trailer', isPicked(row.key, v) && 'picked', helpTrailer(info?.help, row.key, v) && 'helped']} title={isPicked(row.key, v) ? PICKED : undefined}>{@render trailerValue(row.key, v)}</span>{/each}
                     </dd>
                   {/each}
                   {#if g.cc.length}
                     <dt class="meta">Cc{@render pinFor('Cc')}</dt>
                     <dd class="trailer-values">
-                      {#each ccOpen ? g.cc : g.cc.slice(0, CC_SHOWN) as v, i (i)}<span class="trailer" class:picked={isPicked('Cc', v)} class:helped={helpTrailer(info?.help, 'Cc', v)} title={isPicked('Cc', v) ? PICKED : undefined}>{@render trailerValue('Cc', v)}</span>{/each}
+                      {#each ccOpen ? g.cc : g.cc.slice(0, CC_SHOWN) as v, i (i)}<span class={['trailer', isPicked('Cc', v) && 'picked', helpTrailer(info?.help, 'Cc', v) && 'helped']} title={isPicked('Cc', v) ? PICKED : undefined}>{@render trailerValue('Cc', v)}</span>{/each}
                       {#if g.cc.length > CC_SHOWN}
                         <button class="btn sm text" aria-expanded={ccOpen} onclick={() => (ccOpen = !ccOpen)}>{ccOpen ? 'Show fewer' : `+ ${g.cc.length - CC_SHOWN} more`}</button>
                       {/if}
@@ -833,7 +831,7 @@
                          links as links, and it follows the message's Raw switch. A note is often
                          a line or two, so a single line break in one stays a line break. -->
                     {#if raw}
-                      <p class="as-written">{#each linker.parts(n.text, 'message') as part, k (k)}{#if part.href}<a href={part.href} title={linkTitle(part)} class:smart={!!part.rule} onclick={(e) => openLink(e, part.href!)} oncontextmenu={(e) => linkMenu(e, part)}>{part.text}</a>{:else}{part.text}{/if}{/each}</p>
+                      <p class="as-written">{#each linker.parts(n.text, 'message') as part, k (k)}{#if part.href}<a href={part.href} title={linkTitle(part)} class={[part.rule && 'smart']} onclick={(e) => openLink(e, part.href!)} oncontextmenu={(e) => linkMenu(e, part)}>{part.text}</a>{:else}{part.text}{/if}{/each}</p>
                     {:else}
                       <div class="rendered"><Lazy load={markdown} text={n.text} {linker} onLinkMenu={linkMenu} breaks /></div>
                     {/if}

@@ -94,8 +94,7 @@
 <div class="views" bind:this={root} onkeydown={onKey}>
   <button
     bind:this={button}
-    class="view"
-    class:icon-only={iconOnly}
+    class={['view', iconOnly && 'icon-only']}
     aria-haspopup="menu"
     aria-expanded={open}
     aria-label="Graph view: {now.label}"

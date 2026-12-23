@@ -253,7 +253,7 @@
           {:else}
             <ul class="cascade">
               {#each session.recent as r (r.path)}
-                <li class:missing={!r.exists}>
+                <li class={[!r.exists && 'missing']}>
                   <button class="row" disabled={!r.exists} onclick={() => session.open(r.path)} title={r.exists ? r.path : `${r.path} (not found)`}>
                     <span class="meta">{r.exists ? when(r.lastOpened) : 'Missing'}</span>
                     <span class="name">{r.name}</span>
@@ -282,11 +282,8 @@
           <div class="cards cascade" bind:this={cardsEl}>
             {#each groups as g, i (g.name)}
               <article
-                class="card"
+                class={['card', drag && !drag.repo && drag.from === i && 'dragging', drag && !drag.repo && drag.gap === i && 'gap-before', drag && !drag.repo && drag.gap === groups.length && i === groups.length - 1 && 'gap-after']}
                 data-card
-                class:dragging={drag && !drag.repo && drag.from === i}
-                class:gap-before={drag && !drag.repo && drag.gap === i}
-                class:gap-after={drag && !drag.repo && drag.gap === groups.length && i === groups.length - 1}
                 style:--splash={TONES[i % TONES.length]}
               >
                 <span class="splash" aria-hidden="true"></span>
@@ -302,7 +299,7 @@
                   <ul class="repos">
                     {#each g.paths as p, ri (p)}
                       {const inThis = $derived(!!drag && drag.repo && drag.group === g.name)}
-                      <li data-repo class:dragging={inThis && drag?.from === ri} class:gap-before={inThis && drag?.gap === ri} class:gap-after={inThis && drag?.gap === g.paths.length && ri === g.paths.length - 1}>
+                      <li data-repo class={[inThis && drag?.from === ri && 'dragging', inThis && drag?.gap === ri && 'gap-before', inThis && drag?.gap === g.paths.length && ri === g.paths.length - 1 && 'gap-after']}>
                         {#if g.paths.length > 1}
                           <!-- Alt+Up and Alt+Down on the row do this from the keyboard. -->
                           <span class="grip repo-grip" aria-hidden="true" title="Drag to re-order" onpointerdown={(e) => startDrag(e, g.name, ri, true)} onpointermove={dragMove} onpointerup={dragEnd} onpointercancel={() => (drag = null)}>

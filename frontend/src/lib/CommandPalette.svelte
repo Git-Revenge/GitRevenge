@@ -146,7 +146,7 @@
             data-i={i}
             role="option"
             aria-selected={i === active}
-            class:active={i === active}
+            class={[i === active && 'active']}
             onmousemove={() => (active = i)}
             onmousedown={(e) => e.preventDefault()}
             onclick={() => run(row)}

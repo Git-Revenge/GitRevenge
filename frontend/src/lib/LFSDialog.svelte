@@ -111,7 +111,7 @@
           <span class="name" title={f.name}>{f.name}</span>
           {#if !f.downloaded}<span class="badge" title="Only the pointer is here; the content isn't downloaded">pointer</span>{/if}
           {#if lock}
-            <span class="badge" class:mine={lock.ours} title="Locked {lock.lockedAt}">locked · {lock.ours ? 'you' : lock.owner}</span>
+            <span class={['badge', lock.ours && 'mine']} title="Locked {lock.lockedAt}">locked · {lock.ours ? 'you' : lock.owner}</span>
             <button class="btn sm quiet" disabled={busy} onclick={() => lockAction(f.name, 'unlock', !lock.ours)}>{lock.ours ? 'Unlock' : 'Force unlock'}</button>
           {:else if locks}
             <button class="btn sm quiet" disabled={busy} onclick={() => lockAction(f.name, 'lock')}>Lock</button>

@@ -282,9 +282,7 @@
           aria-level="1"
           aria-expanded={row.open}
           aria-selected="false"
-          class="row key"
-          class:active={i === active}
-          class:group={i > 0}
+          class={['row key', i === active && 'active', i > 0 && 'group']}
           title={key.spellings.length > 1 ? `Written as ${key.spellings.map((s) => s.text).join(', ')}` : `${key.label} on ${commitsText(key.commits)}`}
           onclick={() => act(row)}
           oncontextmenu={(e) => {
@@ -293,13 +291,12 @@
             menuFor(row.k, e.clientX, e.clientY)
           }}
         >
-          <span class="caret" class:open={row.open}><Icon name="right" size={10} /></span>
+          <span class={['caret', row.open && 'open']}><Icon name="right" size={10} /></span>
           <span class="name">{parts.pre}{#if parts.hit}<mark>{parts.hit}</mark>{/if}{parts.post}{#if pinned}<span class="visually-hidden">, pinned to the graph’s rows</span>{/if}</span>
           {#if onPin && key.id !== HELP_KEY}
             <!-- For a pointer. The keyboard has the row's menu: the tree is one Tab stop. -->
             <button
-              class="pin"
-              class:on={pinned}
+              class={['pin', pinned && 'on']}
               tabindex="-1"
               aria-pressed={pinned}
               aria-label={pinLabel(key.label, pinned)}
@@ -321,9 +318,7 @@
           role="treeitem"
           aria-level="2"
           aria-selected={picked}
-          class="row value"
-          class:active={i === active}
-          class:picked
+          class={['row value', i === active && 'active', picked && 'picked']}
           title={picked ? `Filtering by ${queryFor(row.k.key, row.v)}. Click to take it out.` : `${row.v.label}: ${commitsText(row.v.commits)}. Click to filter the graph to them.`}
           onclick={() => act(row)}
         >
@@ -332,7 +327,7 @@
           <span class="meta count" aria-label={commitsText(row.v.commits)}>{row.v.commits.toLocaleString()}</span>
         </li>
       {:else}
-        <li id={rowId(i)} role="treeitem" aria-level="2" aria-selected="false" class="row value more" class:active={i === active} onclick={() => act(row)}>
+        <li id={rowId(i)} role="treeitem" aria-level="2" aria-selected="false" class={['row value more', i === active && 'active']} onclick={() => act(row)}>
           <span class="name">{row.label}</span>
         </li>
       {/if}
