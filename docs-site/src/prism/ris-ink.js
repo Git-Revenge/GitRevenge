@@ -32,5 +32,5 @@ function theme(backgroundColor) {
 
 module.exports = {
   light: theme('#2a2220'),
-  dark: theme('#1a1210'),
+  dark: theme('#120d0c'),
 };

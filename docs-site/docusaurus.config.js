@@ -1,8 +1,9 @@
 // @ts-check
-const { globSync } = require('node:fs');
+const { existsSync, globSync } = require('node:fs');
 const path = require('node:path');
 const { internalsGlobs, internalsUrl, slug, sourceFile } = require('./src/places');
 const risInk = require('./src/prism/ris-ink');
+const lastChanged = require('./src/remark/last-changed');
 const repoLinks = require('./src/remark/repo-links');
 
 // The released versions of the docs, newest first: every stable tag from v1.0.0 on, never a
@@ -19,8 +20,9 @@ function releasedVersions() {
 }
 const versions = releasedVersions();
 
-// The newest release, which the footer shows.
-const version = versions.length > 0 ? `v${versions[0]}` : 'dev';
+// The newest release and every release's date, which the footer and the version menu show.
+const newest = versions[0] || null;
+const releaseDates = versions.length > 0 ? require('./versions-info.json').dates : {};
 
 // The site is served at the root of gitrevenge.com (GitHub Pages, with static/CNAME naming
 // the domain), so every build uses /. BASE_URL overrides it.
@@ -73,6 +75,8 @@ const config = {
     },
   ],
 
+  customFields: { newest, releaseDates, year: new Date().getFullYear() },
+
   i18n: {
     defaultLocale: 'en',
     locales: ['en'],
@@ -114,10 +118,13 @@ const config = {
               banner: versions.length > 0 ? 'unreleased' : 'none',
             },
           },
-          // Only Next can be edited: a released version's docs are what its tag holds.
+          // A released version's docs are what its tag holds, so its pages can't be edited.
+          // The newest release's lead to the same page on main, where a fix goes.
           editUrl: ({ version, docPath }) =>
-            version === 'current' ? `${editDocs}/${docPath}` : undefined,
-          beforeDefaultRemarkPlugins: [repoLinks],
+            version === 'current' || (version === newest && existsSync(path.join(docs, docPath)))
+              ? `${editDocs}/${docPath}`
+              : undefined,
+          beforeDefaultRemarkPlugins: [lastChanged, repoLinks],
         },
         // Turning the blog on needs package.json's css-select and domutils overrides looked at
         // first: its feeds use cheerio, which doesn't work with them.
@@ -164,47 +171,12 @@ const config = {
             position: 'left',
           },
           {
-            type: 'docsVersionDropdown',
-            position: 'right',
-            className: 'navbar-version-dropdown',
-          },
-          {
-            href: 'https://github.com/sponsors/risadams',
-            label: 'Sponsor',
-            position: 'right',
-            className: 'header-sponsor-link',
-          },
-          {
             href: 'https://github.com/Git-Revenge/GitRevenge',
             position: 'right',
             className: 'header-github-link',
             'aria-label': 'GitHub repository',
           },
         ],
-      },
-      footer: {
-        style: 'dark',
-        links: [],
-        copyright: `
-          <div class="footer-bar">
-            <div class="footer-bar__brand">
-              <svg viewBox="0 0 64 64" width="20" height="20" aria-hidden="true">
-                <path d="M11 8 H18 V58 H11 Z" fill="#5ba3b8"></path>
-                <path d="M18 11 C28 6 39 16 56 10 V39 C39 45 28 35 18 41 Z" fill="#e24a8a"></path>
-              </svg>
-              <span><em>Git Revenge</em>, a git client</span>
-            </div>
-            <nav class="footer-bar__links" aria-label="Footer navigation">
-              <a href="https://github.com/Git-Revenge/GitRevenge">GitHub</a>
-              <a href="https://github.com/Git-Revenge/GitRevenge/releases">Releases</a>
-              <a href="https://github.com/Git-Revenge/GitRevenge/issues">Issues</a>
-              <a href="https://github.com/Git-Revenge/GitRevenge/security/policy">Security</a>
-              <a href="${baseUrl}docs/privacy">Privacy</a>
-              <a href="https://github.com/sponsors/risadams">Sponsor</a>
-            </nav>
-            <div class="footer-bar__copy">© ${new Date().getFullYear()} Ris Adams · Apache-2.0 · ${version}</div>
-          </div>
-        `,
       },
       prism: {
         theme: risInk.light,

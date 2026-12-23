@@ -1,0 +1,10 @@
+{
+  "theme.docs.paginator.previous": {
+    "message": "Before this",
+    "description": "The label above the link to the previous page"
+  },
+  "theme.docs.paginator.next": {
+    "message": "After this",
+    "description": "The label above the link to the next page"
+  }
+}

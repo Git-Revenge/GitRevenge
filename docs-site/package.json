@@ -17,7 +17,6 @@
     "@docusaurus/plugin-client-redirects": "^3.10.2",
     "@docusaurus/preset-classic": "^3.10.0",
     "@fontsource-variable/caveat": "^5.3.1",
-    "@fontsource-variable/crimson-pro": "^5.3.1",
     "@fontsource-variable/fraunces": "^5.3.2",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@mdx-js/react": "^3.0.0",

@@ -11,6 +11,10 @@
 // docs are arranged the same way whichever version you read (#1432). The tag's own menu isn't
 // used.
 //
+// versions-info.json, made beside them, has each release's date and, for every page of every
+// version, the release that last changed it (#1433). src/remark/last-changed.js and the
+// version menu show them.
+//
 // A checkout without tags (a shallow clone) gets no versions, and the site shows main's docs
 // alone.
 //
@@ -28,6 +32,7 @@ const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const docsOut = path.join(site, 'versioned_docs');
 const sidebarsOut = path.join(site, 'versioned_sidebars');
 const versionsFile = path.join(site, 'versions.json');
+const infoFile = path.join(site, 'versions-info.json');
 const root = path.resolve(site, '..');
 
 const require = createRequire(import.meta.url);
@@ -132,9 +137,55 @@ function sidebarJson(dir) {
   return JSON.stringify({ mainSidebar: items }, null, 2) + '\n';
 }
 
+// Each page's content in a tag's docs/, as git's name for it. Two that match are the same.
+function pagesAt(tag) {
+  const pages = new Map();
+  for (const line of git(['ls-tree', '-r', '-z', '--full-tree', tag, 'docs/']).toString().split('\0')) {
+    const [, blob, file] = /^\S+ blob (\S+)\tdocs\/(.+\.md)$/.exec(line) || [];
+    if (file && !internalsFile(file)) {
+      pages.set(file, blob);
+    }
+  }
+  return pages;
+}
+
+// The same for the docs here, edits not committed yet included.
+function pagesHere() {
+  const files = globSync('**/*.md', { cwd: path.join(root, 'docs') })
+    .map((file) => file.split(path.sep).join('/'))
+    .filter((file) => !internalsFile(file));
+  const input = files.map((file) => `docs/${file}\n`).join('');
+  const blobs = git(['hash-object', '--stdin-paths'], { cwd: root, input }).toString().trim().split('\n');
+  return new Map(files.map((file, i) => [file, blobs[i]]));
+}
+
+// For every version, which release each page last changed in, and whether that was its first.
+// A page main has changed since the newest release has none.
+function changes(tags) {
+  const all = {};
+  let before = null;
+  let known = {};
+  const versions = [...tags].reverse().map((tag) => [tag.slice(1), tag.slice(1), pagesAt(tag)]);
+  for (const [name, release, pages] of [...versions, ['next', null, pagesHere()]]) {
+    const now = {};
+    for (const [file, blob] of pages) {
+      if (before?.get(file) === blob) {
+        now[file] = known[file];
+      } else {
+        now[file] = { release, how: !before ? 'first' : before.has(file) ? 'changed' : 'new' };
+      }
+    }
+    all[name] = now;
+    before = pages;
+    known = now;
+  }
+  return all;
+}
+
 rmSync(docsOut, { recursive: true, force: true });
 rmSync(sidebarsOut, { recursive: true, force: true });
 rmSync(versionsFile, { force: true });
+rmSync(infoFile, { force: true });
 
 const tags = stableTags();
 if (tags.length === 0) {
@@ -159,5 +210,10 @@ for (const tag of tags) {
   writeFileSync(path.join(sidebarsOut, `version-${version}-sidebars.json`), sidebarJson(dir));
 }
 
+const dates = Object.fromEntries(
+  tags.map((tag) => [tag.slice(1), git(['for-each-ref', '--format=%(creatordate:short)', `refs/tags/${tag}`]).toString().trim()]),
+);
+const info = { newest: tags[0].slice(1), dates, changes: changes(tags) };
+writeFileSync(infoFile, JSON.stringify(info, null, 1) + '\n');
 writeFileSync(versionsFile, JSON.stringify(tags.map((tag) => tag.slice(1)), null, 2) + '\n');
 console.log(`docs versions: ${tags.join(', ')}; ${tags[0]} is the default, main's docs are Next`);
