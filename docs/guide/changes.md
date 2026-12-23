@@ -63,7 +63,7 @@ The panel's buttons are in the command palette too, under **Changes**: **Stage a
 - **Amend the last commit** ticks **Amend** and puts the cursor in the summary.
 - **Commit** commits as the button does. With no summary written yet, it puts the cursor in the summary.
 
-Any of them can be given a key in [Customize keyboard shortcuts](settings.md#changing-them). Commit's <kbd>Ctrl</kbd>+<kbd>Enter</kbd> can be changed there too, and the commit box shows the new key beside the commit button.
+Any of them can be given a key in [Customize keyboard shortcuts](shortcuts.md#changing-them). Commit's <kbd>Ctrl</kbd>+<kbd>Enter</kbd> can be changed there too, and the commit box shows the new key beside the commit button.
 
 ## Undo and redo
 

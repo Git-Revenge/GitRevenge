@@ -44,7 +44,9 @@ After that, the guide covers each part of the app in turn:
 | [Help marks](help-marks.md) | The mark on commits that say an AI tool helped: what counts and what doesn't, searching and filtering by it, and telling it a tool of your own. |
 | [Smart filters](smart-filters.md) | Filtering the graph by the trailers a history already has, pinning a key to rows, and Trailer care. |
 | [Insights](insights.md) | What shipped and what's stuck, for sprint reviews. |
-| [Settings and shortcuts](settings.md) | The app's settings, smart links, and every keyboard shortcut. |
+| [Keyboard shortcuts](shortcuts.md) | Every shortcut, and how to change them. |
+| [Settings](settings.md) | The app's settings, smart links and the command palette. |
+| [The gitrevenge command](command-line.md) | Opening a repository, a file's history, a commit or a search from a terminal. |
 
 ## The command palette
 
