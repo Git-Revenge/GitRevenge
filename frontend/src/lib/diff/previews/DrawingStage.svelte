@@ -174,7 +174,7 @@
 </script>
 
 <div class="stage-frame">
-  <div class="stage-head" role="toolbar" aria-label="Drawing" use:roving>
+  <div class="stage-head" role="toolbar" aria-label="Drawing" {@attach roving}>
     {@render before?.()}
     <Stepper
       label="Zoom"

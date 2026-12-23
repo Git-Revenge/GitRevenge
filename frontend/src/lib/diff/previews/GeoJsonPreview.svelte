@@ -173,7 +173,7 @@
     </p>
     <div class="body">
       <div class="frame stage-frame">
-        <div class="stage-head" role="toolbar" aria-label="Map" use:roving>
+        <div class="stage-head" role="toolbar" aria-label="Map" {@attach roving}>
           <Stepper
             label="Zoom"
             value="{percent}%"

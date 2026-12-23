@@ -63,7 +63,7 @@ export class ListWindow<F> {
     if (top !== view.top || height !== view.height) this.#view = { top, height }
   }
 
-  /** An action for the element that holds the rows. */
+  /** An attachment for the element that holds the rows. */
   follow = (list: HTMLElement) => {
     const scroller = scrollerOf(list)
     this.#list = list
@@ -75,13 +75,11 @@ export class ListWindow<F> {
     list.addEventListener('focusin', this.#focusIn)
     list.addEventListener('focusout', this.#focusOut)
     this.measure()
-    return {
-      destroy: () => {
-        resized.disconnect()
-        scroller.removeEventListener('scroll', this.measure)
-        // The list may already be drawn again somewhere else, and following that.
-        if (this.#list === list) this.#list = this.#scroller = undefined
-      },
+    return () => {
+      resized.disconnect()
+      scroller.removeEventListener('scroll', this.measure)
+      // The list may already be drawn again somewhere else, and following that.
+      if (this.#list === list) this.#list = this.#scroller = undefined
     }
   }
 

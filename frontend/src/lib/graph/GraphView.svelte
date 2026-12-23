@@ -708,17 +708,24 @@
   }
   /** Moves the header into the caller's host while there is one, and back out with the graph.
    * Svelte keeps updating the node wherever it lives; it only needs taking away by hand, since
-   * it's no longer under this component's root when the component goes. */
-  function hosted(node: HTMLElement, host: HTMLElement | null | undefined) {
-    const home = node.parentNode
-    const before = node.nextSibling
-    const place = (to: HTMLElement | null | undefined) => {
-      if (to) to.appendChild(node)
-      else if (home && node.parentNode !== home) home.insertBefore(node, before)
-      node.classList.toggle('hosted', !!to)
+   * it's no longer under this component's root when the component goes.
+   *
+   * The host is read in an effect of its own: read here, a new host would undo all this and
+   * start again, taking the header it's in now for its home. */
+  function hosted(host: () => HTMLElement | null | undefined) {
+    return (node: HTMLElement) => {
+      const home = node.parentNode
+      const before = node.nextSibling
+      const place = (to: HTMLElement | null | undefined) => {
+        if (to) {
+          if (node.parentNode !== to) to.appendChild(node)
+        } else if (home && node.parentNode !== home) home.insertBefore(node, before)
+        node.classList.toggle('hosted', !!to)
+      }
+      place(untrack(host))
+      $effect(() => place(host()))
+      return () => node.remove()
     }
-    place(host)
-    return { update: place, destroy: () => node.remove() }
   }
 
   /** Rows above the first commit: the caller's lead row, if it gave one. */
@@ -2546,7 +2553,7 @@
 </script>
 
 <div class="graph" bind:clientWidth={ownWidth}>
-  <div class="status" class:searching={searchIconOnly && (searchOpen || !!query.trim())} use:hosted={toolsHost}>
+  <div class="status" class:searching={searchIconOnly && (searchOpen || !!query.trim())} {@attach hosted(() => toolsHost)}>
     {#if mapView}
       {#if level < SQUEEZE.count}<span class="meta">{mapSummary}{historySince ? ` · since ${day(historySince)}` : ''}</span>{/if}
     {:else if error || rowError}

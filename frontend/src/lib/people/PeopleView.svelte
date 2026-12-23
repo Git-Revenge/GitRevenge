@@ -103,7 +103,7 @@
       if (entries.some((e) => e.isIntersecting)) void t.more()
     })
     io.observe(el)
-    return { destroy: () => io.disconnect() }
+    return () => io.disconnect()
   }
 
   const colorOf = faceColor
@@ -308,7 +308,7 @@
               {/each}
             </ul>
             {#if t.hasMore}
-              <div class="more" use:nearEnd>
+              <div class="more" {@attach nearEnd}>
                 <button class="btn sm" disabled={t.loadingMore} onclick={() => t.more()}>{t.loadingMore ? 'Reading…' : `Show more of ${(t.list?.matching ?? 0).toLocaleString()}`}</button>
               </div>
             {/if}

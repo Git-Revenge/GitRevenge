@@ -609,7 +609,7 @@
     <div class="file-tools"><FileListTools bind:query={fileQuery} bind:tree={fileTree} /></div>
   {/if}
   <div class="files" style:margin-top={toolsGap}>
-    <ul use:fileWindow.follow style:height="{fileWindow.height}px">
+    <ul {@attach fileWindow.follow} style:height="{fileWindow.height}px">
       {#each fileWindow.drawn as index (rows[index].key)}
         {const r = $derived(rows[index])}
         {#if r.type === 'folder'}
