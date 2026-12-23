@@ -22,7 +22,7 @@ function sentence(info, from) {
   const version = /^version-(.+)$/.exec(folder)?.[1];
   const page = (version ? rest : path.relative(docs, from).split(path.sep)).join('/');
   const change = info.changes[version || 'next']?.[page];
-  if (!change) {
+  if (!change || page === 'README.md') {
     return null;
   }
   const { how, release } = change;

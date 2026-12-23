@@ -4,7 +4,7 @@
 // - links that leave docs/ (the README, CONTRIBUTING, source files) or point at a folder or a
 //   file that isn't a page, to the same file on GitHub;
 // - links between Docs and Internals, which are two sets of pages here (src/places.js), to
-//   the page's address.
+//   the page's address, and links to Internals' folders, to their lists at its front.
 //
 // Links between Docs pages, and images, are left for Docusaurus to resolve.
 //
@@ -57,6 +57,10 @@ function rewrite(url, from) {
   const { dir, ref, file, internal } = source(from);
   const resolved = path.resolve(path.dirname(file), decodeURIComponent(target));
   const isFolder = url.endsWith('/') || !path.extname(resolved);
+  const list = isFolder && { adr: 'log', research: 'research' }[posix(path.relative(dir, resolved))];
+  if (list) {
+    return `/internals#${list}`;
+  }
   if (inside(dir, resolved) && !isFolder) {
     if (page.test(resolved)) {
       const docPath = posix(path.relative(dir, resolved));

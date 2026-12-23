@@ -10,6 +10,7 @@
 @import '@fontsource-variable/caveat/index.css';
 @import '@fontsource-variable/jetbrains-mono/index.css';
 @import './homepage.css';
+@import './front.css';
 
 /* ─── Colours and type ──────────────────────────────── */
 :root {
@@ -258,6 +259,13 @@ kbd {
 
 .plugin-id-internals .navbar__title::after {
   content: 'internals';
+}
+
+/* No room for all of it on the narrowest phones. */
+@media (max-width: 359px) {
+  .plugin-docs .navbar__title::after {
+    content: none;
+  }
 }
 
 .navbar__link {

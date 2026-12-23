@@ -11,6 +11,8 @@ import DocItemPaginator from '@theme/DocItem/Paginator';
 import DocItemTOCMobile from '@theme/DocItem/TOC/Mobile';
 import DocVersionBanner from '@theme/DocVersionBanner';
 import TOC from '@theme/TOC';
+import DocsHome from '../../../components/DocsHome';
+import InternalsHome from '../../../components/InternalsHome';
 import VersionMenu from '../../../components/VersionMenu';
 
 // What a phone has in place of the menu beside the page: the version menu, and a button that
@@ -28,9 +30,18 @@ function PageBar() {
   );
 }
 
+// The front pages of the two sets, which are laid out by themselves (#1435). What docs/README.md
+// says is for a reader on GitHub.
+const fronts = { README: DocsHome, index: InternalsHome };
+
+export default function DocItemLayout({ children }) {
+  const Front = fronts[useDoc().metadata.id];
+  return Front ? <Front /> : <Page>{children}</Page>;
+}
+
 // A page of the docs: the article, and what's on it down the right. On a phone or a tablet
 // the contents fold up above the article instead.
-export default function DocItemLayout({ children }) {
+function Page({ children }) {
   const { metadata, frontMatter, toc } = useDoc();
   const size = useWindowSize();
   const contents = !frontMatter.hide_table_of_contents && toc.length > 0;

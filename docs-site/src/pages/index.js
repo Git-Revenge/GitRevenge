@@ -223,7 +223,7 @@ function Hero() {
           </p>
           <p className="btns">
             <Button to={RELEASES}>Download</Button>
-            <Button to="/docs/guide" ghost>
+            <Button to="/docs" ghost>
               Read the docs
             </Button>
           </p>

@@ -1,7 +1,8 @@
 // What a decision's file doesn't say about itself, for its page in Internals (#1433): the part
-// of the app it's about, and the guide pages someone using the app would want instead. Keys
-// are the file names in docs/adr/. scripts/internals.mjs adds these to the pages it makes, and
-// fails the build if a decision is missing here.
+// of the app it's about, and the guide pages someone using the app would want instead. And
+// what each research paper is, for the list at Internals' front (#1435). Keys are the file
+// names in docs/adr/ and docs/research/. scripts/internals.mjs adds these to the pages it makes,
+// and fails the build if one is missing here.
 const pages = {
   'branch-care': 'Branch care',
   conflicts: 'Resolving conflicts',
@@ -37,11 +38,31 @@ const decisions = {
   '0017-ai-help-is-a-disclosure': { area: 'History', guide: ['help-marks'] },
 };
 
+const research = {
+  'semantic-diff-merge': {
+    title: 'Semantic diff and merge',
+    body: 'What other tools do, git’s own building blocks, and the layers to build. Led to ADR 0015.',
+  },
+  'gotreesitter-timing': {
+    title: 'gotreesitter timings',
+    body: 'Is it fast, small and correct enough to parse every diff? Go, with four changes to how it’s used.',
+  },
+};
+
+function aboutResearch(name) {
+  if (!Object.hasOwn(research, name)) {
+    throw new Error(`docs/research/${name}.md is new: say what it is in docs-site/src/decisions.js`);
+  }
+  return research[name];
+}
+
 // A decision's area and guide pages, with the pages' names and addresses.
-module.exports = function about(name) {
+function aboutDecision(name) {
   if (!Object.hasOwn(decisions, name)) {
     throw new Error(`docs/adr/${name}.md is new: add its area and guide pages to docs-site/src/decisions.js`);
   }
   const { area, guide } = decisions[name];
   return { area, guide: guide.map((page) => ({ to: `/docs/guide/${page}`, label: pages[page] })) };
-};
+}
+
+module.exports = { aboutDecision, aboutResearch };
