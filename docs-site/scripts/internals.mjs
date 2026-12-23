@@ -6,16 +6,41 @@
 // every build and every `npm start`, and never committed: docs/ is the only place to edit
 // them. src/places.js says which files they are, and src/remark/repo-links.js reads the links
 // in a copy as if it were still in docs/.
-import { cpSync, globSync, mkdirSync, rmSync } from 'node:fs';
+//
+// A decision opens with its number and title, its status and its date. Its copy has those as
+// front matter instead, and src/theme/DocItem/Content draws them (#1433).
+import { globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const { internalsFile, internalsGlobs } = createRequire(import.meta.url)('../src/places.js');
+const require = createRequire(import.meta.url);
+const { internalsFile, internalsGlobs } = require('../src/places.js');
+const aboutDecision = require('../src/decisions.js');
 
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const docs = path.resolve(site, '..', 'docs');
 const out = path.join(site, 'internals');
+
+function decision(file, text) {
+  const opening = /^# (\d{4}) — (.+)\n+- Status: (\w+)(.*)\n- Date: (\d{4}-\d{2}-\d{2})\n/.exec(text);
+  if (!opening) {
+    throw new Error(`docs/${file} should open with "# 0000 — Title", "- Status: …" and "- Date: YYYY-MM-DD"`);
+  }
+  const [whole, number, heading, status, more, date] = opening;
+  // What the status says besides the word, as a sentence of its own.
+  const note = more.replace(/^[.,\s]+/, '').replace(/^./, (c) => c.toUpperCase());
+  // The newest date an amendment gives, in the status or in its heading.
+  const later = `${more}\n${(text.match(/^## (?:Amendment|Addendum).*$/gm) || []).join('\n')}`;
+  const amended = (later.match(/\d{4}-\d{2}-\d{2}/g) || []).sort().at(-1);
+  const front = {
+    title: heading.replaceAll('`', ''),
+    decision: { number, heading, status, date, ...(amended && { amended }), ...aboutDecision(path.basename(file, '.md')) },
+  };
+  // JSON is YAML too, and needs no quoting rules of its own.
+  const yaml = Object.entries(front).map(([key, value]) => `${key}: ${JSON.stringify(value)}`);
+  return `---\n${yaml.join('\n')}\n---\n\n${note ? `${note}\n\n` : ''}${text.slice(whole.length).trimStart()}`;
+}
 
 rmSync(out, { recursive: true, force: true });
 
@@ -24,7 +49,8 @@ const pages = globSync(internalsGlobs, { cwd: docs })
   .filter((file) => file.endsWith('.md'));
 for (const file of pages) {
   const to = path.join(out, internalsFile(file));
+  const text = readFileSync(path.join(docs, file), 'utf8').replaceAll('\r\n', '\n');
   mkdirSync(path.dirname(to), { recursive: true });
-  cpSync(path.join(docs, file), to);
+  writeFileSync(to, file.startsWith('adr/') ? decision(file, text) : text);
 }
 console.log(`internals: ${pages.length} pages from docs/`);
