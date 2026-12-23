@@ -1,9 +1,17 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import clsx from 'clsx';
 import Link from '@docusaurus/Link';
-import useBaseUrl from '@docusaurus/useBaseUrl';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Layout from '@theme/Layout';
 import ThemedImage from '@theme/ThemedImage';
+import Recording from '../components/Recording';
+
+// The homepage is drawn as a history (#1434): the trunk runs down the left, each section is a
+// commit, and three of them are branches that leave it and come back. It reads newest first,
+// as the app's graph does, down to the first commit, which is installing it.
+//
+// Everything it says is a claim the app has to keep, so change the words here only when the
+// app changes.
 
 // Screenshots live with the docs (docs/img/), in a light and a dark version; see
 // scripts/screenshots.mjs.
@@ -13,75 +21,21 @@ const shot = (name) => ({
 });
 
 const RELEASES = 'https://github.com/Git-Revenge/GitRevenge/releases/latest';
-const REPO = 'https://github.com/Git-Revenge/GitRevenge';
-const SPONSOR = 'https://github.com/sponsors/risadams';
 
-// Why someone would pick this client over another. Each is a claim the app has to keep, so
-// change the words here only when the app changes.
-const reasons = [
-  {
-    title: 'It’s free. All of it.',
-    body: (
-      <>
-        There’s no paid tier, no trial that runs out, and no licence to buy before you can open a
-        private repository or use it at work. Every feature is in the one download. The source is
-        on <Link to={REPO}>GitHub</Link> under Apache-2.0, so it stays that way.
-      </>
-    ),
+const systems = {
+  Windows: {
+    code: 'winget install GitRevenge.GitRevenge',
+    note: 'Signed installer · under 20 MB · or a portable zip',
   },
-  {
-    title: 'Your code is nobody else’s business.',
-    body: (
-      <>
-        You never make an account or sign in. There’s no telemetry, no cloud sync, and no AI
-        reading your diffs. The app makes one request on its own: at startup it asks GitHub
-        whether a newer release exists. <Link to="/docs/guide/settings">Settings</Link> turns that
-        off.
-      </>
-    ),
+  macOS: {
+    code: 'brew install --cask git-revenge/tap/gitrevenge',
+    note: 'Signed and notarized · under 20 MB · macOS 13 or newer',
   },
-  {
-    title: 'It stays quick when the repository is huge.',
-    body: (
-      <>
-        The graph reads history just ahead of where you’re looking instead of all of it. On the
-        Linux kernel, with 1.5 million commits, the first screen arrives in under half a second
-        and scrolling stays smooth all the way down.
-      </>
-    ),
+  Linux: {
+    code: 'sudo apt install gitrevenge\nsudo dnf install gitrevenge',
+    note: 'Signed repositories · add one once, then update as usual',
   },
-  {
-    title: 'It’s your git, not a copy of it.',
-    body: (
-      <>
-        Git Revenge drives the <code>git</code> you already installed, so your config, hooks,
-        aliases, signing keys, credential helpers and SSH agent all work as they do in a
-        terminal. Commit in a terminal and the app shows it within a second. Stop using the app
-        tomorrow and nothing about your repositories has changed.
-      </>
-    ),
-  },
-  {
-    title: 'It tells you first, and lets you take it back.',
-    body: (
-      <>
-        A merge or rebase says which files will conflict before it runs. Commits, merges,
-        rebases, resets and pulls can be undone with one key. Anything that throws work away
-        asks, and says what you’d lose.
-      </>
-    ),
-  },
-  {
-    title: 'It’s small.',
-    body: (
-      <>
-        The download is under 20 MB, because the app uses the web view your system already has
-        instead of shipping a browser of its own. Everything it remembers is one settings file
-        and your own git config.
-      </>
-    ),
-  },
-];
+};
 
 const trades = [
   ['A subscription for private repositories, or for the “pro” features', 'Free, for everything'],
@@ -92,378 +46,400 @@ const trades = [
   ['An assistant that sends your code somewhere', 'No AI'],
 ];
 
-const features = [
-  {
-    title: 'A graph you can read',
-    body: 'Commits in date order with your main branch as a spine, a line for each day, bot and docs commits folded away, and a ruler at the edge that shows where the branches, tags and search matches are. Narrow it to one folder or file.',
-    to: '/docs/guide/graph',
-  },
-  {
-    title: 'Everyday git',
-    body: 'Stage files, hunks or single lines. Commit, amend, stash, branch, tag, merge, rebase, cherry-pick, reset and revert. Signed commits if your config signs them.',
-    to: '/docs/guide/changes',
-  },
-  {
-    title: 'The hard parts',
-    body: 'An interactive rebase editor that shows the branch as it will be. A conflict tool built around the result, which suggests where both sides’ edits combine. Bisect, blame you can drag back through every version of a file, file history, the reflog and git notes.',
-    to: '/docs/guide/branches',
-  },
-  {
-    title: 'Branch care',
-    body: 'Branches have kinds, so release and bot branches stop crowding your work. Merged branches clean themselves up after a pull, squash merges included, and stacked branches restack in one click.',
-    to: '/docs/guide/branch-care',
-  },
-  {
-    title: 'Patches, previewed',
-    body: 'Save commits as patches with every option format-patch has. Drop a series or a diff on the window and see what fits, what merges and what conflicts before git am or git apply changes anything.',
-    to: '/docs/guide/patches',
-  },
-  {
-    title: 'What a rebase did',
-    body: 'After a rebase, see what became of each commit: changed, the same, folded in, dropped or new. Read a changed commit’s two versions marked in one view, before you force-push it.',
-    to: '/docs/guide/two-versions',
-  },
-  {
-    title: 'Diffs that read the code',
-    body: 'In 47 languages, a diff tells changes from formatting, renames and moved code, so a tidy-up doesn’t bury the line that matters. A ribbon joins each change across the split view.',
-    to: '/docs/guide/diffs',
-  },
-  {
-    title: 'Search the code and its history',
-    body: 'Find a text in the files, now or at any commit, and open each file at the line. Ask the history which commits brought it in or took it out, and the graph filters to them, marked with what each one did.',
-    to: '/docs/guide/searching-code',
-  },
-  {
-    title: 'Previews, not only diffs',
-    body: 'Markdown, images, CSV, JSON, YAML, TOML, LaTeX, Mermaid and PDF files can be shown rendered, beside the usual unified or split diff.',
-    to: '/docs/guide/history',
-  },
-  {
-    title: 'Big repositories, in part',
-    body: 'Clone part of the history, file contents only when they’re needed, one branch or some folders. A shallow history says where it stops, and a file you open downloads by itself, while anything that would download thousands asks first.',
-    to: '/docs/guide/big-repositories',
-  },
-  {
-    title: 'Many repositories',
-    body: 'Repositories open in tabs that come back when you restart. Put related ones in a group and fetch or pull them all from one dashboard. Worktrees are listed and open as tabs.',
-    to: '/docs/guide/repositories',
-  },
-  {
-    title: 'Editors for git’s own files',
-    body: 'See every ignore rule that applies and which one decides a path. Edit git config with a line on what each setting does and a backup on every save. See who a history names, and join the names that are one person in its mailmap.',
-    to: '/docs/guide/ignoring',
-  },
-  {
-    title: 'Filters from what’s already written',
-    body: 'The trailers your history has, such as Reviewed-by, Closes and Changelog, become filters for the graph. Show only the fixes that closed an issue, or pin a key and read it down the history. Nothing is written to a commit.',
-    to: '/docs/guide/smart-filters',
-  },
-  {
-    title: 'Insights for sprint reviews',
-    body: 'What shipped in a window, which branches are stuck or would conflict, and where the hotspots are. It’s worked out from the repository alone, so anyone gets the same numbers.',
-    to: '/docs/guide/insights',
-  },
-  {
-    title: 'Keyboard first, when you want',
-    body: 'A command palette holds every command. Common ones have shortcuts you can change, and menus, lists and dialogs all work without a mouse.',
-    to: '/docs/guide/settings',
-  },
-];
-
-const docLinks = [
-  {
-    title: 'Install',
-    desc: 'Windows, macOS and Linux, and what you need first.',
-    to: '/docs/guide/install',
-    accent: 'rose',
-  },
-  {
-    title: 'Take the tour',
-    desc: 'Every part of the window, in one picture.',
-    to: '/docs/guide/tour',
-    accent: 'navy',
-  },
-  {
-    title: 'Walkthroughs',
-    desc: 'Commit, rebase, resolve, undo, step by step.',
-    to: '/docs/walkthroughs',
-    accent: 'plum',
-  },
-  {
-    title: 'Shortcuts',
-    desc: 'Settings, and every key you can press or rebind.',
-    to: '/docs/guide/settings',
-    accent: 'amber',
-  },
-];
-
-const demos = [
-  {
-    name: 'stage-and-commit',
-    title: 'Commit part of a file',
-    body: 'Stage a hunk or a few lines, write a message, Ctrl+Enter.',
-    to: '/docs/walkthroughs/first-commit',
-  },
+const jobs = [
   {
     name: 'rebase',
     title: 'Tidy a branch',
     body: 'Drop, squash and fold in fixups, and see the result before you run it.',
+    alt: 'An interactive rebase: dropping a commit, marking a fixup and a squash, then running it',
     to: '/docs/walkthroughs/tidy-a-branch',
   },
   {
     name: 'conflict',
     title: 'Resolve a conflict',
-    body: 'Pick a side for each place, or type the answer. No conflict markers.',
+    body: 'Pick a side for each place, or type the answer.',
+    alt: 'The conflict tool, choosing a side for each conflicting place',
     to: '/docs/walkthroughs/resolve-a-conflict',
   },
   {
     name: 'undo',
     title: 'Undo a mistake',
     body: 'Merged the wrong branch? Ctrl+Z puts it back.',
+    alt: 'Merging a branch, then undoing the merge',
     to: '/docs/walkthroughs/undo-a-mistake',
+  },
+  {
+    name: 'stage-and-commit',
+    title: 'Commit part of a file',
+    body: 'Stage a hunk or a few lines, write a message, Ctrl+Enter.',
+    alt: 'Staging part of a file and committing it',
+    to: '/docs/walkthroughs/first-commit',
   },
   {
     name: 'search',
     title: 'Find a commit',
-    body: 'Search by message, author, SHA or trailer, through the whole history.',
+    body: 'By message, author, SHA or trailer, through the whole history.',
+    alt: 'Searching the history, then stepping through the matches',
     to: '/docs/walkthroughs/find-a-commit',
   },
   {
     name: 'bisect',
     title: 'Find what broke it',
-    body: 'Answer Good or Bad as it halves the range, down to the one commit.',
+    body: 'Answer Good or Bad as it halves the range, down to one commit.',
+    alt: 'A bisect halving the range of commits until one is left',
     to: '/docs/walkthroughs/find-what-broke',
   },
 ];
 
-const installs = [
+const features = [
   {
-    os: 'macOS',
-    how: 'With Homebrew, or the signed and notarized disk image.',
-    code: 'brew install --cask git-revenge/tap/gitrevenge',
+    label: 'read the history',
+    colour: 'teal',
+    items: [
+      ['A graph you can read', 'A line for each day, your main branch as the spine, and a ruler that shows where everything is.', 'graph'],
+      ['Search the code and its past', 'Find a text now or at any commit, and the commits that brought it in or took it out.', 'searching-code'],
+      ['Diffs that read the code', 'In 47 languages, a change is told apart from formatting, renames and moved code.', 'diffs'],
+      ['Previews, not only diffs', 'Markdown, images, CSV, JSON, Mermaid, PDF and more, rendered.', 'history'],
+      ['Smart filters', 'Filter the graph by the trailers you already write, such as Reviewed-by and Closes.', 'smart-filters'],
+      ['Insights', 'What shipped, what’s stuck and where the hotspots are, from the repository alone.', 'insights'],
+    ],
   },
   {
-    os: 'Windows',
-    how: 'With winget, which keeps it up to date, or the signed installer from the latest release.',
-    code: 'winget install GitRevenge.GitRevenge',
+    label: 'change it',
+    colour: 'rose',
+    items: [
+      ['Everyday git', 'Stage files, hunks or single lines. Commit, amend, stash, branch, tag, merge and revert.', 'changes'],
+      ['Rebase, seen first', 'An interactive rebase editor that shows the branch as it will be.', 'branches'],
+      ['Conflicts, built round the result', 'Suggests where both sides’ edits combine. No conflict markers.', 'conflicts'],
+      ['What a rebase did', 'See what became of each commit before you force-push it.', 'two-versions'],
+      ['Patches, previewed', 'Drop a series on the window and see what fits before git changes anything.', 'patches'],
+    ],
   },
   {
-    os: 'Linux',
-    how: 'From the signed apt and dnf repositories, for Ubuntu and RHEL 10. Add one once; the install guide has the commands.',
-    code: 'sudo apt install gitrevenge\nsudo dnf install gitrevenge',
+    label: 'look after it',
+    colour: 'plum',
+    items: [
+      ['Branch care', 'Merged branches clean themselves up after a pull. Stacks restack in one click.', 'branch-care'],
+      ['Many repositories', 'Tabs that come back, and groups you fetch or pull from one dashboard.', 'repositories'],
+      ['Big repositories, in part', 'Clone part of the history, one branch, or some folders.', 'big-repositories'],
+      ['Editors for git’s own files', 'Ignore rules, git config and the mailmap, with a backup on every config save.', 'git-config'],
+      ['Keyboard first, when you want', 'One palette holds every command, and you can change the shortcuts.', 'settings'],
+    ],
   },
 ];
 
-function Hero() {
-  const logo = useBaseUrl('/img/logo.svg');
+// A section of the page, and the piece of the graph beside it. A lane is a branch in that
+// colour; without one it's a commit on the trunk.
+function Commit({ lane, node, tip, root, className, children, ...rest }) {
   return (
-    <section className="hero-banner">
-      <img src={logo} alt="" width="88" height="88" style={{ marginBottom: '1.25rem' }} />
-      <div className="hero-eyebrow">free, private, and fast</div>
-      <h1 className="hero-title">
-        Git<br />
-        <em className="hero-title-em">Revenge.</em>
-      </h1>
-      <p className="hero-subtitle">
-        A desktop git client that costs nothing, never asks you to sign in, and stays quick on
-        repositories with a million commits. It runs on your computer, with the git you already
-        have.
-      </p>
-      <div className="hero-buttons">
-        <Link className="hero-button-primary" to={RELEASES}>
-          Download
-        </Link>
-        <Link className="hero-button-secondary" to="/docs/guide">
-          Read the guide
-        </Link>
+    <section className={clsx('commit', lane && `commit--${lane}`, className)} {...rest}>
+      <div className={clsx('rail', tip && 'rail--tip', root && 'rail--root')} aria-hidden="true">
+        {lane && (
+          <>
+            <svg className="rail__fork" viewBox="0 0 52 64">
+              <path d="M2 0 C2 36 50 28 50 64" />
+            </svg>
+            <i className="rail__lane" />
+            <svg className="rail__merge" viewBox="0 0 52 64">
+              <path d="M50 0 C50 36 2 28 2 64" />
+            </svg>
+          </>
+        )}
+        <i className={clsx('node', node && `node--${node}`)} />
       </div>
-      <ul className="hero-facts">
-        <li>Free and open source</li>
-        <li>No account</li>
-        <li>No telemetry</li>
-        <li>Windows, macOS and Linux</li>
-      </ul>
+      <div className="commit__body">{children}</div>
     </section>
   );
 }
 
-function Showcase() {
+function Title({ note, children }) {
   return (
-    <section className="showcase-section">
+    <>
+      <p className="hand">{note}</p>
+      <h2 className="title">{children}</h2>
+    </>
+  );
+}
+
+function Button({ to, ghost, children }) {
+  return (
+    <Link className={clsx('btn', ghost && 'btn--ghost')} to={to}>
+      {children}
+      {!ghost && (
+        <span className="btn__arrow" aria-hidden="true">
+          →
+        </span>
+      )}
+    </Link>
+  );
+}
+
+// The command for the visitor's own system, with the other two a press away. The page is made
+// without knowing which that is, so it starts on Windows and changes once it's running.
+function Install() {
+  const [system, setSystem] = useState('Windows');
+  useEffect(() => {
+    const agent = navigator.userAgent;
+    if (/Mac|iPhone|iPad/.test(agent)) {
+      setSystem('macOS');
+    } else if (/Linux|X11/.test(agent) && !/Android/.test(agent)) {
+      setSystem('Linux');
+    }
+  }, []);
+  return (
+    <div className="get">
+      <div className="term">
+        <div className="term__tabs" role="group" aria-label="Your system">
+          {Object.keys(systems).map((name) => (
+            <button key={name} type="button" aria-pressed={name === system} onClick={() => setSystem(name)}>
+              {name}
+            </button>
+          ))}
+        </div>
+        <pre tabIndex={0}>{systems[system].code}</pre>
+      </div>
+      <p className="meta">{systems[system].note}</p>
+    </div>
+  );
+}
+
+function Hero() {
+  const { newest } = useDocusaurusContext().siteConfig.customFields;
+  return (
+    <Commit tip className="commit--hero">
+      <p className="refs">
+        <span className="ref ref--head">main</span>
+        {newest && <span className="ref ref--sepia">v{newest}</span>}
+        <span className="hand">you’re here</span>
+      </p>
+      <h1 className="headline">
+        The git client that <em>leaves you alone.</em>
+      </h1>
+      <div className="two">
+        <div>
+          <p className="lede">
+            It costs nothing, never asks you to sign in, and stays quick on repositories with a
+            million commits. It runs on your computer, with the git you already have.
+          </p>
+          <p className="btns">
+            <Button to={RELEASES}>Download</Button>
+            <Button to="/docs/guide" ghost>
+              Read the docs
+            </Button>
+          </p>
+        </div>
+        <Install />
+      </div>
+    </Commit>
+  );
+}
+
+function Window() {
+  return (
+    <Commit node="dot" className="commit--window">
       <ThemedImage
-        className="showcase-shot"
-        alt="Git Revenge showing the history of a project: branches, a stash and uncommitted changes"
+        className="shot"
+        width="2560"
+        height="1600"
+        loading="lazy"
+        alt="Git Revenge showing a project’s history: the sidebar of branches, the commit graph, and two changed files ready to commit"
         sources={shot('repository')}
       />
-    </section>
+      <p className="under">
+        This is Tidewater, a made-up project you can build yourself and practise on.{' '}
+        <Link to="/docs/guide/tour">Take the tour of the window</Link>
+      </p>
+    </Commit>
   );
 }
 
-function WhySection() {
+function Why() {
   return (
-    <section className="why-section">
-      <div className="features-header">
-        <div className="features-eyebrow">why this one</div>
-        <h2 className="features-heading">
-          A git client that <em className="features-heading-em">leaves you alone.</em>
+    <Commit lane="teal">
+      <Title note="why this one">
+        Most git clients are good at git. The trouble is <em>what comes with them.</em>
+      </Title>
+      <div className="two two--below">
+        <div className="term">
+          <p className="term__name">what you may be used to → Git Revenge</p>
+          <ul className="diff">
+            {trades.map(([theirs, ours]) => (
+              <React.Fragment key={ours}>
+                <li className="diff__del">
+                  <span>{theirs}</span>
+                </li>
+                <li className="diff__add">
+                  <span>{ours}</span>
+                </li>
+              </React.Fragment>
+            ))}
+          </ul>
+        </div>
+        <div className="reasons">
+          <h3>One request, and you can switch it off</h3>
+          <p>
+            At startup the app asks GitHub whether a newer release exists. That’s all it sends on
+            its own. <Link to="/docs/privacy">Privacy, in full</Link>
+          </p>
+          <h3>It’s your git, not a copy of it</h3>
+          <p>
+            Your config, hooks, aliases, signing keys and SSH agent all work as they do in a
+            terminal. Commit in a terminal and the app shows it within a second.
+          </p>
+          <h3>It tells you first, and lets you take it back</h3>
+          <p>
+            A merge or rebase says which files will conflict before it runs. Commits, merges,
+            rebases, resets and pulls can be undone with one key.
+          </p>
+        </div>
+      </div>
+    </Commit>
+  );
+}
+
+function Jobs() {
+  const [picked, setPicked] = useState(jobs[0]);
+  return (
+    <Commit lane="plum">
+      <Title note="see it work">
+        The hard parts of git, <em>made visible.</em>
+      </Title>
+      <div className="jobs">
+        <ul className="jobs__list" aria-label="Pick a job to watch">
+          {jobs.map((job) => (
+            <li key={job.name}>
+              <button type="button" aria-pressed={job === picked} onClick={() => setPicked(job)}>
+                <strong>{job.title}</strong>
+                <span>{job.body}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <Recording key={picked.name} sources={shot(picked.name)} alt={picked.alt}>
+          <Link to={picked.to}>Follow it: {picked.title.toLowerCase()}</Link>
+        </Recording>
+      </div>
+    </Commit>
+  );
+}
+
+function Speed() {
+  return (
+    <Commit node="dot" className="commit--speed">
+      <div className="speed">
+        <h2>
+          1.5 million commits. <em>Under half a second.</em>
         </h2>
-        <p className="features-subtitle">
-          Most git clients are good at git. The trouble is what comes with them: a price, a
-          sign-in, a cloud, an assistant. Git Revenge is the client without the rest.
+        <p>
+          That’s the Linux kernel, and the time to its first screen. The graph reads history just
+          ahead of where you’re looking instead of all of it, so scrolling stays smooth all the
+          way down.
         </p>
       </div>
-      <ol className="why-list">
-        {reasons.map(({ title, body }) => (
-          <li key={title} className="why-item">
-            <h3 className="why-item-title">{title}</h3>
-            <p className="why-item-body">{body}</p>
-          </li>
+    </Commit>
+  );
+}
+
+function Features() {
+  return (
+    <Commit lane="sepia">
+      <Title note="what’s in it">
+        All of git, <em>none of the waiting.</em>
+      </Title>
+      <div className="features">
+        {features.map(({ label, colour, items }) => (
+          <div key={label}>
+            <h3 className={`ref ref--${colour}`}>{label}</h3>
+            <ul>
+              {items.map(([title, body, page]) => (
+                <li key={title}>
+                  <Link to={`/docs/guide/${page}`}>
+                    <strong>{title}</strong>
+                    <span>{body}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         ))}
-      </ol>
-      <div className="trade-wrap">
-        <table className="trade-table">
+      </div>
+    </Commit>
+  );
+}
+
+function Not() {
+  return (
+    <Commit>
+      <div className="two">
+        <div>
+          <Title note="to be fair">What it doesn’t do</Title>
+        </div>
+        <div className="reasons">
+          <p>
+            Git Revenge knows git, and nothing about the site your repository is hosted on. It
+            won’t open pull requests, show review comments or move a ticket.{' '}
+            <Link to="/docs/guide/settings#links">Smart links</Link> turn a ticket key in a commit
+            message into a link, and that link opens in your browser.
+          </p>
+          <p>
+            It also needs git 2.50 or newer on your machine, because it doesn’t bring its own. If
+            you want pull requests inside your git client, or an assistant to write commit
+            messages, another client will suit you better.
+          </p>
+        </div>
+      </div>
+    </Commit>
+  );
+}
+
+function FirstCommit() {
+  return (
+    <Commit root node="full" id="get">
+      <Title note="two minutes">
+        Every history has <em>a first commit.</em>
+      </Title>
+      <div className="systems" tabIndex={0} role="region" aria-label="Installing on each system">
+        <table>
           <thead>
             <tr>
-              <th scope="col">What you may be used to</th>
-              <th scope="col">Git Revenge</th>
+              <th scope="col">System</th>
+              <th scope="col">What you need</th>
+              <th scope="col">Get it, and keep it up to date</th>
             </tr>
           </thead>
           <tbody>
-            {trades.map(([theirs, ours]) => (
-              <tr key={ours}>
-                <td>{theirs}</td>
-                <td>{ours}</td>
-              </tr>
-            ))}
+            <tr>
+              <th scope="row">Windows</th>
+              <td>Windows 10 or 11, git 2.50</td>
+              <td>
+                <code>winget install GitRevenge.GitRevenge</code>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">macOS</th>
+              <td>macOS 13 (Ventura) or newer, git 2.50</td>
+              <td>
+                <code>brew install --cask git-revenge/tap/gitrevenge</code>
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Linux</th>
+              <td>Ubuntu 24.04 or RHEL 10, or newer, git 2.50</td>
+              <td>
+                <code>sudo apt install gitrevenge</code> or <code>sudo dnf install gitrevenge</code>,
+                once you’ve <Link to="/docs/guide/install#linux">added the repository</Link>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
-    </section>
-  );
-}
-
-function DemosSection() {
-  return (
-    <section className="demos-section">
-      <div className="features-header">
-        <div className="features-eyebrow">see it work</div>
-        <h2 className="features-heading">
-          The hard parts of git, <em className="features-heading-em">made visible.</em>
-        </h2>
-        <p className="features-subtitle">
-          Each of these is a walkthrough you can follow in a practice repository, without touching
-          real work.
-        </p>
-      </div>
-      <div className="demo-grid">
-        {demos.map(({ name, title, body, to }) => (
-          <Link key={name} className="demo-card" to={to}>
-            <ThemedImage className="demo-card-shot" alt="" sources={shot(name)} />
-            <p className="feature-card-title">{title}</p>
-            <p className="feature-card-body">{body}</p>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function FeaturesSection() {
-  return (
-    <section className="features-section">
-      <div className="features-header">
-        <div className="features-eyebrow">what’s in it</div>
-        <h2 className="features-heading">
-          All of git, <em className="features-heading-em">none of the waiting.</em>
-        </h2>
-        <p className="features-subtitle">
-          Built for the repositories other clients give up on, and comfortable on small ones too.
-        </p>
-      </div>
-      <div className="feature-grid">
-        {features.map(({ title, body, to }, i) => (
-          <Link key={title} className="feature-card feature-card--link" to={to}>
-            <div className="feature-card-icon feature-card-number" aria-hidden="true">
-              {String(i + 1).padStart(2, '0')}
-            </div>
-            <p className="feature-card-title">{title}</p>
-            <p className="feature-card-body">{body}</p>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function NotSection() {
-  return (
-    <section className="not-section">
-      <div className="not-block">
-        <div className="features-eyebrow">to be fair</div>
-        <h2 className="not-heading">What it doesn’t do</h2>
-        <p>
-          Git Revenge knows git, and nothing about the site your repository is hosted on. It won’t
-          open pull requests, show review comments or move a ticket. <Link to="/docs/guide/settings#links">Smart links</Link>{' '}
-          turn a ticket key in a commit message into a link, and that link opens in your browser.
-        </p>
-        <p>
-          It also needs git 2.40 or newer on your machine, because it doesn’t bring its own. If
-          you want pull requests inside your git client, or an assistant to write commit messages,
-          another client will suit you better.
-        </p>
-      </div>
-    </section>
-  );
-}
-
-function InstallSection() {
-  return (
-    <section className="quick-install-section">
-      <div className="install-inner">
-        <div className="features-header">
-          <div className="features-eyebrow">two minutes</div>
-          <h2 className="features-heading">Get it</h2>
-        </div>
-        <div className="install-grid">
-          {installs.map(({ os, how, code }) => (
-            <div key={os} className="install-card">
-              <h3 className="install-card-os">{os}</h3>
-              <p className="install-card-how">{how}</p>
-              <pre className="install-card-code">{code}</pre>
-            </div>
-          ))}
-        </div>
-        <div className="hero-buttons install-buttons">
-          <Link className="hero-button-primary" to={RELEASES}>
-            Download the latest release
-          </Link>
-          <Link className="hero-button-secondary" to="/docs/guide/install">
-            Installing, in full
-          </Link>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function DocLinksSection() {
-  return (
-    <section className="doc-links-section">
-      <h2 className="doc-links-heading">Documentation</h2>
-      <div className="doc-links-grid">
-        {docLinks.map(({ title, desc, to, accent }) => (
-          <Link key={title} className={`doc-card doc-card--${accent}`} to={to}>
-            <div className="doc-card-title">{title}</div>
-            <div className="doc-card-desc">{desc}</div>
-          </Link>
-        ))}
-      </div>
-      <p className="sponsor-note">
-        Git Revenge is an independent project, and it’s free to use. If it saves you time, you
-        can <Link to={SPONSOR}>sponsor it</Link>. Bugs and ideas go to{' '}
-        <Link to={`${REPO}/issues`}>the issue tracker</Link>.
+      <p className="btns">
+        <Button to={RELEASES}>Download</Button>
+        <Button to="/docs/guide/install" ghost>
+          Installing, in full
+        </Button>
       </p>
-    </section>
+    </Commit>
   );
 }
 
@@ -471,15 +447,17 @@ export default function Home() {
   const { siteConfig } = useDocusaurusContext();
   return (
     <Layout title="A free, private git client" description={siteConfig.tagline}>
-      <main>
-        <Hero />
-        <Showcase />
-        <WhySection />
-        <DemosSection />
-        <FeaturesSection />
-        <NotSection />
-        <InstallSection />
-        <DocLinksSection />
+      <main className="home">
+        <div className="wide">
+          <Hero />
+          <Window />
+          <Why />
+          <Jobs />
+          <Speed />
+          <Features />
+          <Not />
+          <FirstCommit />
+        </div>
       </main>
     </Layout>
   );
